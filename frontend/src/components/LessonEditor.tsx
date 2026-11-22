@@ -106,7 +106,7 @@ export function LessonEditor({
   onDocumentChange: (document: LessonEditorDocument) => void;
   onSave: () => Promise<void>;
   onClose: () => void;
-  onUploadImage: (file: File) => Promise<string>;
+  onUploadImage: (file: File, document: LessonEditorDocument) => Promise<string>;
 }) {
   const onDocumentReadyRef = useRef(onDocumentReady);
   onDocumentReadyRef.current = onDocumentReady;
@@ -122,9 +122,101 @@ export function LessonEditor({
   const [formulaBlock, setFormulaBlock] = useState(false);
   const [editingFormula, setEditingFormula] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [pendingImageUploads, setPendingImageUploads] = useState(0);
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [assistantFeedback, setAssistantFeedback] = useState<{ message: string; isError: boolean } | null>(null);
   const normalizedDocument = document ? normalizeLessonEditorMath(document) : null;
+  const pendingImageUploadsRef = useRef(0);
+  const temporaryImageUrlsRef = useRef(new Set<string>());
+  const componentActiveRef = useRef(true);
+
+  useEffect(() => {
+    const temporaryImageUrls = temporaryImageUrlsRef.current;
+    componentActiveRef.current = true;
+    return () => {
+      componentActiveRef.current = false;
+      temporaryImageUrls.forEach((url) => URL.revokeObjectURL(url));
+      temporaryImageUrls.clear();
+    };
+  }, []);
+
+  const updateTemporaryImage = (temporarySrc: string, uploadedSrc?: string) => {
+    const currentEditor = editorRef.current;
+    if (!currentEditor) return;
+    const positions: number[] = [];
+    currentEditor.state.doc.descendants((node, position) => {
+      if (node.type.name === 'image' && node.attrs.src === temporarySrc) positions.push(position);
+    });
+    if (positions.length === 0) return;
+
+    let transaction = currentEditor.state.tr;
+    for (const position of positions.reverse()) {
+      const node = transaction.doc.nodeAt(position);
+      if (!node || node.type.name !== 'image' || node.attrs.src !== temporarySrc) continue;
+      transaction = uploadedSrc
+        ? transaction.setNodeMarkup(position, undefined, { ...node.attrs, src: uploadedSrc }, node.marks)
+        : transaction.delete(position, position + node.nodeSize);
+    }
+    if (transaction.docChanged) currentEditor.view.dispatch(transaction);
+  };
+
+  const uploadImageWithPreview = (file: File, insertPreview: (src: string) => boolean) => {
+    const currentEditor = editorRef.current;
+    if (!currentEditor) return;
+    const documentBeforePreview = currentEditor.getJSON();
+    if (!isLessonEditorDocument(documentBeforePreview)) {
+      setUploadError('Nội dung bài giảng chưa sẵn sàng. Vui lòng thử lại.');
+      return;
+    }
+
+    let temporarySrc: string;
+    try {
+      temporarySrc = URL.createObjectURL(file);
+    } catch (error) {
+      console.error('Không thể tạo bản xem trước ảnh bài giảng.', error);
+      setUploadError('Không thể tạo bản xem trước ảnh trên thiết bị này.');
+      return;
+    }
+
+    try {
+      if (!insertPreview(temporarySrc)) {
+        URL.revokeObjectURL(temporarySrc);
+        return;
+      }
+    } catch (error) {
+      URL.revokeObjectURL(temporarySrc);
+      console.error('Không thể hiển thị bản xem trước ảnh bài giảng.', error);
+      setUploadError('Không thể hiển thị bản xem trước ảnh.');
+      return;
+    }
+
+    temporaryImageUrlsRef.current.add(temporarySrc);
+    pendingImageUploadsRef.current += 1;
+    setPendingImageUploads(pendingImageUploadsRef.current);
+    setUploadError('');
+
+    void Promise.resolve()
+      .then(() => onUploadImageRef.current(file, documentBeforePreview))
+      .then((uploadedSrc) => {
+        if (componentActiveRef.current) updateTemporaryImage(temporarySrc, uploadedSrc);
+      })
+      .catch((error: unknown) => {
+        if (!componentActiveRef.current) return;
+        updateTemporaryImage(temporarySrc);
+        console.error('Không thể tải ảnh lên bài giảng.', error);
+        setUploadError(error instanceof Error ? error.message : 'Không thể tải ảnh lên.');
+      })
+      .finally(() => {
+        temporaryImageUrlsRef.current.delete(temporarySrc);
+        URL.revokeObjectURL(temporarySrc);
+        pendingImageUploadsRef.current = Math.max(0, pendingImageUploadsRef.current - 1);
+        if (componentActiveRef.current) {
+          setPendingImageUploads(pendingImageUploadsRef.current);
+          if (imageInputRef.current) imageInputRef.current.value = '';
+        }
+      });
+  };
+
   const editor = useEditor({
     extensions: lessonEditorExtensions,
     content: normalizedDocument ?? initialMarkdown,
@@ -166,9 +258,10 @@ export function LessonEditor({
             : new File([clipboardImage], `clipboard-image.${extensionByType[clipboardImage.type] ?? 'png'}`, {
               type: clipboardImage.type,
             });
-          void onUploadImageRef.current(pastedImage)
-            .then((src) => {
-              editorRef.current?.commands.insertContentAt(view.state.selection.from, {
+          const selectionPosition = view.state.selection.from;
+          uploadImageWithPreview(pastedImage, (src) => {
+            const currentEditor = editorRef.current;
+            return Boolean(currentEditor?.commands.insertContentAt(selectionPosition, {
                 type: 'image',
                 attrs: {
                   src,
@@ -177,12 +270,8 @@ export function LessonEditor({
                   align: 'center',
                   caption: '',
                 },
-              });
-            })
-            .catch((error: unknown) => {
-              console.error('Không thể dán ảnh vào bài giảng.', error);
-              setUploadError(error instanceof Error ? error.message : 'Không thể tải ảnh được dán lên.');
-            });
+              }));
+          });
           return true;
         }
         const pastedContent = slice.content.toJSON();
@@ -270,25 +359,25 @@ export function LessonEditor({
     setUploadError('');
   };
 
-  const handleImageFile = async (file?: File) => {
+  const handleImageFile = (file?: File) => {
     if (!editor || !file) return;
     setUploadError('');
-    try {
-      const src = await onUploadImage(file);
-      editor.chain().focus().insertContent({
+    uploadImageWithPreview(file, (src) => {
+      const currentEditor = editorRef.current;
+      return Boolean(currentEditor?.chain().focus().insertContent({
         type: 'image',
         attrs: { src, alt: file.name.replace(/\.[^.]+$/, ''), width: null, align: 'center', caption: '' },
-      }).run();
-    } catch (error) {
-      console.error('Không thể chèn ảnh vào bài giảng.', error);
-      setUploadError(error instanceof Error ? error.message : 'Không thể tải ảnh lên.');
-    } finally {
-      if (imageInputRef.current) imageInputRef.current.value = '';
-    }
+      }).run());
+    });
+    if (imageInputRef.current) imageInputRef.current.value = '';
   };
 
   const handleSave = async () => {
     if (!editor || saveState === 'saving') return;
+    if (pendingImageUploadsRef.current > 0) {
+      setUploadError('Vui lòng đợi ảnh tải xong trước khi lưu bài giảng.');
+      return;
+    }
     setUploadError('');
     try {
       await onSave();
@@ -299,7 +388,12 @@ export function LessonEditor({
   };
 
   const handleClose = () => {
+    if (pendingImageUploadsRef.current > 0
+      && !window.confirm('Ảnh vẫn đang tải lên. Đóng trình soạn thảo lúc này sẽ không thêm ảnh vào bài giảng. Thầy/cô có muốn đóng không?')) {
+      return;
+    }
     if ((saveState === 'unsaved' || saveState === 'error')
+      && pendingImageUploadsRef.current === 0
       && !window.confirm('Bài giảng còn thay đổi chưa lưu. Đóng trình soạn thảo mà không lưu? Nội dung chỉ được giữ tạm trên trang này.')) {
       return;
     }
@@ -469,7 +563,7 @@ export function LessonEditor({
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void handleSave()}
-            disabled={saveState === 'saving' || saveState === 'saved' || saveState === 'idle'}
+            disabled={saveState === 'saving' || saveState === 'saved' || saveState === 'idle' || pendingImageUploads > 0}
             className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             aria-label="Lưu bài giảng"
           >
@@ -631,6 +725,13 @@ export function LessonEditor({
       </div>
 
       <main className="lesson-editor-workspace flex-1 overflow-y-auto px-3 py-6 sm:px-8 sm:py-10">
+        {pendingImageUploads > 0 && (
+          <div role="status" aria-live="polite" className="sticky top-0 z-10 mx-auto mb-4 flex max-w-5xl items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 shadow-sm">
+            <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
+            {pendingImageUploads === 1 ? 'Đang xử lý và tải ảnh lên...' : `Đang xử lý và tải ${pendingImageUploads} ảnh lên...`}
+            {' '}Bản xem trước đã hiển thị; có thể tiếp tục soạn trong lúc chờ.
+          </div>
+        )}
         <div className="lesson-editor-page mx-auto">
           <EditorContent editor={editor} />
         </div>

@@ -68,6 +68,7 @@ export function LessonPlan({
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'unsaved' | 'saving' | 'saved' | 'error'>('idle');
   const [draftSaveError, setDraftSaveError] = useState('');
   const draftIdRef = useRef<string | null>(null);
+  const draftInitializationRef = useRef<Promise<string> | null>(null);
   const editorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const draftGenerationRef = useRef(0);
   const saveSequenceRef = useRef(0);
@@ -130,6 +131,7 @@ export function LessonPlan({
     draftGenerationRef.current += 1;
     saveSequenceRef.current += 1;
     draftIdRef.current = null;
+    draftInitializationRef.current = null;
     editorDocumentRef.current = null;
     setEditorDocument(null);
     setEditorOpen(false);
@@ -216,9 +218,24 @@ export function LessonPlan({
     onAssignToStudents({ title: topic.trim(), subject, grade, content });
   };
 
-  const uploadEditorImage = async (file: File) => {
-    const draftId = draftIdRef.current;
-    if (!draftId) throw new Error('Hãy nhấn “Lưu” trước khi chèn ảnh lần đầu.');
+  const uploadEditorImage = async (file: File, document: LessonEditorDocument) => {
+    let draftId = draftIdRef.current;
+    if (!draftId) {
+      let initialization = draftInitializationRef.current;
+      if (!initialization) {
+        initialization = saveDraftSnapshot(document, topic.trim());
+        draftInitializationRef.current = initialization;
+        void initialization.then(
+          () => {
+            if (draftInitializationRef.current === initialization) draftInitializationRef.current = null;
+          },
+          () => {
+            if (draftInitializationRef.current === initialization) draftInitializationRef.current = null;
+          },
+        );
+      }
+      draftId = await initialization;
+    }
     const asset = await uploadTeacherLessonDraftImage(draftId, file);
     return asset.src;
   };

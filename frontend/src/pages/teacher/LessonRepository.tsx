@@ -266,6 +266,7 @@ export function LessonRepository({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const editorDraftIdRef = useRef<string | null>(initialDraft?.editorDraftId ?? null);
+  const editorDraftInitializationRef = useRef<Promise<string> | null>(null);
   const editorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const reviewEditorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const editorDraftGenerationRef = useRef(0);
@@ -338,9 +339,24 @@ export function LessonRepository({
     setEditorOpen(false);
   };
 
-  const uploadEditorImage = async (file: File) => {
-    const draftId = editorDraftIdRef.current;
-    if (!draftId) throw new Error('Hãy nhấn “Lưu” trước khi chèn ảnh lần đầu.');
+  const uploadEditorImage = async (file: File, document: LessonEditorDocument) => {
+    let draftId = editorDraftIdRef.current;
+    if (!draftId) {
+      let initialization = editorDraftInitializationRef.current;
+      if (!initialization) {
+        initialization = saveEditorDraft(document, title.trim() || 'Bản nháp bài giảng');
+        editorDraftInitializationRef.current = initialization;
+        void initialization.then(
+          () => {
+            if (editorDraftInitializationRef.current === initialization) editorDraftInitializationRef.current = null;
+          },
+          () => {
+            if (editorDraftInitializationRef.current === initialization) editorDraftInitializationRef.current = null;
+          },
+        );
+      }
+      draftId = await initialization;
+    }
     const asset = await uploadTeacherLessonDraftImage(draftId, file);
     return asset.src;
   };
@@ -350,6 +366,7 @@ export function LessonRepository({
       editorDraftGenerationRef.current += 1;
       editorSaveSequenceRef.current += 1;
       editorDraftIdRef.current = null;
+      editorDraftInitializationRef.current = null;
       editorDocumentRef.current = null;
       setInitialEditorDocument(null);
       setEditorSaveState('idle');
@@ -362,6 +379,7 @@ export function LessonRepository({
     editorDraftGenerationRef.current += 1;
     editorSaveSequenceRef.current += 1;
     editorDraftIdRef.current = initialDraft?.editorDraftId ?? null;
+    editorDraftInitializationRef.current = null;
     editorDocumentRef.current = null;
     setInitialEditorDocument(null);
     setEditorOpen(false);
@@ -1120,6 +1138,7 @@ export function LessonRepository({
       editorDraftGenerationRef.current += 1;
       editorSaveSequenceRef.current += 1;
       editorDraftIdRef.current = null;
+      editorDraftInitializationRef.current = null;
       editorDocumentRef.current = null;
       setInitialEditorDocument(null);
       setEditorOpen(false);
