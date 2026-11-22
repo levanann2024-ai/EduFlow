@@ -652,6 +652,71 @@ async function listUsers(allowedSchoolIds, systemAdmin) {
   return result.rows;
 }
 
+async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, systemAdmin }) {
+  const normalizedEmail = normalizeEmail(email);
+  if (
+    normalizedEmail.length > 254
+    || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+  ) {
+    const error = new Error('Email không hợp lệ.');
+    error.status = 400;
+    throw error;
+  }
+  if (userId === actorUserId) {
+    const error = new Error('Không thể đổi email tài khoản đang sử dụng.');
+    error.status = 400;
+    throw error;
+  }
+
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `SELECT u.id, u.email, u.role
+         FROM users u
+        WHERE u.id = $1
+          AND ($2::boolean OR EXISTS (
+            SELECT 1
+              FROM school_memberships sm
+             WHERE sm.user_id = u.id AND sm.status = 'active'
+               AND sm.school_id = ANY($3::uuid[])
+          ))
+        FOR UPDATE OF u`,
+      [userId, systemAdmin, allowedSchoolIds],
+    );
+    const target = result.rows[0];
+    if (!target) {
+      const error = new Error('Không tìm thấy tài khoản trong phạm vi quản lý.');
+      error.status = 404;
+      throw error;
+    }
+    if (target.role === 'admin') {
+      const error = new Error('Không thể đổi email tài khoản quản trị viên này.');
+      error.status = 403;
+      throw error;
+    }
+
+    if (target.email.toLowerCase() !== normalizedEmail) {
+      await client.query(
+        'UPDATE users SET email = $2 WHERE id = $1',
+        [userId, normalizedEmail],
+      );
+    }
+    await client.query('COMMIT');
+    return { id: userId, email: normalizedEmail };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if (error.code === '23505' && error.constraint === 'users_email_normalized_unique') {
+      const conflict = new Error('Email này đã được tài khoản khác sử dụng.');
+      conflict.status = 409;
+      throw conflict;
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function setUserStatus(userId, status, { actorUserId, allowedSchoolIds, systemAdmin }) {
   if (!['active', 'disabled'].includes(status)) {
     const error = new Error('Trạng thái tài khoản không hợp lệ.');
@@ -791,5 +856,6 @@ module.exports = {
   publicUser,
   rotateRefreshToken,
   resetUserPassword,
+  updateUserEmail,
   setUserStatus,
 };

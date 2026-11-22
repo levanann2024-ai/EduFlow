@@ -167,6 +167,15 @@ class FakeAuthPool {
           : [],
       };
     }
+    if (normalized.startsWith('SELECT u.id, u.email, u.role FROM users u')) {
+      const target = this.targetUsers.get(values[0]);
+      const inScope = values[1] || target?.school_ids?.some((schoolId) => values[2].includes(schoolId));
+      return {
+        rows: target && inScope
+          ? [{ id: target.id, email: target.email, role: target.role }]
+          : [],
+      };
+    }
     if (normalized.startsWith('SELECT u.id, u.role, u.admin_scope FROM users u')) {
       const target = this.targetUsers.get(values[0]);
       const inScope = values[1] || target?.school_ids?.some((schoolId) => values[2].includes(schoolId));
@@ -187,6 +196,11 @@ class FakeAuthPool {
     if (normalized.startsWith('UPDATE users SET status = $2')) {
       const target = this.targetUsers.get(values[0]);
       if (target) target.status = values[1];
+      return { rowCount: target ? 1 : 0, rows: [] };
+    }
+    if (normalized.startsWith('UPDATE users SET email = $2 WHERE id = $1')) {
+      const target = this.targetUsers.get(values[0]);
+      if (target) target.email = values[1];
       return { rowCount: target ? 1 : 0, rows: [] };
     }
     if (normalized.startsWith('UPDATE auth_sessions SET revoked_at = COALESCE')
@@ -564,6 +578,48 @@ test('admins can disable accounts, revoke sessions, and re-enable them without r
   assert.equal(enableResponse.status, 200);
   assert.equal(activePool.targetUsers.get(TARGET_USER_ID).status, 'active');
   assert.ok(activePool.sessions.get('target-session').revoked_at);
+});
+
+test('admins can change only a non-admin account email within their scope', async () => {
+  activePool.targetUsers.set(TARGET_USER_ID, {
+    id: TARGET_USER_ID,
+    email: 'old@example.invalid',
+    role: 'student',
+    admin_scope: null,
+    status: 'active',
+    school_ids: [SCHOOL_ID],
+    full_name: 'Student User',
+    password_hash: 'unchanged-password-hash',
+  });
+  const adminToken = signAccessToken(USER_ID, SESSION_ID);
+
+  const response = await patchWithAccessToken(
+    `users/${TARGET_USER_ID}/email`,
+    adminToken,
+    { email: ' New.Email@example.test ' },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    success: true,
+    user: { id: TARGET_USER_ID, email: 'new.email@example.test' },
+  });
+  assert.equal(activePool.targetUsers.get(TARGET_USER_ID).email, 'new.email@example.test');
+  assert.equal(activePool.targetUsers.get(TARGET_USER_ID).full_name, 'Student User');
+  assert.equal(activePool.targetUsers.get(TARGET_USER_ID).password_hash, 'unchanged-password-hash');
+
+  const invalidEmail = await patchWithAccessToken(
+    `users/${TARGET_USER_ID}/email`,
+    adminToken,
+    { email: 'not-an-email' },
+  );
+  assert.equal(invalidEmail.status, 400);
+  const otherField = await patchWithAccessToken(
+    `users/${TARGET_USER_ID}/email`,
+    adminToken,
+    { email: 'valid@example.test', role: 'lecturer' },
+  );
+  assert.equal(otherField.status, 400);
+  assert.equal(activePool.targetUsers.get(TARGET_USER_ID).email, 'new.email@example.test');
 });
 
 test('admins can issue a one-time 12-character alphanumeric password and revoke target sessions', async () => {

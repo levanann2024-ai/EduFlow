@@ -1,5 +1,6 @@
 import { authenticatedFetch } from '@/auth/authApi';
 import { isLessonEditorDocument, type LessonEditorDocument } from '@/types/lessonEditor';
+import { cacheLessonImagePreview, prepareLessonImageUpload } from '@/utils/lessonImage';
 
 export interface SchoolClass {
   id: string;
@@ -2444,8 +2445,9 @@ export async function uploadTeacherLessonDraftImage(
   draftId: string,
   file: File,
 ): Promise<{ id: string; src: string; name: string; mediaType: string; sizeBytes: number }> {
+  const uploadFile = await prepareLessonImageUpload(file);
   const formData = new FormData();
-  formData.set('file', file);
+  formData.set('file', uploadFile);
   const response = await authenticatedFetch(
     `/api/teacher/lesson-drafts/${encodeURIComponent(draftId)}/assets`,
     { method: 'POST', body: formData },
@@ -2460,6 +2462,7 @@ export async function uploadTeacherLessonDraftImage(
     || typeof asset.sizeBytes !== 'number') {
     throw new Error('Phản hồi tải ảnh bài giảng không đúng định dạng.');
   }
+  cacheLessonImagePreview(asset.src, uploadFile);
   return {
     id: asset.id,
     src: asset.src,
@@ -2515,8 +2518,9 @@ export async function uploadClassLearningResourceImage(
   resourceId: string,
   file: File,
 ): Promise<{ id: string; src: string; name: string; mediaType: string; sizeBytes: number }> {
+  const uploadFile = await prepareLessonImageUpload(file);
   const formData = new FormData();
-  formData.set('file', file);
+  formData.set('file', uploadFile);
   const response = await authenticatedFetch(
     `/api/classes/${encodeURIComponent(classId)}/resources/${encodeURIComponent(resourceId)}/assets`,
     { method: 'POST', body: formData },
@@ -2531,6 +2535,7 @@ export async function uploadClassLearningResourceImage(
     || typeof asset.sizeBytes !== 'number') {
     throw new Error('Phản hồi tải ảnh bài giảng không đúng định dạng.');
   }
+  cacheLessonImagePreview(asset.src, uploadFile);
   return {
     id: asset.id,
     src: asset.src,

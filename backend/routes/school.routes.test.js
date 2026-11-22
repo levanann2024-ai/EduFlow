@@ -29,6 +29,10 @@ const ids = {
   classB: '30000000-0000-4000-8000-000000000002',
   archivedClass: '30000000-0000-4000-8000-000000000003',
   suspendedSchoolClass: '30000000-0000-4000-8000-000000000004',
+  lessonResource: '30000000-0000-4000-8000-000000000005',
+  lessonAsset: '40000000-0000-4000-8000-000000000001',
+  lessonDraft: '50000000-0000-4000-8000-000000000001',
+  lessonDraftAsset: '40000000-0000-4000-8000-000000000002',
   endedStudent: '10000000-0000-4000-8000-000000000011',
 };
 
@@ -123,6 +127,9 @@ function makeFixture() {
     classAssignments: [],
     classAssignmentSubmissions: [],
     classLearningResources: [],
+    classLearningResourceAssets: new Map(),
+    teacherLessonDraftAssets: new Map(),
+    assetQueries: [],
     classTimetableEvents: new Map(),
     examSessions: new Map(),
     examSubmissionFiles: new Map(),
@@ -170,6 +177,56 @@ const fakePool = {
   },
   async query(sql, values = []) {
     const query = sql.replace(/\s+/g, ' ').trim();
+    if (query.includes('FROM teacher_lesson_draft_assets a')) {
+      fixture.assetQueries.push(query);
+      const [draftId, assetId, teacherUserId] = values;
+      const asset = fixture.teacherLessonDraftAssets.get(assetId);
+      const authorized = asset?.draftId === draftId && asset.teacherUserId === teacherUserId;
+      if (!authorized) return { rowCount: 0, rows: [] };
+      return {
+        rowCount: 1,
+        rows: [query.includes('a.content')
+          ? {
+            original_name: asset.originalName,
+            media_type: asset.mediaType,
+            content: asset.content,
+          }
+          : { media_type: asset.mediaType, size_bytes: asset.sizeBytes }],
+      };
+    }
+    if (query.includes('FROM class_learning_resource_assets a')) {
+      fixture.assetQueries.push(query);
+      const [resourceId, assetId, schoolId, role, userId] = values;
+      const asset = fixture.classLearningResourceAssets.get(assetId);
+      const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
+      const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
+      const school = classroom && fixture.schools.get(classroom.school_id);
+      const authorizedTeacher = role === 'lecturer'
+        && resource?.teacher_user_id === userId
+        && fixture.teacherAssignments.some((assignment) => (
+          assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
+            && assignment.school_id === schoolId && assignment.subject === resource.subject
+            && assignment.revoked_at === null
+        ));
+      const authorizedStudent = role === 'student' && fixture.classMemberships.some((membership) => (
+        membership.class_id === resource?.class_id && membership.student_user_id === userId
+          && membership.status === 'active'
+      ));
+      const authorized = asset?.resourceId === resourceId && classroom?.school_id === schoolId
+        && classroom.status === 'active' && school?.status === 'active'
+        && (authorizedTeacher || authorizedStudent);
+      if (!authorized) return { rowCount: 0, rows: [] };
+      return {
+        rowCount: 1,
+        rows: [query.includes('a.content')
+          ? {
+            original_name: asset.originalName,
+            media_type: asset.mediaType,
+            content: asset.content,
+          }
+          : { media_type: asset.mediaType, size_bytes: asset.sizeBytes }],
+      };
+    }
     if (query.startsWith('SELECT payload, sections FROM teacher_exam_rooms')) {
       throw new Error('teacher_exam_rooms has no sections column.');
     }
@@ -1607,7 +1664,16 @@ async function request(path, userId, options = {}) {
       ...(userId ? { Authorization: authHeader(userId) } : {}),
     },
   });
-  return { status: response.status, body: await response.json() };
+  const body = response.status === 304
+    ? null
+    : response.headers.get('content-type')?.includes('application/json')
+      ? await response.json()
+      : Buffer.from(await response.arrayBuffer());
+  return {
+    status: response.status,
+    headers: response.headers,
+    body,
+  };
 }
 
 before(async () => {
@@ -1654,6 +1720,82 @@ test('lesson draft routes require a lecturer and validate draft IDs', async () =
   const invalidDraftResponse = await request('/teacher/lesson-drafts/not-a-uuid', ids.teacherA);
   assert.equal(invalidDraftResponse.status, 400);
   assert.equal(invalidDraftResponse.body.code, 'SCHOOL_INVALID_ID');
+});
+
+test('lesson image ETags revalidate only after current access is checked', async () => {
+  const imageBytes = Buffer.from('lesson-image-bytes');
+  fixture.classLearningResources.push({
+    id: ids.lessonResource,
+    class_id: ids.classA,
+    school_id: ids.schoolA,
+    teacher_user_id: ids.teacherA,
+    subject: 'Ngữ văn',
+  });
+  fixture.classLearningResourceAssets.set(ids.lessonAsset, {
+    resourceId: ids.lessonResource,
+    originalName: 'lesson.png',
+    mediaType: 'image/png',
+    sizeBytes: imageBytes.length,
+    content: imageBytes,
+  });
+  fixture.teacherLessonDraftAssets.set(ids.lessonDraftAsset, {
+    draftId: ids.lessonDraft,
+    teacherUserId: ids.teacherA,
+    originalName: 'draft.png',
+    mediaType: 'image/png',
+    sizeBytes: imageBytes.length,
+    content: imageBytes,
+  });
+
+  const resourceAssetPath = `/resources/${ids.lessonResource}/assets/${ids.lessonAsset}`;
+  const initialStudentRead = await request(resourceAssetPath, ids.studentA);
+  assert.equal(initialStudentRead.status, 200);
+  assert.equal(initialStudentRead.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(initialStudentRead.headers.get('etag'), `"${ids.lessonAsset}"`);
+  assert.deepEqual(Buffer.from(initialStudentRead.body), imageBytes);
+
+  let queryStart = fixture.assetQueries.length;
+  const cachedStudentRead = await request(resourceAssetPath, ids.studentA, {
+    headers: { 'If-None-Match': `W/"${ids.lessonAsset}"` },
+  });
+  assert.equal(cachedStudentRead.status, 304);
+  assert.equal(cachedStudentRead.body, null);
+  assert.ok(fixture.assetQueries.slice(queryStart).length > 0);
+  assert.ok(fixture.assetQueries.slice(queryStart).every((query) => !query.includes('a.content')));
+
+  fixture.classMemberships.find((membership) => (
+    membership.class_id === ids.classA && membership.student_user_id === ids.studentA
+  )).status = 'ended';
+  queryStart = fixture.assetQueries.length;
+  const revokedStudentRead = await request(resourceAssetPath, ids.studentA, {
+    headers: { 'If-None-Match': `"${ids.lessonAsset}"` },
+  });
+  assert.equal(revokedStudentRead.status, 404);
+  assert.equal(revokedStudentRead.body.code, 'SCHOOL_LESSON_IMAGE_NOT_FOUND');
+  assert.ok(fixture.assetQueries.slice(queryStart).every((query) => !query.includes('a.content')));
+
+  const authorizedTeacherRead = await request(resourceAssetPath, ids.teacherA, {
+    headers: { 'If-None-Match': `"${ids.lessonAsset}"` },
+  });
+  assert.equal(authorizedTeacherRead.status, 304);
+  fixture.teacherAssignments.find((assignment) => (
+    assignment.class_id === ids.classA && assignment.teacher_user_id === ids.teacherA
+  )).revoked_at = new Date();
+  const revokedTeacherRead = await request(resourceAssetPath, ids.teacherA, {
+    headers: { 'If-None-Match': `"${ids.lessonAsset}"` },
+  });
+  assert.equal(revokedTeacherRead.status, 404);
+
+  const draftAssetPath = `/teacher/lesson-drafts/${ids.lessonDraft}/assets/${ids.lessonDraftAsset}`;
+  const draftRead = await request(draftAssetPath, ids.teacherA);
+  assert.equal(draftRead.status, 200);
+  const draftQueryStart = fixture.assetQueries.length;
+  const cachedDraftRead = await request(draftAssetPath, ids.teacherA, {
+    headers: { 'If-None-Match': `"${ids.lessonDraftAsset}"` },
+  });
+  assert.equal(cachedDraftRead.status, 304);
+  assert.ok(fixture.assetQueries.slice(draftQueryStart).length > 0);
+  assert.ok(fixture.assetQueries.slice(draftQueryStart).every((query) => !query.includes('a.content')));
 });
 
 test('student timetable endpoint enforces student access and a valid semester', async () => {

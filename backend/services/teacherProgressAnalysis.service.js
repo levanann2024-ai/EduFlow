@@ -1,3 +1,4 @@
+
 const schoolService = require('./school.service');
 const { generateJson } = require('./ai.service');
 

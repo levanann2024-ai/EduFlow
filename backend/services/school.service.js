@@ -4110,12 +4110,12 @@ async function createClassLearningResourceAsset(auth, classId, resourceId, file)
   }
 }
 
-async function getTeacherLessonDraftAsset(auth, draftId, assetId) {
+async function getTeacherLessonDraftAsset(auth, draftId, assetId, { metadataOnly = false } = {}) {
   if (auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem ảnh trong bản nháp.');
   }
   const result = await getPool().query(
-    `SELECT a.original_name, a.media_type, a.content
+    `SELECT ${metadataOnly ? 'a.media_type, a.size_bytes' : 'a.original_name, a.media_type, a.content'}
        FROM teacher_lesson_draft_assets a
        JOIN teacher_lesson_drafts d ON d.id = a.draft_id
       WHERE d.id = $1 AND a.id = $2 AND d.teacher_user_id = $3`,
@@ -5033,13 +5033,13 @@ async function getStudentLearningResource(auth, resourceId) {
   };
 }
 
-async function getClassLearningResourceAsset(auth, resourceId, assetId) {
+async function getClassLearningResourceAsset(auth, resourceId, assetId, { metadataOnly = false } = {}) {
   if (auth.role !== 'student' && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xem ảnh trong bài giảng.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
   const result = await getPool().query(
-    `SELECT a.original_name, a.media_type, a.content
+    `SELECT ${metadataOnly ? 'a.media_type, a.size_bytes' : 'a.original_name, a.media_type, a.content'}
        FROM class_learning_resource_assets a
        JOIN class_learning_resources r ON r.id = a.resource_id
        JOIN classes c ON c.id = r.class_id AND c.school_id = r.school_id

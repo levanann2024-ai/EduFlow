@@ -4,7 +4,7 @@ import katex from 'katex';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { authenticatedFetch } from '@/auth/authApi';
-import { clampLessonImageWidth } from '@/utils/lessonImage';
+import { clampLessonImageWidth, consumeLessonImagePreview } from '@/utils/lessonImage';
 import { formatInlineMathLayout } from '@/utils/inlineMathLayout';
 import 'katex/dist/katex.min.css';
 
@@ -80,6 +80,17 @@ export function LessonImageView({ node, editor, selected, updateAttributes }: No
       setImageSource(source);
       setImageLoading(false);
       return () => { active = false; };
+    }
+
+    const uploadedPreview = consumeLessonImagePreview(source);
+    if (uploadedPreview) {
+      objectUrl = URL.createObjectURL(uploadedPreview);
+      setImageSource(objectUrl);
+      setImageLoading(false);
+      return () => {
+        active = false;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      };
     }
 
     setImageSource('');

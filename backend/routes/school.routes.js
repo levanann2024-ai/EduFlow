@@ -898,6 +898,14 @@ router.put('/teacher/lesson-drafts/:draftId', asyncRoute(async (req, res) => {
   return res.json({ success: true, draft });
 }));
 
+function ifNoneMatchIncludes(header, etag) {
+  if (typeof header !== 'string') return false;
+  return header.split(',').some((candidate) => {
+    const tag = candidate.trim();
+    return tag === '*' || tag === etag || tag === `W/${etag}`;
+  });
+}
+
 router.post('/teacher/lesson-drafts/:draftId/assets', parseLessonImageUpload, asyncRoute(async (req, res) => {
   const draftId = requireUuid(req.params.draftId, 'draftId');
   const asset = await createTeacherLessonDraftAsset(req.auth, draftId, req.file);
@@ -916,9 +924,15 @@ router.post('/teacher/lesson-drafts/:draftId/assets', parseLessonImageUpload, as
 router.get('/teacher/lesson-drafts/:draftId/assets/:assetId', asyncRoute(async (req, res) => {
   const draftId = requireUuid(req.params.draftId, 'draftId');
   const assetId = requireUuid(req.params.assetId, 'assetId');
+  const etag = `"${assetId}"`;
+  res.set('Cache-Control', 'private, no-cache');
+  res.set('ETag', etag);
+  if (ifNoneMatchIncludes(req.get('If-None-Match'), etag)) {
+    await getTeacherLessonDraftAsset(req.auth, draftId, assetId, { metadataOnly: true });
+    return res.status(304).end();
+  }
   const asset = await getTeacherLessonDraftAsset(req.auth, draftId, assetId);
   res.set('Content-Type', asset.media_type);
-  res.set('Cache-Control', 'private, no-store');
   res.set('X-Content-Type-Options', 'nosniff');
   return res.send(asset.content);
 }));
@@ -1127,9 +1141,15 @@ router.get('/resources/:resourceId/files/:fileId', asyncRoute(async (req, res) =
 router.get('/resources/:resourceId/assets/:assetId', asyncRoute(async (req, res) => {
   const resourceId = requireUuid(req.params.resourceId, 'resourceId');
   const assetId = requireUuid(req.params.assetId, 'assetId');
+  const etag = `"${assetId}"`;
+  res.set('Cache-Control', 'private, no-cache');
+  res.set('ETag', etag);
+  if (ifNoneMatchIncludes(req.get('If-None-Match'), etag)) {
+    await getClassLearningResourceAsset(req.auth, resourceId, assetId, { metadataOnly: true });
+    return res.status(304).end();
+  }
   const asset = await getClassLearningResourceAsset(req.auth, resourceId, assetId);
   res.set('Content-Type', asset.media_type);
-  res.set('Cache-Control', 'private, no-store');
   res.set('X-Content-Type-Options', 'nosniff');
   return res.send(asset.content);
 }));
