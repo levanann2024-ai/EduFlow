@@ -14,6 +14,12 @@ import { createTeacherLessonDraft, updateTeacherLessonDraft, uploadTeacherLesson
 import { isLessonEditorDocument, type LessonEditorDocument } from '@/types/lessonEditor';
 import { LessonFormatSelector, type LessonFormat } from '@/pages/teacher/LessonFormatSelector';
 import { normalizeLessonMaterialMarkdown } from '@/utils/lessonMaterialMarkdown';
+import {
+  getLessonEditorDataImageSources,
+  lessonImageDataUrlToFile,
+  mapLessonEditorImageSources,
+  readLessonImageAsDataUrl,
+} from '@/utils/lessonEditorImages';
 import { textbookSeries } from './textbookOptions';
 import { getAISubjectExamples } from './aiSubjectExamples';
 const methods = ['Thuyết trình', 'Thảo luận nhóm', 'Khám phá', 'Dự án', 'Luyện tập'];
@@ -68,7 +74,6 @@ export function LessonPlan({
   const [draftSaveState, setDraftSaveState] = useState<'idle' | 'unsaved' | 'saving' | 'saved' | 'error'>('idle');
   const [draftSaveError, setDraftSaveError] = useState('');
   const draftIdRef = useRef<string | null>(null);
-  const draftInitializationRef = useRef<Promise<string> | null>(null);
   const editorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const draftGenerationRef = useRef(0);
   const saveSequenceRef = useRef(0);
@@ -79,11 +84,17 @@ export function LessonPlan({
     setSubject((current) => assignedSubjects.includes(current) ? current : assignedSubjects[0] ?? '');
   }, [assignedSubjects]);
 
-  const saveDraftSnapshot = useCallback((document: LessonEditorDocument, title: string) => {
+  const saveDraftSnapshot = useCallback((
+    document: LessonEditorDocument,
+    title: string,
+    updateSaveState = true,
+  ) => {
     const generation = draftGenerationRef.current;
     const sequence = ++saveSequenceRef.current;
-    setDraftSaveState('saving');
-    setDraftSaveError('');
+    if (updateSaveState) {
+      setDraftSaveState('saving');
+      setDraftSaveError('');
+    }
     const request = saveQueueRef.current.then(async () => {
       if (generation !== draftGenerationRef.current) throw new Error('Bản nháp đã được thay thế bằng nội dung mới.');
       const saved = draftIdRef.current
@@ -91,14 +102,14 @@ export function LessonPlan({
         : await createTeacherLessonDraft({ title, editorDocument: document });
       if (generation === draftGenerationRef.current) {
         draftIdRef.current = saved.id;
-        if (sequence === saveSequenceRef.current) {
+        if (updateSaveState && sequence === saveSequenceRef.current) {
           setDraftSaveState('saved');
           setDraftSaveError('');
         }
       }
       return saved.id;
     }).catch((saveError: unknown) => {
-      if (generation === draftGenerationRef.current && sequence === saveSequenceRef.current) {
+      if (updateSaveState && generation === draftGenerationRef.current && sequence === saveSequenceRef.current) {
         setDraftSaveState('error');
         setDraftSaveError(saveError instanceof Error ? saveError.message : 'Không thể lưu bản nháp bài giảng.');
       }
@@ -119,11 +130,45 @@ export function LessonPlan({
     setDraftSaveState((current) => current === 'saved' ? current : 'unsaved');
   };
 
-  const saveCurrentEditorDocument = async () => {
-    const document = editorDocumentRef.current;
+  const saveCurrentEditorDocument = async (
+    documentToSave?: LessonEditorDocument,
+    titleToSave = topic.trim(),
+  ) => {
+    const document = documentToSave ?? editorDocumentRef.current;
     if (!document) throw new Error('Nội dung bài giảng chưa sẵn sàng. Vui lòng thử lại.');
-    await saveDraftSnapshot(document, topic.trim());
-    setEditorDocument(document);
+    const imageSources = getLessonEditorDataImageSources(document);
+    const serverDocument = imageSources.size
+      ? mapLessonEditorImageSources(document, () => 'about:blank')
+      : document;
+    setDraftSaveState('saving');
+    setDraftSaveError('');
+    try {
+      const draftId = await saveDraftSnapshot(serverDocument, titleToSave, imageSources.size === 0);
+      if (!imageSources.size) {
+        setEditorDocument(document);
+        return;
+      }
+
+      const uploadedSources: Record<string, string> = {};
+      for (const [source, alt] of imageSources) {
+        uploadedSources[source] = (await uploadTeacherLessonDraftImage(
+          draftId,
+          lessonImageDataUrlToFile(source, alt),
+        )).src;
+      }
+      const savedDocument = mapLessonEditorImageSources(
+        document,
+        (source) => uploadedSources[source] ?? source,
+      );
+      editorDocumentRef.current = savedDocument;
+      setEditorDocument(savedDocument);
+      await saveDraftSnapshot(savedDocument, titleToSave);
+      return uploadedSources;
+    } catch (saveError) {
+      setDraftSaveState('error');
+      setDraftSaveError(saveError instanceof Error ? saveError.message : 'Không thể lưu bản nháp bài giảng.');
+      throw saveError;
+    }
   };
 
   const handleGenerate = async () => {
@@ -131,7 +176,6 @@ export function LessonPlan({
     draftGenerationRef.current += 1;
     saveSequenceRef.current += 1;
     draftIdRef.current = null;
-    draftInitializationRef.current = null;
     editorDocumentRef.current = null;
     setEditorDocument(null);
     setEditorOpen(false);
@@ -207,8 +251,10 @@ export function LessonPlan({
     const currentDocument = editorDocumentRef.current;
     if (currentDocument) {
       try {
-        const editorDraftId = await saveDraftSnapshot(currentDocument, topic.trim());
-        onAssignToStudents({ title: topic.trim(), subject, grade, content: '', editorDraftId });
+        await saveCurrentEditorDocument(currentDocument, topic.trim());
+        const savedDraftId = draftIdRef.current;
+        if (!savedDraftId) throw new Error('Không thể xác nhận mã bản nháp đã lưu.');
+        onAssignToStudents({ title: topic.trim(), subject, grade, content: '', editorDraftId: savedDraftId });
       } catch (saveError) {
         console.error('Không thể lưu bài giảng trước khi giao cho học sinh.', saveError);
         setDraftSaveError(saveError instanceof Error ? saveError.message : 'Không thể lưu bài giảng trước khi giao.');
@@ -218,26 +264,8 @@ export function LessonPlan({
     onAssignToStudents({ title: topic.trim(), subject, grade, content });
   };
 
-  const uploadEditorImage = async (file: File, document: LessonEditorDocument) => {
-    let draftId = draftIdRef.current;
-    if (!draftId) {
-      let initialization = draftInitializationRef.current;
-      if (!initialization) {
-        initialization = saveDraftSnapshot(document, topic.trim());
-        draftInitializationRef.current = initialization;
-        void initialization.then(
-          () => {
-            if (draftInitializationRef.current === initialization) draftInitializationRef.current = null;
-          },
-          () => {
-            if (draftInitializationRef.current === initialization) draftInitializationRef.current = null;
-          },
-        );
-      }
-      draftId = await initialization;
-    }
-    const asset = await uploadTeacherLessonDraftImage(draftId, file);
-    return asset.src;
+  const uploadEditorImage = async (file: File) => {
+    return readLessonImageAsDataUrl(file);
   };
 
   const handleEdit = (idx: number) => {

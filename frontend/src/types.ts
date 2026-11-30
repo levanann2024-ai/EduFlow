@@ -77,6 +77,10 @@ export interface QuizQuestion {
   id: string;
   question: string;
   options: string[];
+  illustration?: {
+    dataUrl: string;
+    alt: string;
+  };
   correctIndex: number;
   type?: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay';
   correctAnswer?: string;

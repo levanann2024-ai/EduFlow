@@ -97,6 +97,15 @@ const {
 const { createNotificationsService } = require('../services/notifications.service');
 const { createStudentLearningActivityService } = require('../services/studentLearningActivity.service');
 const {
+  acknowledgeTeacherExamObjectCheck,
+  getStudentExamObjectCheck,
+  getTeacherExamObjectEvidence,
+  listTeacherExamObjectChecks,
+  recordExamObjectCropFailure,
+  submitExamObjectCheck,
+  terminateTeacherExamSessionForPhoneAlert,
+} = require('../services/examObjectCheck.service');
+const {
   analyzeStudentProgress,
   getStudentProgress,
 } = require('../services/studentProgress.service');
@@ -358,6 +367,94 @@ router.use('/teacher/timetable', requireAuthForSchoolReads, requireAccountReady,
 router.use('/teacher/lesson-drafts', requireAuthForSchoolReads, requireAccountReady, requirePersistentAccount, requireRole('lecturer'));
 router.use('/resources', requireAuthForSchoolReads, requireAccountReady, requirePersistentAccount);
 router.use('/teacher/assessments', requireAuthForSchoolReads, requireAccountReady, requirePersistentAccount, requireRole('lecturer'));
+router.post('/student/exam-sessions/:sessionId/object-checks', asyncRoute(async (req, res) => {
+  const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+  try {
+    const result = await submitExamObjectCheck(req.auth, sessionId, req.body);
+    return res.status(202).json({ success: true, ...result });
+  } catch (error) {
+    if (error.retryAfterSeconds) res.set('Retry-After', String(error.retryAfterSeconds));
+    throw error;
+  }
+}));
+
+router.post('/student/exam-sessions/:sessionId/object-checks/crop-failures', asyncRoute(async (req, res) => {
+  const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+  const result = await recordExamObjectCropFailure(req.auth, sessionId, req.body);
+  return res.status(201).json({ success: true, ...result });
+}));
+
+router.get('/student/exam-sessions/:sessionId/object-checks/:eventId', asyncRoute(async (req, res) => {
+  const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+  const eventId = requireUuid(req.params.eventId, 'eventId');
+  const event = await getStudentExamObjectCheck(req.auth, sessionId, eventId);
+  return res.json({ success: true, event });
+}));
+
+router.get(
+  '/teacher/exam-rooms/:roomId/sessions/:sessionId/object-checks',
+  requireAuthForSchoolReads,
+  requireAccountReady,
+  requirePersistentAccount,
+  requireRole('lecturer', 'admin'),
+  asyncRoute(async (req, res) => {
+    const roomId = requireUuid(req.params.roomId, 'roomId');
+    const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+    const events = await listTeacherExamObjectChecks(req.auth, roomId, sessionId);
+    return res.json({ success: true, events });
+  }),
+);
+
+router.post(
+  '/teacher/exam-rooms/:roomId/sessions/:sessionId/object-checks/:eventId/review',
+  requireAuthForSchoolReads,
+  requireAccountReady,
+  requirePersistentAccount,
+  requireRole('lecturer', 'admin'),
+  asyncRoute(async (req, res) => {
+    const roomId = requireUuid(req.params.roomId, 'roomId');
+    const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+    const eventId = requireUuid(req.params.eventId, 'eventId');
+    const result = await acknowledgeTeacherExamObjectCheck(req.auth, roomId, sessionId, eventId);
+    return res.json({ success: true, ...result });
+  }),
+);
+
+router.post(
+  '/teacher/exam-rooms/:roomId/sessions/:sessionId/object-checks/:eventId/terminate',
+  requireAuthForSchoolReads,
+  requireAccountReady,
+  requirePersistentAccount,
+  requireRole('lecturer', 'admin'),
+  asyncRoute(async (req, res) => {
+    const roomId = requireUuid(req.params.roomId, 'roomId');
+    const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+    const eventId = requireUuid(req.params.eventId, 'eventId');
+    const result = await terminateTeacherExamSessionForPhoneAlert(req.auth, roomId, sessionId, eventId);
+    return res.json({ success: true, ...result });
+  }),
+);
+
+router.get(
+  '/teacher/exam-rooms/:roomId/sessions/:sessionId/object-checks/:eventId/evidence',
+  requireAuthForSchoolReads,
+  requireAccountReady,
+  requirePersistentAccount,
+  requireRole('lecturer', 'admin'),
+  asyncRoute(async (req, res) => {
+    const roomId = requireUuid(req.params.roomId, 'roomId');
+    const sessionId = requireUuid(req.params.sessionId, 'sessionId');
+    const eventId = requireUuid(req.params.eventId, 'eventId');
+    const evidence = await getTeacherExamObjectEvidence(req.auth, roomId, sessionId, eventId);
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Content-Length', String(evidence.content.length));
+    res.set('Cache-Control', 'private, no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Disposition', `inline; filename="${evidence.name}"`);
+    return res.send(evidence.content);
+  }),
+);
+
 router.use('/teacher/exam-rooms', requireAuthForSchoolReads, requireAccountReady, requirePersistentAccount, requireRole('lecturer'));
 router.use('/teacher/exam-appeals', requireAuthForSchoolReads, requireAccountReady, requirePersistentAccount, requireRole('lecturer'));
 router.use('/notifications', requireAuthForSchoolReads, requireAccountReady);

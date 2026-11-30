@@ -1,11 +1,154 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const {
+  classifyExamObject,
   extractGroundingSources,
   generateGroundedJson,
+  getGenerationConfig,
   getSystemInstruction,
   getTeacherHonorific,
 } = require('./ai.service');
+
+test('exam object classifier pins Gemini 3.6 Flash and supports all normalized classes', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'test-key';
+  let requestUrl;
+  let requestBody;
+  global.fetch = async (url, options) => {
+    requestUrl = url;
+    requestBody = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{ text: JSON.stringify({
+              classification: 'OTHER',
+              confidence: 0.93,
+              reason: 'Vật thể có dấu hiệu nhận dạng rõ.',
+            }) }],
+          },
+        }],
+      }),
+    };
+  };
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    global.fetch = previousFetch;
+  });
+
+  const result = await classifyExamObject(Buffer.from([0xff, 0xd8, 0xff]), 'image/jpeg');
+
+  assert.match(requestUrl, /gemini-3\.6-flash:generateContent/);
+  assert.deepEqual(requestBody.generationConfig.responseSchema.properties.classification.enum, [
+    'PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN',
+  ]);
+  const prompt = JSON.stringify(requestBody);
+  assert.match(prompt, /Quan sát kỹ vật thể chính trong ảnh và cân nhắc bối cảnh phòng thi/);
+  assert.match(prompt, /cụm camera sau, ống kính hoặc đèn flash/);
+  assert.match(prompt, /thanh solar phía trên màn hình/);
+  assert.match(prompt, /Không thấy camera không chứng minh đó là CALCULATOR/);
+  assert.match(prompt, /Không thấy bàn phím không chứng minh đó là PHONE/);
+  assert.match(prompt, /chọn UNCERTAIN thay vì đoán PHONE/);
+  assert.match(prompt, /Không nhầm máy tính hoặc điều khiển với điện thoại/);
+  assert.match(prompt, /reason phải là một nhận xét ngắn gọn bằng tiếng Việt/);
+  assert.equal(requestBody.generationConfig.maxOutputTokens, 512);
+  assert.deepEqual(requestBody.generationConfig.thinkingConfig, { thinkingLevel: 'minimal' });
+  assert.equal('temperature' in requestBody.generationConfig, false);
+  assert.equal(result.classification, 'OTHER');
+  assert.equal(result.confidence, 0.93);
+  assert.equal(result.reason, 'Vật thể có dấu hiệu nhận dạng rõ.');
+  assert.ok(result.geminiMs >= 0);
+});
+
+test('exam object classifier maps mocked Gemini HTTP, timeout, and response failures', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'test-key';
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    global.fetch = previousFetch;
+  });
+  const image = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
+
+  for (const [status, code] of [[429, 'GEMINI_RATE_LIMIT'], [503, 'GEMINI_SERVICE_UNAVAILABLE']]) {
+    global.fetch = async () => ({
+      ok: false,
+      status,
+      json: async () => ({ error: { message: 'synthetic failure' } }),
+    });
+    await assert.rejects(
+      classifyExamObject(image, 'image/jpeg'),
+      (error) => error.code === code,
+    );
+  }
+
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: 'not-json' }] } }],
+    }),
+  });
+  await assert.rejects(
+    classifyExamObject(image, 'image/jpeg'),
+    (error) => error.code === 'GEMINI_INVALID_RESPONSE',
+  );
+
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{
+        content: { parts: [{ text: JSON.stringify({
+          classification: 'PHONE',
+          confidence: 2,
+          reason: 'outside range',
+        }) }] },
+      }],
+    }),
+  });
+  await assert.rejects(
+    classifyExamObject(image, 'image/jpeg'),
+    (error) => error.code === 'GEMINI_INVALID_RESPONSE',
+  );
+
+  global.fetch = async (_url, options) => new Promise((_resolve, reject) => {
+    const abort = () => reject(new DOMException('synthetic fetch abort', 'AbortError'));
+    if (options.signal.aborted) abort();
+    else options.signal.addEventListener('abort', abort, { once: true });
+  });
+  await assert.rejects(
+    classifyExamObject(image, 'image/jpeg', { timeoutMs: 10 }),
+    (error) => error.code === 'GEMINI_TIMEOUT',
+  );
+});
+
+test('lesson document AI uses JSON output mode and strict response instructions', () => {
+  const contentConfig = getGenerationConfig('lesson-document');
+  assert.equal(contentConfig.responseMimeType, 'application/json');
+  assert.deepEqual(contentConfig.responseSchema.required, ['content']);
+
+  const nodeConfig = getGenerationConfig('lesson-document-nodes');
+  assert.equal(nodeConfig.responseMimeType, 'application/json');
+  assert.equal(nodeConfig.maxOutputTokens, 4096);
+  assert.deepEqual(nodeConfig.responseSchema.required, ['items']);
+  assert.equal(nodeConfig.responseSchema.properties.items.items.properties.bold.type, 'boolean');
+  assert.equal(nodeConfig.responseSchema.properties.items.items.properties.fontSize.type, 'string');
+  assert.deepEqual(nodeConfig.responseSchema.properties.items.items.required, ['id']);
+  assert.deepEqual(
+    nodeConfig.responseSchema.properties.items.items.properties.replacements.items.required,
+    ['from', 'latex', 'display'],
+  );
+  assert.equal(getGenerationConfig('lesson-plan'), undefined);
+
+  for (const type of ['lesson-document', 'lesson-document-nodes']) {
+    const instruction = getSystemInstruction(type);
+    assert.match(instruction, /JSON object hợp lệ/);
+    assert.match(instruction, /không thêm Markdown/);
+  }
+});
 
 test('grounding sources include unique secure web URLs only', () => {
   assert.deepEqual(extractGroundingSources([
@@ -98,6 +241,13 @@ test('AI question generation instructions stay within the provided grade curricu
   const instruction = getSystemInstruction('questions');
   assert.match(instruction, /bám sát chương trình phổ thông đến khối đó/);
   assert.match(instruction, /không tạo câu hỏi cần kiến thức vượt cấp/);
+  assert.match(instruction, /Không bao giờ xuất các chỗ trống hoặc giá trị lập trình như undefined/);
+  assert.match(instruction, /Bảng số liệu phải là Markdown table có dấu \| và hàng phân cách/);
+  assert.match(instruction, /Không xếp giá trị bảng bằng dấu cách/);
+  assert.match(instruction, /không xuất dòng dữ liệu bảng bằng lệnh \\text trần/);
+  assert.match(instruction, /hoặc lệnh \\hline rời/);
+  assert.match(instruction, /mỗi ý bắt đầu bằng a\), b\), c\).*một đoạn riêng/);
+  assert.match(instruction, /mã hóa ranh giới đoạn bằng \\n\\n trong chuỗi JSON/);
 });
 
 test('student schedule instructions do not ask the model to report missing data', () => {

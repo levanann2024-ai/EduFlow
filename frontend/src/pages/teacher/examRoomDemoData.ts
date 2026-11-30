@@ -2,7 +2,7 @@ import { mockClasses, mockStudents } from '@/data';
 import type { SavedExam } from '@/pages/teacher/assessmentStorage';
 
 export type ExamRoomStatus = 'draft' | 'scheduled' | 'open' | 'closed' | 'completed';
-export type ExamSessionStatus = 'not-started' | 'in-progress' | 'submitted' | 'disconnected' | 'review';
+export type ExamSessionStatus = 'not-started' | 'in-progress' | 'submitted' | 'disconnected' | 'review' | 'terminated';
 export type ExamBehaviorEventType = 'tab_hidden' | 'face_missing' | 'multiple_faces' | 'speech_activity';
 
 export interface ExamBehaviorLog {
@@ -20,6 +20,7 @@ export interface ExamRoomSettings {
   requireMicrophone: boolean;
   monitorFace: boolean;
   monitorSpeech: boolean;
+  monitorObjectCheck: boolean;
   monitorTabSwitch: boolean;
   monitorConnection: boolean;
   warningThreshold: number;
@@ -39,6 +40,7 @@ export interface DemoExamSession {
   events: { id: string; at: string; label: string; kind: 'info' | 'warning' }[];
   behaviorLogs?: ExamBehaviorLog[];
   behaviorLogCount?: number;
+  hasPendingPhoneDetection?: boolean;
   score: number | null;
   needsManualGrading: number;
 }
@@ -90,6 +92,7 @@ const defaultSettings: ExamRoomSettings = {
   requireMicrophone: false,
   monitorFace: false,
   monitorSpeech: false,
+  monitorObjectCheck: false,
   monitorTabSwitch: true,
   monitorConnection: true,
   warningThreshold: 3,

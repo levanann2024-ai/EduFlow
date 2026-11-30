@@ -56,6 +56,54 @@ test('migration 031 allows nonempty appeal reasons under the UI limit', () => {
   assert.match(sql, /CHECK\s*\(length\(trim\(reason\)\)\s+BETWEEN\s+1\s+AND\s+2000\)/i);
 });
 
+test('migration 044 defaults existing and new resources to lesson and allows new resource kinds', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '044_learning_resource_types.sql'),
+    'utf8',
+  );
+  assert.match(sql, /resource_type text NOT NULL DEFAULT 'lesson'/i);
+  assert.match(sql, /ADD COLUMN resource_type text NOT NULL DEFAULT 'lesson'/i);
+  assert.match(sql, /resource_type IN \('lesson', 'video', 'image', 'document', 'link', 'custom'\)/i);
+});
+
+test('migration 046 allows all detector labels and prevents persistent OTHER crops', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '046_all_object_detections.sql'),
+    'utf8',
+  );
+  assert.match(sql, /classification IN \('PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'\)/i);
+  assert.match(sql, /classification NOT IN \('CALCULATOR', 'OTHER'\)/i);
+  assert.match(sql, /DROP COLUMN request_image/i);
+  assert.match(sql, /coordinateSpace/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '046_all_object_detections'));
+});
+
+test('migration 047 records processing deadlines and indexes only active work', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '047_exam_object_check_processing_deadlines.sql'),
+    'utf8',
+  );
+  assert.match(sql, /ADD COLUMN processing_started_at timestamptz/i);
+  assert.match(sql, /ADD COLUMN processing_deadline_at timestamptz/i);
+  assert.match(sql, /processing_deadline_at = created_at \+ interval '90 seconds'/i);
+  assert.match(sql, /processing_status <> 'processing'\s+OR/i);
+  assert.match(sql, /WHERE processing_status = 'processing'/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '047_exam_object_check_processing_deadlines'));
+});
+
+test('migration 048 adds an audited terminal state for teacher-ended exam sessions', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '048_teacher_exam_session_termination.sql'),
+    'utf8',
+  );
+  assert.match(sql, /'submitted', 'terminated'/i);
+  assert.match(sql, /terminated_at timestamptz/i);
+  assert.match(sql, /terminated_by uuid REFERENCES users\(id\)/i);
+  assert.match(sql, /termination_reason = 'PHONE_REVIEW_REJECTED'/i);
+  assert.match(sql, /status = 'terminated' AND terminated_at IS NOT NULL/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '048_teacher_exam_session_termination'));
+});
+
 test('migration 032 creates and seeds TBM history snapshots', () => {
   const sql = fs.readFileSync(
     path.join(migrationsDirectory, '032_student_term_grade_history.sql'),

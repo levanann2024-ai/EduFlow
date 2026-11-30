@@ -863,10 +863,24 @@ test('gradebook and assignment submissions persist for the assigned chemistry te
       lesson: 'Bài 1',
       period: 'Tiết 1',
       title: 'Cấu tạo nguyên tử - ghi chú bổ trợ\n',
+      resourceType: 'video',
       content: 'Nội dung ôn tập do giáo viên biên soạn.',
       note: '',
     });
+    assert.equal(resource.resource_type, 'video');
     assert.equal((await classroomService.listClassLearningResources(teacherAuth, classId))[0].id, resource.id);
+    const linkedResource = await classroomService.createClassLearningResource(teacherAuth, classId, {
+      ...input,
+      chapter: 'Chương 1',
+      lesson: 'Bài 3',
+      title: 'Video tham khảo',
+      resourceType: 'link',
+      linkUrl: 'https://example.com/lesson',
+      content: '',
+      note: '',
+    });
+    assert.equal(linkedResource.resource_type, 'link');
+    assert.equal(linkedResource.link_url, 'https://example.com/lesson');
     const chapterLevelResource = await classroomService.createClassLearningResource(teacherAuth, classId, {
       ...input,
       chapter: 'Chương 1',

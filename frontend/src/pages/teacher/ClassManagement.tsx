@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, BookOpenCheck, Search, Star, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, BookOpenCheck, Plus, Search, Star, UserPlus, Users, X } from 'lucide-react';
 import { getClass, listClasses, listClassSubjects, type SchoolClass } from '@/api/schoolApi';
 import { TeacherClassAssignments } from '@/pages/teacher/TeacherClassAssignments';
 import { TeacherClassGradebook } from '@/pages/teacher/TeacherClassGradebook';
@@ -13,6 +13,22 @@ const tabs = [
 type ClassTab = (typeof tabs)[number]['id'];
 type HomeroomTab = 'teaching-subjects' | 'all-subjects';
 
+interface DemoStudent {
+  id: string;
+  fullName: string;
+}
+
+interface DemoClass {
+  id: string;
+  name: string;
+  grade: string;
+  students: DemoStudent[];
+}
+
+function studentNamesFromText(value: string): string[] {
+  return value.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
+}
+
 function ErrorMessage({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
@@ -21,6 +37,102 @@ function ErrorMessage({ message, onRetry }: { message: string; onRetry: () => vo
         Thử tải lại
       </button>
     </div>
+  );
+}
+
+function DemoClassDetail({
+  classroom,
+  onBack,
+  onAddStudents,
+}: {
+  classroom: DemoClass;
+  onBack: () => void;
+  onAddStudents: (names: string[]) => void;
+}) {
+  const [studentNames, setStudentNames] = useState('');
+  const [studentError, setStudentError] = useState('');
+
+  const addStudents = () => {
+    const names = studentNamesFromText(studentNames);
+    if (names.length === 0) {
+      setStudentError('Nhập ít nhất một tên học sinh.');
+      return;
+    }
+    onAddStudents(names);
+    setStudentNames('');
+    setStudentError('');
+  };
+
+  return (
+    <div className="space-y-5 animate-fadeIn pb-12">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-blue-700">
+        <ArrowLeft className="h-4 w-4" /> Quay lại danh sách lớp
+      </button>
+      <section className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
+        Đây là lớp demo trên giao diện. Danh sách này chưa tạo tài khoản và chưa được lưu lên hệ thống.
+      </section>
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-950">{classroom.name}</h1>
+            <p className="mt-1 text-sm text-slate-500">{classroom.students.length} học sinh · Bản demo</p>
+          </div>
+          <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">Lớp demo</span>
+        </div>
+        <div className="grid gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 md:grid-cols-[1fr_auto] md:items-end">
+          <label className="block text-sm font-medium text-slate-700">
+            Thêm học sinh
+            <textarea
+              value={studentNames}
+              onChange={(event) => setStudentNames(event.target.value)}
+              placeholder={'Mỗi học sinh một dòng\nVí dụ: Nguyễn Văn An'}
+              rows={3}
+              className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            />
+          </label>
+          <button type="button" onClick={addStudents} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+            <UserPlus className="h-4 w-4" /> Thêm vào lớp
+          </button>
+          {studentError && <p role="alert" className="text-sm text-rose-700 md:col-span-2">{studentError}</p>}
+        </div>
+        {classroom.students.length === 0 ? (
+          <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Chưa có học sinh. Thêm tên ở trên để xem danh sách demo.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] text-left text-sm">
+              <thead className="border-y border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                <tr><th className="p-3">STT</th><th className="p-3">Họ và tên</th><th className="p-3">Tài khoản</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {classroom.students.map((student, index) => (
+                  <tr key={student.id}>
+                    <td className="p-3 text-slate-500">{index + 1}</td>
+                    <td className="p-3 font-semibold text-slate-900">{student.fullName}</td>
+                    <td className="p-3 text-slate-500">Chưa tạo</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function AddDemoClassCard({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex min-h-[228px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-300 bg-white p-5 text-center transition hover:border-blue-500 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+    >
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-blue-700 transition group-hover:scale-105 group-hover:bg-blue-200">
+        <Plus aria-hidden="true" className="h-10 w-10" strokeWidth={2.5} />
+      </span>
+      <span className="mt-4 text-lg font-bold text-slate-900">Thêm lớp demo</span>
+      <span className="mt-1 max-w-56 text-sm leading-5 text-slate-500">Tạo lớp và danh sách học sinh mẫu, chưa tạo tài khoản</span>
+    </button>
   );
 }
 
@@ -184,7 +296,13 @@ function ClassDetailView({ classId, onBack }: { classId: string; onBack: () => v
 
 export function ClassManagement() {
   const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [demoClasses, setDemoClasses] = useState<DemoClass[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const [selectedDemoClassId, setSelectedDemoClassId] = useState<string | null>(null);
+  const [showCreateDemoClass, setShowCreateDemoClass] = useState(false);
+  const [newDemoClassName, setNewDemoClassName] = useState('');
+  const [newDemoStudentNames, setNewDemoStudentNames] = useState('');
+  const [demoClassError, setDemoClassError] = useState('');
   const [classQuery, setClassQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('');
   const [loading, setLoading] = useState(true);
@@ -199,6 +317,12 @@ export function ClassManagement() {
     (!selectedGrade || classData.grade === selectedGrade)
     && (!classQuery.trim()
       || `${classData.name} ${classData.code}`.toLocaleLowerCase('vi')
+        .includes(classQuery.trim().toLocaleLowerCase('vi')))
+  ));
+  const filteredDemoClasses = demoClasses.filter((classData) => (
+    (!selectedGrade || !classData.grade || classData.grade === selectedGrade)
+    && (!classQuery.trim()
+      || `${classData.name} demo`.toLocaleLowerCase('vi')
         .includes(classQuery.trim().toLocaleLowerCase('vi')))
   ));
 
@@ -224,9 +348,57 @@ export function ClassManagement() {
     };
   }, [reloadKey]);
 
+  const selectedDemoClass = demoClasses.find((classData) => classData.id === selectedDemoClassId);
+  if (selectedDemoClass) {
+    return (
+      <DemoClassDetail
+        classroom={selectedDemoClass}
+        onBack={() => setSelectedDemoClassId(null)}
+        onAddStudents={(names) => setDemoClasses((current) => current.map((classData) => (
+          classData.id === selectedDemoClass.id
+            ? {
+              ...classData,
+              students: [
+                ...classData.students,
+                ...names.map((fullName) => ({
+                  id: `demo-student-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                  fullName,
+                })),
+              ],
+            }
+            : classData
+        )))}
+      />
+    );
+  }
+
   if (selectedClassId) {
     return <ClassDetailView classId={selectedClassId} onBack={() => setSelectedClassId(null)} />;
   }
+
+  const createDemoClass = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newDemoClassName.trim();
+    if (!name) {
+      setDemoClassError('Nhập tên lớp trước khi tạo.');
+      return;
+    }
+    const grade = name.match(/(?:^|\D)(10|11|12)/)?.[1] ?? '';
+    const demoClass: DemoClass = {
+      id: `demo-class-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      grade,
+      students: studentNamesFromText(newDemoStudentNames).map((fullName, index) => ({
+        id: `demo-student-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+        fullName,
+      })),
+    };
+    setDemoClasses((current) => [...current, demoClass]);
+    setNewDemoClassName('');
+    setNewDemoStudentNames('');
+    setDemoClassError('');
+    setShowCreateDemoClass(false);
+  };
 
   return (
     <div className="flex min-h-[calc(100vh-190px)] flex-col gap-4 animate-fadeIn">
@@ -248,13 +420,13 @@ export function ClassManagement() {
         <div role="status" className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
           Đang tải danh sách lớp...
         </div>
-      ) : !error && classes.length === 0 ? (
-        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm">
-          <Search className="mx-auto mb-4 h-12 w-12 text-slate-300" />
-          <p className="text-lg font-semibold text-slate-800">Chưa có lớp được phân công</p>
-        </div>
       ) : !error ? (
         <>
+      {classes.length === 0 && demoClasses.length === 0 && (
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          Chưa có lớp được phân công. Bạn có thể tạo lớp demo để thử giao diện; dữ liệu này chỉ tồn tại trong phiên hiện tại.
+        </div>
+      )}
           <section aria-label="Lọc danh sách lớp" className="flex flex-col gap-3 sm:flex-row">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Tìm theo tên hoặc mã lớp</span>
@@ -281,7 +453,7 @@ export function ClassManagement() {
               </select>
             </label>
           </section>
-          {filteredClasses.length > 0 ? (
+          {filteredClasses.length > 0 || filteredDemoClasses.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
           {filteredClasses.map((classData) => (
             <article
@@ -320,14 +492,93 @@ export function ClassManagement() {
               </button>
             </article>
           ))}
+          {filteredDemoClasses.map((classData) => (
+            <article
+              key={classData.id}
+              className="group relative isolate flex min-h-[228px] flex-col overflow-hidden rounded-2xl border border-violet-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-400" />
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="min-w-0 truncate text-3xl font-extrabold tracking-tight text-slate-950">{classData.name}</h2>
+                <span className="shrink-0 rounded-full bg-violet-100 px-2 py-1 text-[0.625rem] font-bold text-violet-800">DEMO</span>
+              </div>
+              <p className="mt-3 text-sm font-medium text-slate-500">Điểm trung bình môn lớp: <span className="text-xl font-bold text-slate-400">—</span></p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                <span className="font-semibold text-violet-700">Chưa có bài tập</span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
+                  <Users className="h-4 w-4 text-slate-400" /> {classData.students.length} học sinh
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDemoClassId(classData.id)}
+                className="mt-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
+              >
+                Xem lớp <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </article>
+          ))}
+          <AddDemoClassCard onClick={() => { setDemoClassError(''); setShowCreateDemoClass(true); }} />
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-              Không tìm thấy lớp phù hợp với bộ lọc.
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
+              <div className="flex min-h-[228px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+                Không tìm thấy lớp phù hợp với bộ lọc.
+              </div>
+              <AddDemoClassCard onClick={() => { setDemoClassError(''); setShowCreateDemoClass(true); }} />
             </div>
           )}
         </>
       ) : null}
+      {showCreateDemoClass && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowCreateDemoClass(false);
+        }}>
+          <form
+            onSubmit={createDemoClass}
+            className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-demo-class-title"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="create-demo-class-title" className="text-lg font-bold text-slate-950">Tạo lớp demo</h2>
+                <p className="mt-1 text-sm text-slate-500">Chỉ tạo dữ liệu xem thử trong phiên này, chưa tạo tài khoản hay lưu lên hệ thống.</p>
+              </div>
+              <button type="button" onClick={() => setShowCreateDemoClass(false)} aria-label="Đóng" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <label className="block text-sm font-medium text-slate-700">
+              Tên lớp
+              <input
+                autoFocus
+                value={newDemoClassName}
+                onChange={(event) => setNewDemoClassName(event.target.value)}
+                placeholder="Ví dụ: 11A2"
+                maxLength={80}
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
+              Danh sách học sinh (không bắt buộc)
+              <textarea
+                value={newDemoStudentNames}
+                onChange={(event) => setNewDemoStudentNames(event.target.value)}
+                placeholder={'Mỗi học sinh một dòng\nNguyễn Văn An\nTrần Thị Bình'}
+                rows={5}
+                className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            {demoClassError && <p role="alert" className="text-sm text-rose-700">{demoClassError}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowCreateDemoClass(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Hủy</button>
+              <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Tạo lớp demo</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

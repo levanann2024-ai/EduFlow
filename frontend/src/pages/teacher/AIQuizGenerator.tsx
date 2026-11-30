@@ -1,5 +1,5 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { Sparkles, Wand2, Copy, Check, RefreshCw, Download, ChevronDown, ChevronRight, BookOpen, GraduationCap, Layers, Target, Lightbulb, Plus, Trash2, FileText } from 'lucide-react';
+import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { Wand2, Copy, Check, RefreshCw, Download, ChevronDown, ChevronRight, BookOpen, GraduationCap, Layers, Target, Lightbulb, Plus, Trash2, FileText } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -8,9 +8,13 @@ import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
 import type { QuizQuestion } from '@/types';
 import { authenticatedFetch } from '@/auth/authApi';
+import { MathAnswerEditor } from '@/components/MathAnswerEditor';
 import { getAISubjectExamples } from './aiSubjectExamples';
+import { containsUndefinedPlaceholder, normalizeGeneratedQuestionText } from '@/utils/generatedQuestionText';
 
 interface GeneratedQuestionSet {
+  id?: string;
+  title?: string;
   topic: string;
   subject: string;
   grade: string;
@@ -62,7 +66,52 @@ function normalizeVietnameseReadingDetails(value: unknown): VietnameseReadingDet
   }), { ...emptyVietnameseReadingDetails });
 }
 
+async function compressQuestionIllustration(illustration: NonNullable<QuizQuestion['illustration']>) {
+  const source = await fetch(illustration.dataUrl);
+  if (!source.ok) throw new Error('Không thể đọc ảnh minh họa do AI tạo.');
+  const image = await createImageBitmap(await source.blob());
+  try {
+    const render = async (maxDimension: number, quality: number) => {
+      const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Không thể xử lý ảnh minh họa trên trình duyệt này.');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Không thể nén ảnh minh họa.'));
+        }, 'image/jpeg', quality);
+      });
+    };
+
+    let compressed = await render(512, 0.62);
+    for (const quality of [0.5, 0.4, 0.3]) {
+      if (compressed.size <= 20 * 1024) break;
+      compressed = await render(512, quality);
+    }
+    if (compressed.size > 20 * 1024) compressed = await render(384, 0.28);
+    if (compressed.size > 20 * 1024) {
+      throw new Error('Ảnh minh họa quá lớn để lưu cùng đề. Hãy tạo lại đề hoặc bỏ ảnh.');
+    }
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === 'string'
+        ? resolve(reader.result)
+        : reject(new Error('Không thể mã hóa ảnh minh họa.'));
+      reader.onerror = () => reject(reader.error ?? new Error('Không thể mã hóa ảnh minh họa.'));
+      reader.readAsDataURL(compressed);
+    });
+    return { ...illustration, dataUrl };
+  } finally {
+    image.close();
+  }
+}
+
 interface GeneratedAssessmentDraft {
+  id?: string;
   topic: string;
   subject?: string;
   readingMode?: VietnameseReadingMode;
@@ -76,6 +125,7 @@ interface GeneratedAssessmentDraft {
   vietnameseCounts: { recognition: number; comprehension: number; application: number };
   includeReading?: boolean;
   includeWriting?: boolean;
+  generateImages?: boolean;
   writingFormat: VietnameseWritingFormat;
   generalCounts: { multipleChoice: number; trueFalse: number; shortAnswer: number; essay: number };
   sectionPoints: Record<GeneratedQuestionType, number>;
@@ -87,6 +137,12 @@ interface GeneratedAssessmentDraft {
 }
 
 const assessmentDraftKey = (type: AssessmentType) => `eduflow.teacher.ai-assessment-preview.${type}`;
+
+function createAssessmentId() {
+  return `assessment-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+}
 
 function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | null {
   try {
@@ -100,6 +156,12 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
       || typeof draft.grade !== 'string'
       || !Array.isArray(draft.questions)
       || !draft.questions.every((question) => question && typeof question.question === 'string' && Array.isArray(question.options))
+      || draft.questions.some((question) => (
+        containsUndefinedPlaceholder(question.question)
+        || question.options.some((option) => typeof option === 'string' && containsUndefinedPlaceholder(option))
+        || (typeof question.correctAnswer === 'string' && containsUndefinedPlaceholder(question.correctAnswer))
+        || (typeof question.explanation === 'string' && containsUndefinedPlaceholder(question.explanation))
+      ))
     ) return null;
     const hasSectionSelectionSettings = typeof draft.includeReading === 'boolean'
       || typeof draft.includeWriting === 'boolean';
@@ -107,6 +169,7 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
       && draft.subject === 'Tiếng Anh'
       && draft.numQuestions === 5;
     return {
+      id: typeof draft.id === 'string' && draft.id.trim() ? draft.id : createAssessmentId(),
       topic: draft.topic,
       subject: typeof draft.subject === 'string' ? draft.subject : '',
       readingMode: draft.readingMode === 'details' || draft.readingMode === 'full-text'
@@ -161,6 +224,7 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
 }
 
 const subjects = ['Toán học', 'Vật lý', 'Hóa học', 'Sinh học', 'Ngữ văn', 'Lịch sử', 'Địa lý', 'Tiếng Anh'];
+const isMathematicsSubject = (value: string) => ['toán', 'toán học'].includes(value.trim().toLocaleLowerCase('vi'));
 const practiceFormats: { value: PracticeFormat; label: string }[] = [
   { value: 'free', label: 'Tự do / ngẫu nhiên' },
   { value: 'multiple-choice', label: 'Trắc nghiệm' },
@@ -184,11 +248,17 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
   if (typeof questionText !== 'string' || !questionText.trim()) {
     throw new Error(`Câu ${index + 1} thiếu nội dung câu hỏi.`);
   }
+  if (containsUndefinedPlaceholder(questionText)) {
+    throw new Error(`Câu ${index + 1} chứa chỗ trống "undefined" do AI trả về. Hãy tạo lại đề.`);
+  }
   const rawOptions = raw.options ?? raw.choices;
   if (rawOptions !== undefined && (!Array.isArray(rawOptions) || !rawOptions.every((option) => typeof option === 'string'))) {
     throw new Error(`Câu ${index + 1} có danh sách phương án không hợp lệ.`);
   }
   const options = Array.isArray(rawOptions) ? rawOptions : [];
+  if (options.some((option) => containsUndefinedPlaceholder(option))) {
+    throw new Error(`Câu ${index + 1} có phương án chứa chỗ trống "undefined". Hãy tạo lại đề.`);
+  }
   const rawType = raw.type ?? raw.questionType;
   const inferredType = rawType === undefined && options.length === 4
     ? 'multiple-choice'
@@ -199,6 +269,13 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
   const type = inferredType as GeneratedQuestionType;
   const answer = raw.correctAnswer ?? raw.answer;
   const answerText = typeof answer === 'string' ? answer : '';
+  if (containsUndefinedPlaceholder(answerText)) {
+    throw new Error(`Câu ${index + 1} có đáp án chứa chỗ trống "undefined". Hãy tạo lại đề.`);
+  }
+  const explanation = typeof raw.explanation === 'string' ? raw.explanation : '';
+  if (containsUndefinedPlaceholder(explanation)) {
+    throw new Error(`Câu ${index + 1} có giải thích chứa chỗ trống "undefined". Hãy tạo lại đề.`);
+  }
   const rawIndex = raw.correctIndex;
   const answerIndex = answerText ? options.indexOf(answerText) : -1;
   const correctIndex = typeof rawIndex === 'number' && Number.isInteger(rawIndex)
@@ -209,6 +286,18 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
     && rawCorrectAnswers.every((item) => typeof item === 'boolean')
     ? rawCorrectAnswers as boolean[]
     : undefined;
+  const rawIllustration = raw.illustration;
+  const illustration = rawIllustration && typeof rawIllustration === 'object' && !Array.isArray(rawIllustration)
+    ? rawIllustration as Record<string, unknown>
+    : null;
+  if (rawIllustration !== undefined
+    && (!illustration
+      || typeof illustration.dataUrl !== 'string'
+      || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(illustration.dataUrl)
+      || typeof illustration.alt !== 'string'
+      || illustration.alt.length > 300)) {
+    throw new Error(`Câu ${index + 1} có ảnh minh họa không hợp lệ.`);
+  }
   const difficulty = ['easy', 'medium', 'hard'].includes(String(raw.difficulty))
     ? raw.difficulty as QuizQuestion['difficulty']
     : 'medium';
@@ -236,11 +325,17 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
     type,
     question: questionText,
     options: options as string[],
+    ...(illustration ? {
+      illustration: {
+        dataUrl: illustration.dataUrl as string,
+        alt: illustration.alt as string,
+      },
+    } : {}),
     correctIndex: type === 'multiple-choice' ? correctIndex : -1,
     correctAnswer: answerText || (type === 'multiple-choice' ? options[correctIndex] : ''),
     correctAnswers,
     points,
-    explanation: typeof raw.explanation === 'string' ? raw.explanation : '',
+    explanation,
     difficulty,
   };
 }
@@ -403,7 +498,7 @@ export function AIQuizGenerator({
   assignedSubjects = [],
   onAssessmentTypeChange,
 }: {
-  onSaveQuestions: (set: GeneratedQuestionSet) => void;
+  onSaveQuestions: (set: GeneratedQuestionSet) => void | Promise<void>;
   saveLabel?: string;
   examMode?: boolean;
   assessmentType?: 'practice' | 'official';
@@ -428,6 +523,7 @@ export function AIQuizGenerator({
   const [vietnameseCounts, setVietnameseCounts] = useState(initialDraft?.vietnameseCounts ?? defaultVietnameseCounts);
   const [includeReading, setIncludeReading] = useState(initialDraft?.includeReading ?? true);
   const [includeWriting, setIncludeWriting] = useState(initialDraft?.includeWriting ?? true);
+  const [generateImages, setGenerateImages] = useState(initialDraft?.generateImages ?? false);
   const [writingFormat, setWritingFormat] = useState<VietnameseWritingFormat>(initialDraft?.writingFormat ?? 'paragraph-and-essay');
   const [generalCounts, setGeneralCounts] = useState(initialDraft?.generalCounts ?? { multipleChoice: 12, trueFalse: 2, shortAnswer: 4, essay: 6 });
   const [sectionPoints, setSectionPoints] = useState<Record<GeneratedQuestionType, number>>(initialDraft?.sectionPoints ?? {
@@ -440,16 +536,26 @@ export function AIQuizGenerator({
   const [paragraphSection, setParagraphSection] = useState(initialDraft?.paragraphSection ?? '');
   const [essaySection, setEssaySection] = useState(initialDraft?.essaySection ?? initialDraft?.writtenSection ?? '');
   const [questions, setQuestions] = useState<QuizQuestion[]>(initialDraft?.questions ?? []);
+  const [assessmentId, setAssessmentId] = useState(initialDraft?.id ?? createAssessmentId());
   const [sourceReferences, setSourceReferences] = useState<SourceReference[]>(initialDraft?.sourceReferences ?? []);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [originalQuestion, setOriginalQuestion] = useState<QuizQuestion | null>(null);
+  const [saveNameDialogOpen, setSaveNameDialogOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [saveNameError, setSaveNameError] = useState('');
+  const [savingAssessment, setSavingAssessment] = useState(false);
 
   useEffect(() => {
     if (!assessmentType) return;
+    setEditingQuestionId(null);
+    setOriginalQuestion(null);
     const draft = readAssessmentDraft(assessmentType);
     if (draft) {
+      setAssessmentId(draft.id ?? createAssessmentId());
       setTopic(draft.topic);
       setSubject(assignedSubjects.includes(draft.subject ?? '') ? draft.subject! : assignedSubjects[0] ?? '');
       setReadingMode(draft.readingMode ?? 'details');
@@ -462,6 +568,7 @@ export function AIQuizGenerator({
       setVietnameseCounts(draft.vietnameseCounts);
       setIncludeReading(draft.includeReading ?? true);
       setIncludeWriting(draft.includeWriting ?? true);
+      setGenerateImages(draft.generateImages ?? false);
       setWritingFormat(draft.writingFormat);
       setGeneralCounts(draft.generalCounts);
       setSectionPoints(draft.sectionPoints);
@@ -470,7 +577,9 @@ export function AIQuizGenerator({
       setEssaySection(draft.essaySection || draft.writtenSection);
       setQuestions(draft.questions);
     } else {
+      setAssessmentId(createAssessmentId());
       setQuestions([]);
+      setGenerateImages(false);
     }
     setError('');
     setExpandedId(null);
@@ -587,6 +696,7 @@ export function AIQuizGenerator({
     if (!assessmentType) return;
     try {
       localStorage.setItem(assessmentDraftKey(assessmentType), JSON.stringify({
+        id: assessmentId,
         topic: assessmentTopic,
         subject,
         readingMode,
@@ -600,6 +710,7 @@ export function AIQuizGenerator({
         vietnameseCounts,
         includeReading,
         includeWriting,
+        generateImages,
         writingFormat,
         generalCounts,
         sectionPoints,
@@ -614,6 +725,34 @@ export function AIQuizGenerator({
     }
   };
 
+  const updateQuestion = (questionId: string, updates: Partial<QuizQuestion>) => {
+    const updatedQuestions = questions.map((question) => (
+      question.id === questionId ? { ...question, ...updates } : question
+    ));
+    setQuestions(updatedQuestions);
+  };
+
+  const startEditingQuestion = (question: QuizQuestion) => {
+    setEditingQuestionId(question.id);
+    setOriginalQuestion({
+      ...question,
+      options: [...question.options],
+      correctAnswers: question.correctAnswers ? [...question.correctAnswers] : undefined,
+    });
+    setExpandedId(question.id);
+  };
+
+  const cancelEditingQuestion = () => {
+    if (editingQuestionId && originalQuestion) {
+      const restoredQuestions = questions.map((question) => (
+        question.id === editingQuestionId ? originalQuestion : question
+      ));
+      setQuestions(restoredQuestions);
+    }
+    setEditingQuestionId(null);
+    setOriginalQuestion(null);
+  };
+
   const handleGenerate = async () => {
     if (
       !(assessmentType && isVietnamese && !hasReadingSection)
@@ -625,6 +764,10 @@ export function AIQuizGenerator({
       return;
     }
     setGenerating(true);
+    const generatedAssessmentId = createAssessmentId();
+    setAssessmentId(generatedAssessmentId);
+    setEditingQuestionId(null);
+    setOriginalQuestion(null);
     setQuestions([]);
     setSourceReferences([]);
     setError('');
@@ -718,6 +861,7 @@ export function AIQuizGenerator({
           subject,
           ...(examQuestionStructure ? { questionStructure: examQuestionStructure } : {}),
           useWebGrounding: Boolean(assessmentType && isVietnamese && hasReadingSection),
+          generateImages: generateImages && examMode && isMathematicsSubject(subject),
         }),
       });
       const result: {
@@ -735,6 +879,17 @@ export function AIQuizGenerator({
         throw new Error(`AI trả về ${result.data.length} câu, trong khi yêu cầu ${quantity} câu. Hãy thử tạo lại.`);
       }
       let normalizedQuestions = result.data.map(normalizeGeneratedQuestion);
+      if (generateImages && examMode && isMathematicsSubject(subject)) {
+        const questionsWithImages = normalizedQuestions.filter((question) => question.illustration);
+        if (questionsWithImages.length === 0 || questionsWithImages.length > 3) {
+          throw new Error('Không nhận được số ảnh minh họa hợp lệ từ AI. Hãy thử tạo lại đề.');
+        }
+        normalizedQuestions = await Promise.all(normalizedQuestions.map(async (question) => (
+          question.illustration
+            ? { ...question, illustration: await compressQuestionIllustration(question.illustration) }
+            : question
+        )));
+      }
       if (expectedTypes.length > 0) {
         const mismatchIndex = normalizedQuestions.findIndex((question, index) => question.type !== expectedTypes[index]);
         if (mismatchIndex >= 0) {
@@ -764,6 +919,7 @@ export function AIQuizGenerator({
       if (assessmentType) {
         try {
           localStorage.setItem(assessmentDraftKey(assessmentType), JSON.stringify({
+            id: generatedAssessmentId,
             topic: assessmentTopic,
             subject,
             readingMode,
@@ -777,6 +933,7 @@ export function AIQuizGenerator({
             vietnameseCounts,
             includeReading,
             includeWriting,
+            generateImages,
             writingFormat,
             generalCounts,
             sectionPoints,
@@ -791,7 +948,12 @@ export function AIQuizGenerator({
         }
       }
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Không thể kết nối tới AI server.');
+      const message = requestError instanceof Error
+        ? requestError.message
+        : 'Không thể kết nối tới AI server.';
+      setError(/GoogleGenerativeAI Error|Request aborted|operation was aborted/i.test(message)
+        ? 'AI phản hồi quá lâu hoặc kết nối bị gián đoạn. Hãy kiểm tra mạng rồi thử tạo lại.'
+        : message);
     } finally {
       setGenerating(false);
     }
@@ -800,6 +962,54 @@ export function AIQuizGenerator({
   const handleCopy = (id: string) => {
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const getGeneratedQuestionSet = (title?: string): GeneratedQuestionSet => ({
+    id: assessmentId,
+    ...(title ? { title } : {}),
+    topic: assessmentTopic.trim()
+      || (isVietnamese && hasWritingSection ? vietnameseWritingInstructions.slice(0, 80) : '')
+      || (examMode ? writtenSection.trim().slice(0, 80) : topic),
+    subject,
+    grade,
+    questions: distributedQuestions,
+    sourceReferences,
+    ...(examMode ? {
+      durationMinutes: null,
+      structureSummary: examStructure,
+      sectionPoints: !isVietnamese && !isEnglish ? sectionPoints : undefined,
+      writtenSection: hasWritingSection ? vietnameseWritingInstructions || writtenSection : '',
+    } : {}),
+  });
+
+  const beginSaving = () => {
+    if (examMode) {
+      const dateLabel = new Date().toLocaleDateString('vi-VN');
+      setSaveName(`Đề kiểm tra - ${subject} - ${grade} - ${dateLabel}`.slice(0, 200));
+      setSaveNameError('');
+      setSaveNameDialogOpen(true);
+      return;
+    }
+    onSaveQuestions(getGeneratedQuestionSet());
+  };
+
+  const saveNamedExam = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = saveName.trim();
+    if (!title || title.length > 200) {
+      setSaveNameError('Tên đề phải có từ 1 đến 200 ký tự.');
+      return;
+    }
+    setSavingAssessment(true);
+    setSaveNameError('');
+    try {
+      await onSaveQuestions(getGeneratedQuestionSet(title));
+      setSaveNameDialogOpen(false);
+    } catch (saveError) {
+      setSaveNameError(saveError instanceof Error ? saveError.message : 'Không thể lưu đề. Hãy thử lại.');
+    } finally {
+      setSavingAssessment(false);
+    }
   };
 
   const handleDownload = () => {
@@ -817,10 +1027,10 @@ export function AIQuizGenerator({
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-14rem)] lg:min-h-0 lg:grid-cols-3 lg:grid-rows-1 lg:overflow-hidden">
         {/* Config panel */}
-        <div className="lg:col-span-1">
-          <div className="card p-4 sticky top-4">
+        <div className="lg:col-span-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <div className="card p-4">
 
             {assessmentType && (
               <div className="mb-4 space-y-3 border-b border-slate-100 pb-4">
@@ -888,9 +1098,10 @@ export function AIQuizGenerator({
                     setSubject(nextSubject);
                     setNumQuestions(nextSubject === 'Tiếng Anh' ? 40 : 5);
                     setPracticeFormat(nextSubject === 'Tiếng Anh' ? 'multiple-choice' : 'free');
+                    setGenerateImages(false);
                     setQuestions([]);
                     setError('');
-                    persistAssessmentDraft({ subject: nextSubject, questions: [] });
+                    persistAssessmentDraft({ subject: nextSubject, questions: [], generateImages: false });
                   }}
                   className="input-field cursor-pointer"
                 >
@@ -907,9 +1118,10 @@ export function AIQuizGenerator({
                       setSubject(nextSubject);
                       setNumQuestions(nextSubject === 'Tiếng Anh' ? 40 : 5);
                       setPracticeFormat(nextSubject === 'Tiếng Anh' ? 'multiple-choice' : 'free');
+                      setGenerateImages(false);
                       setQuestions([]);
                       setError('');
-                      persistAssessmentDraft({ subject: nextSubject, questions: [] });
+                      persistAssessmentDraft({ subject: nextSubject, questions: [], generateImages: false });
                     }}
                     className="input-field mt-1 h-9 min-w-0 px-2 text-xs"
                   >
@@ -960,8 +1172,8 @@ export function AIQuizGenerator({
               </div>}
 
               {assessmentType && isVietnamese && !hasReadingSection ? null : <div>
-                <label className={`${assessmentType && isVietnamese ? 'text-base font-semibold text-slate-700' : 'text-sm font-medium text-slate-600'} mb-1.5 flex items-center gap-1.5`}>
-                  <Target className="w-3.5 h-3.5 text-slate-400" />
+                <label className="mb-2 flex items-center gap-2 text-base font-semibold text-slate-700">
+                  <Target className="h-4 w-4 text-slate-400" />
                   {assessmentType && isVietnamese ? 'Thông tin bài đọc hiểu' : 'Chủ đề / Nội dung'}
                 </label>
                 {assessmentType && isVietnamese ? (
@@ -993,8 +1205,8 @@ export function AIQuizGenerator({
                     placeholder={examMode
                       ? `Nhập phạm vi kiến thức môn ${subject} muốn kiểm tra...`
                       : `Ví dụ: ${subjectExamples.topic}`}
-                    rows={3}
-                    className="input-field resize-none"
+                    rows={4}
+                    className="input-field min-h-32 resize-y text-base leading-relaxed placeholder:text-sm"
                   />
                 )}
               </div>}
@@ -1264,6 +1476,24 @@ export function AIQuizGenerator({
               </div>}
 
               {examQuestionLimitExceeded && <p role="alert" className="text-sm text-rose-700">Đề thi tối đa 50 câu. Hãy giảm số câu trong cấu trúc đề.</p>}
+              {examMode && isMathematicsSubject(subject) && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <label className="flex cursor-pointer items-start gap-2 text-sm font-medium text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={generateImages}
+                      disabled={generating}
+                      onChange={(event) => {
+                        const enabled = event.target.checked;
+                        setGenerateImages(enabled);
+                        persistAssessmentDraft({ generateImages: enabled });
+                      }}
+                      className="mt-0.5 accent-blue-600"
+                    />
+                    <span>Tạo ảnh minh họa cho một số bài toán thực tế (tối đa 3 ảnh)</span>
+                  </label>
+                </div>
+              )}
               <button onClick={handleGenerate} disabled={(!(assessmentType && isVietnamese && !hasReadingSection) && !assessmentTopic.trim() && !(examMode && !isVietnamese && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese && !isEnglish && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 {generating ? (
                   <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Đang tạo...</>
@@ -1276,7 +1506,7 @@ export function AIQuizGenerator({
         </div>
 
         {/* Results */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-800">
               {assessmentType === 'official' ? 'Xem trước bài kiểm tra chính thức' : assessmentType === 'practice' ? 'Xem trước bài tập tự luyện' : 'Kết quả tạo câu hỏi'}
@@ -1284,7 +1514,7 @@ export function AIQuizGenerator({
             {assessmentType &&             <span className="text-xs text-slate-500">{requestedQuestionCount} câu</span>}
           </div>
           {generating ? (
-            <GeneratingSkeleton num={requestedQuestionCount} />
+            <GeneratingSkeleton num={requestedQuestionCount} generateImages={generateImages && examMode && isMathematicsSubject(subject)} />
           ) : error ? (
             <div className="card p-10 text-center text-sm text-rose-600">{error}</div>
           ) : questions.length > 0 ? (
@@ -1307,21 +1537,7 @@ export function AIQuizGenerator({
                   </button>
                   <button
                     disabled={examMode && !isVietnamese && !isEnglish && (!sectionPointsValid || !generatedStructureMatches)}
-                    onClick={() => onSaveQuestions({
-                    topic: assessmentTopic.trim()
-                      || (isVietnamese && hasWritingSection ? vietnameseWritingInstructions.slice(0, 80) : '')
-                      || (examMode ? writtenSection.trim().slice(0, 80) : topic),
-                    subject,
-                    grade,
-                    questions: distributedQuestions,
-                    sourceReferences,
-                    ...(examMode ? {
-                      durationMinutes: null,
-                      structureSummary: examStructure,
-                      sectionPoints: !isVietnamese && !isEnglish ? sectionPoints : undefined,
-                      writtenSection: hasWritingSection ? vietnameseWritingInstructions || writtenSection : '',
-                    } : {}),
-                  })}
+                    onClick={beginSaving}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" /> {saveLabel}
@@ -1367,6 +1583,7 @@ export function AIQuizGenerator({
 
               {questions.map((q, i) => {
                 const expanded = expandedId === q.id;
+                const editing = editingQuestionId === q.id;
                 const displayedQuestion = distributedQuestions[i];
                 return (
                   <div key={q.id} className="card overflow-hidden">
@@ -1381,11 +1598,78 @@ export function AIQuizGenerator({
                               <p className="mb-1 text-[0.6875rem] font-semibold text-blue-700">
                                 {questionTypeLabel(q.type)}{examMode && ` - ${Number(displayedQuestion.points?.toFixed(2) ?? 0)} điểm`}
                               </p>
-                              <MathText text={q.question} className="font-medium text-slate-800 text-sm leading-relaxed" />
+                              {editing ? (
+                                <div className="mt-2">
+                                  <p className="text-sm font-medium text-slate-700">Nội dung câu hỏi</p>
+                                  <MathAnswerEditor
+                                    value={q.question}
+                                    onChange={(value) => updateQuestion(q.id, { question: value })}
+                                    onBlur={() => undefined}
+                                    editable
+                                    allowTables
+                                    ariaLabel={`Nội dung câu hỏi ${i + 1}`}
+                                  />
+                                </div>
+                              ) : (
+                                <MathText text={q.question} className="font-medium text-slate-800 text-sm leading-relaxed" />
+                              )}
                             </div>
                           </div>
+                          {q.illustration && (
+                            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
+                              <img
+                                src={q.illustration.dataUrl}
+                                alt={q.illustration.alt}
+                                className="mx-auto max-h-64 max-w-full rounded-md object-contain"
+                              />
+                              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="text-amber-800">Ảnh AI tạo — vui lòng kiểm tra trước khi sử dụng.</span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuestion(q.id, { illustration: undefined })}
+                                  className="font-semibold text-rose-700 hover:text-rose-900"
+                                >
+                                  Bỏ ảnh
+                                </button>
+                              </div>
+                            </div>
+                          )}
                           {q.type === 'multiple-choice' && <div className="mt-2.5 space-y-1.5">
                             {q.options.map((opt, j) => (
+                              editing ? (
+                                <div key={j} className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50/40 p-2.5">
+                                  <label className="flex shrink-0 items-center gap-1.5 pt-2 text-xs font-medium text-slate-600">
+                                    <input
+                                      type="radio"
+                                      name={`correct-answer-${q.id}`}
+                                      checked={q.correctIndex === j}
+                                      onChange={() => updateQuestion(q.id, {
+                                        correctIndex: j,
+                                        correctAnswer: q.options[j],
+                                      })}
+                                      aria-label={`Chọn phương án ${String.fromCharCode(65 + j)} là đáp án đúng`}
+                                      className="accent-blue-600"
+                                    />
+                                    {String.fromCharCode(65 + j)}
+                                  </label>
+                                  <div className="min-w-0 flex-1">
+                                    <MathAnswerEditor
+                                      value={opt}
+                                      onChange={(value) => {
+                                        const options = q.options.map((option, index) => index === j ? value : option);
+                                        updateQuestion(q.id, {
+                                          options,
+                                          correctAnswer: q.correctIndex === j ? value : q.correctAnswer,
+                                        });
+                                      }}
+                                      onBlur={() => undefined}
+                                      editable
+                                      compact
+                                      ariaLabel={`Nội dung phương án ${String.fromCharCode(65 + j)}`}
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
                               <div
                                 key={j}
                                 className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm border transition-colors ${
@@ -1405,10 +1689,49 @@ export function AIQuizGenerator({
                                 />
                                 {expanded && j === q.correctIndex && <Check className="w-3.5 h-3.5 text-green-600 ml-auto" />}
                               </div>
+                              )
                             ))}
                           </div>}
                           {q.type === 'true-false' && <div className="mt-2.5 space-y-1.5">
-                            {q.options.map((statement, statementIndex) => (
+                            {q.options.map((statement, statementIndex) => editing ? (
+                              <div key={statementIndex} className="flex items-center gap-2 rounded-md border border-blue-100 bg-blue-50/40 p-2.5">
+                                <span className="shrink-0 text-sm font-semibold text-slate-500">{String.fromCharCode(97 + statementIndex)}.</span>
+                                <div className="min-w-0 flex-1">
+                                  <MathAnswerEditor
+                                    value={statement}
+                                    onChange={(value) => {
+                                      const options = q.options.map((option, index) => index === statementIndex ? value : option);
+                                      updateQuestion(q.id, { options });
+                                    }}
+                                    onBlur={() => undefined}
+                                    editable
+                                    compact
+                                    ariaLabel={`Nội dung nhận định ${String.fromCharCode(97 + statementIndex)}`}
+                                  />
+                                </div>
+                                <select
+                                  value={q.correctAnswers?.[statementIndex] ? 'true' : 'false'}
+                                  onChange={(event) => {
+                                    const correctAnswers = q.options.map((_, index) => (
+                                      index === statementIndex
+                                        ? event.target.value === 'true'
+                                        : q.correctAnswers?.[index] ?? false
+                                    ));
+                                    updateQuestion(q.id, {
+                                      correctAnswers,
+                                      correctAnswer: correctAnswers
+                                        .map((answer, index) => `${String.fromCharCode(97 + index)} ${answer ? 'Đúng' : 'Sai'}`)
+                                        .join('; '),
+                                    });
+                                  }}
+                                  aria-label={`Đáp án nhận định ${String.fromCharCode(97 + statementIndex)}`}
+                                  className="input-field h-9 w-24 shrink-0 text-sm"
+                                >
+                                  <option value="true">Đúng</option>
+                                  <option value="false">Sai</option>
+                                </select>
+                              </div>
+                            ) : (
                               <div key={statementIndex} className={`flex items-start gap-2 rounded-md border px-2.5 py-1.5 text-sm ${
                                 expanded ? q.correctAnswers?.[statementIndex] ? 'border-green-200 bg-green-50' : 'border-rose-100 bg-rose-50' : 'border-transparent bg-slate-50'
                               }`}>
@@ -1421,19 +1744,47 @@ export function AIQuizGenerator({
 
                           {expanded && (
                             <div className="mt-2.5 p-3 rounded-md bg-amber-50 border border-amber-100 animate-fadeIn">
-                              <div className="flex items-start gap-2">
-                                <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                                <div>
+                              {editing ? (
+                                <div className="space-y-3">
                                   {q.type !== 'multiple-choice' && q.type !== 'true-false' && (
-                                    <>
-                                      <p className="text-sm font-semibold text-amber-700 mb-0.5">Đáp án tham khảo</p>
-                                      <MathText text={q.correctAnswer ?? ''} className="mb-2 text-sm text-amber-900/80 leading-relaxed" />
-                                    </>
+                                    <label className="block space-y-1.5 text-sm font-semibold text-amber-800">
+                                      Đáp án tham khảo
+                                      <MathAnswerEditor
+                                        value={q.correctAnswer ?? ''}
+                                        onChange={(value) => updateQuestion(q.id, { correctAnswer: value })}
+                                        onBlur={() => undefined}
+                                        editable
+                                        ariaLabel={`Đáp án tham khảo câu ${i + 1}`}
+                                      />
+                                    </label>
                                   )}
-                                  <p className="text-sm font-semibold text-amber-700 mb-0.5">Giải thích</p>
-                                  <MathText text={q.explanation} className="text-sm text-amber-900/80 leading-relaxed" />
+                                  <label className="block space-y-1.5 text-sm font-semibold text-amber-800">
+                                    Giải thích
+                                    <MathAnswerEditor
+                                      value={q.explanation}
+                                      onChange={(value) => updateQuestion(q.id, { explanation: value })}
+                                      onBlur={() => undefined}
+                                      editable
+                                      compact
+                                      ariaLabel={`Giải thích câu ${i + 1}`}
+                                    />
+                                  </label>
                                 </div>
-                              </div>
+                              ) : (
+                                <div className="flex items-start gap-2">
+                                  <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                                  <div>
+                                    {q.type !== 'multiple-choice' && q.type !== 'true-false' && (
+                                      <>
+                                        <p className="text-sm font-semibold text-amber-700 mb-0.5">Đáp án tham khảo</p>
+                                        <MathText text={q.correctAnswer ?? ''} className="mb-2 text-sm text-amber-900/80 leading-relaxed" />
+                                      </>
+                                    )}
+                                    <p className="text-sm font-semibold text-amber-700 mb-0.5">Giải thích</p>
+                                    <MathText text={q.explanation} className="text-sm text-amber-900/80 leading-relaxed" />
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1442,18 +1793,47 @@ export function AIQuizGenerator({
                     <div className="flex items-center justify-between px-4 py-2 border-t border-slate-100 bg-slate-50/50">
                       <button
                         onClick={() => setExpandedId(expanded ? null : q.id)}
-                        className="flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-blue-600 transition-colors"
+                        disabled={editing}
+                        className="flex items-center gap-1 text-sm font-medium text-slate-500 transition-colors hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                         {expanded ? 'Thu gọn' : 'Xem đáp án'}
                       </button>
                       <div className="flex items-center gap-0.5">
-                        <button onClick={() => handleCopy(q.id)} className="p-1.5 rounded text-slate-400 hover:bg-white hover:text-blue-600 transition-colors">
-                          {copiedId === q.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
-                        <button className="p-1.5 rounded text-slate-400 hover:bg-white hover:text-rose-500 transition-colors">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {editing ? (
+                          <>
+                            <button onClick={cancelEditingQuestion} className="rounded px-2 py-1 text-sm font-medium text-slate-600 hover:bg-white">
+                              Hủy
+                            </button>
+                            <button
+                              onClick={() => {
+                                persistAssessmentDraft({ questions });
+                                setEditingQuestionId(null);
+                                setOriginalQuestion(null);
+                              }}
+                              className="rounded bg-blue-600 px-2.5 py-1 text-sm font-semibold text-white hover:bg-blue-700"
+                            >
+                              Lưu
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => startEditingQuestion(q)}
+                              disabled={editingQuestionId !== null}
+                              aria-label={`Chỉnh sửa câu ${i + 1}`}
+                              className="rounded px-2 py-1 text-sm font-medium text-blue-700 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Chỉnh sửa
+                            </button>
+                            <button onClick={() => handleCopy(q.id)} aria-label={`Sao chép câu ${i + 1}`} className="p-1.5 rounded text-slate-400 hover:bg-white hover:text-blue-600 transition-colors">
+                              {copiedId === q.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                            <button aria-label={`Xóa câu ${i + 1}`} className="p-1.5 rounded text-slate-400 hover:bg-white hover:text-rose-500 transition-colors">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1465,37 +1845,75 @@ export function AIQuizGenerator({
           )}
         </div>
       </div>
+      {saveNameDialogOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (!savingAssessment && event.target === event.currentTarget) setSaveNameDialogOpen(false);
+          }}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="save-exam-title"
+            onSubmit={saveNamedExam}
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <h2 id="save-exam-title" className="text-lg font-bold text-slate-900">Đặt tên đề kiểm tra</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Tên đề được lưu riêng với chủ đề/nội dung dài của đề.
+            </p>
+            <label htmlFor="save-exam-name" className="mt-4 block text-sm font-semibold text-slate-700">
+              Tên đề
+            </label>
+            <input
+              id="save-exam-name"
+              autoFocus
+              required
+              maxLength={200}
+              value={saveName}
+              onChange={(event) => {
+                setSaveName(event.target.value);
+                setSaveNameError('');
+              }}
+              aria-describedby={saveNameError ? 'save-exam-name-error' : 'save-exam-name-hint'}
+              className="input-field mt-1.5"
+              placeholder="Ví dụ: Kiểm tra giữa kỳ - Toán 11"
+            />
+            <p id="save-exam-name-hint" className="mt-1 text-xs text-slate-500">Tối đa 200 ký tự.</p>
+            {saveNameError && <p id="save-exam-name-error" role="alert" className="mt-2 text-sm text-rose-700">{saveNameError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={savingAssessment}
+                onClick={() => setSaveNameDialogOpen(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={!saveName.trim() || savingAssessment}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {savingAssessment ? 'Đang lưu...' : 'Lưu đề'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
 
-function GeneratingSkeleton({ num }: { num: number }) {
+function GeneratingSkeleton({ num, generateImages }: { num: number; generateImages: boolean }) {
   return (
-    <div className="space-y-3">
-      <div className="card px-4 py-3 flex items-center gap-2">
-        <div className="w-7 h-7 rounded-md bg-blue-50 flex items-center justify-center">
-          <Sparkles className="w-4 h-4 text-blue-500 animate-pulse" />
-        </div>
-        <div>
-          <p className="font-semibold text-slate-800 text-sm">AI đang tạo câu hỏi...</p>
-          <p className="text-sm text-slate-400">Phân tích chủ đề và tạo bộ đề</p>
-        </div>
-      </div>
-      {Array.from({ length: Math.min(num, 4) }).map((_, i) => (
-        <div key={i} className="card p-4">
-          <div className="flex items-start gap-2.5">
-            <div className="w-6 h-6 rounded-md bg-slate-100 animate-pulse" />
-            <div className="flex-1 space-y-2.5">
-              <div className="h-4 rounded bg-slate-100 animate-pulse w-3/4" />
-              <div className="space-y-1.5">
-                {[0, 1, 2, 3].map((j) => (
-                  <div key={j} className="h-8 rounded-md bg-slate-50 animate-pulse" style={{ animationDelay: `${j * 80}ms` }} />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
+    <div role="status" aria-live="polite" className="card flex min-h-[400px] flex-col items-center justify-center px-6 py-10 text-center">
+      <RefreshCw className="h-10 w-10 animate-spin text-blue-600" aria-hidden="true" />
+      <p className="mt-5 text-lg font-bold text-slate-900">AI đang soạn {num} câu hỏi</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+        Đang phân tích nội dung và tạo đề{generateImages ? ', sau đó tạo tối đa 3 ảnh minh họa' : ''}. Đề có nhiều câu hỏi có thể cần thêm thời gian.
+      </p>
     </div>
   );
 }
@@ -1519,8 +1937,24 @@ function EmptyState({ assessmentType }: { assessmentType?: 'practice' | 'officia
 function MathText({ text, className = '' }: { text: string; className?: string }) {
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeInlineMathLayout, rehypeKatex]}>
-        {text}
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeInlineMathLayout, rehypeKatex]}
+        components={{
+          table: ({ children }) => (
+            <div className="my-2 overflow-x-auto">
+              <table className="min-w-full border-collapse text-left">{children}</table>
+            </div>
+          ),
+          th: ({ children }) => (
+            <th className="border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold">{children}</th>
+          ),
+          td: ({ children }) => (
+            <td className="border border-slate-200 px-3 py-1.5">{children}</td>
+          ),
+        }}
+      >
+        {normalizeGeneratedQuestionText(text)}
       </ReactMarkdown>
     </div>
   );

@@ -5,17 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:object-detection-gemini-proxy": "node object-detection-lab-gemini-proxy.mjs",
     "backend": "npm --prefix ../backend run dev",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "test:object-detection": "node --experimental-strip-types --test test/objectDetectionGeometry.test.mjs test/examObjectFrameStats.test.mjs test/examReviewCriteria.test.mjs test/examBehaviorLogSummary.test.mjs test/examSessionEventCounts.test.mjs test/speechActivityTracker.test.mjs test/phoneCropQuality.test.mjs test/objectCheckDelivery.test.mjs test/objectDetectionClientState.test.mjs test/mediapipeModuleIsolation.test.mjs test/objectDetectionLabShadow.test.mjs test/objectEpisodeManager.test.mjs test/objectDetectionLabEpisodeCache.test.mjs test/objectDetectionLabCrop.test.mjs test/objectDetectionLabGeminiProxy.test.mjs test/objectDetectionLabCandidates.test.mjs test/phoneReviewPause.test.mjs",
     "test:lesson-editor": "node --test test/lessonEditor.model.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
     "@mediapipe/face_mesh": "^0.4.1633559619",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@ozymandiasthegreat/vad": "^2.0.7",
     "@supabase/supabase-js": "^2.57.4",
+    "@tensorflow-models/coco-ssd": "^2.2.3",
+    "@tensorflow/tfjs-backend-cpu": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgl": "^4.22.0",
+    "@tensorflow/tfjs-core": "^4.22.0",
     "@tiptap/core": "^3.33.0",
     "@tiptap/extension-color": "^3.33.0",
     "@tiptap/extension-font-family": "^3.33.0",
@@ -35,6 +42,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^10.1.0",
+    "read-excel-file": "^9.3.20",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0"

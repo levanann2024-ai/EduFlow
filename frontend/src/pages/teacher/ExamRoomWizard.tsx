@@ -86,6 +86,7 @@ export function ExamRoomWizard({
   const [requireMicrophone, setRequireMicrophone] = useState(initialRoom?.settings.requireMicrophone ?? false);
   const [monitorFace, setMonitorFace] = useState(initialRoom?.settings.monitorFace ?? true);
   const [monitorSpeech, setMonitorSpeech] = useState(initialRoom?.settings.monitorSpeech ?? true);
+  const [monitorObjectCheck, setMonitorObjectCheck] = useState(initialRoom?.settings.monitorObjectCheck ?? false);
   const [monitorTabSwitch, setMonitorTabSwitch] = useState(initialRoom?.settings.monitorTabSwitch ?? true);
   const [monitorConnection, setMonitorConnection] = useState(initialRoom?.settings.monitorConnection ?? true);
   const [warningThreshold, setWarningThreshold] = useState(initialRoom?.settings.warningThreshold ?? 3);
@@ -213,6 +214,7 @@ export function ExamRoomWizard({
     requireMicrophone,
     monitorFace,
     monitorSpeech,
+    monitorObjectCheck,
     monitorTabSwitch,
     monitorConnection,
     warningThreshold,
@@ -437,8 +439,14 @@ export function ExamRoomWizard({
                 {checkbox(monitorConnection, setMonitorConnection, 'Ghi nhận mất / khôi phục kết nối')}
                 {checkbox(monitorFace, setMonitorFace, 'Phát hiện thiếu mặt hoặc nhiều khuôn mặt')}
                 {checkbox(monitorSpeech, setMonitorSpeech, 'Phát hiện hoạt động giọng nói')}
+                {checkbox(monitorObjectCheck, setMonitorObjectCheck, 'Kiểm tra vật thể nghi vấn bằng AI')}
+                {monitorObjectCheck && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950 sm:col-span-2">
+                    MediaPipe phân tích video trực tiếp trên thiết bị. Chỉ khi detector theo dõi vật thể đủ lâu, EduFlow gửi ảnh crop JPEG (tối đa 500 KiB) tới Gemini để phân loại. Ảnh PHONE hoặc UNCERTAIN được lưu để giáo viên xem xét và tự động xóa 5 ngày sau khi phiên thi kết thúc; ảnh CALCULATOR không được lưu. Kết quả AI không tự kết luận vi phạm.
+                  </p>
+                )}
                 <label className="block text-sm font-medium text-slate-700">Ngưỡng cảnh báo<select value={warningThreshold} onChange={(event) => setWarningThreshold(Number(event.target.value))} className="input-field mt-1.5"><option value={1}>1 sự kiện</option><option value={2}>2 sự kiện</option><option value={3}>3 sự kiện</option><option value={5}>5 sự kiện</option></select></label>
-                <p className="text-xs leading-5 text-violet-900">Phát hiện webcam và micro được bật sẵn cho phòng mới; có thể tắt. Chỉ gửi loại sự kiện, thời điểm và thời lượng; không chụp ảnh, ghi âm, lưu video hay tự động tính điểm tin cậy. Phát hiện được xử lý ngay trên thiết bị. Chỉ yêu cầu quyền mở webcam/micro mà không bật mục phát hiện thì hệ thống sẽ không giám sát.</p>
+                <p className="text-xs leading-5 text-violet-900">Phát hiện khuôn mặt và micro được bật sẵn cho phòng mới; có thể tắt. Face Mesh và VAD chạy trên thiết bị, không gửi luồng âm thanh/video. Kiểm tra vật thể là tùy chọn riêng; chỉ ảnh crop của sự kiện đủ điều kiện mới gửi Gemini và ảnh PHONE/UNCERTAIN được lưu tối đa 5 ngày sau khi phiên thi kết thúc. Hệ thống không tự động kết luận vi phạm. Chỉ yêu cầu quyền webcam/micro mà không bật mục phát hiện thì hệ thống không giám sát.</p>
               </div>
             </section>
           )}
@@ -461,10 +469,10 @@ export function ExamRoomWizard({
                   <h4 className="font-semibold text-slate-900">Quy tắc</h4>
                   <p>{shuffleQuestions ? 'Có' : 'Không'} trộn câu hỏi</p>
                   <p>{allowBackNavigation ? 'Được' : 'Không được'} quay lại - {allowEarlySubmit ? 'Được' : 'Không được'} nộp sớm</p>
-                  <p>Ghi nhận: {monitorTabSwitch || monitorConnection || monitorFace || monitorSpeech ? [monitorTabSwitch && 'chuyển tab', monitorConnection && 'mất kết nối', monitorFace && 'khuôn mặt', monitorSpeech && 'hoạt động giọng nói'].filter(Boolean).join(', ') : 'tắt'}</p>
+                  <p>Ghi nhận: {monitorTabSwitch || monitorConnection || monitorFace || monitorSpeech || monitorObjectCheck ? [monitorTabSwitch && 'chuyển tab', monitorConnection && 'mất kết nối', monitorFace && 'khuôn mặt', monitorSpeech && 'hoạt động giọng nói', monitorObjectCheck && 'vật thể nghi vấn'].filter(Boolean).join(', ') : 'tắt'}</p>
                   <p>Chuyển giáo viên xem xét từ {warningThreshold} sự kiện</p>
-                  <p>Quyền thiết bị: {requireCamera || requireMicrophone || monitorFace || monitorSpeech ? [
-                    (requireCamera || monitorFace) && (monitorFace ? 'webcam (phát hiện khuôn mặt)' : 'webcam'),
+                  <p>Quyền thiết bị: {requireCamera || requireMicrophone || monitorFace || monitorSpeech || monitorObjectCheck ? [
+                    (requireCamera || monitorFace || monitorObjectCheck) && (monitorFace || monitorObjectCheck ? 'webcam (phân tích khuôn mặt/vật thể)' : 'webcam'),
                     (requireMicrophone || monitorSpeech) && (monitorSpeech ? 'micro (phát hiện giọng nói)' : 'micro'),
                   ].filter(Boolean).join(', ') : 'không yêu cầu webcam/micro'}</p>
                 </article>
@@ -477,7 +485,7 @@ export function ExamRoomWizard({
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3" onClick={() => setPreviewExam(null)}>
               <section role="dialog" aria-modal="true" aria-label="Xem trước đề" onClick={(event) => event.stopPropagation()} className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <header className="flex items-center justify-between border-b border-slate-200 p-4"><div><p className="text-xs text-slate-500">Xem trước đề</p><h3 className="font-semibold text-slate-900">{previewExam.title}</h3></div><button type="button" onClick={() => setPreviewExam(null)} aria-label="Đóng xem trước" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button></header>
-                <div className="overflow-y-auto p-4"><p className="mb-4 text-sm text-slate-500">{previewExam.subject} - {previewExam.grade} - {previewExam.questions.length} câu - {previewExam.durationMinutes ?? '—'} phút</p><div className="space-y-4">{previewExam.questions.map((question, index) => <article key={question.id} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-medium text-slate-900">Câu {index + 1}. {question.question}</p>{question.options.length > 0 && <ol className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">{question.options.map((option, optionIndex) => <li key={`${question.id}-${optionIndex}`}>{String.fromCharCode(65 + optionIndex)}. {option}</li>)}</ol>}</article>)}</div></div>
+                <div className="overflow-y-auto p-4"><p className="mb-4 text-sm text-slate-500">{previewExam.subject} - {previewExam.grade} - {previewExam.questions.length} câu - {previewExam.durationMinutes ?? '—'} phút</p><div className="space-y-4">{previewExam.questions.map((question, index) => <article key={question.id} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-medium text-slate-900">Câu {index + 1}. {question.question}</p>{question.illustration && <img src={question.illustration.dataUrl} alt={question.illustration.alt} className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain" />}{question.options.length > 0 && <ol className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">{question.options.map((option, optionIndex) => <li key={`${question.id}-${optionIndex}`}>{String.fromCharCode(65 + optionIndex)}. {option}</li>)}</ol>}</article>)}</div></div>
               </section>
             </div>
           )}

@@ -28,14 +28,46 @@ import { studentLocale, t } from '@/i18n/i18n';
 import {
   createStudentExamMobileUploadSession,
   deleteStudentExamMobileUpload,
+  getStudentExamObjectCheckStatus,
   getStudentExamMobileUploadStatus,
+  recordStudentExamObjectCropFailure,
+  SchoolApiError,
+  sendStudentExamObjectCheck,
   sendStudentExamBehaviorEvent,
   type StudentExamBehaviorEventData,
+  type StudentExamObjectCheckEvent,
   type StudentExamEventType,
   type StudentExamRoom,
 } from '@/api/schoolApi';
+import type {
+  PhoneDetectionExclusionReason,
+  PhoneDetectionPrototypeControls,
+  PhoneDetectionPrototypeDebug,
+  PhoneDetectionFrameStats,
+  PhoneDetectionPrototypeMetrics,
+  PhoneDetectionPrototypeStatus,
+} from './phoneDetectionPrototype';
+import type { ObjectEpisodeRuntimeTelemetry } from './objectEpisodeManager';
+import { nextPhoneClassificationStreak } from '@/utils/phoneReviewPause';
 
 type QuestionLayout = 'vertical' | 'horizontal';
+
+interface PhoneReviewPauseState {
+  eventId: string | null;
+  storageError: string;
+}
+
+function readPhoneReviewPause(storageKey: string): PhoneReviewPauseState {
+  try {
+    return { eventId: window.localStorage.getItem(storageKey), storageError: '' };
+  } catch (error) {
+    console.error('Không thể khôi phục trạng thái chờ giáo viên xác nhận PHONE.', error);
+    return {
+      eventId: null,
+      storageError: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
 
 function fallbackSectionLabels(language: AppLanguage): Record<ExamQuestion['kind'], { title: string; instruction: string }> {
   return {
@@ -57,6 +89,14 @@ function fallbackSectionLabels(language: AppLanguage): Record<ExamQuestion['kind
     },
   };
 }
+
+const phoneDetectionDebugReasonLabels: Record<PhoneDetectionExclusionReason, string> = {
+  'no-predictions': 'Không có candidate class cell phone; class khác không được crop/gửi',
+  'all-boxes-queued': 'Mọi box class cell phone hợp lệ trong frame đã vào hàng đợi xử lý',
+  'invalid-boxes-reported': 'Box lỗi đã được báo rõ, không bị bỏ qua âm thầm',
+  'shadow-only': 'Chỉ tính candidate cục bộ; không gửi backend/Gemini',
+  'episode-managed': 'Episode manager chọn một crop tốt nhất để gửi',
+};
 
 function behaviorSignalLabel(eventType: StudentExamBehaviorEventData['event_type'], language: AppLanguage) {
   const keys: Record<StudentExamBehaviorEventData['event_type'], string> = {
@@ -221,6 +261,7 @@ export function ExamWorkspace({
   const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.ceil((examEndAt - Date.now()) / 1000)));
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [securityAlert, setSecurityAlert] = useState('');
+  const [examTerminated, setExamTerminated] = useState(false);
   const [behaviorWarnings, setBehaviorWarnings] = useState<Array<{
     id: string;
     message: string;
@@ -234,8 +275,29 @@ export function ExamWorkspace({
   const [essayImages, setEssayImages] = useState<Record<number, LocalEssayImage[]>>({});
   const [cameraQuestionId, setCameraQuestionId] = useState<number | null>(null);
   const [mobileQrSession, setMobileQrSession] = useState<ActiveMobileUpload | null>(null);
+  const [mobileQrStatus, setMobileQrStatus] = useState<'inactive' | 'checking' | 'pending'>('inactive');
   const [mobileQrLoading, setMobileQrLoading] = useState(false);
   const [mobileQrError, setMobileQrError] = useState('');
+  const [phoneDetectionEnabled, setPhoneDetectionEnabled] = useState(false);
+  const [phoneDetectionStatus, setPhoneDetectionStatus] = useState<PhoneDetectionPrototypeStatus>('off');
+  const [phoneDetectionError, setPhoneDetectionError] = useState('');
+  const [phoneDetectionConfidence, setPhoneDetectionConfidence] = useState<number | null>(null);
+  const [phoneDetectionMetrics, setPhoneDetectionMetrics] = useState<PhoneDetectionPrototypeMetrics>({
+    modelLoadMs: null,
+    lastInferenceMs: null,
+    inferenceCount: 0,
+    backend: null,
+  });
+  const [phoneDetectionDebug, setPhoneDetectionDebug] = useState<PhoneDetectionPrototypeDebug | null>(null);
+  const [phoneDetectionFrameStats, setPhoneDetectionFrameStats] = useState<PhoneDetectionFrameStats[]>([]);
+  const [phoneEpisodeTelemetry, setPhoneEpisodeTelemetry] = useState<ObjectEpisodeRuntimeTelemetry | null>(null);
+  const [phoneDetectionCopyStatus, setPhoneDetectionCopyStatus] = useState('');
+  const [phoneCheckNotice, setPhoneCheckNotice] = useState('');
+  const [phoneDetectionControlsReady, setPhoneDetectionControlsReady] = useState(false);
+  const phoneReviewPauseStorageKey = `eduflow:exam-phone-review:${sessionId}`;
+  const [phoneReviewPause, setPhoneReviewPause] = useState<PhoneReviewPauseState>(
+    () => readPhoneReviewPause(phoneReviewPauseStorageKey),
+  );
   const [cameraError, setCameraError] = useState('');
   const [selectedEssayImage, setSelectedEssayImage] = useState<LocalEssayImage | null>(null);
   const [editingEssay, setEditingEssay] = useState<Record<number, boolean>>({});
@@ -248,6 +310,14 @@ export function ExamWorkspace({
   const videoRef = useRef<HTMLVideoElement>(null);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
+  const mobileQrSessionRef = useRef(mobileQrSession);
+  const mobileQrStatusRef = useRef(mobileQrStatus);
+  const phoneDetectionEnabledRef = useRef(false);
+  const phoneDetectionControlsRef = useRef<PhoneDetectionPrototypeControls | null>(null);
+  const phoneReviewPauseRef = useRef(phoneReviewPause.eventId);
+  const phoneReviewPauseStorageErrorRef = useRef(phoneReviewPause.storageError);
+  const phoneClassificationStreakRef = useRef<string[]>([]);
+  const processedPhoneClassificationIdsRef = useRef(new Set<string>());
   const mobileUploadTokensRef = useRef(new Set<string>());
   const essayImagesRef = useRef(essayImages);
   const wasFullscreen = useRef(Boolean(document.fullscreenElement));
@@ -257,13 +327,159 @@ export function ExamWorkspace({
   const filePickerOpen = useRef(false);
   const filePickerFocusResetTimer = useRef<number | null>(null);
   const submitted = useRef(false);
+  const examTerminatedRef = useRef(false);
   const submissionInProgress = useRef(false);
   const onEventRef = useRef(onEvent);
   const stopBehaviorMonitorRef = useRef<(() => void) | null>(null);
   onEventRef.current = onEvent;
+  const syncPhoneDetectionPauses = useCallback(() => {
+    const activeQrSession = mobileQrSessionRef.current;
+    const qrStatus = mobileQrStatusRef.current;
+    const expiresAt = activeQrSession && qrStatus !== 'inactive'
+      && Date.parse(activeQrSession.expiresAt) > Date.now()
+      ? activeQrSession.expiresAt
+      : null;
+    phoneDetectionControlsRef.current?.setQrUploadExpiry(expiresAt);
+    phoneDetectionControlsRef.current?.setEssayCameraActive(cameraStreamRef.current?.active === true);
+  }, []);
+  const updatePhoneReviewPause = useCallback((eventId: string | null) => {
+    let storageError = '';
+    try {
+      if (eventId) window.localStorage.setItem(phoneReviewPauseStorageKey, eventId);
+      else window.localStorage.removeItem(phoneReviewPauseStorageKey);
+    } catch (error) {
+      storageError = error instanceof Error ? error.message : String(error);
+      console.error('Không thể lưu trạng thái chờ giáo viên xác nhận PHONE.', error);
+    }
+    phoneReviewPauseRef.current = eventId;
+    phoneReviewPauseStorageErrorRef.current = storageError;
+    setPhoneReviewPause({ eventId, storageError });
+    if (storageError) {
+      setPhoneCheckNotice('Không lưu được trạng thái chờ xác nhận; detector sẽ giữ tắt trong tab này.');
+    }
+  }, [phoneReviewPauseStorageKey]);
+  const pausePhoneDetectionForTeacherReview = useCallback((eventId: string) => {
+    if (phoneReviewPauseRef.current) return;
+    updatePhoneReviewPause(eventId);
+    phoneClassificationStreakRef.current = [];
+    phoneDetectionControlsRef.current?.setEnabled(false);
+    phoneDetectionEnabledRef.current = false;
+    setPhoneDetectionEnabled(false);
+    setPhoneCheckNotice('Hai kết quả PHONE liên tiếp. Detector đã dừng và chỉ tiếp tục sau khi giáo viên xác nhận.');
+  }, [updatePhoneReviewPause]);
+  const recordPhoneClassification = useCallback((event: StudentExamObjectCheckEvent) => {
+    if (event.status !== 'complete' || !event.classification
+      || processedPhoneClassificationIdsRef.current.has(event.eventId)) return;
+    processedPhoneClassificationIdsRef.current.add(event.eventId);
+    if (processedPhoneClassificationIdsRef.current.size > 128) {
+      const oldestId = processedPhoneClassificationIdsRef.current.values().next().value;
+      if (oldestId) processedPhoneClassificationIdsRef.current.delete(oldestId);
+    }
+    const nextStreak = nextPhoneClassificationStreak(phoneClassificationStreakRef.current, event);
+    phoneClassificationStreakRef.current = nextStreak.eventIds;
+    if (nextStreak.shouldPause) pausePhoneDetectionForTeacherReview(event.eventId);
+  }, [pausePhoneDetectionForTeacherReview]);
+  const updateMobileQrSession = useCallback((
+    session: ActiveMobileUpload | null,
+    status: 'inactive' | 'checking' | 'pending',
+  ) => {
+    mobileQrSessionRef.current = session;
+    mobileQrStatusRef.current = status;
+    setMobileQrSession(session);
+    setMobileQrStatus(status);
+    syncPhoneDetectionPauses();
+  }, [syncPhoneDetectionPauses]);
+
+  useEffect(() => {
+    mobileQrSessionRef.current = mobileQrSession;
+    mobileQrStatusRef.current = mobileQrStatus;
+    syncPhoneDetectionPauses();
+  }, [mobileQrSession, mobileQrStatus, syncPhoneDetectionPauses]);
+  useEffect(() => {
+    syncPhoneDetectionPauses();
+  }, [cameraQuestionId, syncPhoneDetectionPauses]);
+
+  useEffect(() => {
+    const eventId = phoneReviewPause.eventId;
+    if (!eventId) return undefined;
+    let active = true;
+    let checking = false;
+    const controller = new AbortController();
+    const checkReviewStatus = async () => {
+      if (!active || checking) return;
+      checking = true;
+      try {
+        const event = await getStudentExamObjectCheckStatus(sessionId, eventId, controller.signal);
+        if (!active) return;
+        if (event.sessionStatus === 'terminated') {
+          if (!examTerminatedRef.current) {
+            examTerminatedRef.current = true;
+            setExamTerminated(true);
+            updatePhoneReviewPause(null);
+            phoneDetectionControlsRef.current?.setEnabled(false);
+            phoneDetectionEnabledRef.current = false;
+            setPhoneDetectionEnabled(false);
+            setPhoneDetectionStatus('off');
+            stopBehaviorMonitorRef.current?.();
+            stopBehaviorMonitorRef.current = null;
+            stream.getTracks().forEach((track) => track.stop());
+            cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+            cameraStreamRef.current = null;
+            setCameraQuestionId(null);
+            setBehaviorMonitorStatus('disabled');
+            setPhoneCheckNotice('');
+          }
+          return;
+        }
+        if (!active || event.classification !== 'PHONE' || event.reviewStatus !== 'REVIEWED') return;
+        phoneClassificationStreakRef.current = [];
+        updatePhoneReviewPause(null);
+        setPhoneCheckNotice('Giáo viên đã xác nhận; detector được tiếp tục.');
+        phoneDetectionControlsRef.current?.setEnabled(true);
+        phoneDetectionEnabledRef.current = true;
+        setPhoneDetectionEnabled(true);
+        syncPhoneDetectionPauses();
+      } catch (error) {
+        if (active && !controller.signal.aborted) {
+          setPhoneCheckNotice(
+            `Detector vẫn dừng, chưa xác minh được phản hồi giáo viên: ${
+              error instanceof Error ? error.message : 'lỗi không xác định'
+            }`,
+          );
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    void checkReviewStatus();
+    const timer = window.setInterval(() => { void checkReviewStatus(); }, 2_500);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [phoneReviewPause.eventId, sessionId, stream, syncPhoneDetectionPauses, updatePhoneReviewPause]);
+
   useEffect(() => {
     let active = true;
-    if (!settings.monitorTabSwitch && !settings.monitorFace && !settings.monitorSpeech) {
+    const objectCheckFeatureFlag = import.meta.env.VITE_EXAM_OBJECT_CHECK_ENABLED === 'true';
+    const objectEpisodeShadowEnabled = import.meta.env.DEV
+      && import.meta.env.VITE_EXAM_OBJECT_EPISODE_SHADOW_ENABLED === 'true'
+      && settings.monitorObjectCheck;
+    const objectCheckEnabled = objectCheckFeatureFlag
+      && settings.monitorObjectCheck
+      && !objectEpisodeShadowEnabled;
+    const objectDetectionEnabled = objectCheckEnabled || objectEpisodeShadowEnabled;
+    if (settings.monitorObjectCheck && !objectCheckFeatureFlag && !objectEpisodeShadowEnabled) {
+      setPhoneDetectionStatus('off');
+      setPhoneDetectionError(
+        'Detector đang tắt. Bật object-check flag cho live mode hoặc VITE_EXAM_OBJECT_EPISODE_SHADOW_ENABLED=true khi chạy Vite development để chỉ đo shadow.',
+      );
+    } else if (objectDetectionEnabled) {
+      setPhoneDetectionError('');
+    }
+    setPhoneEpisodeTelemetry(null);
+    if (!settings.monitorTabSwitch && !settings.monitorFace && !settings.monitorSpeech && !objectDetectionEnabled) {
       setBehaviorMonitorStatus('disabled');
       return undefined;
     }
@@ -271,11 +487,140 @@ export function ExamWorkspace({
     void import('./examBehaviorMonitor').then(({ startExamBehaviorMonitor }) => {
       if (!active) return undefined;
       return startExamBehaviorMonitor({
+        sessionId,
         stream,
         monitorTabSwitch: settings.monitorTabSwitch,
         monitorFace: settings.monitorFace,
         monitorSpeech: settings.monitorSpeech,
         sendEventToBackend: (eventData) => sendStudentExamBehaviorEvent(sessionId, eventData),
+        phoneDetectionMode: objectEpisodeShadowEnabled
+          ? 'episode-shadow'
+          : objectCheckEnabled ? 'episode-live' : 'live',
+        phoneDetectionPrototype: objectDetectionEnabled ? {
+          onControls: (controls) => {
+            phoneDetectionControlsRef.current = controls;
+            if (!active) return;
+            setPhoneDetectionControlsReady(Boolean(controls));
+            if (controls) {
+              syncPhoneDetectionPauses();
+              const reviewBlocked = Boolean(
+                phoneReviewPauseRef.current || phoneReviewPauseStorageErrorRef.current,
+              );
+              phoneDetectionEnabledRef.current = !reviewBlocked;
+              setPhoneDetectionEnabled(!reviewBlocked);
+              controls.setEnabled(!reviewBlocked);
+            } else {
+              phoneDetectionEnabledRef.current = false;
+              setPhoneDetectionEnabled(false);
+            }
+          },
+          onStatus: (status, error) => {
+            if (!active) return;
+            setPhoneDetectionStatus(status);
+            setPhoneDetectionError(error ?? '');
+            if (status === 'error' || status === 'off') {
+              phoneDetectionEnabledRef.current = false;
+              setPhoneDetectionEnabled(false);
+            }
+          },
+          onCandidate: (confidence) => {
+            if (active) setPhoneDetectionConfidence(confidence);
+          },
+          onObject: async (candidate) => {
+            if (objectEpisodeShadowEnabled) {
+              throw new Error('Episode shadow mode must never call the object-check API.');
+            }
+            const event = await sendStudentExamObjectCheck(sessionId, {
+              eventId: candidate.eventId,
+              detectedAt: candidate.detectedAt,
+              detection: {
+                label: candidate.label,
+                score: candidate.score,
+                bbox: {
+                  ...candidate.bbox,
+                  frameId: candidate.frameId,
+                  detectionIndex: candidate.detectionIndex,
+                  frameDetectedCount: candidate.frameDetectedCount,
+                  frameQueuedCount: candidate.frameQueuedCount,
+                  queuedForCrop: true,
+                  frameWidth: candidate.frameWidth,
+                  frameHeight: candidate.frameHeight,
+                  coordinateSpace: 'pixels',
+                },
+                durationMs: candidate.durationMs,
+                detectionMs: candidate.detectionMs,
+                cropMs: candidate.cropMs,
+              },
+              image: candidate.image,
+            }, candidate.signal);
+            if (event.status === 'queued' || event.status === 'processing') {
+              if (active) setPhoneCheckNotice(`Backend đã lưu event ${event.eventId} và vẫn đang xử lý; chưa có kết quả Gemini cuối cùng.`);
+              return { status: 'server_pending' };
+            }
+            if (event.status === 'complete' && event.classification === 'CALCULATOR') {
+              if (active) setPhoneCheckNotice('Gemini phân loại vật thể là CALCULATOR; ảnh không được lưu và không tạo cảnh báo.');
+            } else if (event.status === 'complete' && event.classification === 'OTHER') {
+              if (active) setPhoneCheckNotice(event.errorCode
+                ? `Gemini phân loại OTHER; ảnh preview tạm thời không khả dụng (${event.errorCode}).`
+                : 'Gemini phân loại OTHER; ảnh chỉ được giữ tạm trong bộ nhớ khi phiên thi còn hoạt động.');
+            } else if (event.status === 'complete') {
+              if (active) setPhoneCheckNotice(`Gemini phân loại ${event.classification}; đây chỉ là tín hiệu cần giáo viên xem xét, không phải kết luận vi phạm.`);
+            } else {
+              if (active) setPhoneCheckNotice(`Không thể phân loại box (${event.errorCode ?? 'UNKNOWN'}); không có kết luận nào được tạo.`);
+            }
+            if (event.status === 'complete' && event.classification) {
+              if (active) recordPhoneClassification(event);
+              return { status: 'complete', classification: event.classification };
+            }
+            if (event.status === 'complete') {
+              if (active) setPhoneCheckNotice('Backend hoàn tất nhưng không trả nhãn phân loại hợp lệ.');
+              return { status: 'processing_failed' };
+            }
+            return {
+              status: event.errorCode?.startsWith('GEMINI') ? 'gemini_failed' : 'processing_failed',
+            };
+          },
+          onCropError: async (failure, signal) => {
+            if (objectEpisodeShadowEnabled) {
+              throw new Error('Episode shadow mode must never persist crop failures.');
+            }
+            const event = await recordStudentExamObjectCropFailure(sessionId, {
+              eventId: failure.eventId,
+              detectedAt: failure.detectedAt,
+              label: failure.label,
+              score: failure.score,
+              bbox: failure.bbox,
+              frameId: failure.frameId,
+              detectionIndex: failure.detectionIndex,
+              frameDetectedCount: failure.frameDetectedCount,
+              frameQueuedCount: failure.frameQueuedCount,
+              wasQueued: failure.wasQueued,
+              frameWidth: failure.frameWidth,
+              frameHeight: failure.frameHeight,
+              durationMs: failure.durationMs,
+              detectionMs: failure.detectionMs,
+              reason: failure.reason,
+            }, signal);
+            if (active) {
+              setPhoneCheckNotice(`Không thể crop detector box #${failure.detectionIndex}; đã ghi nhận cho giáo viên (${event.errorCode}).`);
+            }
+          },
+          onEventError: (error) => {
+            if (active) setPhoneDetectionError(error);
+          },
+          onMetrics: (metrics) => {
+            if (active) setPhoneDetectionMetrics(metrics);
+          },
+          onDebug: (debug) => {
+            if (active) setPhoneDetectionDebug(debug);
+          },
+          onFrameStats: (stats) => {
+            if (active) setPhoneDetectionFrameStats(stats);
+          },
+          onEpisodeTelemetry: (telemetry) => {
+            if (active) setPhoneEpisodeTelemetry(telemetry);
+          },
+        } : undefined,
         onDetection: (eventData) => {
           const message = behaviorSignalLabel(eventData.event_type, language);
           setBehaviorWarnings((current) => [...current, {
@@ -304,10 +649,14 @@ export function ExamWorkspace({
     }).catch((error: unknown) => {
       console.error('Không thể khởi động giám sát hành vi phòng thi.', error);
       if (active) {
+        const detail = error instanceof Error ? error.message : 'Không thể khởi động giám sát hành vi phòng thi.';
         setBehaviorMonitorStatus('error');
-        setSecurityAlert(error instanceof Error
-          ? `Không thể khởi động giám sát hành vi phòng thi: ${error.message}`
-          : 'Không thể khởi động giám sát hành vi phòng thi.');
+        setPhoneDetectionControlsReady(false);
+        phoneDetectionEnabledRef.current = false;
+        setPhoneDetectionEnabled(false);
+        setPhoneDetectionStatus('error');
+        setPhoneDetectionError(detail);
+        setSecurityAlert(`Không thể khởi động giám sát hành vi phòng thi: ${detail}`);
       }
     });
     return () => {
@@ -315,7 +664,64 @@ export function ExamWorkspace({
       stopBehaviorMonitorRef.current?.();
       stopBehaviorMonitorRef.current = null;
     };
-  }, [language, sessionId, settings.monitorFace, settings.monitorSpeech, settings.monitorTabSwitch, stream]);
+  }, [language, recordPhoneClassification, sessionId, settings.monitorFace, settings.monitorObjectCheck, settings.monitorSpeech, settings.monitorTabSwitch, stream, syncPhoneDetectionPauses]);
+
+  const setPhonePrototypeEnabled = (enabled: boolean) => {
+    if (enabled && (
+      phoneReviewPauseRef.current || phoneReviewPauseStorageErrorRef.current
+    )) return;
+    phoneDetectionEnabledRef.current = enabled;
+    setPhoneDetectionEnabled(enabled);
+    phoneDetectionControlsRef.current?.setEnabled(enabled);
+  };
+
+  const copyPhoneDetectionDebug = async () => {
+    if (!phoneDetectionDebug) return;
+    if (!navigator.clipboard?.writeText) {
+      setPhoneDetectionCopyStatus('Trình duyệt không cấp quyền clipboard cho trang này.');
+      return;
+    }
+
+    const formatConfidence = (confidence: number | null) => confidence === null
+      ? 'none'
+      : `${(confidence * 100).toFixed(1)}%`;
+    const debugText = [
+      `Backend: ${phoneDetectionMetrics.backend ?? 'unknown'}`,
+      `Model load: ${phoneDetectionMetrics.modelLoadMs === null ? 'unknown' : `${phoneDetectionMetrics.modelLoadMs.toFixed(0)} ms`}`,
+      `Inference: ${phoneDetectionMetrics.lastInferenceMs === null ? 'unknown' : `${phoneDetectionMetrics.lastInferenceMs.toFixed(1)} ms`}`,
+      `Inference count: ${phoneDetectionMetrics.inferenceCount}`,
+      `Frame: ${phoneDetectionDebug.frameWidth}x${phoneDetectionDebug.frameHeight}, readyState=${phoneDetectionDebug.frameReadyState}, currentTime=${phoneDetectionDebug.frameCurrentTime.toFixed(2)}s`,
+      `Raw COCO predictions: ${phoneDetectionDebug.rawPredictionCount}`,
+      `Cell phone candidates: ${phoneDetectionDebug.predictionCount}`,
+      ...phoneDetectionFrameStats.map((stats) => (
+        `Frame ${stats.frameId}: detected=${stats.detected}, queued=${stats.queued}, crop_failed_detected=${stats.crop_failed_detected}, crop_failed_enqueued=${stats.crop_failed_enqueued}, crop_failed_persisted=${stats.crop_failed_persisted}, crop_failed_unconfirmed=${stats.crop_failed_unconfirmed}, gemini_succeeded=${stats.gemini_succeeded}, gemini_failed=${stats.gemini_failed}, processing_failed=${stats.processing_failed}, server_pending=${stats.server_pending}, delivery_unconfirmed=${stats.delivery_unconfirmed}, cancelled_before_delivery=${stats.cancelled_before_delivery}, pending=${stats.pending}`
+      )),
+      `Submission queue: active=${phoneDetectionDebug.queueStats.active}, pending=${phoneDetectionDebug.queueStats.pending}, producer_waiting=${phoneDetectionDebug.queueStats.waiting}, outstanding=${phoneDetectionDebug.queueStats.outstanding}/${phoneDetectionDebug.queueStats.capacity}, backpressure_paused=${phoneDetectionDebug.queueStats.backpressure_paused}, pauses=${phoneDetectionDebug.queueStats.backpressure_pause_count}`,
+      `Reason: ${phoneDetectionDebugReasonLabels[phoneDetectionDebug.exclusionReason]}`,
+      `Scheduler skips: Face Mesh busy=${phoneDetectionDebug.faceBusySkipCount}, inference busy=${phoneDetectionDebug.inferenceBusySkipCount}, stale=${phoneDetectionDebug.staleResultDiscardCount}`,
+      ...(phoneEpisodeTelemetry ? [
+        `Episode telemetry: raw=${phoneEpisodeTelemetry.rawDetections}, raw_total=${phoneEpisodeTelemetry.rawDetectionsTotal}, tracks=${phoneEpisodeTelemetry.uniqueObjectTracks}, episodes=${phoneEpisodeTelemetry.objectEpisodes}, planned=${phoneEpisodeTelemetry.shadowPlannedRequests}, actual_gemini_requests=${phoneEpisodeTelemetry.geminiRequests}`,
+        `Shadow association counts: ${JSON.stringify(phoneEpisodeTelemetry.associationCounts)}`,
+        `Latency ms: COCO=${phoneEpisodeTelemetry.cocoInferenceMs ?? 'unknown'}, Hand=${phoneEpisodeTelemetry.handInferenceMs ?? 'unknown'}, pipeline=${phoneEpisodeTelemetry.pipelineLatencyMs ?? 'unknown'}`,
+        ...(phoneDetectionDebug.episodes ?? []).map((episode) => (
+          `${episode.id} ${episode.state} detector=${episode.detectorClass} best_frame=${episode.bestSample.frameId} detection_index=${episode.bestSample.sourceIndex} association=${episode.bestSample.association} planned=${episode.shadowPlanned}`
+        )),
+      ] : []),
+      ...phoneDetectionDebug.predictions.map((prediction) => (
+        `${prediction.className} ${formatConfidence(prediction.confidence)} bbox=${prediction.bbox ? `[${prediction.bbox.map((value) => value.toFixed(1)).join(', ')}]` : 'missing'} valid=${prediction.boundingBoxValid} association=${phoneDetectionDebug.associations?.find((item) => item.sourceIndex === prediction.sourceIndex)?.status ?? 'not available'}`
+      )),
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(debugText);
+      setPhoneDetectionCopyStatus('Đã sao chép dữ liệu debug (không gồm ảnh/video).');
+    } catch (error) {
+      console.error('Không thể sao chép dữ liệu debug Phone Detection.', error);
+      const detail = error instanceof Error ? error.message : String(error);
+      setPhoneDetectionCopyStatus(`Không thể sao chép dữ liệu debug: ${detail}`);
+    }
+  };
+
   useEffect(() => {
     essayImagesRef.current = essayImages;
   }, [essayImages]);
@@ -460,49 +866,85 @@ export function ExamWorkspace({
     if (!mobileQrSession) return undefined;
     const activeUpload = mobileQrSession;
     let active = true;
-    let checking = false;
-    async function checkForMobilePhoto() {
-      if (!active || checking) return;
-      checking = true;
-      try {
-        const status = await getStudentExamMobileUploadStatus(activeUpload.token);
-        if (!active || status.status !== 'success') return;
-        active = false;
-        mobileUploadTokensRef.current.add(activeUpload.token);
-        const image: LocalEssayImage = {
-          id: createLocalImageId(),
-          name: status.name,
-          dataUrl: status.imageUrl,
-          file: null,
-          uploadToken: activeUpload.token,
-        };
-        setEssayImages((current) => ({
-          ...current,
-          [activeUpload.questionNumber]: [
-            ...(current[activeUpload.questionNumber] ?? []),
-            image,
-          ],
-        }));
-        setMobileQrSession(null);
-        setMobileQrError('');
+    let terminal = false;
+    let retryDelay = 2_000;
+    let timeoutId = 0;
+    const expiresAt = Date.parse(activeUpload.expiresAt);
+
+    const finishQrSession = (expired: boolean) => {
+      if (terminal) return;
+      terminal = true;
+      updateMobileQrSession(null, 'inactive');
+      setMobileQrError('');
+      if (expired) {
         setImageStatus((current) => ({
           ...current,
-          [activeUpload.questionNumber]: 'Ảnh đã đồng bộ. Bạn có thể xem lại hoặc xóa trước khi nộp bài.',
+          [activeUpload.questionNumber]: 'Mã QR đã hết hạn. Hãy tạo mã mới để tải ảnh.',
         }));
-      } catch (error: unknown) {
-        active = false;
-        setMobileQrError(error instanceof Error ? error.message : 'Không thể kiểm tra ảnh từ điện thoại.');
-      } finally {
-        checking = false;
       }
+    };
+
+    async function checkForMobilePhoto() {
+      if (!active || terminal) return;
+      if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
+        finishQrSession(true);
+        return;
+      }
+      try {
+        const status = await getStudentExamMobileUploadStatus(activeUpload.token);
+        if (!active || terminal) return;
+        if (status.status === 'success') {
+          terminal = true;
+          mobileUploadTokensRef.current.add(activeUpload.token);
+          const image: LocalEssayImage = {
+            id: createLocalImageId(),
+            name: status.name,
+            dataUrl: status.imageUrl,
+            file: null,
+            uploadToken: activeUpload.token,
+          };
+          setEssayImages((current) => ({
+            ...current,
+            [activeUpload.questionNumber]: [
+              ...(current[activeUpload.questionNumber] ?? []),
+              image,
+            ],
+          }));
+          updateMobileQrSession(null, 'inactive');
+          setMobileQrError('');
+          setImageStatus((current) => ({
+            ...current,
+            [activeUpload.questionNumber]: 'Ảnh đã đồng bộ. Bạn có thể xem lại hoặc xóa trước khi nộp bài.',
+          }));
+        } else {
+          updateMobileQrSession(activeUpload, 'pending');
+          setMobileQrError('');
+          retryDelay = 2_000;
+        }
+      } catch (error: unknown) {
+        if (!active || terminal) return;
+        if (error instanceof SchoolApiError
+          && (error.status === 410 || error.code === 'SCHOOL_MOBILE_UPLOAD_SESSION_EXPIRED')) {
+          finishQrSession(true);
+          return;
+        }
+        setMobileQrError(error instanceof Error ? error.message : 'Không thể kiểm tra ảnh từ điện thoại.');
+        retryDelay = Math.min(retryDelay * 2, 15_000);
+      }
+      if (!active || terminal) return;
+      const remainingMs = expiresAt - Date.now();
+      if (remainingMs <= 0) {
+        finishQrSession(true);
+        return;
+      }
+      timeoutId = window.setTimeout(() => { void checkForMobilePhoto(); }, Math.min(retryDelay, remainingMs));
     }
     void checkForMobilePhoto();
-    const intervalId = window.setInterval(() => void checkForMobilePhoto(), 2_000);
     return () => {
       active = false;
-      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
     };
-  }, [mobileQrSession]);
+  }, [mobileQrSession, updateMobileQrSession]);
 
   useEffect(() => () => {
     cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
@@ -553,7 +995,7 @@ export function ExamWorkspace({
 
   useEffect(() => {
     const recordOffscreenEvent = (reason: string, eventType: StudentExamEventType) => {
-      if (submitted.current || offscreenStartedAt.current !== null || !settings.monitorTabSwitch) return;
+      if (import.meta.env.DEV || submitted.current || offscreenStartedAt.current !== null || !settings.monitorTabSwitch) return;
       offscreenStartedAt.current = Date.now();
       offscreenViolationCount.current += 1;
       let savedLocally = true;
@@ -744,8 +1186,12 @@ export function ExamWorkspace({
     setMobileQrError('');
     try {
       const uploadSession = await createStudentExamMobileUploadSession(sessionId, questionId);
+      if (!Number.isFinite(Date.parse(uploadSession.expiresAt))
+        || Date.parse(uploadSession.expiresAt) <= Date.now()) {
+        throw new Error('Phiên tải ảnh QR đã hết hạn trước khi có thể mở.');
+      }
       mobileUploadTokensRef.current.add(uploadSession.token);
-      setMobileQrSession(uploadSession);
+      updateMobileQrSession(uploadSession, 'checking');
     } catch (error: unknown) {
       setImageStatus((current) => ({
         ...current,
@@ -761,9 +1207,16 @@ export function ExamWorkspace({
     try {
       await deleteStudentExamMobileUpload(sessionId, mobileQrSession.token);
       mobileUploadTokensRef.current.delete(mobileQrSession.token);
-      setMobileQrSession(null);
+      updateMobileQrSession(null, 'inactive');
       setMobileQrError('');
     } catch (error: unknown) {
+      if (error instanceof SchoolApiError
+        && (error.status === 410 || error.code === 'SCHOOL_MOBILE_UPLOAD_SESSION_EXPIRED')) {
+        mobileUploadTokensRef.current.delete(mobileQrSession.token);
+        updateMobileQrSession(null, 'inactive');
+        setMobileQrError('');
+        return;
+      }
       setMobileQrError(error instanceof Error ? error.message : 'Không thể xóa phiên tải ảnh tạm.');
     }
   }
@@ -872,8 +1325,176 @@ export function ExamWorkspace({
             ? behaviorMonitorStatus === 'active' ? t(language, 'examWorkspace.monitoring') : behaviorMonitorStatus === 'error' ? t(language, 'examWorkspace.monitorError') : t(language, 'examWorkspace.monitorStarting')
             : t(language, 'examWorkspace.monitorDisabled')}
         </span>
+        {settings.monitorObjectCheck && (
+          <span>
+            Vật thể: {phoneReviewPause.eventId || phoneReviewPause.storageError ? 'tạm dừng chờ giáo viên'
+              : phoneDetectionStatus === 'active' ? 'đang giám sát'
+              : phoneDetectionStatus === 'loading' ? 'đang tải model'
+                : phoneDetectionStatus === 'paused-qr' ? 'tạm dừng khi tạo QR'
+                  : phoneDetectionStatus === 'paused-camera' ? 'tạm dừng khi chụp ảnh'
+                    : phoneDetectionStatus === 'error' ? 'không khả dụng' : 'đang tắt'}
+          </span>
+        )}
         {behaviorMonitorStatus === 'disabled' && <span>{t(language, 'examWorkspace.monitorDisabledHint')}</span>}
       </div>
+      {settings.monitorObjectCheck && (
+        <section aria-label="Kiểm tra vật thể nghi vấn" className="shrink-0 border-b border-violet-200 bg-violet-50 px-4 py-2 text-xs text-violet-950">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {import.meta.env.DEV ? (
+              <label className="inline-flex items-center gap-2 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={phoneDetectionEnabled}
+                  disabled={!phoneDetectionControlsReady
+                    || behaviorMonitorStatus === 'error'
+                    || Boolean(phoneReviewPause.eventId || phoneReviewPause.storageError)}
+                  onChange={(event) => setPhonePrototypeEnabled(event.currentTarget.checked)}
+                />
+                Bật detector (chỉ môi trường phát triển)
+              </label>
+            ) : <span className="font-semibold">Kiểm tra vật thể</span>}
+            <span role="status" aria-live="polite">
+              {phoneDetectionStatus === 'off' ? 'OFF'
+                : phoneDetectionStatus === 'loading' ? 'Đang tải model'
+                  : phoneDetectionStatus === 'active' ? 'Đang hoạt động'
+                    : phoneDetectionStatus === 'paused-qr' ? 'Tạm dừng do QR upload'
+                      : phoneDetectionStatus === 'paused-camera' ? 'Tạm dừng khi chụp ảnh'
+                        : 'Lỗi'}
+            </span>
+            {phoneDetectionConfidence !== null && phoneDetectionStatus === 'active' && (
+              <span className="font-semibold">
+                Confidence của box ({Math.round(phoneDetectionConfidence * 100)}%)
+              </span>
+            )}
+            <span>
+              Tải model: {phoneDetectionMetrics.modelLoadMs === null ? '—' : `${phoneDetectionMetrics.modelLoadMs.toFixed(0)} ms`}
+              {' · '}Inference gần nhất: {phoneDetectionMetrics.lastInferenceMs === null ? '—' : `${phoneDetectionMetrics.lastInferenceMs.toFixed(0)} ms`}
+              {' · '}Số mẫu: {phoneDetectionMetrics.inferenceCount}
+              {' · '}Backend: {phoneDetectionMetrics.backend ?? '—'}
+            </span>
+          </div>
+          {(phoneReviewPause.eventId || phoneReviewPause.storageError) && (
+            <div role="alert" aria-live="assertive" className="mt-2 rounded-lg border-2 border-red-500 bg-red-700 p-3 font-semibold text-white">
+              <p>Detector đã dừng sau hai kết quả PHONE liên tiếp.</p>
+              <p className="mt-1 text-xs font-medium">
+                Chỉ tiếp tục sau khi giáo viên xác nhận trên Exam Monitor. Không có phản hồi thì detector vẫn dừng.
+              </p>
+              {phoneReviewPause.storageError && (
+                <p className="mt-1 text-xs">Không thể lưu trạng thái chờ xác nhận: {phoneReviewPause.storageError}</p>
+              )}
+            </div>
+          )}
+          {phoneDetectionError && <p role="alert" className="mt-1 text-rose-800">{phoneDetectionError}</p>}
+          {phoneCheckNotice && <p role="status" aria-live="polite" className="mt-1">{phoneCheckNotice}</p>}
+          {import.meta.env.DEV && phoneDetectionDebug && (
+            <div className="mt-2 max-h-36 overflow-y-auto rounded border border-violet-200 bg-white/80 p-2 font-mono text-[11px] leading-5">
+              <div className="flex items-start justify-between gap-2">
+                <p>
+                  Frame: {phoneDetectionDebug.frameWidth}x{phoneDetectionDebug.frameHeight}
+                  {' · '}readyState: {phoneDetectionDebug.frameReadyState}
+                  {' · '}t={phoneDetectionDebug.frameCurrentTime.toFixed(2)}s
+                </p>
+                <button
+                  type="button"
+                  onClick={() => { void copyPhoneDetectionDebug(); }}
+                  className="shrink-0 rounded border border-violet-300 bg-white px-2 py-1 font-sans font-semibold hover:bg-violet-100"
+                >
+                  Copy debug
+                </button>
+              </div>
+              <p>
+                COCO outputs: {phoneDetectionDebug.rawPredictionCount}
+                {' · '}cell phone candidates: {phoneDetectionDebug.predictionCount}
+                {' · '}reason: {phoneDetectionDebugReasonLabels[phoneDetectionDebug.exclusionReason]}
+              </p>
+              {phoneEpisodeTelemetry && (
+                <section aria-label="Object episode telemetry" className="my-1 rounded border border-amber-300 bg-amber-50 p-2 text-amber-950">
+                  <p className="font-bold">
+                    {phoneDetectionDebug.exclusionReason === 'shadow-only'
+                      ? 'SHADOW ONLY — không gọi Gemini/API và không gửi frame/video.'
+                      : 'Episode live — chỉ gửi JPEG crop tốt nhất; không gửi frame/video.'}
+                  </p>
+                  <p>
+                    Raw detections hiện tại/tổng: {phoneEpisodeTelemetry.rawDetections}/{phoneEpisodeTelemetry.rawDetectionsTotal}
+                    {' · '}unique tracks: {phoneEpisodeTelemetry.uniqueObjectTracks}
+                    {' · '}episodes: {phoneEpisodeTelemetry.objectEpisodes}
+                    {' · '}NEW/CANDIDATE/COOLDOWN/ENDED: {phoneEpisodeTelemetry.newEpisodes}/{phoneEpisodeTelemetry.candidateEpisodes}/{phoneEpisodeTelemetry.cooldownEpisodes}/{phoneEpisodeTelemetry.endedEpisodes}
+                  </p>
+                  <p>
+                    Gemini actual requests/success/failure: {phoneEpisodeTelemetry.geminiRequests}/{phoneEpisodeTelemetry.geminiSuccesses}/{phoneEpisodeTelemetry.geminiFailures}
+                    {' · '}shadow planned (not sent): {phoneEpisodeTelemetry.shadowPlannedRequests}
+                    {' · '}duplicate raw boxes grouped: {phoneEpisodeTelemetry.duplicateDetectionsSuppressed}
+                  </p>
+                  <p>
+                    Request blocks — duplicate/rate/exam/budget/concurrency: {phoneEpisodeTelemetry.requestsSuppressedAsDuplicate}/{phoneEpisodeTelemetry.requestsBlockedByRateLimit}/{phoneEpisodeTelemetry.requestsBlockedByExamLimit}/{phoneEpisodeTelemetry.requestsBlockedByBudget}/{phoneEpisodeTelemetry.requestsBlockedByRoomConcurrency}
+                    {' · '}projected budget units: {phoneEpisodeTelemetry.budgetUnitsUsed}
+                  </p>
+                  <p>
+                    Hand count: {phoneEpisodeTelemetry.handCount ?? 'unknown'}
+                    {' · '}COCO latency: {phoneEpisodeTelemetry.cocoInferenceMs === null ? '—' : `${phoneEpisodeTelemetry.cocoInferenceMs.toFixed(1)} ms`}
+                    {' · '}Hand latency: {phoneEpisodeTelemetry.handInferenceMs === null ? '—' : `${phoneEpisodeTelemetry.handInferenceMs.toFixed(1)} ms`}
+                    {' · '}pipeline: {phoneEpisodeTelemetry.pipelineLatencyMs === null ? '—' : `${phoneEpisodeTelemetry.pipelineLatencyMs.toFixed(1)} ms`}
+                    {' · '}Hand model load: {phoneEpisodeTelemetry.handModelLoadMs === null ? '—' : `${phoneEpisodeTelemetry.handModelLoadMs.toFixed(0)} ms`}
+                  </p>
+                  <p>
+                    Association — overlap/near/possible/far/ambiguous/no hand: {phoneEpisodeTelemetry.associationCounts.BOX_OVERLAPS_HAND}/{phoneEpisodeTelemetry.associationCounts.NEAR_HAND}/{phoneEpisodeTelemetry.associationCounts.POSSIBLE_INTERACTION}/{phoneEpisodeTelemetry.associationCounts.FAR_FROM_HAND}/{phoneEpisodeTelemetry.associationCounts.AMBIGUOUS}/{phoneEpisodeTelemetry.associationCounts.NO_HAND}
+                  </p>
+                  {(phoneDetectionDebug.episodes ?? []).map((episode) => (
+                    <p key={episode.id}>
+                      {episode.id} · {episode.state} · {episode.detectorClass}
+                      {' · '}best frame {episode.bestSample.frameId}, detectionIndex {episode.bestSample.sourceIndex}
+                      {' · '}{episode.bestSample.association}
+                      {' · '}shadow planned {episode.shadowPlanned ? 'yes' : 'no'}
+                    </p>
+                  ))}
+                </section>
+              )}
+              {phoneDetectionFrameStats.map((stats) => (
+                <p key={stats.frameId}>
+                  Frame {stats.frameId}: detected {stats.detected} · queued {stats.queued}
+                  {' · '}crop_failed_detected {stats.crop_failed_detected}
+                  {' · '}crop_failed_enqueued {stats.crop_failed_enqueued}
+                  {' · '}crop_failed_persisted {stats.crop_failed_persisted}
+                  {' · '}crop_failed_unconfirmed {stats.crop_failed_unconfirmed}
+                  {' · '}gemini_succeeded {stats.gemini_succeeded} · gemini_failed {stats.gemini_failed}
+                  {' · '}processing_failed {stats.processing_failed} · server_pending {stats.server_pending}
+                  {' · '}delivery_unconfirmed {stats.delivery_unconfirmed}
+                  {' · '}cancelled_before_delivery {stats.cancelled_before_delivery} · pending {stats.pending}
+                </p>
+              ))}
+              <p>
+                Submission queue: active {phoneDetectionDebug.queueStats.active}
+                {' · '}pending {phoneDetectionDebug.queueStats.pending}
+                {' · '}producer waiting {phoneDetectionDebug.queueStats.waiting}
+                {' · '}outstanding {phoneDetectionDebug.queueStats.outstanding}/{phoneDetectionDebug.queueStats.capacity}
+                {' · '}backpressure paused {phoneDetectionDebug.queueStats.backpressure_paused ? 'yes' : 'no'}
+                {' · '}pause count {phoneDetectionDebug.queueStats.backpressure_pause_count}
+              </p>
+              <p>
+                detected/queued/pending are client counters; success/failure/server_pending count server replies.
+                delivery_unconfirmed means no saved event was confirmed (including a failed one-shot lookup); POST is not retried.
+              </p>
+              <p>
+                Skipped Face Mesh busy: {phoneDetectionDebug.faceBusySkipCount}
+                {' · '}inference busy: {phoneDetectionDebug.inferenceBusySkipCount}
+                {' · '}stale results discarded: {phoneDetectionDebug.staleResultDiscardCount}
+              </p>
+              {phoneDetectionDebug.predictions.length === 0
+                ? <p>COCO-SSD Lite không trả về detector box.</p>
+                : phoneDetectionDebug.predictions.map((prediction, index) => (
+                  <p key={`${prediction.className}-${index}`}>
+                    {prediction.className} {prediction.confidence === null ? 'confidence unavailable' : `${(prediction.confidence * 100).toFixed(1)}%`}
+                    {' · '}bbox {prediction.bbox ? `[${prediction.bbox.map((value) => value.toFixed(0)).join(', ')}]` : 'missing'}
+                    {' · '}{prediction.boundingBoxValid ? 'box OK' : 'box invalid'}
+                    {phoneDetectionDebug.associations?.find((item) => item.sourceIndex === prediction.sourceIndex)
+                      && ` · ${phoneDetectionDebug.associations.find((item) => item.sourceIndex === prediction.sourceIndex)?.status}`}
+                  </p>
+                ))}
+            </div>
+          )}
+          {phoneDetectionCopyStatus && <p role="status" className="mt-1 text-violet-800">{phoneDetectionCopyStatus}</p>}
+        </section>
+      )}
       {behaviorWarnings.length > 0 && (
         <section role="status" aria-live="polite" className="max-h-28 shrink-0 overflow-y-auto border-b border-amber-400 bg-amber-50 px-4 py-2 text-xs text-amber-950">
           <p className="font-bold">{t(language, 'examWorkspace.signalsRecorded')}</p>
@@ -1038,6 +1659,13 @@ export function ExamWorkspace({
                 </div>
 
                 <h3 className="mb-5 text-lg font-semibold leading-8 text-slate-900 sm:text-xl"><MathText text={item.prompt} /></h3>
+                {item.illustration && (
+                  <img
+                    src={item.illustration.dataUrl}
+                    alt={item.illustration.alt}
+                    className="mx-auto mb-5 max-h-80 max-w-full rounded-xl object-contain"
+                  />
+                )}
 
                 {item.kind === 'choice' && (
                   <div className="grid gap-3">
@@ -1275,6 +1903,34 @@ export function ExamWorkspace({
               <button type="button" onClick={() => setConfirmSubmit(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">{t(language, 'examWorkspace.continue')}</button>
               <button type="button" disabled={isSubmitting || (!settings.allowEarlySubmit && secondsLeft > 0)} onClick={() => void submitExam()} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? t(language, 'examWorkspace.savingShort') : t(language, 'examWorkspace.submit')}</button>
             </div>
+          </section>
+        </div>
+      )}
+      {examTerminated && (
+        <div className="fixed inset-0 z-[2147483003] flex items-center justify-center bg-slate-950/80 p-4">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="exam-terminated-title"
+            className="w-full max-w-lg rounded-2xl border-2 border-rose-200 bg-white p-6 shadow-2xl"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+              <X className="h-6 w-6" />
+            </span>
+            <h2 id="exam-terminated-title" className="mt-4 text-xl font-black text-slate-950">
+              Phiên thi đã kết thúc
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-700">
+              Giáo viên đã kết thúc lượt làm bài. Bạn không thể vào lại phiên thi này.
+            </p>
+            <button
+              type="button"
+              autoFocus
+              onClick={onExit}
+              className="mt-5 min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
+            >
+              Quay lại danh sách phòng thi
+            </button>
           </section>
         </div>
       )}

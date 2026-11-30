@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   BookOpen, Check, ChevronDown, ChevronRight, Clock3, CloudUpload, Download, Edit3, Eye, FileImage,
-  FileSpreadsheet, FileText, FileVideo2, FolderOpen, Pencil, Presentation, Save, Search, Send,
+  FileText, FileVideo2, FolderOpen, Pencil, Presentation, Save, Search, Send,
   Trash2, Undo2, Upload, WandSparkles, X,
 } from 'lucide-react';
 import { LessonEditor } from '@/components/LessonEditor';
@@ -16,6 +16,17 @@ import {
 import {
   runLessonDocumentAssistant,
 } from '@/utils/lessonDocumentAssistant';
+import {
+  getLessonEditorDataImageSources,
+  lessonImageDataUrlToFile,
+  mapLessonEditorImageSources,
+  readLessonImageAsDataUrl,
+} from '@/utils/lessonEditorImages';
+import {
+  getLearningResourceType,
+  learningResourceTypes,
+  type LearningResourceType,
+} from '@/utils/learningResourceTypes';
 import type { AssignmentEditorSeed } from '@/pages/teacher/assessmentStorage';
 import {
   createClassAssignment,
@@ -52,6 +63,15 @@ import {
   uploadClassLearningResource,
   uploadTeacherLessonDraftImage,
 } from '@/api/schoolApi';
+import {
+  clearIndexedDbLessonEditorAutosave,
+  clearLessonEditorAutosave,
+  getLessonEditorAutosaveKey,
+  readIndexedDbLessonEditorAutosave,
+  readLessonEditorAutosave,
+  writeIndexedDbLessonEditorAutosave,
+  writeLessonEditorAutosave,
+} from '@/pages/teacher/lessonEditorAutosave';
 import type { LessonEditorDocument } from '@/types/lessonEditor';
 
 type LessonFile = {
@@ -157,19 +177,12 @@ function fileKind(name: string) {
   return { label: 'FILE', color: 'bg-sky-500', Icon: FileText };
 }
 
-function resourceFileIcon(name: string) {
-  const extension = name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
-  if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension ?? '')) return FileImage;
-  if (extension === 'mp4') return FileVideo2;
-  if (extension === 'ppt' || extension === 'pptx') return Presentation;
-  if (extension === 'xls' || extension === 'xlsx') return FileSpreadsheet;
-  return FileText;
-}
-
 export function LessonRepository({
+  userId,
   initialDraft,
   onCreateStructuredAssignment,
 }: {
+  userId: string;
   initialDraft?: LessonRepositoryDraft | null;
   onCreateStructuredAssignment: (seed: AssignmentEditorSeed) => void;
 }) {
@@ -240,6 +253,8 @@ export function LessonRepository({
     className: string;
     note: string;
     fileName?: string;
+    resourceType?: LearningResourceType;
+    resourceTypeCustom?: string;
     kind: 'lesson' | 'assignment';
     createdAt: string;
   }>>([]);
@@ -247,6 +262,9 @@ export function LessonRepository({
   const [chapter, setChapter] = useState('');
   const [lesson, setLesson] = useState('');
   const [period, setPeriod] = useState('');
+  const [resourceType, setResourceType] = useState<LearningResourceType>('lesson');
+  const [resourceTypeCustom, setResourceTypeCustom] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
   const [semester, setSemester] = useState('Kỳ 1');
   const [dueAt, setDueAt] = useState(defaultDueAt);
   const [title, setTitle] = useState('');
@@ -255,7 +273,8 @@ export function LessonRepository({
   const [initialEditorDocument, setInitialEditorDocument] = useState<LessonEditorDocument | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorDraftLoading, setEditorDraftLoading] = useState(false);
-  const [editorSaveState, setEditorSaveState] = useState<'idle' | 'unsaved' | 'saving' | 'saved' | 'error'>('idle');
+  const [editorSaveState, setEditorSaveState] = useState<'idle' | 'unsaved' | 'saving' | 'saved' | 'local' | 'error'>('idle');
+  const [editorLocalSaveState, setEditorLocalSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [editorSaveError, setEditorSaveError] = useState('');
   const [previousAssistantContent, setPreviousAssistantContent] = useState<string | null>(null);
   const [editingDocumentContent, setEditingDocumentContent] = useState(false);
@@ -266,13 +285,15 @@ export function LessonRepository({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const editorDraftIdRef = useRef<string | null>(initialDraft?.editorDraftId ?? null);
-  const editorDraftInitializationRef = useRef<Promise<string> | null>(null);
   const editorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const reviewEditorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const editorDraftGenerationRef = useRef(0);
   const editorSaveSequenceRef = useRef(0);
   const editorSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const editorServerSaveStateRef = useRef<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const editorAutosaveKey = getLessonEditorAutosaveKey(userId, initialDraft?.id);
   const selectedFile = files[0]?.file;
+  const SelectedResourceTypeIcon = getLearningResourceType(resourceType).Icon;
   const hasComposedLessonContent = contentType === 'lesson' && hasLessonEditorContent(initialEditorDocument);
   const preferredSubject = initialDraft?.subject ?? '';
   const parsedAssignmentContent = useMemo(
@@ -284,11 +305,76 @@ export function LessonRepository({
     if (editingDocumentContent) documentContentTextareaRef.current?.focus();
   }, [editingDocumentContent]);
 
-  const saveEditorDraft = useCallback((editorDocument: LessonEditorDocument, draftTitle: string) => {
+  const persistLocalEditorDraft = useCallback(async (
+    editorDocument: LessonEditorDocument,
+    draftTitle: string,
+    draftId = editorDraftIdRef.current,
+  ) => {
+    try {
+      writeLessonEditorAutosave(window.sessionStorage, editorAutosaveKey, {
+        title: draftTitle,
+        editorDocument,
+        ...(draftId ? { draftId } : {}),
+      });
+    } catch (error) {
+      console.error('Không thể ghi bản dự phòng trong sessionStorage.', error);
+    }
+    try {
+      await writeIndexedDbLessonEditorAutosave(editorAutosaveKey, {
+        title: draftTitle,
+        editorDocument,
+        ...(draftId ? { draftId } : {}),
+      });
+      return true;
+    } catch (error) {
+      console.error('Không thể tự lưu bản nháp bài giảng vào IndexedDB.', error);
+      setEditorLocalSaveState('error');
+      setEditorSaveError('Không thể lưu vào IndexedDB; bản dự phòng trong tab được giữ nếu sessionStorage cho phép.');
+      return false;
+    }
+  }, [editorAutosaveKey]);
+
+  const persistSavedEditorDraftId = useCallback(async (
+    draftId: string,
+    editorDocument: LessonEditorDocument,
+    draftTitle: string,
+  ) => {
+    try {
+      const localDraft = readLessonEditorAutosave(window.sessionStorage, editorAutosaveKey);
+      writeLessonEditorAutosave(window.sessionStorage, editorAutosaveKey, {
+        title: localDraft?.title ?? draftTitle,
+        editorDocument: localDraft?.editorDocument ?? editorDocument,
+        draftId,
+      });
+    } catch (error) {
+      console.error('Không thể cập nhật mã bản nháp trong sessionStorage.', error);
+    }
+    try {
+      const localDraft = await readIndexedDbLessonEditorAutosave(editorAutosaveKey);
+      await writeIndexedDbLessonEditorAutosave(editorAutosaveKey, {
+        title: localDraft?.title ?? draftTitle,
+        editorDocument: localDraft?.editorDocument ?? editorDocument,
+        draftId,
+      });
+      return true;
+    } catch (error) {
+      console.error('Không thể cập nhật mã bản nháp trong IndexedDB.', error);
+      return false;
+    }
+  }, [editorAutosaveKey]);
+
+  const saveEditorDraft = useCallback((
+    editorDocument: LessonEditorDocument,
+    draftTitle: string,
+    updateSaveState = true,
+  ) => {
     const generation = editorDraftGenerationRef.current;
     const sequence = ++editorSaveSequenceRef.current;
-    setEditorSaveState('saving');
-    setEditorSaveError('');
+    if (updateSaveState) {
+      editorServerSaveStateRef.current = 'saving';
+      setEditorSaveState('saving');
+      setEditorSaveError('');
+    }
     const request = editorSaveQueueRef.current.then(async () => {
       if (generation !== editorDraftGenerationRef.current) {
         throw new Error('Bản nháp đã được thay thế bằng nội dung mới.');
@@ -298,39 +384,107 @@ export function LessonRepository({
         : await createTeacherLessonDraft({ title: draftTitle, editorDocument });
       if (generation === editorDraftGenerationRef.current) {
         editorDraftIdRef.current = saved.id;
-        if (sequence === editorSaveSequenceRef.current) {
+        const localDraftSaved = await persistSavedEditorDraftId(saved.id, editorDocument, draftTitle);
+        if (updateSaveState && sequence === editorSaveSequenceRef.current) {
+          editorServerSaveStateRef.current = 'saved';
           setEditorSaveState('saved');
-          setEditorSaveError('');
+          setEditorLocalSaveState(localDraftSaved ? 'saved' : 'error');
+          setEditorSaveError(localDraftSaved
+            ? ''
+            : 'Máy chủ đã nhận bản nháp; bản local vẫn được giữ nhưng chưa cập nhật mã đồng bộ.');
         }
       }
       return saved.id;
     }).catch((saveError: unknown) => {
-      if (generation === editorDraftGenerationRef.current && sequence === editorSaveSequenceRef.current) {
+      if (updateSaveState && generation === editorDraftGenerationRef.current && sequence === editorSaveSequenceRef.current) {
+        editorServerSaveStateRef.current = 'error';
         setEditorSaveState('error');
-        setEditorSaveError(saveError instanceof Error ? saveError.message : 'Không thể lưu bản nháp bài giảng.');
+        setEditorSaveError(`Lỗi đồng bộ máy chủ; bản nháp cục bộ vẫn được giữ. ${saveError instanceof Error ? saveError.message : 'Không thể lưu bản nháp bài giảng.'}`);
       }
       throw saveError;
     });
     editorSaveQueueRef.current = request.then(() => undefined, () => undefined);
     return request;
-  }, []);
+  }, [persistSavedEditorDraftId]);
+
+  const markEditorDocumentUnsaved = () => {
+    editorServerSaveStateRef.current = 'idle';
+    setEditorSaveState('unsaved');
+    setEditorLocalSaveState('idle');
+    setEditorSaveError('');
+  };
 
   const handleEditorDocumentChange = (editorDocument: LessonEditorDocument) => {
     editorDocumentRef.current = editorDocument;
-    setEditorSaveState((current) => current === 'unsaved' ? current : 'unsaved');
-    setEditorSaveError((current) => current ? '' : current);
+    markEditorDocumentUnsaved();
   };
 
   const handleEditorDocumentReady = (editorDocument: LessonEditorDocument) => {
+    const previousDocument = editorDocumentRef.current;
+    if (!hasLessonEditorContent(editorDocument) && hasLessonEditorContent(previousDocument)) {
+      setInitialEditorDocument(previousDocument);
+      return;
+    }
     editorDocumentRef.current = editorDocument;
-    setEditorSaveState((current) => current === 'saved' ? current : 'unsaved');
+    if (!hasLessonEditorContent(editorDocument)) return;
+    if (editorSaveState !== 'local' && editorSaveState !== 'error') markEditorDocumentUnsaved();
   };
 
-  const saveCurrentEditorDocument = async () => {
-    const currentDocument = editorDocumentRef.current;
+  const saveCurrentEditorDocument = async (
+    documentToSave?: LessonEditorDocument,
+    titleToSave = title.trim() || 'Bản nháp bài giảng',
+  ) => {
+    const currentDocument = documentToSave ?? editorDocumentRef.current;
     if (!currentDocument) throw new Error('Nội dung bài giảng chưa sẵn sàng. Vui lòng thử lại.');
-    await saveEditorDraft(currentDocument, title.trim() || 'Bản nháp bài giảng');
-    setInitialEditorDocument(currentDocument);
+    const draftTitle = titleToSave;
+    editorDocumentRef.current = currentDocument;
+    setEditorSaveState('saving');
+    setEditorLocalSaveState('saving');
+    setEditorSaveError('');
+    const localDraftSaved = await persistLocalEditorDraft(currentDocument, draftTitle);
+    if (localDraftSaved) setEditorLocalSaveState('saved');
+    try {
+      const imageSources = getLessonEditorDataImageSources(currentDocument);
+      const serverDocument = imageSources.size
+        ? mapLessonEditorImageSources(currentDocument, () => 'about:blank')
+        : currentDocument;
+      const draftId = await saveEditorDraft(serverDocument, draftTitle, imageSources.size === 0);
+      if (!imageSources.size) {
+        setInitialEditorDocument(currentDocument);
+        if (!localDraftSaved) {
+          setEditorLocalSaveState('error');
+          setEditorSaveError('Đã đồng bộ máy chủ nhưng không thể lưu bản sao cục bộ trên thiết bị.');
+        }
+        return;
+      }
+
+      const uploadedSources: Record<string, string> = {};
+      for (const [source, alt] of imageSources) {
+        uploadedSources[source] = (await uploadTeacherLessonDraftImage(
+          draftId,
+          lessonImageDataUrlToFile(source, alt),
+        )).src;
+      }
+      const savedDocument = mapLessonEditorImageSources(
+        currentDocument,
+        (source) => uploadedSources[source] ?? source,
+      );
+      editorDocumentRef.current = savedDocument;
+      setInitialEditorDocument(savedDocument);
+      const localFinalSaved = await persistLocalEditorDraft(savedDocument, draftTitle, draftId);
+      if (localFinalSaved) setEditorLocalSaveState('saved');
+      await saveEditorDraft(savedDocument, draftTitle);
+      if (!localFinalSaved) {
+        setEditorLocalSaveState('error');
+        setEditorSaveError('Đã đồng bộ máy chủ nhưng không thể cập nhật bản sao cục bộ trên thiết bị.');
+      }
+      return uploadedSources;
+    } catch (error) {
+      editorServerSaveStateRef.current = 'error';
+      setEditorSaveState('error');
+      setEditorSaveError(`Không thể lưu bản nháp lên máy chủ; nội dung local được giữ. ${error instanceof Error ? error.message : 'Lưu bản nháp thất bại.'}`);
+      throw error;
+    }
   };
 
   const closeLessonEditor = () => {
@@ -339,26 +493,8 @@ export function LessonRepository({
     setEditorOpen(false);
   };
 
-  const uploadEditorImage = async (file: File, document: LessonEditorDocument) => {
-    let draftId = editorDraftIdRef.current;
-    if (!draftId) {
-      let initialization = editorDraftInitializationRef.current;
-      if (!initialization) {
-        initialization = saveEditorDraft(document, title.trim() || 'Bản nháp bài giảng');
-        editorDraftInitializationRef.current = initialization;
-        void initialization.then(
-          () => {
-            if (editorDraftInitializationRef.current === initialization) editorDraftInitializationRef.current = null;
-          },
-          () => {
-            if (editorDraftInitializationRef.current === initialization) editorDraftInitializationRef.current = null;
-          },
-        );
-      }
-      draftId = await initialization;
-    }
-    const asset = await uploadTeacherLessonDraftImage(draftId, file);
-    return asset.src;
+  const uploadEditorImage = async (file: File) => {
+    return readLessonImageAsDataUrl(file);
   };
 
   const handleDocumentContentChange = (content: string) => {
@@ -366,37 +502,106 @@ export function LessonRepository({
       editorDraftGenerationRef.current += 1;
       editorSaveSequenceRef.current += 1;
       editorDraftIdRef.current = null;
-      editorDraftInitializationRef.current = null;
       editorDocumentRef.current = null;
       setInitialEditorDocument(null);
       setEditorSaveState('idle');
+      setEditorLocalSaveState('idle');
       setEditorSaveError('');
     }
     setDocumentContent(content);
   };
 
   useEffect(() => {
+    let active = true;
     editorDraftGenerationRef.current += 1;
     editorSaveSequenceRef.current += 1;
+    editorServerSaveStateRef.current = 'idle';
     editorDraftIdRef.current = initialDraft?.editorDraftId ?? null;
-    editorDraftInitializationRef.current = null;
     editorDocumentRef.current = null;
     setInitialEditorDocument(null);
     setEditorOpen(false);
     setEditorSaveState('idle');
+    setEditorLocalSaveState('idle');
     setEditorSaveError('');
-    if (!initialDraft) return;
-    setActiveTab('create');
-    setContentType(initialDraft.contentType ?? 'lesson');
-    setEntryMode('write');
-    setTitle(initialDraft.title);
-    setDocumentContent(initialDraft.content);
-    setPreviousAssistantContent(null);
-    setEditingDocumentContent(false);
-    setFeedback(initialDraft.contentType === 'assignment'
-      ? 'Bài tập đã được đưa vào nội dung. Chọn lớp và hạn nộp để giao cho học sinh.'
-      : 'Bài giảng AI đã được đưa vào nội dung. Chọn lớp, chương và bài để giao cho học sinh.');
-  }, [initialDraft]);
+
+    const initializeEditorDraft = async () => {
+      let sessionDraft = null;
+      try {
+        sessionDraft = readLessonEditorAutosave(window.sessionStorage, editorAutosaveKey);
+      } catch (error) {
+        console.error('Không thể đọc bản dự phòng trong sessionStorage.', error);
+        setEditorSaveError('Không thể đọc bản dự phòng trong tab; đang thử khôi phục từ IndexedDB.');
+      }
+
+      let indexedDraft = null;
+      try {
+        indexedDraft = await readIndexedDbLessonEditorAutosave(editorAutosaveKey);
+      } catch (error) {
+        console.error('Không thể đọc bản tự lưu IndexedDB.', error);
+        if (!sessionDraft) {
+          setEditorSaveState('error');
+          setEditorSaveError('Không thể đọc bản tự lưu bền vững trên thiết bị.');
+        }
+      }
+      if (!active) return;
+
+      const localDraft = indexedDraft && (!sessionDraft || indexedDraft.savedAt >= sessionDraft.savedAt)
+        ? indexedDraft
+        : sessionDraft;
+      if (localDraft) {
+        editorDraftIdRef.current = localDraft.draftId ?? initialDraft?.editorDraftId ?? null;
+        editorDocumentRef.current = localDraft.editorDocument;
+        setTitle(localDraft.title);
+        setInitialEditorDocument(localDraft.editorDocument);
+        setEditorOpen(true);
+        setEditorSaveState('local');
+        setEditorLocalSaveState('saved');
+        setEditorSaveError('');
+        if (localDraft.draftId && !hasLessonEditorContent(localDraft.editorDocument)) {
+          const generation = editorDraftGenerationRef.current;
+          setEditorDraftLoading(true);
+          void getTeacherLessonDraft(localDraft.draftId)
+            .then((draft) => {
+              if (!active || generation !== editorDraftGenerationRef.current) return;
+              editorDraftIdRef.current = draft.id;
+              editorDocumentRef.current = draft.editor_document;
+              setTitle(draft.title);
+              setInitialEditorDocument(draft.editor_document);
+              setEditorLocalSaveState('saved');
+            })
+            .catch((error: unknown) => {
+              console.error('Không thể khôi phục bản nháp từ máy chủ.', error);
+              if (active && generation === editorDraftGenerationRef.current) {
+                setEditorSaveState('error');
+                setEditorSaveError('Không thể khôi phục bản nháp từ máy chủ; bản cục bộ vẫn được giữ.');
+              }
+            })
+            .finally(() => {
+              if (active && generation === editorDraftGenerationRef.current) setEditorDraftLoading(false);
+            });
+        }
+        return;
+      }
+
+      if (!initialDraft) {
+        setActiveTab('create');
+        return;
+      }
+      setActiveTab('create');
+      setContentType(initialDraft.contentType ?? 'lesson');
+      setEntryMode('write');
+      setTitle(initialDraft.title);
+      setDocumentContent(initialDraft.content);
+      setPreviousAssistantContent(null);
+      setEditingDocumentContent(false);
+      setFeedback(initialDraft.contentType === 'assignment'
+        ? 'Bài tập đã được đưa vào nội dung. Chọn lớp và hạn nộp để giao cho học sinh.'
+        : 'Bài giảng AI đã được đưa vào nội dung. Chọn lớp, chương và bài để giao cho học sinh.');
+    };
+
+    void initializeEditorDraft();
+    return () => { active = false; };
+  }, [editorAutosaveKey, initialDraft]);
 
   useEffect(() => {
     let active = true;
@@ -406,27 +611,62 @@ export function LessonRepository({
       setEditorDraftLoading(false);
       return () => { active = false; };
     }
+    const initialDraftId = initialDraft.editorDraftId;
     setEditorDraftLoading(true);
-    getTeacherLessonDraft(initialDraft.editorDraftId)
+    const localDraft = (() => {
+      try {
+        return readLessonEditorAutosave(window.sessionStorage, editorAutosaveKey);
+      } catch (error) {
+        console.error('Không thể đọc bản dự phòng trong sessionStorage.', error);
+        return null;
+      }
+    })();
+    void readIndexedDbLessonEditorAutosave(editorAutosaveKey)
+      .catch((error: unknown) => {
+        console.error('Không thể đọc bản tự lưu IndexedDB khi mở bản nháp.', error);
+        return null;
+      })
+      .then((indexedDraft) => {
+        if (!active) return null;
+        const preferredLocalDraft = indexedDraft
+          && (!localDraft || indexedDraft.savedAt >= localDraft.savedAt)
+          ? indexedDraft
+          : localDraft;
+        if (preferredLocalDraft && hasLessonEditorContent(preferredLocalDraft.editorDocument)) {
+          editorDraftIdRef.current = preferredLocalDraft.draftId ?? initialDraftId;
+          editorDocumentRef.current = preferredLocalDraft.editorDocument;
+          setTitle(preferredLocalDraft.title);
+          setInitialEditorDocument(preferredLocalDraft.editorDocument);
+          setEditorOpen(true);
+          setEditorSaveState('local');
+          setEditorLocalSaveState('saved');
+          return null;
+        }
+        return getTeacherLessonDraft(initialDraftId);
+      })
       .then((draft) => {
-        if (active) {
+        if (active && draft) {
           editorDocumentRef.current = draft.editor_document;
           setInitialEditorDocument(draft.editor_document);
           setEditorSaveState('saved');
+          setEditorLocalSaveState('idle');
         }
       })
       .catch((loadError: unknown) => {
         console.error('Không thể tải bản nháp bài giảng đã lưu.', loadError);
-        if (active) {
+        if (active && !localDraft) {
           setInitialEditorDocument(null);
           setFeedback(loadError instanceof Error ? loadError.message : 'Không thể tải bản nháp bài giảng.');
+        } else if (active) {
+          setEditorSaveState('error');
+          setEditorSaveError('Không thể đồng bộ bản máy chủ; bản nháp cục bộ vẫn được giữ.');
         }
       })
       .finally(() => {
         if (active) setEditorDraftLoading(false);
       });
     return () => { active = false; };
-  }, [initialDraft?.editorDraftId]);
+  }, [editorAutosaveKey, initialDraft?.editorDraftId]);
 
   useEffect(() => {
     if (!selectedFile?.type.startsWith('image/')) {
@@ -550,6 +790,8 @@ export function LessonRepository({
             className: classroom.code,
             note: resource.note,
             fileName: resource.files[0]?.name,
+            resourceType: resource.resourceType,
+            resourceTypeCustom: resource.resourceTypeCustom,
             kind: 'lesson' as const,
             createdAt: resource.createdAt,
           })),
@@ -990,7 +1232,7 @@ export function LessonRepository({
       const result = await runLessonDocumentAssistant(documentContent);
       setPreviousAssistantContent(documentContent);
       setDocumentContent(result.content);
-      setFeedback(result.report);
+      setFeedback('Đã định dạng công thức và tiêu đề. Hãy kiểm tra lại trước khi lưu.');
     } catch (requestError) {
       setFeedback(requestError instanceof Error ? requestError.message : 'Không thể kết nối tới dịch vụ AI.');
     } finally {
@@ -1041,6 +1283,19 @@ export function LessonRepository({
       setFeedback('Chọn một tệp trước khi đăng.');
       return;
     }
+    if (contentType === 'lesson' && resourceType === 'custom' && !resourceTypeCustom.trim()) {
+      setFeedback('Nhập tên loại tài liệu.');
+      return;
+    }
+    if (contentType === 'lesson' && resourceType === 'link'
+      && !/^https?:\/\/\S+$/i.test(linkUrl.trim())) {
+      setFeedback('Nhập liên kết hợp lệ, bắt đầu bằng http:// hoặc https://.');
+      return;
+    }
+    if (contentType === 'lesson' && resourceType === 'link' && file) {
+      setFeedback('Loại Liên kết dùng đường dẫn bên ngoài, không cần tải tệp lên.');
+      return;
+    }
     const hasUnloadedInitialDraft = Boolean(
       initialDraft?.editorDraftId
       && editorDraftIdRef.current === initialDraft.editorDraftId
@@ -1049,7 +1304,8 @@ export function LessonRepository({
     if (entryMode === 'write'
       && !documentContent.trim()
       && !hasLessonEditorContent(editorDocumentRef.current)
-      && !hasUnloadedInitialDraft) {
+      && !hasUnloadedInitialDraft
+      && !(contentType === 'lesson' && resourceType === 'link' && linkUrl.trim())) {
       setFeedback('Nhập nội dung tài liệu trước khi gửi.');
       return;
     }
@@ -1071,7 +1327,7 @@ export function LessonRepository({
       setFeedback('Nhập chương.');
       return;
     }
-    if (!title.trim() && !file) {
+    if (contentType === 'assignment' && !title.trim()) {
       setFeedback('Nhập tên tài liệu trước khi gửi.');
       return;
     }
@@ -1091,18 +1347,31 @@ export function LessonRepository({
           ? CHAPTER_LEVEL_RESOURCE_LESSON
           : lesson.trim(),
         period: period.trim() || null,
+        resourceType,
+        resourceTypeCustom: resourceType === 'custom' ? resourceTypeCustom.trim() : '',
+        linkUrl: resourceType === 'link' ? linkUrl.trim() : '',
       };
       if (contentType === 'lesson') {
-        const resourceTitle = title.trim() || file?.name || '';
-        if (file) {
+        const resourceTitle = title.trim() || file?.name
+          || lesson.trim()
+          || (resourceType === 'custom'
+            ? resourceTypeCustom.trim()
+            : getLearningResourceType(resourceType).label);
+        if (resourceType === 'link') {
+          await createClassLearningResource(classId, {
+            ...payload,
+            title: resourceTitle,
+            content: '',
+            note: note.trim(),
+          });
+        } else if (file) {
           await uploadClassLearningResource(classId, {
             ...payload, title: resourceTitle, note: note.trim(), file,
           });
         } else {
           const currentDocument = editorDocumentRef.current;
-          const savedDraftId = currentDocument
-            ? await saveEditorDraft(currentDocument, resourceTitle)
-            : editorDraftIdRef.current;
+          if (currentDocument) await saveCurrentEditorDocument(currentDocument, resourceTitle);
+          const savedDraftId = editorDraftIdRef.current;
           await createClassLearningResource(classId, {
             ...payload,
             title: resourceTitle,
@@ -1132,13 +1401,24 @@ export function LessonRepository({
           ...payload, title: title.trim(), description: assignmentDescription, dueAt: new Date(dueAt).toISOString(),
         });
       }
+      if (contentType === 'lesson') {
+        try {
+          await clearIndexedDbLessonEditorAutosave(editorAutosaveKey);
+          clearLessonEditorAutosave(window.sessionStorage, editorAutosaveKey);
+        } catch (error) {
+          console.error('Không thể xóa bản tự lưu sau khi đăng bài giảng.', error);
+          setFeedback('Bài đã đăng nhưng chưa thể xóa bản tự lưu cục bộ trên thiết bị.');
+        }
+      }
       setTitle('');
       setNote('');
+      setResourceType('lesson');
+      setResourceTypeCustom('');
+      setLinkUrl('');
       setDocumentContent('');
       editorDraftGenerationRef.current += 1;
       editorSaveSequenceRef.current += 1;
       editorDraftIdRef.current = null;
-      editorDraftInitializationRef.current = null;
       editorDocumentRef.current = null;
       setInitialEditorDocument(null);
       setEditorOpen(false);
@@ -1162,6 +1442,8 @@ export function LessonRepository({
           lesson: isChapterLevelResourceLesson(resource.lesson) ? '' : resource.lesson,
           period: resource.period, className: classroom.code, note: resource.note,
           fileName: resource.files[0]?.name,
+          resourceType: resource.resourceType,
+          resourceTypeCustom: resource.resourceTypeCustom,
           kind: 'lesson' as const, createdAt: resource.createdAt,
         })),
         ...assignments.map((assignment) => ({
@@ -1213,6 +1495,9 @@ export function LessonRepository({
         lesson: reviewDraft.lesson.trim() || CHAPTER_LEVEL_RESOURCE_LESSON,
         period: reviewDraft.period.trim() || null,
         title: reviewDraft.title.trim(),
+        resourceType: selectedReviewResource.resourceType,
+        resourceTypeCustom: selectedReviewResource.resourceTypeCustom,
+        linkUrl: selectedReviewResource.linkUrl,
         content: editorDocument ? '' : reviewDraft.content,
         note: reviewDraft.note.trim(),
         ...(editorDocument ? { editorDocument } : {}),
@@ -1240,6 +1525,7 @@ export function LessonRepository({
         ? {
           ...entry,
           title: reviewDraft.title.trim(),
+          resourceType: selectedReviewResource.resourceType,
           chapter: reviewDraft.chapter.trim(),
           lesson: reviewDraft.lesson.trim(),
           period: reviewDraft.period.trim() || null,
@@ -2086,12 +2372,46 @@ export function LessonRepository({
 
           <section className="shrink-0 rounded-xl border border-blue-100 bg-white p-2.5 shadow-sm">
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-950">
-              <FileText className="h-5 w-5 text-blue-600" /> 3. Thông tin {contentType === 'lesson' ? 'bài giảng' : 'bài tập'}
+              {contentType === 'lesson'
+                ? <SelectedResourceTypeIcon className={`h-5 w-5 ${getLearningResourceType(resourceType).color}`} />
+                : <FileText className="h-5 w-5 text-blue-600" />}
+              3. Thông tin {contentType === 'lesson' ? 'tài liệu' : 'bài tập'}
             </h2>
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="block text-[0.6875rem] font-semibold text-slate-600">Tên {contentType === 'lesson' ? 'bài giảng' : 'bài tập'} <span className="text-rose-500">*</span>
-                <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Nhập tên" maxLength={200} className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs" />
+              {contentType === 'lesson' && (
+                <label className="block text-[0.6875rem] font-semibold text-slate-600">Loại tài liệu
+                  <select
+                    value={resourceType}
+                    onChange={(event) => setResourceType(event.target.value as LearningResourceType)}
+                    className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs"
+                  >
+                    {learningResourceTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="block text-[0.6875rem] font-semibold text-slate-600">
+                {contentType === 'lesson' ? 'Tên hiển thị (tùy chọn)' : 'Tên bài tập'}
+                {contentType === 'assignment' && <span className="text-rose-500"> *</span>}
+                <input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder={contentType === 'lesson'
+                    ? (lesson.trim() || 'Để trống để dùng tên loại tài liệu')
+                    : 'Nhập tên bài tập'}
+                  maxLength={200}
+                  className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs"
+                />
               </label>
+              {contentType === 'lesson' && resourceType === 'custom' && (
+                <label className="block text-[0.6875rem] font-semibold text-slate-600">Tên loại tài liệu <span className="text-rose-500">*</span>
+                  <input value={resourceTypeCustom} onChange={(event) => setResourceTypeCustom(event.target.value)} placeholder="Ví dụ: Mô phỏng" maxLength={60} className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs" />
+                </label>
+              )}
+              {contentType === 'lesson' && resourceType === 'link' && (
+                <label className="block text-[0.6875rem] font-semibold text-slate-600">Đường dẫn <span className="text-rose-500">*</span>
+                  <input type="url" value={linkUrl} onChange={(event) => setLinkUrl(event.target.value)} placeholder="https://..." maxLength={2048} className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs" />
+                </label>
+              )}
               {contentType === 'assignment' && (
                 <label className="block text-[0.6875rem] font-semibold text-slate-600">Hạn nộp
                   <input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs" />
@@ -2159,16 +2479,25 @@ export function LessonRepository({
             </div>
             <div className="max-h-[300px] divide-y divide-slate-100 overflow-y-auto">
               {recentEntries.map((entry) => {
-                const { color, Icon } = fileKind(entry.kind === 'assignment' ? 'exercise.txt' : entry.fileName ?? entry.title);
+                const resourceType = entry.kind === 'lesson'
+                  ? getLearningResourceType(entry.resourceType ?? 'lesson')
+                  : getLearningResourceType('document');
+                const { color, Icon } = entry.kind === 'assignment'
+                  ? fileKind('exercise.txt')
+                  : { color: resourceType.badge, Icon: resourceType.Icon };
                 return (
                   <article key={entry.id} className="flex items-center gap-1.5 py-2">
-                    <span className={`${color} flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white`}><Icon className="h-3.5 w-3.5" /></span>
+                    <span className={`${color} flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${entry.kind === 'assignment' ? 'text-white' : ''}`}>
+                      <Icon className={`h-3.5 w-3.5 ${entry.kind === 'lesson' ? resourceType.color : ''}`} />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[0.625rem] font-semibold leading-4 text-slate-800">{entry.title}</p>
                       <p className="truncate text-[0.5625rem] leading-3 text-slate-400">
                         {entry.kind === 'assignment' && (!entry.chapter.trim() || !entry.lesson.trim())
                           ? 'Bài tập tự do'
-                          : `${entry.kind === 'lesson' ? 'Bài giảng' : 'Bài tập'} - ${entry.chapter} - ${entry.lesson}${entry.period ? ` - ${entry.period}` : ''}`}
+                          : `${entry.kind === 'lesson'
+                            ? (entry.resourceType === 'custom' ? entry.resourceTypeCustom || 'Khác' : resourceType.label)
+                            : 'Bài tập'} - ${entry.chapter} - ${entry.lesson}${entry.period ? ` - ${entry.period}` : ''}`}
                       </p>
                       {entry.note && <p className="truncate text-[0.5625rem] leading-3 text-slate-500">{entry.note}</p>}
                     </div>
@@ -2428,7 +2757,8 @@ export function LessonRepository({
                                     <ul className="min-w-0 space-y-1 overflow-x-hidden pb-1 pl-3">
                                       {resources.map((resource) => {
                                         const file = resource.files[0];
-                                        const ResourceIcon = resourceFileIcon(file?.name ?? resource.title);
+                                        const resourceType = getLearningResourceType(resource.resourceType);
+                                        const ResourceIcon = resourceType.Icon;
                                         return (
                                           <li key={resource.id} className="min-w-0">
                                             <button
@@ -2451,9 +2781,12 @@ export function LessonRepository({
                                                   : 'border-transparent text-slate-600 hover:bg-white'
                                               }`}
                                             >
-                                              <ResourceIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                                              <ResourceIcon className={`mt-0.5 h-4 w-4 shrink-0 ${resourceType.color}`} />
                                               <span className="min-w-0 flex-1">
                                                 <span className="block truncate font-semibold" title={resource.title}>{resource.title}</span>
+                                                <span className={`mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[0.625rem] font-medium ${resourceType.badge}`}>
+                                                  {resource.resourceType === 'custom' ? resource.resourceTypeCustom : resourceType.label}
+                                                </span>
                                                 {file && <span className="mt-0.5 block truncate text-[0.6875rem]" title={file.name}>{file.name}</span>}
                                                 {resource.period && <span className="mt-0.5 block truncate text-[0.6875rem] text-slate-500">{resource.period}</span>}
                                               </span>
@@ -3048,10 +3381,11 @@ export function LessonRepository({
           initialMarkdown={documentContent}
           document={initialEditorDocument}
           saveState={editorSaveState}
+          localSaveState={editorLocalSaveState}
           saveError={editorSaveError}
           onTitleChange={(nextTitle) => {
             setTitle(nextTitle);
-            setEditorSaveState((current) => current === 'unsaved' ? current : 'unsaved');
+            if (editorDocumentRef.current) markEditorDocumentUnsaved();
           }}
           onDocumentReady={handleEditorDocumentReady}
           onDocumentChange={handleEditorDocumentChange}

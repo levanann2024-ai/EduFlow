@@ -15,6 +15,7 @@ function examReady(exam: SavedExam) {
 export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: SavedExam) => void }) {
   const [exams, setExams] = useState<SavedExam[]>([]);
   const [selectedExam, setSelectedExam] = useState<SavedExam | null>(null);
+  const [startWithStructureSetup, setStartWithStructureSetup] = useState(false);
   const [query, setQuery] = useState('');
   const [gradeFilter, setGradeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -65,7 +66,10 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
       setExams((current) => current.filter((item) => item.id !== exam.id));
       setError('');
       showToast('Đã xóa đề thi.');
-      if (selectedExam?.id === exam.id) setSelectedExam(null);
+      if (selectedExam?.id === exam.id) {
+        setSelectedExam(null);
+        setStartWithStructureSetup(false);
+      }
     } catch (deleteError) {
       console.error('Không thể xóa đề thi khỏi cơ sở dữ liệu.', deleteError);
       setError(deleteError instanceof Error ? deleteError.message : 'Không thể xóa đề thi.');
@@ -76,12 +80,14 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
     const nextExam = { ...updated, status };
     if (await persist(nextExam, status === 'ready' ? 'Đề đã sẵn sàng sử dụng.' : 'Đã lưu bản nháp.')) {
       setSelectedExam(null);
+      setStartWithStructureSetup(false);
     }
   };
 
   const createExam = () => {
     const createdAt = Date.now();
     setError('');
+    setStartWithStructureSetup(true);
     setSelectedExam({
       id: `exam-${createdAt}`,
       title: '',
@@ -164,7 +170,7 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
                       assessmentId: exam.id,
                     } satisfies SavedTeacherExam)}
                   />
-                  <button onClick={() => setSelectedExam(exam)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Eye className="h-4 w-4" /> Mở đề</button>
+                  <button onClick={() => { setStartWithStructureSetup(false); setSelectedExam(exam); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Eye className="h-4 w-4" /> Mở đề</button>
                   <button onClick={() => deleteExam(exam)} aria-label={`Xóa đề ${exam.title}`} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-rose-50 hover:text-rose-700"><Trash2 className="h-4 w-4" /></button>
                   <button
                     type="button"
@@ -182,7 +188,18 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
         )}
       </section>
 
-      {selectedExam && <ExamEditor exam={selectedExam} onClose={() => setSelectedExam(null)} onSave={saveExam} />}
+      {selectedExam && (
+        <ExamEditor
+          key={selectedExam.id}
+          exam={selectedExam}
+          startWithStructureSetup={startWithStructureSetup}
+          onClose={() => {
+            setSelectedExam(null);
+            setStartWithStructureSetup(false);
+          }}
+          onSave={saveExam}
+        />
+      )}
     </main>
   );
 }

@@ -10,15 +10,13 @@ import {
   ClipboardList,
   Clock3,
   FileImage,
-  FileSpreadsheet,
   FileText,
-  FileVideo2,
+  Link2,
   Mic,
   MicOff,
   Paperclip,
   PanelLeftClose,
   PanelLeftOpen,
-  Presentation,
   Search,
   Send,
   Sparkles,
@@ -36,6 +34,7 @@ import { useSpeechInput } from '@/hooks/useSpeechInput';
 import { useSavedItems } from './savedItems';
 import { getStudentSubjectSlug } from './studentSubjectRoutes';
 import { isChapterLevelResourceLesson } from '@/utils/classLearningResourceDisplay';
+import { getLearningResourceType } from '@/utils/learningResourceTypes';
 import {
   distributeAssignmentPoints,
   getAnswersToNormalize,
@@ -160,15 +159,6 @@ type AssignmentChapterGroup = {
   isFree?: boolean;
   lessons: Array<{ lesson: string; assignments: StudentAssignmentSummary[] }>;
 };
-
-function resourceFileIcon(title: string) {
-  const extension = title.match(/\.([a-z0-9]+)$/i)?.[1]?.toLocaleLowerCase();
-  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(extension ?? '')) return FileImage;
-  if (['mp4', 'mov', 'webm', 'm4v'].includes(extension ?? '')) return FileVideo2;
-  if (['ppt', 'pptx', 'odp'].includes(extension ?? '')) return Presentation;
-  if (['xls', 'xlsx', 'csv', 'ods'].includes(extension ?? '')) return FileSpreadsheet;
-  return FileText;
-}
 
 function displaySemester(value: string): Semester {
   return value === 'Kỳ 2' ? 'Kỳ 2' : 'Kỳ 1';
@@ -1314,7 +1304,8 @@ export function MyClasses(props: MyClassesProps) {
                                   <ul className="min-w-0 space-y-1 overflow-x-hidden pb-1 pl-3">
                                     {lessonResources.map((resource) => {
                                       const resourceFile = resource.files[0];
-                                      const ResourceIcon = resourceFileIcon(resourceFile?.name ?? resource.title);
+                                      const resourceType = getLearningResourceType(resource.resourceType);
+                                      const ResourceIcon = resourceType.Icon;
                                       return (
                                         <li key={resource.id} className="min-w-0">
                                           <button
@@ -1334,9 +1325,12 @@ export function MyClasses(props: MyClassesProps) {
                                                 : 'border-transparent text-slate-600 hover:bg-white'
                                             }`}
                                           >
-                                            <ResourceIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                                            <ResourceIcon className={`mt-0.5 h-4 w-4 shrink-0 ${resourceType.color}`} />
                                             <span className="min-w-0 flex-1">
                                               <span className="block whitespace-normal break-words font-semibold">{resource.title}</span>
+                                              <span className={`mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[0.625rem] font-medium ${resourceType.badge}`}>
+                                                {resource.resourceType === 'custom' ? resource.resourceTypeCustom : resourceType.label}
+                                              </span>
                                               {resourceFile && <span className="mt-0.5 block whitespace-normal break-words text-[0.6875rem]">{resourceFile.name}</span>}
                                               {resource.period && <span className="mt-0.5 block whitespace-normal break-words text-[0.6875rem] text-slate-500">{resource.period}</span>}
                                             </span>
@@ -1895,6 +1889,17 @@ export function MyClasses(props: MyClassesProps) {
                 )}
                 {resourceDetailLoading && <p role="status" className="mt-7 text-sm text-slate-500">Đang tải nội dung bài giảng...</p>}
                 {resourceDetailError && <p role="alert" className="mt-7 text-sm text-rose-700">{resourceDetailError}</p>}
+                {selectedResourceContent?.linkUrl && (
+                  <a
+                    href={selectedResourceContent.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-7 inline-flex items-center gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-semibold text-cyan-800 hover:bg-cyan-100"
+                  >
+                    <Link2 className="h-4 w-4" />
+                    Mở tài liệu liên kết
+                  </a>
+                )}
                 {selectedResourceContent && (selectedResourceContent.editorDocument || selectedResourceContent.content) && (
                   <section className="mt-7 text-base leading-7 text-slate-700">
                     {selectedResourceContent.editorDocument
@@ -1905,6 +1910,7 @@ export function MyClasses(props: MyClassesProps) {
                 {selectedResourceContent
                   && !selectedResourceContent.editorDocument
                   && !selectedResourceContent.content
+                  && !selectedResourceContent.linkUrl
                   && selectedResource.files.length === 0
                   && (
                     <p role="status" className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

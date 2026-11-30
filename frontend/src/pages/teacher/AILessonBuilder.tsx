@@ -115,6 +115,8 @@ export function AILessonBuilder({
   };
 
   const saveExam = async (generated: {
+    id?: string;
+    title?: string;
     topic: string;
     subject: string;
     grade: string;
@@ -128,8 +130,9 @@ export function AILessonBuilder({
     try {
       const next = {
         ...generated,
-        id: `exam-${Date.now()}`,
-        title: generated.topic,
+        id: generated.id ?? `exam-${Date.now()}`,
+        title: generated.title?.trim() || 'Đề kiểm tra',
+        topic: generated.topic.trim().slice(0, 200),
         createdAt: new Date().toLocaleDateString('vi-VN'),
         durationMinutes: generated.durationMinutes ?? null,
         status: 'draft' as const,
@@ -150,6 +153,7 @@ export function AILessonBuilder({
     } catch (saveError) {
       console.error('Không thể lưu đề kiểm tra vào cơ sở dữ liệu.', saveError);
       setError(saveError instanceof Error ? saveError.message : 'Không thể lưu đề kiểm tra vào cơ sở dữ liệu.');
+      throw saveError;
     }
   };
 

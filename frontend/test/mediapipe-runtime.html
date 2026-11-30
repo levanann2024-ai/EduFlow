@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediaPipe ObjectDetector runtime check</title>
+  </head>
+  <body>
+    <h1>MediaPipe ObjectDetector runtime check</h1>
+    <canvas id="fixture" width="640" height="480" aria-label="Synthetic object fixture"></canvas>
+    <pre id="result">Loading runtime...</pre>
+    <script type="module">
+      import { ObjectDetector } from '@mediapipe/tasks-vision';
+      import wasmLoaderUrl from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
+      import wasmBinaryUrl from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
+
+      const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float32/1/efficientdet_lite0.tflite';
+      const canvas = document.querySelector('#fixture');
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#f4f4f4';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#2457a7';
+      context.fillRect(80, 110, 150, 210);
+      context.fillStyle = '#ffffff';
+      context.fillRect(96, 130, 118, 152);
+      context.fillStyle = '#18202a';
+      context.fillRect(270, 90, 110, 190);
+      context.fillStyle = '#ddd';
+      context.fillRect(280, 100, 90, 145);
+      context.fillStyle = '#777';
+      for (let row = 0; row < 4; row += 1) {
+        for (let column = 0; column < 3; column += 1) {
+          context.fillRect(405 + column * 36, 140 + row * 42, 26, 28);
+        }
+      }
+
+      const output = document.querySelector('#result');
+      const results = [];
+      try {
+        for (const maxResults of [-1, 100]) {
+          const startedAt = performance.now();
+          const detector = await ObjectDetector.createFromOptions(
+            { wasmLoaderPath: wasmLoaderUrl, wasmBinaryPath: wasmBinaryUrl },
+            {
+              baseOptions: { modelAssetPath, delegate: 'CPU' },
+              runningMode: 'IMAGE',
+              scoreThreshold: 0,
+              maxResults,
+            },
+          );
+          const loadMs = performance.now() - startedAt;
+          const inferenceStartedAt = performance.now();
+          const detections = detector.detect(canvas).detections;
+          const inferenceMs = performance.now() - inferenceStartedAt;
+          results.push({
+            configuredMaxResults: maxResults,
+            scoreThreshold: 0,
+            detectionsReturned: detections.length,
+            categories: detections.map((detection) => ({
+              category: detection.categories[0]?.categoryName ?? null,
+              score: detection.categories[0]?.score ?? null,
+            })),
+            loadMs,
+            inferenceMs,
+          });
+          detector.close();
+        }
+        output.textContent = JSON.stringify({
+          packageVersion: '1.2.3 (frontend lockfile)',
+          model: modelAssetPath,
+          input: 'Generated 640x480 synthetic canvas; no camera or student data.',
+          results,
+          countsMatch: results[0].detectionsReturned === results[1].detectionsReturned,
+        }, null, 2);
+      } catch (error) {
+        output.textContent = JSON.stringify({
+          error: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+          results,
+        }, null, 2);
+      }
+    </script>
+  </body>
+</html>

@@ -24,17 +24,34 @@ import {
   WandSparkles,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/react';
+import { MarkdownManager } from '@tiptap/markdown';
 import { Slice } from '@tiptap/pm/model';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
 import {
+  runLessonDocumentAssistant,
   runLessonDocumentAssistantOnNodes,
 } from '@/utils/lessonDocumentAssistant';
 import {
+  createLessonSelectionAssistantRequest,
+  createLessonSelectionAssistantTransaction,
+} from '@/utils/lessonSelectionAssistant';
+import {
+  assistantHoverExtension,
+  clearAssistantHoverTargets,
+  getAssistantHoverTargets,
+  type AssistantHoverTargetRef,
+  updateAssistantHoverDecorations,
+} from '@/utils/lessonEditorHover';
+import {
   isLessonEditorDocument,
+  isLikelyLessonMathText,
+  isLikelyLessonTitle,
   normalizeLessonEditorMath,
   normalizeLessonEditorMathContent,
   type LessonEditorDocument,
@@ -42,8 +59,11 @@ import {
 import { lessonEditorExtensions } from './LessonEditorExtensions';
 import './LessonEditorContent.css';
 
-type SaveState = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+const lessonMarkdownManager = new MarkdownManager({ extensions: lessonEditorExtensions });
+
+type SaveState = 'idle' | 'unsaved' | 'saving' | 'saved' | 'local' | 'error';
 type EditorDialog = 'link' | 'formula' | null;
+type LocalSaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 function ToolbarButton({
   label,
@@ -83,11 +103,99 @@ function currentBlock(editor: Editor) {
   return 'paragraph';
 }
 
+function compactMathContext(context: string, targetText: string) {
+  const normalized = context.replace(/\s+/g, ' ').trim();
+  const target = targetText.trim();
+  if (!normalized || normalized === target) return undefined;
+  const targetIndex = normalized.indexOf(target);
+  const start = targetIndex < 0 ? 0 : Math.max(0, targetIndex - 48);
+  const end = Math.min(normalized.length, start + 120);
+  return `${start > 0 ? '…' : ''}${normalized.slice(start, end)}${end < normalized.length ? '…' : ''}`;
+}
+
+function assistantBlockElementAtTarget(editorRoot: HTMLElement, target: EventTarget | null) {
+  if (!(target instanceof Element)) return null;
+  const blockElement = target.closest('p, h1, h2, h3');
+  return blockElement instanceof HTMLElement && editorRoot.contains(blockElement)
+    ? blockElement
+    : null;
+}
+
+function assistantBlockAtPosition(view: EditorView, position: number) {
+  const resolvedPosition = view.state.doc.resolve(position);
+  for (let depth = resolvedPosition.depth; depth > 0; depth -= 1) {
+    const node = resolvedPosition.node(depth);
+    if (node.isTextblock) {
+      return {
+        pos: resolvedPosition.before(depth),
+        nodeSize: node.nodeSize,
+      };
+    }
+  }
+  const node = view.state.doc.nodeAt(position);
+  return node?.isTextblock ? { pos: position, nodeSize: node.nodeSize } : null;
+}
+
+function assistantBlockAtElement(
+  view: EditorView,
+  blockElement: HTMLElement,
+  coordinates?: { left: number; top: number },
+) {
+  if (coordinates) {
+    const position = view.posAtCoords(coordinates)?.pos;
+    if (position !== undefined) {
+      const block = assistantBlockAtPosition(view, position);
+      if (block) return block;
+    }
+  }
+  const position = view.posAtDOM(blockElement, 0);
+  return assistantBlockAtPosition(view, position)
+    ?? assistantBlockAtPosition(view, view.posAtDOM(blockElement, blockElement.childNodes.length));
+}
+
+function rememberAssistantHoverTarget(
+  viewOrEditor: EditorView | Editor,
+  target: EventTarget | null,
+  hoveredTargetRef: { current: AssistantHoverTargetRef },
+  coordinates?: { left: number; top: number },
+) {
+  const view = 'view' in viewOrEditor ? viewOrEditor.view : viewOrEditor;
+  const blockElement = assistantBlockElementAtTarget(view.dom, target);
+  if (!blockElement) return;
+  const block = assistantBlockAtElement(view, blockElement, coordinates);
+  if (!block) return;
+  let hoveredTargets = getAssistantHoverTargets(hoveredTargetRef);
+  let changed = false;
+  if (hoveredTargets.some((hoveredBlock) => hoveredBlock.doc !== view.state.doc)) {
+    clearAssistantHoverTargets(hoveredTargetRef);
+    hoveredTargets = getAssistantHoverTargets(hoveredTargetRef);
+    changed = true;
+  }
+  if (!hoveredTargets.some((hoveredBlock) =>
+    hoveredBlock.pos === block.pos && hoveredBlock.nodeSize === block.nodeSize)) {
+    hoveredTargets.push({
+      ...block,
+      doc: view.state.doc,
+    });
+    changed = true;
+  }
+  if (changed) updateAssistantHoverDecorations(view, hoveredTargets);
+}
+
+function clearAssistantHoverHighlights(
+  view: EditorView,
+  hoveredTargetRef: { current: AssistantHoverTargetRef },
+) {
+  clearAssistantHoverTargets(hoveredTargetRef);
+  updateAssistantHoverDecorations(view, []);
+}
+
 export function LessonEditor({
   title,
   initialMarkdown,
   document,
   saveState,
+  localSaveState,
   saveError,
   onTitleChange,
   onDocumentReady,
@@ -100,11 +208,12 @@ export function LessonEditor({
   initialMarkdown: string;
   document: LessonEditorDocument | null;
   saveState: SaveState;
+  localSaveState?: LocalSaveState;
   saveError: string;
   onTitleChange: (title: string) => void;
   onDocumentReady: (document: LessonEditorDocument) => void;
   onDocumentChange: (document: LessonEditorDocument) => void;
-  onSave: () => Promise<void>;
+  onSave: (document: LessonEditorDocument) => Promise<Record<string, string> | void>;
   onClose: () => void;
   onUploadImage: (file: File, document: LessonEditorDocument) => Promise<string>;
 }) {
@@ -125,16 +234,27 @@ export function LessonEditor({
   const [pendingImageUploads, setPendingImageUploads] = useState(0);
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [assistantFeedback, setAssistantFeedback] = useState<{ message: string; isError: boolean } | null>(null);
+  const [hasTextSelection, setHasTextSelection] = useState(false);
   const normalizedDocument = document ? normalizeLessonEditorMath(document) : null;
   const pendingImageUploadsRef = useRef(0);
   const temporaryImageUrlsRef = useRef(new Set<string>());
+  const hoveredAssistantBlockRef = useRef<AssistantHoverTargetRef>([]);
+  const selectedLatexRangeRef = useRef<{
+    from: number;
+    to: number;
+    doc: ProseMirrorNode;
+  } | null>(null);
+  const assistantHoverRootRef = useRef<HTMLDivElement | null>(null);
+  const assistantHoverListenerRef = useRef<((event: PointerEvent) => void) | null>(null);
   const componentActiveRef = useRef(true);
+  const isApplyingSavedImageSourcesRef = useRef(false);
 
   useEffect(() => {
     const temporaryImageUrls = temporaryImageUrlsRef.current;
     componentActiveRef.current = true;
     return () => {
       componentActiveRef.current = false;
+      clearAssistantHoverTargets(hoveredAssistantBlockRef);
       temporaryImageUrls.forEach((url) => URL.revokeObjectURL(url));
       temporaryImageUrls.clear();
     };
@@ -160,12 +280,27 @@ export function LessonEditor({
     if (transaction.docChanged) currentEditor.view.dispatch(transaction);
   };
 
-  const uploadImageWithPreview = (file: File, insertPreview: (src: string) => boolean) => {
+  const uploadImageWithPreview = (
+    file: File,
+    insertPreview: (src: string) => boolean,
+    pendingUploadStarted = false,
+  ) => {
+    let pending = pendingUploadStarted;
+    const finishPendingUpload = () => {
+      if (!pending) return;
+      pending = false;
+      pendingImageUploadsRef.current = Math.max(0, pendingImageUploadsRef.current - 1);
+      if (componentActiveRef.current) setPendingImageUploads(pendingImageUploadsRef.current);
+    };
     const currentEditor = editorRef.current;
-    if (!currentEditor) return;
+    if (!currentEditor) {
+      finishPendingUpload();
+      return;
+    }
     const documentBeforePreview = currentEditor.getJSON();
     if (!isLessonEditorDocument(documentBeforePreview)) {
       setUploadError('Nội dung bài giảng chưa sẵn sàng. Vui lòng thử lại.');
+      finishPendingUpload();
       return;
     }
 
@@ -175,24 +310,30 @@ export function LessonEditor({
     } catch (error) {
       console.error('Không thể tạo bản xem trước ảnh bài giảng.', error);
       setUploadError('Không thể tạo bản xem trước ảnh trên thiết bị này.');
+      finishPendingUpload();
       return;
     }
 
     try {
       if (!insertPreview(temporarySrc)) {
         URL.revokeObjectURL(temporarySrc);
+        finishPendingUpload();
         return;
       }
     } catch (error) {
       URL.revokeObjectURL(temporarySrc);
       console.error('Không thể hiển thị bản xem trước ảnh bài giảng.', error);
       setUploadError('Không thể hiển thị bản xem trước ảnh.');
+      finishPendingUpload();
       return;
     }
 
     temporaryImageUrlsRef.current.add(temporarySrc);
-    pendingImageUploadsRef.current += 1;
-    setPendingImageUploads(pendingImageUploadsRef.current);
+    if (!pending) {
+      pending = true;
+      pendingImageUploadsRef.current += 1;
+      setPendingImageUploads(pendingImageUploadsRef.current);
+    }
     setUploadError('');
 
     void Promise.resolve()
@@ -209,16 +350,15 @@ export function LessonEditor({
       .finally(() => {
         temporaryImageUrlsRef.current.delete(temporarySrc);
         URL.revokeObjectURL(temporarySrc);
-        pendingImageUploadsRef.current = Math.max(0, pendingImageUploadsRef.current - 1);
+        finishPendingUpload();
         if (componentActiveRef.current) {
-          setPendingImageUploads(pendingImageUploadsRef.current);
           if (imageInputRef.current) imageInputRef.current.value = '';
         }
       });
   };
 
   const editor = useEditor({
-    extensions: lessonEditorExtensions,
+    extensions: [...lessonEditorExtensions, assistantHoverExtension],
     content: normalizedDocument ?? initialMarkdown,
     contentType: normalizedDocument ? 'json' : 'markdown',
     onCreate: ({ editor: currentEditor }) => {
@@ -235,33 +375,57 @@ export function LessonEditor({
       }
     },
     onUpdate: ({ editor: currentEditor }) => {
+      if (isApplyingSavedImageSourcesRef.current) return;
       const currentDocument = currentEditor.getJSON();
       if (isLessonEditorDocument(currentDocument)) onDocumentChangeRef.current(currentDocument);
     },
     editorProps: {
       attributes: { class: 'lesson-editor-page-content' },
       handlePaste: (view, event, slice) => {
-        const clipboardImage = Array.from(event.clipboardData?.items ?? [])
-          .find((item) => item.type.startsWith('image/'))
-          ?.getAsFile();
-        if (clipboardImage) {
+        if (!view.editable) return true;
+        const clipboardImageItem = Array.from(event.clipboardData?.items ?? [])
+          .find((item) => item.type.startsWith('image/'));
+        if (clipboardImageItem) {
           event.preventDefault();
           setUploadError('');
-          const extensionByType: Record<string, string> = {
-            'image/jpeg': 'jpg',
-            'image/png': 'png',
-            'image/gif': 'gif',
-            'image/webp': 'webp',
-          };
-          const pastedImage = clipboardImage.name
-            ? clipboardImage
-            : new File([clipboardImage], `clipboard-image.${extensionByType[clipboardImage.type] ?? 'png'}`, {
-              type: clipboardImage.type,
-            });
+          pendingImageUploadsRef.current += 1;
+          setPendingImageUploads(pendingImageUploadsRef.current);
+          let clipboardImage: File | null;
+          try {
+            clipboardImage = clipboardImageItem.getAsFile();
+          } catch (error) {
+            pendingImageUploadsRef.current = Math.max(0, pendingImageUploadsRef.current - 1);
+            setPendingImageUploads(pendingImageUploadsRef.current);
+            console.error('Không thể đọc ảnh từ clipboard.', error);
+            setUploadError('Không thể đọc ảnh từ clipboard. Vui lòng thử lại.');
+            return true;
+          }
+          if (!clipboardImage) {
+            pendingImageUploadsRef.current = Math.max(0, pendingImageUploadsRef.current - 1);
+            setPendingImageUploads(pendingImageUploadsRef.current);
+            setUploadError('Không thể đọc ảnh từ clipboard. Vui lòng thử lại.');
+            return true;
+          }
           const selectionPosition = view.state.selection.from;
-          uploadImageWithPreview(pastedImage, (src) => {
-            const currentEditor = editorRef.current;
-            return Boolean(currentEditor?.commands.insertContentAt(selectionPosition, {
+          window.setTimeout(() => {
+            if (!componentActiveRef.current) {
+              pendingImageUploadsRef.current = Math.max(0, pendingImageUploadsRef.current - 1);
+              return;
+            }
+            const extensionByType: Record<string, string> = {
+              'image/jpeg': 'jpg',
+              'image/png': 'png',
+              'image/gif': 'gif',
+              'image/webp': 'webp',
+            };
+            const pastedImage = clipboardImage.name
+              ? clipboardImage
+              : new File([clipboardImage], `clipboard-image.${extensionByType[clipboardImage.type] ?? 'png'}`, {
+                type: clipboardImage.type,
+              });
+            uploadImageWithPreview(pastedImage, (src) => {
+              const currentEditor = editorRef.current;
+              return Boolean(currentEditor?.commands.insertContentAt(selectionPosition, {
                 type: 'image',
                 attrs: {
                   src,
@@ -271,7 +435,8 @@ export function LessonEditor({
                   caption: '',
                 },
               }));
-          });
+            }, true);
+          }, 0);
           return true;
         }
         const pastedContent = slice.content.toJSON();
@@ -287,6 +452,32 @@ export function LessonEditor({
       },
     },
   });
+
+  useEffect(() => {
+    if (editor) editor.setEditable(saveState !== 'saving');
+  }, [editor, saveState]);
+
+  const bindAssistantHoverRoot = useCallback((root: HTMLDivElement | null) => {
+    const previousRoot = assistantHoverRootRef.current;
+    const previousListener = assistantHoverListenerRef.current;
+    if (previousRoot && previousListener) {
+      previousRoot.removeEventListener('pointermove', previousListener);
+    }
+    assistantHoverRootRef.current = root;
+    assistantHoverListenerRef.current = null;
+    if (!root) return;
+
+    const rememberHoveredBlock = (event: PointerEvent) => {
+      const currentEditor = editorRef.current;
+      if (!currentEditor) return;
+      rememberAssistantHoverTarget(currentEditor.view, event.target, hoveredAssistantBlockRef, {
+        left: event.clientX,
+        top: event.clientY,
+      });
+    };
+    assistantHoverListenerRef.current = rememberHoveredBlock;
+    root.addEventListener('pointermove', rememberHoveredBlock);
+  }, []);
 
   const openLinkDialog = () => {
     if (!editor) return;
@@ -310,7 +501,9 @@ export function LessonEditor({
   useEffect(() => {
     if (!editor) return undefined;
     const handleSelectionUpdate = () => {
-      if (editor.state.selection.toJSON().type !== 'node') return;
+      const { selection } = editor.state;
+      setHasTextSelection(selection instanceof TextSelection && !selection.empty);
+      if (!(selection instanceof NodeSelection)) return;
       const selectedNode = editor.state.doc.nodeAt(editor.state.selection.from);
       if (!selectedNode || !['inlineMath', 'blockMath'].includes(selectedNode.type.name)) return;
       setEditingFormula(true);
@@ -379,8 +572,37 @@ export function LessonEditor({
       return;
     }
     setUploadError('');
+    editor.setEditable(false);
     try {
-      await onSave();
+      const documentAtSave = editor.getJSON();
+      if (!isLessonEditorDocument(documentAtSave)) {
+        throw new Error('Nội dung bài giảng chưa sẵn sàng. Vui lòng thử lại.');
+      }
+      const uploadedSources = await onSave(documentAtSave);
+      if (uploadedSources && Object.keys(uploadedSources).length > 0) {
+        const sourceEntries = Object.entries(uploadedSources);
+        let transaction = editor.state.tr;
+        const positions: number[] = [];
+        transaction.doc.descendants((node, position) => {
+          if (node.type.name === 'image' && sourceEntries.some(([source]) => source === node.attrs.src)) {
+            positions.push(position);
+          }
+        });
+        for (const position of positions.reverse()) {
+          const node = transaction.doc.nodeAt(position);
+          if (!node || node.type.name !== 'image') continue;
+          const uploadedSrc = uploadedSources[String(node.attrs.src)];
+          if (uploadedSrc) transaction = transaction.setNodeMarkup(position, undefined, { ...node.attrs, src: uploadedSrc }, node.marks);
+        }
+        if (transaction.docChanged) {
+          isApplyingSavedImageSourcesRef.current = true;
+          try {
+            editor.view.dispatch(transaction);
+          } finally {
+            isApplyingSavedImageSourcesRef.current = false;
+          }
+        }
+      }
     } catch (error) {
       console.error('Không thể lưu bài giảng từ trình soạn thảo.', error);
       setUploadError(error instanceof Error ? error.message : 'Không thể lưu bài giảng.');
@@ -394,13 +616,15 @@ export function LessonEditor({
     }
     if ((saveState === 'unsaved' || saveState === 'error')
       && pendingImageUploadsRef.current === 0
-      && !window.confirm('Bài giảng còn thay đổi chưa lưu. Đóng trình soạn thảo mà không lưu? Nội dung chỉ được giữ tạm trên trang này.')) {
+      && !window.confirm(saveState === 'error' && localSaveState === 'saved'
+        ? 'Chưa lưu được bài giảng lên máy chủ. Bản sao cục bộ đã được giữ trên thiết bị. Vẫn đóng trình soạn thảo?'
+        : 'Có thay đổi chưa lưu. Nếu đóng trình soạn thảo, những thay đổi này sẽ bị mất. Vẫn đóng?')) {
       return;
     }
     onClose();
   };
 
-  const runEditorAssistant = async () => {
+  const runEditorAssistant = async (selectedBlocks?: Array<{ pos: number; nodeSize: number }>) => {
     if (!editor) return;
     const documentAtRequest = editor.state.doc;
     setAssistantBusy(true);
@@ -410,13 +634,21 @@ export function LessonEditor({
         id: string;
         pos: number;
         node: ProseMirrorNode;
-        kind: 'text' | 'formula';
+        kind: 'text' | 'formula' | 'title';
         text: string;
-        context: string;
+        context?: string;
         display?: boolean;
         canChangeDisplay?: boolean;
+        bold?: boolean;
+        fontSize?: string;
       }> = [];
       documentAtRequest.descendants((node, pos, parent) => {
+        if (selectedBlocks
+          && !selectedBlocks.some((selectedBlock) =>
+            pos < selectedBlock.pos + selectedBlock.nodeSize
+            && pos + node.nodeSize > selectedBlock.pos)) {
+          return false;
+        }
         if ((node.type.name === 'inlineMath' || node.type.name === 'blockMath')
           && typeof node.attrs.latex === 'string'
           && node.attrs.latex.trim()) {
@@ -427,37 +659,70 @@ export function LessonEditor({
             node,
             kind: 'formula',
             text: node.attrs.latex,
-            context: parent?.textContent ?? '',
+            context: compactMathContext(parent?.textContent ?? '', node.attrs.latex),
             display: canChangeDisplay ? node.attrs.display === true : true,
             canChangeDisplay,
           });
           return;
         }
+        const isHeadingBlock = node.type.name === 'heading';
+        const hasStandaloneTitle = (node.type.name === 'heading'
+          || node.type.name === 'paragraph')
+          && isLikelyLessonTitle(node.textContent, {
+            isHeading: isHeadingBlock,
+            isStandalone: parent?.type.name !== 'listItem',
+            isBold: node.firstChild?.marks.some((mark) => mark.type.name === 'bold') === true,
+          });
+        if (hasStandaloneTitle) {
+          let bold = true;
+          let hasText = false;
+          let fontSize: string | undefined;
+          node.descendants((child) => {
+            if (!child.isText) return;
+            hasText = true;
+            if (!child.marks.some((mark) => mark.type.name === 'bold')) bold = false;
+            const textStyle = child.marks.find((mark) => mark.type.name === 'textStyle');
+            if (typeof textStyle?.attrs.fontSize === 'string') fontSize = textStyle.attrs.fontSize;
+          });
+          if (!hasText) return false;
+          const defaultHeadingSizes: Record<number, string> = { 1: '32px', 2: '24px', 3: '20px' };
+          targets.push({
+            id: `title-${targets.length}`,
+            pos,
+            node,
+            kind: 'title',
+            text: node.textContent.trim(),
+            bold,
+            fontSize: fontSize
+              ?? (isHeadingBlock ? defaultHeadingSizes[node.attrs.level] ?? '16px' : '16px'),
+          });
+          return false;
+        }
         const insideCode = parent?.type.name === 'codeBlock' || node.marks.some((mark) => mark.type.name === 'code');
-        if (node.isText && node.text?.trim() && !insideCode) {
+        if (node.isText && node.text?.trim() && !insideCode && isLikelyLessonMathText(node.text)) {
           targets.push({
             id: `text-${targets.length}`,
             pos,
             node,
             kind: 'text',
             text: node.text,
-            context: parent?.textContent ?? node.text,
           });
         }
       });
       if (targets.length === 0) {
-        setAssistantFeedback({ message: 'Chưa tìm thấy văn bản hoặc công thức để xử lý.', isError: false });
+        setAssistantFeedback({ message: 'Không tìm thấy tiêu đề hoặc công thức cần trình bày.', isError: false });
         return;
       }
 
       const result = await runLessonDocumentAssistantOnNodes(targets.map(({
-        id, kind, text, context, display, canChangeDisplay,
+        id, kind, text, context, display, canChangeDisplay, bold, fontSize,
       }) => ({
         id,
         kind,
         text,
         context,
         ...(kind === 'formula' ? { display, canChangeDisplay } : {}),
+        ...(kind === 'title' ? { bold, fontSize } : {}),
       })));
       if (!editor.state.doc.eq(documentAtRequest)) {
         throw new Error('Bài giảng đã thay đổi trong lúc trợ lý xử lý. Hãy chạy lại thao tác.');
@@ -466,8 +731,27 @@ export function LessonEditor({
       let transaction = editor.state.tr;
       for (const target of [...targets].sort((a, b) => b.pos - a.pos)) {
         const revised = resultById.get(target.id);
+        if (target.kind === 'title') {
+          const from = target.pos + 1;
+          const to = target.pos + target.node.nodeSize - 1;
+          if (from >= to) continue;
+          if (!target.bold) {
+            transaction = transaction.addMark(from, to, editor.schema.marks.bold.create());
+          }
+          if (revised?.fontSize && revised.fontSize !== target.fontSize) {
+            transaction = transaction.addMark(
+              from,
+              to,
+              editor.schema.marks.textStyle.create({ fontSize: revised.fontSize }),
+            );
+          }
+          continue;
+        }
         if (!revised) continue;
         if (target.kind === 'formula') {
+          if (typeof revised.text !== 'string' || typeof revised.display !== 'boolean') {
+            throw new Error('Trợ lý AI trả về công thức không hợp lệ.');
+          }
           const attrs = {
             ...target.node.attrs,
             latex: revised.text.trim(),
@@ -477,21 +761,40 @@ export function LessonEditor({
           continue;
         }
         const originalText = target.node.text ?? '';
-        const leadingWhitespace = originalText.match(/^\s*/)?.[0] ?? '';
-        const trailingWhitespace = originalText.match(/\s*$/)?.[0] ?? '';
-        const normalizedText = `${leadingWhitespace}${revised.text.trim()}${trailingWhitespace}`;
+        let normalizedText = originalText;
+        const replacements = [...(revised.replacements ?? [])].sort((left, right) => right.from.length - left.from.length);
+        for (const replacement of replacements) {
+          const delimiter = replacement.display ? '$$' : '$';
+          const formattedFormula = `${delimiter}${replacement.latex}${delimiter}`;
+          normalizedText = normalizedText.split(replacement.from).join(formattedFormula);
+        }
         if (normalizedText !== originalText) {
+          const normalizedContent = normalizeLessonEditorMathContent([{
+            type: 'text',
+            text: normalizedText,
+            marks: target.node.marks.map((mark) => mark.toJSON()),
+          }]);
           transaction = transaction.replaceWith(
             target.pos,
             target.pos + target.node.nodeSize,
-            editor.schema.text(normalizedText, target.node.marks),
+            normalizedContent.map((node) => editor.schema.nodeFromJSON(node)),
           );
         }
       }
-      if (transaction.docChanged) editor.view.dispatch(transaction);
+      if (transaction.docChanged) {
+        transaction.doc.check();
+        editor.view.dispatch(transaction);
+      }
+      const skippedMessage = result.skippedCount > 0
+        ? ` Đã bỏ qua ${result.skippedCount} mục AI trả về không khớp.`
+        : '';
       setAssistantFeedback({
-        message: result.report || 'Đã rà soát và xử lý nội dung toàn bài. Hãy kiểm tra lại trước khi lưu.',
-        isError: false,
+        message: transaction.docChanged
+          ? `Đã tối ưu cách trình bày tiêu đề và công thức. Hãy kiểm tra lại trước khi lưu.${skippedMessage}`
+          : result.skippedCount > 0
+            ? `AI trả dữ liệu không khớp ở ${result.skippedCount} mục; không có nội dung nào thay đổi.`
+            : 'AI không đề xuất thay đổi cho đoạn này; nội dung vẫn được giữ nguyên.',
+        isError: result.skippedCount > 0 && !transaction.docChanged,
       });
     } catch (error) {
       setAssistantFeedback({
@@ -503,13 +806,108 @@ export function LessonEditor({
     }
   };
 
+  const runSelectedLatexAssistant = async (selectionRange: {
+    from: number;
+    to: number;
+    doc: ProseMirrorNode;
+  }) => {
+    if (!editor) return;
+    setAssistantBusy(true);
+    setAssistantFeedback(null);
+    try {
+      if (editor.state.doc !== selectionRange.doc) {
+        throw new Error('Tài liệu đã thay đổi trước khi gửi AI. Vùng chọn hiện tại được giữ nguyên; hãy chọn lại.');
+      }
+      const request = createLessonSelectionAssistantRequest(
+        editor.state,
+        lessonMarkdownManager,
+        { from: selectionRange.from, to: selectionRange.to, empty: false },
+      );
+      const result = await runLessonDocumentAssistant(request.markdown);
+      const transaction = createLessonSelectionAssistantTransaction(
+        editor.state,
+        request,
+        result.content,
+        lessonMarkdownManager,
+      );
+      if (transaction.docChanged) {
+        editor.view.dispatch(transaction);
+        setAssistantFeedback({
+          message: 'AI đã chuyển đổi nội dung trong vùng chọn. Nội dung ngoài vùng chọn được giữ nguyên; hãy kiểm tra trước khi lưu.',
+          isError: false,
+        });
+      } else {
+        setAssistantFeedback({
+          message: 'AI không tìm thấy công thức cần chuyển đổi; tài liệu được giữ nguyên.',
+          isError: false,
+        });
+      }
+    } catch (error) {
+      setAssistantFeedback({
+        message: error instanceof Error ? error.message : 'Không thể chuyển LaTeX bằng AI.',
+        isError: true,
+      });
+    } finally {
+      setAssistantBusy(false);
+    }
+  };
+
+  const runHoveredAssistant = () => {
+    if (!editor) return;
+    const savedRange = selectedLatexRangeRef.current;
+    selectedLatexRangeRef.current = null;
+    const liveSelection = editor.state.selection;
+    const selection = savedRange?.doc === editor.state.doc
+      ? { from: savedRange.from, to: savedRange.to, empty: false }
+      : liveSelection;
+    if (selection.from < selection.to && !selection.empty) {
+      clearAssistantHoverHighlights(editor.view, hoveredAssistantBlockRef);
+      void runSelectedLatexAssistant({
+        from: selection.from,
+        to: selection.to,
+        doc: editor.state.doc,
+      });
+      return;
+    }
+
+    const selectedBlocks = getAssistantHoverTargets(hoveredAssistantBlockRef)
+      .filter(({ doc, pos, nodeSize }) => {
+        const node = editor.state.doc.nodeAt(pos);
+        return doc === editor.state.doc && node?.isTextblock && node.nodeSize === nodeSize;
+      })
+      .map(({ pos, nodeSize }) => ({ pos, nodeSize }));
+    const selectionBlock = !selectedBlocks.length && !editor.state.selection.empty
+      ? assistantBlockAtPosition(editor.view, editor.state.selection.head)
+      : null;
+    clearAssistantHoverHighlights(editor.view, hoveredAssistantBlockRef);
+    if (!selectedBlocks.length && !selectionBlock) {
+      setAssistantFeedback({
+        message: 'Di chuột lần lượt qua các đoạn muốn trình bày, sau đó bấm Trình bày nâng cao.',
+        isError: false,
+      });
+      return;
+    }
+
+    const blocksToFormat = selectedBlocks.length
+      ? selectedBlocks
+      : selectionBlock ? [selectionBlock] : [];
+    if (blocksToFormat.length > 0) void runEditorAssistant(blocksToFormat);
+  };
+
   const saveLabel = {
-    idle: 'Chờ chỉnh sửa',
+    idle: 'Chưa đồng bộ máy chủ',
     unsaved: 'Có thay đổi chưa lưu',
-    saving: 'Đang lưu...',
-    saved: 'Đã lưu',
-    error: 'Lỗi lưu',
+    saving: 'Đang đồng bộ máy chủ',
+    saved: 'Đã đồng bộ máy chủ',
+    local: 'Chưa đồng bộ máy chủ',
+    error: 'Lỗi đồng bộ máy chủ',
   }[saveState];
+  const localSaveLabel = localSaveState ? {
+    idle: 'Chưa lưu cục bộ',
+    saving: 'Đang lưu cục bộ...',
+    saved: 'Đã lưu cục bộ',
+    error: 'Lỗi lưu cục bộ',
+  }[localSaveState] : null;
 
   if (!editor) {
     return (
@@ -528,29 +926,43 @@ export function LessonEditor({
             id="lesson-editor-title"
             value={title}
             onChange={(event) => onTitleChange(event.target.value)}
+            disabled={saveState === 'saving'}
             className="w-full truncate border-0 bg-transparent p-0 text-base font-semibold text-slate-900 outline-none focus:ring-0 sm:text-lg"
             placeholder="Tên bài giảng"
           />
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500" role="status" aria-live="polite">
-            {saveState === 'saving' ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+            {saveState === 'saving' || localSaveState === 'saving'
+              ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
               : saveState === 'saved' ? <Check className="h-3.5 w-3.5 text-emerald-600" />
                 : <Save className="h-3.5 w-3.5" />}
-            {saveLabel}
+            {localSaveLabel ? `${localSaveLabel} · ${saveLabel}` : saveLabel}
           </p>
         </div>
         <div className="flex items-center gap-1">
           <div className="relative">
             <button
               type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => { void runEditorAssistant(); }}
-              disabled={assistantBusy}
-              aria-label="Trình bày nâng cao toàn bộ bài giảng bằng AI"
+              onMouseDown={(event) => {
+                event.preventDefault();
+                const { selection } = editor.state;
+                selectedLatexRangeRef.current = !selection.empty
+                  ? { from: selection.from, to: selection.to, doc: editor.state.doc }
+                  : null;
+              }}
+              onClick={runHoveredAssistant}
+              disabled={assistantBusy || saveState === 'saving'}
+              aria-label={hasTextSelection
+                ? 'Chuyển LaTeX trong vùng chọn sang KaTeX'
+                : 'Trình bày nâng cao các đoạn đã trỏ tới bằng AI'}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50/70 px-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60 sm:text-sm"
-              title="AI rà soát LaTeX, xuống dòng công thức và sửa lỗi rõ ràng trên toàn bài"
+              title={hasTextSelection
+                ? 'Gửi toàn bộ vùng đang chọn cho AI chuyển công thức sang LaTeX; chỉ thay nội dung trong vùng chọn.'
+                : 'Di chuột lần lượt qua các đoạn cần sửa rồi bấm để AI chỉ trình bày các đoạn đó'}
             >
               {assistantBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}
-              <span className="hidden sm:inline">{assistantBusy ? 'Đang xử lý...' : 'Trình bày nâng cao'}</span>
+              <span className="hidden sm:inline">
+                {assistantBusy ? 'Đang xử lý...' : hasTextSelection ? 'Chuyển LaTeX' : 'Trình bày nâng cao'}
+              </span>
             </button>
           </div>
           <ToolbarButton label="Hoàn tác" disabled={!editor.can().undo()} onClick={() => editor.chain().focus().undo().run()}>
@@ -570,13 +982,13 @@ export function LessonEditor({
             {saveState === 'saving' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>Lưu</span>
           </button>
-          <button type="button" onClick={handleClose} className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100" aria-label="Đóng trình soạn thảo">
+          <button type="button" onClick={handleClose} disabled={saveState === 'saving'} className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Đóng trình soạn thảo">
             <X className="h-4 w-4" /><span className="hidden sm:inline">Đóng</span>
           </button>
         </div>
       </header>
 
-      <div className="lesson-editor-toolbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6" role="toolbar" aria-label="Công cụ định dạng">
+      <div className={`lesson-editor-toolbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 ${saveState === 'saving' ? 'pointer-events-none opacity-60' : ''}`} role="toolbar" aria-label="Công cụ định dạng">
         <div className={toolGroupClass()}>
           <select
             aria-label="Phông chữ"
@@ -728,11 +1140,14 @@ export function LessonEditor({
         {pendingImageUploads > 0 && (
           <div role="status" aria-live="polite" className="sticky top-0 z-10 mx-auto mb-4 flex max-w-5xl items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 shadow-sm">
             <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
-            {pendingImageUploads === 1 ? 'Đang xử lý và tải ảnh lên...' : `Đang xử lý và tải ${pendingImageUploads} ảnh lên...`}
+            {pendingImageUploads === 1 ? 'Đang tải ảnh lên...' : `Đang tải ${pendingImageUploads} ảnh lên...`}
             {' '}Bản xem trước đã hiển thị; có thể tiếp tục soạn trong lúc chờ.
           </div>
         )}
-        <div className="lesson-editor-page mx-auto">
+        <div
+          className="lesson-editor-page mx-auto"
+          ref={bindAssistantHoverRoot}
+        >
           <EditorContent editor={editor} />
         </div>
       </main>
@@ -744,7 +1159,7 @@ export function LessonEditor({
         className="sr-only"
         onChange={(event) => { void handleImageFile(event.target.files?.[0]); }}
       />
-      {(uploadError || (saveState === 'error' && saveError)) && (
+      {(uploadError || saveError) && (
         <p role="alert" className="lesson-editor-alert">{uploadError || saveError}</p>
       )}
       {assistantFeedback && (

@@ -131,6 +131,20 @@ function defaultAssessmentSections(questions) {
   }));
 }
 
+function validateAssessmentIllustration(illustration) {
+  if (!illustration || typeof illustration !== 'object' || Array.isArray(illustration)
+    || typeof illustration.dataUrl !== 'string'
+    || typeof illustration.alt !== 'string'
+    || illustration.alt.length > 300) {
+    return null;
+  }
+  const match = illustration.dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match || illustration.dataUrl.length > 28_000) return null;
+  const content = Buffer.from(match[1], 'base64');
+  if (content.length > 20 * 1024 || content.toString('base64') !== match[1]) return null;
+  return { dataUrl: illustration.dataUrl, alt: illustration.alt };
+}
+
 function validateTeacherAssessment(kind, assessment) {
   if (!['exam', 'assignment'].includes(kind)) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT_KIND', 'Loại nội dung đã lưu không hợp lệ.');
@@ -163,6 +177,19 @@ function validateTeacherAssessment(kind, assessment) {
       ? question.type
       : 'multiple-choice',
   }));
+  const questionsWithIllustrations = questions.filter((question) => question.illustration !== undefined);
+  const illustrationPayloadBytes = questionsWithIllustrations.reduce((total, question) => (
+    total + (typeof question.illustration?.dataUrl === 'string'
+      ? Buffer.byteLength(question.illustration.dataUrl, 'utf8')
+      : 0)
+  ), 0);
+  if (questionsWithIllustrations.length > 3
+    || questionsWithIllustrations.some((question) => !validateAssessmentIllustration(question.illustration))
+    || questionsWithIllustrations.reduce((total, question) => (
+      total + Buffer.from(question.illustration.dataUrl.split(',')[1] ?? '', 'base64').length
+    ), 0) > 60 * 1024) {
+    throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT_ILLUSTRATION', 'Ảnh minh họa không hợp lệ hoặc vượt quá giới hạn lưu trữ.');
+  }
   const questionIds = new Set(questions.map((question) => question.id));
   if (questionIds.size !== questions.length || [...questionIds].some((id) => id.length > 160)) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Mã câu hỏi phải hợp lệ và không trùng nhau.');
@@ -194,6 +221,7 @@ function validateTeacherAssessment(kind, assessment) {
         description: section.description,
         questionIds: [...section.questionIds],
         questionType: section.questionType,
+        questionTypeMode: section.questionTypeMode === 'other' ? 'other' : undefined,
       };
     });
     if (assignedQuestionIds.size !== questions.length) {
@@ -240,12 +268,15 @@ function validateTeacherAssessment(kind, assessment) {
   const questionsById = new Map(questions.map((question) => [question.id, question]));
   const persistedSections = sections.map((section) => ({
     ...section,
-    questions: section.questionIds.map((id) => questionsById.get(id)),
+    questions: section.questionIds.map((id) => ({
+      ...questionsById.get(id),
+      illustration: undefined,
+    })),
   }));
   normalizedAssessment.sections = persistedSections;
   const serialized = JSON.stringify(normalizedAssessment);
-  if (Buffer.byteLength(serialized, 'utf8') > 262144) {
-    throw serviceError(413, 'SCHOOL_ASSESSMENT_TOO_LARGE', 'Nội dung đã lưu không được vượt quá 256 KB.');
+  if (Buffer.byteLength(serialized, 'utf8') > 262144 + illustrationPayloadBytes) {
+    throw serviceError(413, 'SCHOOL_ASSESSMENT_TOO_LARGE', 'Nội dung đã lưu vượt quá giới hạn lưu trữ.');
   }
   return { clientId: assessment.id, title: assessment.title.trim(), serialized, sections: persistedSections };
 }
@@ -355,6 +386,7 @@ function validateTeacherExamRoom(room) {
       requireMicrophone: settings.requireMicrophone ?? false,
       monitorFace: settings.monitorFace ?? false,
       monitorSpeech: settings.monitorSpeech ?? false,
+      monitorObjectCheck: settings.monitorObjectCheck ?? false,
     }
     : settings;
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)
@@ -362,7 +394,7 @@ function validateTeacherExamRoom(room) {
       .every((key) => typeof settings[key] === 'boolean')
     || !['requireCamera', 'requireMicrophone']
       .every((key) => typeof normalizedSettings[key] === 'boolean')
-    || !['monitorFace', 'monitorSpeech']
+    || !['monitorFace', 'monitorSpeech', 'monitorObjectCheck']
       .every((key) => typeof normalizedSettings[key] === 'boolean')
     || !Number.isInteger(settings.warningThreshold) || settings.warningThreshold < 1 || settings.warningThreshold > 20) {
     throw serviceError(400, 'SCHOOL_INVALID_EXAM_ROOM', 'Quy tắc phòng thi không hợp lệ.');
@@ -399,6 +431,14 @@ async function listTeacherExamRooms(auth) {
     `SELECT s.id, s.room_id, s.student_user_id, u.full_name AS student_name,
             c.name AS class_name, s.status, s.started_at, s.submitted_at,
             s.last_activity_at, count(e.id)::int AS event_count,
+            EXISTS (
+              SELECT 1
+                FROM teacher_exam_object_checks oc
+               WHERE oc.session_id = s.id
+                 AND oc.processing_status = 'complete'
+                 AND oc.classification = 'PHONE'
+                 AND oc.review_status = 'PENDING_REVIEW'
+            ) AS has_pending_phone_detection,
             COALESCE(jsonb_agg(jsonb_build_object(
               'id', e.id,
               'at', to_char(e.occurred_at AT TIME ZONE 'UTC', 'HH24:MI'),
@@ -478,15 +518,18 @@ async function listTeacherExamRooms(auth) {
       studentId: row.student_user_id,
       studentName: row.student_name,
       className: row.class_name,
-      status: row.status === 'submitted' ? 'submitted' : row.status === 'review' ? 'review' : 'in-progress',
+      status: row.status === 'terminated'
+        ? 'terminated'
+        : row.status === 'submitted' ? 'submitted' : row.status === 'review' ? 'review' : 'in-progress',
       startedAt: row.started_at.toISOString(),
       submittedAt: row.submitted_at?.toISOString() ?? null,
-      remainingMinutes: row.status === 'submitted' ? null : Math.ceil(remainingSeconds / 60),
+      remainingMinutes: ['submitted', 'terminated'].includes(row.status) ? null : Math.ceil(remainingSeconds / 60),
       eventCount: row.event_count,
       risk: row.status === 'review' ? 'review' : row.event_count > 0 ? 'low' : 'none',
       events: row.events,
       behaviorLogs: behaviorLogsBySession.get(row.id) ?? [],
       behaviorLogCount: behaviorLogsBySession.get(row.id)?.length ?? 0,
+      hasPendingPhoneDetection: row.has_pending_phone_detection === true,
       score: null,
       needsManualGrading: 0,
     });
@@ -541,6 +584,9 @@ function studentExamRoomForClient(payload) {
     question: question.question,
     options: Array.isArray(question.options) ? question.options : [],
     points: Number.isFinite(question.points) ? question.points : 1,
+    ...(validateAssessmentIllustration(question.illustration)
+      ? { illustration: validateAssessmentIllustration(question.illustration) }
+      : {}),
   }));
   const sourceSections = Array.isArray(snapshot.sections) && snapshot.sections.length > 0
     ? snapshot.sections
@@ -582,6 +628,7 @@ function studentExamRoomForClient(payload) {
       requireMicrophone: payload.settings.requireMicrophone ?? false,
       monitorFace: payload.settings.monitorFace ?? false,
       monitorSpeech: payload.settings.monitorSpeech ?? false,
+      monitorObjectCheck: payload.settings.monitorObjectCheck ?? false,
     },
     examSnapshot: { sections: clientSections, questions },
   };
@@ -601,7 +648,12 @@ async function listStudentExamRooms(auth) {
               SELECT 1
                 FROM teacher_exam_sessions s
                WHERE s.room_id = r.id AND s.student_user_id = $2 AND s.status = 'submitted'
-            ) AS has_submitted
+            ) AS has_submitted,
+            EXISTS (
+              SELECT 1
+                FROM teacher_exam_sessions s
+               WHERE s.room_id = r.id AND s.student_user_id = $2 AND s.status = 'terminated'
+            ) AS has_terminated
        FROM teacher_exam_rooms r
       WHERE r.school_id = $1
         AND r.status IN ('scheduled', 'open', 'closed', 'completed')
@@ -626,6 +678,7 @@ async function listStudentExamRooms(auth) {
     }),
     inProgressCount: row.in_progress_count,
     hasSubmitted: row.has_submitted,
+    hasTerminated: row.has_terminated,
   }));
 }
 
@@ -4129,6 +4182,9 @@ async function getTeacherLessonDraftAsset(auth, draftId, assetId, { metadataOnly
 
 function validateLearningResource(input) {
   const { academicYear, semester, subject, chapter, lesson, period, title, content, note = '' } = input;
+  const resourceType = input.resourceType ?? 'lesson';
+  const resourceTypeCustom = input.resourceTypeCustom ?? '';
+  const linkUrl = input.linkUrl ?? '';
   const hasEditorDraft = typeof input.editorDraftId === 'string'
     && LESSON_EDITOR_UUID_PATTERN.test(input.editorDraftId);
   validatePeriod(academicYear, semester, subject);
@@ -4136,18 +4192,28 @@ function validateLearningResource(input) {
     || typeof lesson !== 'string' || lesson.trim().length === 0 || lesson.length > 200
     || (period !== null && period !== undefined && (typeof period !== 'string' || period.length > 80))
     || typeof title !== 'string' || title.trim().length === 0 || title.length > 200
-    || typeof content !== 'string' || (!hasEditorDraft && content.trim().length === 0) || content.length > 50000
+    || typeof content !== 'string' || (!hasEditorDraft && resourceType !== 'link' && content.trim().length === 0) || content.length > 50000
     || (input.editorDraftId !== undefined && !hasEditorDraft)
-    || typeof note !== 'string' || note.length > 500) {
+    || typeof note !== 'string' || note.length > 500
+    || !['lesson', 'video', 'image', 'document', 'link', 'custom'].includes(resourceType)
+    || typeof resourceTypeCustom !== 'string' || resourceTypeCustom.length > 60
+    || (resourceType === 'custom' && resourceTypeCustom.trim().length === 0)
+    || typeof linkUrl !== 'string' || linkUrl.length > 2048
+    || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Thông tin bài giảng không hợp lệ.');
   }
+  return {
+    resourceType,
+    resourceTypeCustom: resourceType === 'custom' ? resourceTypeCustom.trim() : '',
+    linkUrl: resourceType === 'link' ? linkUrl.trim() : '',
+  };
 }
 
 async function createClassLearningResource(auth, classId, input, { includeDetails = true } = {}) {
-  validateLearningResource(input);
+  const { resourceType, resourceTypeCustom, linkUrl } = validateLearningResource(input);
   const { academicYear, semester, subject, chapter, lesson, period, title, content, note = '' } = input;
   const returningColumns = includeDetails
-    ? 'id, class_id, subject, academic_year, semester, chapter, lesson, period, title, content, note, editor_document, created_at'
+    ? 'id, class_id, subject, academic_year, semester, chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note, editor_document, created_at'
     : 'id';
   const classroom = await requireTeacherSubject(auth, classId, subject);
   validateClassAcademicYear(classroom, academicYear);
@@ -4172,8 +4238,8 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
       const created = await client.query(
         `INSERT INTO class_learning_resources
            (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
-            chapter, lesson, period, title, content, note, editor_document)
-         SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+            chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note, editor_document)
+         SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
            FROM classes c
           WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
             AND EXISTS (
@@ -4185,8 +4251,8 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
          RETURNING ${returningColumns}`,
         [
           resourceId, classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
-          semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), content.trim(),
-          note.trim(), draftDocument,
+          semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
+          resourceTypeCustom, linkUrl, content.trim(), note.trim(), draftDocument,
         ],
       );
       if (created.rowCount === 0) {
@@ -4234,8 +4300,8 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
   const result = await getPool().query(
     `INSERT INTO class_learning_resources
        (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
-        chapter, lesson, period, title, content, note)
-     SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+        chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note)
+     SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
        FROM classes c
       WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
         AND EXISTS (
@@ -4247,7 +4313,8 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
      RETURNING ${returningColumns}`,
     [
       randomUUID(), classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
-      semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), content.trim(), note.trim(),
+      semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
+      resourceTypeCustom, linkUrl, content.trim(), note.trim(),
     ],
   );
   if (result.rowCount === 0) {
@@ -4285,13 +4352,18 @@ function lessonEditorResourceAssetIds(document, resourceId) {
 }
 
 async function updateClassLearningResource(auth, classId, resourceId, input, file, { includeDetails = true } = {}) {
-  const { academicYear, semester, subject, chapter, lesson, period, title, content, note = '', fileName } = input;
+  const {
+    academicYear, semester, subject, chapter, lesson, period, title, content, note = '', fileName,
+  } = input;
+  const resourceType = input.resourceType ?? 'lesson';
+  const resourceTypeCustom = input.resourceTypeCustom ?? '';
+  const linkUrl = input.linkUrl ?? '';
   const uploadedFile = file ? validateResourceFile(file) : null;
   const editorDocument = input.editorDocument === undefined
     ? undefined
     : validateLessonEditorDocument(input.editorDocument, { resourceId });
   const returningColumns = includeDetails
-    ? 'r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period, r.title, r.content, r.note, r.editor_document, r.created_at'
+    ? 'r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url, r.content, r.note, r.editor_document, r.created_at'
     : 'r.id';
   validatePeriod(academicYear, semester, subject);
   if (typeof chapter !== 'string' || chapter.trim().length === 0 || chapter.length > 160
@@ -4300,6 +4372,11 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
     || typeof title !== 'string' || title.trim().length === 0 || title.length > 200
     || typeof content !== 'string' || content.length > 50000
     || typeof note !== 'string' || note.length > 500
+    || !['lesson', 'video', 'image', 'document', 'link', 'custom'].includes(resourceType)
+    || typeof resourceTypeCustom !== 'string' || resourceTypeCustom.length > 60
+    || (resourceType === 'custom' && resourceTypeCustom.trim().length === 0)
+    || typeof linkUrl !== 'string' || linkUrl.length > 2048
+    || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))
     || (fileName !== undefined
       && (typeof fileName !== 'string' || fileName.trim().length === 0 || fileName.trim().length > 255
         || /[\\/\u0000-\u001f\u007f]/.test(fileName)))) {
@@ -4322,7 +4399,7 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
     if (current.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy bài giảng trong lớp hiện tại.');
     }
-    if (!content.trim() && !current.rows[0].has_file && !uploadedFile
+    if (!content.trim() && resourceType !== 'link' && !current.rows[0].has_file && !uploadedFile
       && !current.rows[0].has_editor_document && !editorDocument) {
       throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Bài giảng cần có nội dung hoặc tệp đính kèm.');
     }
@@ -4343,6 +4420,7 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
       `UPDATE class_learning_resources r
           SET subject = $5, academic_year = $6, semester = $7, chapter = $8, lesson = $9,
               period = $10, title = $11, content = $12,
+              resource_type = $15, resource_type_custom = $16, link_url = $17,
               editor_document = CASE
                 WHEN $14::jsonb IS NOT NULL THEN $14::jsonb
                 WHEN length(trim($12)) > 0 THEN NULL
@@ -4360,7 +4438,8 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
       [
         resourceId, classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
         semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), content.trim(), note.trim(),
-        editorDocument ?? null,
+        editorDocument ?? null, resourceType, resourceType === 'custom' ? resourceTypeCustom.trim() : '',
+        resourceType === 'link' ? linkUrl.trim() : '',
       ],
     );
     if (updated.rowCount === 0) {
@@ -4726,12 +4805,20 @@ function validateAssignmentSubmissionFiles(files) {
 async function createClassLearningResourceFile(auth, classId, input, file) {
   const { originalName, mediaType } = validateResourceFile(file);
   const { academicYear, semester, subject, chapter, lesson, period, title, note = '' } = input;
+  const resourceType = input.resourceType ?? 'lesson';
+  const resourceTypeCustom = input.resourceTypeCustom ?? '';
+  const linkUrl = input.linkUrl ?? '';
   validatePeriod(academicYear, semester, subject);
   if (typeof chapter !== 'string' || chapter.trim().length === 0 || chapter.length > 160
     || typeof lesson !== 'string' || lesson.trim().length === 0 || lesson.length > 200
     || (period !== null && period !== undefined && (typeof period !== 'string' || period.length > 80))
     || typeof title !== 'string' || title.trim().length === 0 || title.length > 200
-    || typeof note !== 'string' || note.length > 500) {
+    || typeof note !== 'string' || note.length > 500
+    || !['lesson', 'video', 'image', 'document', 'link', 'custom'].includes(resourceType)
+    || typeof resourceTypeCustom !== 'string' || resourceTypeCustom.length > 60
+    || (resourceType === 'custom' && resourceTypeCustom.trim().length === 0)
+    || typeof linkUrl !== 'string' || linkUrl.length > 2048
+    || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Thông tin bài giảng hoặc tệp đính kèm không hợp lệ.');
   }
   const classroom = await requireTeacherSubject(auth, classId, subject);
@@ -4743,8 +4830,8 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
     const insertedResource = await client.query(
       `INSERT INTO class_learning_resources
          (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
-          chapter, lesson, period, title, content, note)
-       SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, '', $12
+          chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note)
+       SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, '', $15
          FROM classes c
         WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
           AND EXISTS (
@@ -4756,7 +4843,9 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
        RETURNING id`,
       [
         resourceId, classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
-        semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), note.trim(),
+        semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
+        resourceType === 'custom' ? resourceTypeCustom.trim() : '',
+        resourceType === 'link' ? linkUrl.trim() : '', note.trim(),
       ],
     );
     if (insertedResource.rowCount === 0) {
@@ -4796,7 +4885,8 @@ async function listClassLearningResources(auth, classId) {
   }
   const result = await getPool().query(
     `SELECT r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter,
-            r.lesson, r.period, r.title, r.content, r.note, r.editor_document, r.created_at,
+            r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url,
+            r.content, r.note, r.editor_document, r.created_at,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
@@ -4832,7 +4922,7 @@ async function listClassLearningResourceSummaries(auth, classId, limit = 20) {
   }
   const result = await getPool().query(
     `SELECT r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter,
-            r.lesson, r.period, r.title, r.note, r.created_at,
+            r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url, r.note, r.created_at,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
@@ -4865,7 +4955,8 @@ async function getClassLearningResource(auth, classId, resourceId) {
   }
   const result = await getPool().query(
     `SELECT r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter,
-            r.lesson, r.period, r.title, r.content, r.note, r.editor_document, r.created_at,
+            r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url,
+            r.content, r.note, r.editor_document, r.created_at,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
@@ -4898,7 +4989,8 @@ async function listStudentLearningResources(auth) {
   const result = await getPool().query(
     `SELECT r.id, r.class_id, c.name AS class_name, c.code AS class_code,
             r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period,
-            r.title, r.content, r.note, r.editor_document, r.created_at,
+            r.title, r.resource_type, r.resource_type_custom, r.link_url,
+            r.content, r.note, r.editor_document, r.created_at,
             teacher.full_name AS teacher_name,
             COALESCE((
               SELECT json_agg(json_build_object(
@@ -4928,6 +5020,9 @@ async function listStudentLearningResources(auth) {
     lesson: row.lesson,
     period: row.period,
     title: row.title,
+    resourceType: row.resource_type,
+    resourceTypeCustom: row.resource_type_custom,
+    linkUrl: row.link_url,
     content: row.content,
     note: row.note,
     editorDocument: row.editor_document,
@@ -4945,7 +5040,7 @@ async function listStudentLearningResourceSummaries(auth) {
   const result = await getPool().query(
     `SELECT r.id, r.class_id, c.name AS class_name, c.code AS class_code,
             r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period,
-            r.title, r.note, r.created_at,
+            r.title, r.resource_type, r.resource_type_custom, r.link_url, r.note, r.created_at,
             teacher.full_name AS teacher_name,
             COALESCE((
               SELECT json_agg(json_build_object(
@@ -4975,6 +5070,9 @@ async function listStudentLearningResourceSummaries(auth) {
     lesson: row.lesson,
     period: row.period,
     title: row.title,
+    resourceType: row.resource_type,
+    resourceTypeCustom: row.resource_type_custom,
+    linkUrl: row.link_url,
     note: row.note,
     createdAt: row.created_at.toISOString(),
     teacherName: row.teacher_name,
@@ -4990,7 +5088,8 @@ async function getStudentLearningResource(auth, resourceId) {
   const result = await getPool().query(
     `SELECT r.id, r.class_id, c.name AS class_name, c.code AS class_code,
             r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period,
-            r.title, r.content, r.note, r.editor_document, r.created_at,
+            r.title, r.resource_type, r.resource_type_custom, r.link_url,
+            r.content, r.note, r.editor_document, r.created_at,
             teacher.full_name AS teacher_name,
             COALESCE((
               SELECT json_agg(json_build_object(
@@ -5024,6 +5123,9 @@ async function getStudentLearningResource(auth, resourceId) {
     lesson: row.lesson,
     period: row.period,
     title: row.title,
+    resourceType: row.resource_type,
+    resourceTypeCustom: row.resource_type_custom,
+    linkUrl: row.link_url,
     content: row.content,
     note: row.note,
     editorDocument: row.editor_document,

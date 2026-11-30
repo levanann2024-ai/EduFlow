@@ -417,6 +417,31 @@ const MIGRATIONS = [
     file: path.join(__dirname, '..', 'db', 'migrations', '043_teacher_lesson_editor.sql'),
     preflight: null,
   },
+  {
+    name: '044_learning_resource_types',
+    file: path.join(__dirname, '..', 'db', 'migrations', '044_learning_resource_types.sql'),
+    preflight: null,
+  },
+  {
+    name: '045_exam_object_checks',
+    file: path.join(__dirname, '..', 'db', 'migrations', '045_exam_object_checks.sql'),
+    preflight: null,
+  },
+  {
+    name: '046_all_object_detections',
+    file: path.join(__dirname, '..', 'db', 'migrations', '046_all_object_detections.sql'),
+    preflight: null,
+  },
+  {
+    name: '047_exam_object_check_processing_deadlines',
+    file: path.join(__dirname, '..', 'db', 'migrations', '047_exam_object_check_processing_deadlines.sql'),
+    preflight: null,
+  },
+  {
+    name: '048_teacher_exam_session_termination',
+    file: path.join(__dirname, '..', 'db', 'migrations', '048_teacher_exam_session_termination.sql'),
+    preflight: null,
+  },
 ];
 
 const CORE_TABLES = [
@@ -468,6 +493,7 @@ const APPLICATION_TABLES = [
   'exam_appeals',
   'student_term_grade_history',
   'exam_logs',
+  'teacher_exam_object_checks',
   'saved_items',
   'academic_years',
   'school_subjects',
@@ -483,6 +509,9 @@ function assertMigrationStatements(sql, migrationName) {
     /^INSERT INTO class_timetable_events\s+/i,
     /^INSERT INTO student_term_grade_history \(\s*id, class_id, school_id, student_user_id, subject, academic_year, semester,\s+average, recorded_by, recorded_at\s*\)\s+SELECT gen_random_uuid\(\), class_id, school_id, student_user_id, subject, academic_year, semester,\s+confirmed_average, updated_by, updated_at\s+FROM student_term_grades\s+WHERE confirmed_average IS NOT NULL$/i,
     /^UPDATE teacher_weekly_timetable_entries\s+SET has_homework = entry_type = 'homework'/i,
+    /^UPDATE teacher_exam_object_checks\s+SET processing_status = 'failed',\s+error_code = 'OBJECT_CHECK_REPROCESS_REQUIRED'/i,
+    /^UPDATE teacher_exam_object_checks\s+SET bbox = jsonb_set\(bbox, '\{coordinateSpace\}'/i,
+    /^UPDATE teacher_exam_object_checks\s+SET processing_started_at = created_at,\s+processing_deadline_at = created_at \+ interval '90 seconds'/i,
     /^UPDATE school_memberships\s+sm\s+SET role = u\.role\s+FROM users u\b/i,
     /^UPDATE student_term_grades\s+SET confirmed_average = \(\s*COALESCE\(regular_1, 0\)/i,
     /^INSERT INTO academic_years \(id, school_id, name, status, is_current\)\s+SELECT DISTINCT ON \(/i,

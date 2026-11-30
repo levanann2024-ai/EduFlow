@@ -5,6 +5,28 @@ export type LessonEditorDocument = JSONContent & {
   content: JSONContent[];
 };
 
+export function isLikelyLessonMathText(text: string): boolean {
+  const hasOperator = /[=<>≤≥≈≠±+−×÷⋅*/^_√∑∫∂∇∝∞∈∉∩∪⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]/u.test(text);
+  const hasLatexCommand = /\\(?:frac|sqrt|sum|int|lim|cdot|times|alpha|beta|gamma|pi|theta)\b/u.test(text);
+  const hasMathSignal = hasOperator || hasLatexCommand;
+  return hasMathSignal && /[A-Za-z0-9Α-Ωα-ω]/u.test(text);
+}
+
+export function isLikelyLessonTitle(
+  text: string,
+  { isHeading, isStandalone, isBold }: {
+    isHeading: boolean;
+    isStandalone: boolean;
+    isBold: boolean;
+  },
+): boolean {
+  const title = text.trim();
+  if (!title || title.length > 160) return false;
+  if (isHeading) return true;
+  if (!isStandalone) return false;
+  return isBold || /^(?:\d+(?:\.\d+)*[.)]?\s+\S|(?:chương|bài|phần|mục)\s+\S)/iu.test(title);
+}
+
 function isJsonContent(value: unknown, depth = 0): value is JSONContent {
   if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 80) return false;
   const node = value as Record<string, unknown>;

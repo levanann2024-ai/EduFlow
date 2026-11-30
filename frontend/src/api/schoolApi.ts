@@ -1,5 +1,7 @@
 import { authenticatedFetch } from '@/auth/authApi';
+import { lookupAmbiguousObjectCheck } from './objectCheckDelivery';
 import { isLessonEditorDocument, type LessonEditorDocument } from '@/types/lessonEditor';
+import { isLearningResourceType, type LearningResourceType } from '@/utils/learningResourceTypes';
 import { cacheLessonImagePreview, prepareLessonImageUpload } from '@/utils/lessonImage';
 
 export interface SchoolClass {
@@ -289,6 +291,9 @@ export interface ClassLearningResource {
   lesson: string;
   period: string | null;
   title: string;
+  resourceType: LearningResourceType;
+  resourceTypeCustom: string;
+  linkUrl: string;
   content: string;
   editorDocument: LessonEditorDocument | null;
   note: string;
@@ -524,6 +529,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isQuestionIllustration(value: unknown): value is { dataUrl: string; alt: string } {
+  return isRecord(value)
+    && typeof value.dataUrl === 'string'
+    && value.dataUrl.length <= 28_000
+    && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.dataUrl)
+    && typeof value.alt === 'string'
+    && value.alt.length <= 300;
+}
+
 function getAcademicYearWeekNumber(academicYear: string, weekStart?: string): number | null {
   const yearMatch = academicYear.match(/^(\d{4})-\d{4}$/);
   if (!yearMatch || !weekStart || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return null;
@@ -693,6 +707,158 @@ export async function listTeacherExamRooms<T extends { id: string }>(): Promise<
     throw new Error('Phản hồi danh sách phòng thi không đúng định dạng.');
   }
   return body.rooms as T[];
+}
+
+export interface TeacherExamObjectCheck {
+  id: string;
+  eventId: string;
+  detectedAt: string;
+  detectorLabel: string;
+  detectorScore: number | null;
+  bbox: {
+    x: number | null;
+    y: number | null;
+    width: number | null;
+    height: number | null;
+    frameWidth: number | null;
+    frameHeight: number | null;
+    frameId?: string;
+    detectionIndex?: number;
+    frameDetectedCount?: number;
+    frameQueuedCount?: number;
+    queuedForCrop?: boolean;
+    coordinateSpace: 'pixels' | 'normalized';
+  };
+  durationMs: number;
+  detectionMs: number | null;
+  cropMs: number | null;
+  geminiMs: number | null;
+  classification: 'PHONE' | 'CALCULATOR' | 'OTHER' | 'UNCERTAIN' | null;
+  confidence: number | null;
+  reason: string | null;
+  reviewStatus: 'PENDING_REVIEW' | 'REVIEWED' | 'NOT_REQUIRED';
+  status: 'queued' | 'processing' | 'complete' | 'failed';
+  hasEvidence: boolean;
+  errorCode: string | null;
+}
+
+export interface StudentExamObjectCropFailureInput {
+  eventId: string;
+  detectedAt: string;
+  label: string;
+  score: number | null;
+  bbox: [number, number, number, number] | null;
+  frameId: string;
+  detectionIndex: number;
+  frameDetectedCount: number;
+  frameQueuedCount: number;
+  wasQueued: boolean;
+  frameWidth: number;
+  frameHeight: number;
+  durationMs: number;
+  detectionMs: number;
+  reason: string;
+}
+
+function isTeacherExamObjectCheck(value: unknown): value is TeacherExamObjectCheck {
+  if (!isRecord(value) || !isRecord(value.bbox)) return false;
+  const bbox = value.bbox;
+  return typeof value.id === 'string'
+    && typeof value.eventId === 'string'
+    && typeof value.detectedAt === 'string'
+    && typeof value.detectorLabel === 'string'
+    && (value.detectorScore === null || typeof value.detectorScore === 'number')
+    && ['x', 'y', 'width', 'height'].every((key) => (
+      bbox[key] === null || typeof bbox[key] === 'number'
+    ))
+    && (bbox.frameWidth === null || typeof bbox.frameWidth === 'number' || bbox.frameWidth === undefined)
+    && (bbox.frameHeight === null || typeof bbox.frameHeight === 'number' || bbox.frameHeight === undefined)
+    && (bbox.frameId === undefined || typeof bbox.frameId === 'string')
+    && (bbox.detectionIndex === undefined || Number.isInteger(bbox.detectionIndex))
+    && (bbox.frameDetectedCount === undefined || Number.isInteger(bbox.frameDetectedCount))
+    && (bbox.frameQueuedCount === undefined || Number.isInteger(bbox.frameQueuedCount))
+    && (bbox.queuedForCrop === undefined || typeof bbox.queuedForCrop === 'boolean')
+    && (bbox.coordinateSpace === 'pixels' || bbox.coordinateSpace === 'normalized' || bbox.coordinateSpace === undefined)
+    && typeof value.durationMs === 'number'
+    && ['detectionMs', 'cropMs', 'geminiMs'].every((key) => (
+      value[key] === null || typeof value[key] === 'number'
+    ))
+    && (value.classification === null || ['PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'].includes(String(value.classification)))
+    && (value.confidence === null || typeof value.confidence === 'number')
+    && (value.reason === null || typeof value.reason === 'string')
+    && ['PENDING_REVIEW', 'REVIEWED', 'NOT_REQUIRED'].includes(String(value.reviewStatus))
+    && ['queued', 'processing', 'complete', 'failed'].includes(String(value.status))
+    && typeof value.hasEvidence === 'boolean'
+    && (value.errorCode === null || typeof value.errorCode === 'string');
+}
+
+export async function listTeacherExamObjectChecks(
+  roomId: string,
+  sessionId: string,
+): Promise<TeacherExamObjectCheck[]> {
+  const response = await authenticatedFetch(
+    `/api/teacher/exam-rooms/${encodeURIComponent(roomId)}/sessions/${encodeURIComponent(sessionId)}/object-checks`,
+  );
+  const body = await readResponse(response);
+  if (!Array.isArray(body.events) || !body.events.every(isTeacherExamObjectCheck)) {
+    throw new Error('Phản hồi sự kiện vật thể của phòng thi không đúng định dạng.');
+  }
+  return body.events;
+}
+
+export async function acknowledgeTeacherExamObjectCheck(
+  roomId: string,
+  sessionId: string,
+  eventId: string,
+): Promise<string[]> {
+  const response = await authenticatedFetch(
+    `/api/teacher/exam-rooms/${encodeURIComponent(roomId)}/sessions/${encodeURIComponent(sessionId)}/object-checks/${encodeURIComponent(eventId)}/review`,
+    { method: 'POST' },
+  );
+  const body = await readResponse(response);
+  if (!Array.isArray(body.eventIds)
+    || !body.eventIds.every((id) => typeof id === 'string')
+    || !body.eventIds.includes(eventId)) {
+    throw new Error('Phản hồi xác nhận cảnh báo PHONE không đúng định dạng.');
+  }
+  return body.eventIds;
+}
+
+export async function terminateTeacherExamSessionForPhoneAlert(
+  roomId: string,
+  sessionId: string,
+  eventId: string,
+): Promise<{ eventIds: string[]; terminatedAt?: string }> {
+  const response = await authenticatedFetch(
+    `/api/teacher/exam-rooms/${encodeURIComponent(roomId)}/sessions/${encodeURIComponent(sessionId)}/object-checks/${encodeURIComponent(eventId)}/terminate`,
+    { method: 'POST' },
+  );
+  const body = await readResponse(response);
+  if (body.status !== 'terminated'
+    || !Array.isArray(body.eventIds)
+    || !body.eventIds.every((id) => typeof id === 'string')
+    || (body.terminatedAt !== undefined && typeof body.terminatedAt !== 'string')) {
+    throw new Error('Phản hồi kết thúc phiên thi không đúng định dạng.');
+  }
+  return {
+    eventIds: body.eventIds,
+    ...(typeof body.terminatedAt === 'string' ? { terminatedAt: body.terminatedAt } : {}),
+  };
+}
+
+export async function getTeacherExamObjectEvidence(
+  roomId: string,
+  sessionId: string,
+  eventId: string,
+): Promise<Blob> {
+  const response = await authenticatedFetch(
+    `/api/teacher/exam-rooms/${encodeURIComponent(roomId)}/sessions/${encodeURIComponent(sessionId)}/object-checks/${encodeURIComponent(eventId)}/evidence`,
+  );
+  if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'image/jpeg') {
+    if (!response.ok) await readResponse(response);
+    throw new Error('Không thể tải ảnh evidence của sự kiện.');
+  }
+  return response.blob();
 }
 
 export async function listTeacherExamRoomIds(): Promise<string[]> {
@@ -991,6 +1157,10 @@ export interface StudentExamQuestion {
   type: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay';
   question: string;
   options: string[];
+  illustration?: {
+    dataUrl: string;
+    alt: string;
+  };
   points: number;
   sectionId: string;
   sectionTitle: string;
@@ -1007,6 +1177,7 @@ export interface StudentExamRoom {
   durationMinutes: number;
   inProgressCount: number;
   hasSubmitted: boolean;
+  hasTerminated: boolean;
   status: 'scheduled' | 'open' | 'closed' | 'completed';
   instructions: string;
   settings: {
@@ -1017,6 +1188,7 @@ export interface StudentExamRoom {
     requireMicrophone: boolean;
     monitorFace: boolean;
     monitorSpeech: boolean;
+    monitorObjectCheck: boolean;
     monitorTabSwitch: boolean;
     monitorConnection: boolean;
     warningThreshold: number;
@@ -1038,13 +1210,14 @@ function isStudentExamRoom(value: unknown): value is StudentExamRoom {
     || typeof value.title !== 'string' || typeof value.subject !== 'string'
     || typeof value.startsAt !== 'string' || typeof value.durationMinutes !== 'number'
     || !Number.isInteger(value.inProgressCount) || typeof value.hasSubmitted !== 'boolean'
+    || typeof value.hasTerminated !== 'boolean'
     || typeof value.instructions !== 'string' || !isRecord(value.settings)
     || !isRecord(value.examSnapshot) || !Array.isArray(value.examSnapshot.questions)) {
     return false;
   }
   const settings = value.settings;
   return ['shuffleQuestions', 'allowBackNavigation', 'allowEarlySubmit', 'requireCamera', 'requireMicrophone',
-    'monitorFace', 'monitorSpeech',
+    'monitorFace', 'monitorSpeech', 'monitorObjectCheck',
     'monitorTabSwitch', 'monitorConnection'].every((key) => typeof settings[key] === 'boolean')
     && Number.isInteger(settings.warningThreshold)
     && ['scheduled', 'open', 'closed', 'completed'].includes(String(value.status))
@@ -1055,6 +1228,7 @@ function isStudentExamRoom(value: unknown): value is StudentExamRoom {
       && Array.isArray(question.options)
       && question.options.every((option) => typeof option === 'string')
       && typeof question.points === 'number'
+      && (question.illustration === undefined || isQuestionIllustration(question.illustration))
       && typeof question.sectionId === 'string'
       && typeof question.sectionTitle === 'string'
       && typeof question.sectionDescription === 'string')
@@ -1351,6 +1525,270 @@ export async function sendStudentExamBehaviorEvent(
     throw new Error('Phản hồi ghi nhận hành vi phòng thi không đúng định dạng.');
   }
   return { saved: body.saved, duplicate: body.duplicate };
+}
+
+export interface StudentExamObjectCheckInput {
+  eventId: string;
+  detectedAt: string;
+  detection: {
+    label: string;
+    score: number | null;
+    bbox: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      frameId: string;
+      detectionIndex: number;
+      frameDetectedCount: number;
+      frameQueuedCount: number;
+      queuedForCrop: true;
+      frameWidth: number;
+      frameHeight: number;
+      coordinateSpace: 'pixels';
+    };
+    durationMs: number;
+    detectionMs: number;
+    cropMs: number;
+  };
+  image: Blob;
+}
+
+export interface StudentExamObjectCheckEvent {
+  id: string;
+  eventId: string;
+  status: 'queued' | 'processing' | 'complete' | 'failed';
+  classification: 'PHONE' | 'CALCULATOR' | 'OTHER' | 'UNCERTAIN' | null;
+  confidence: number | null;
+  reason: string | null;
+  reviewStatus: 'PENDING_REVIEW' | 'REVIEWED' | 'NOT_REQUIRED';
+  errorCode: string | null;
+  sessionStatus?: 'in-progress' | 'review' | 'submitted' | 'terminated';
+}
+
+function blobToBase64(blob: Blob) {
+  return blob.arrayBuffer().then((buffer) => {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    }
+    return btoa(binary);
+  });
+}
+
+function isStudentExamObjectCheckEvent(value: unknown): value is StudentExamObjectCheckEvent {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.eventId === 'string'
+    && ['queued', 'processing', 'complete', 'failed'].includes(String(value.status))
+    && (value.classification === null || ['PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'].includes(String(value.classification)))
+    && (value.confidence === null || typeof value.confidence === 'number')
+    && (value.reason === null || typeof value.reason === 'string')
+    && ['PENDING_REVIEW', 'REVIEWED', 'NOT_REQUIRED'].includes(String(value.reviewStatus))
+    && (value.errorCode === null || typeof value.errorCode === 'string')
+    && (value.sessionStatus === undefined
+      || ['in-progress', 'review', 'submitted', 'terminated'].includes(String(value.sessionStatus)));
+}
+
+async function reconcileStudentExamObjectCheck(
+  sessionId: string,
+  eventId: string,
+): Promise<StudentExamObjectCheckEvent> {
+  return lookupAmbiguousObjectCheck(eventId, async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5_000);
+    try {
+      const response = await authenticatedFetch(
+        `/api/student/exam-sessions/${encodeURIComponent(sessionId)}/object-checks/${encodeURIComponent(eventId)}`,
+        { signal: controller.signal },
+      );
+      const body = await readResponse(response);
+      if (!isStudentExamObjectCheckEvent(body.event)) {
+        throw new Error('Status lookup did not return a valid object-check event.');
+      }
+      return body.event;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  });
+}
+
+export async function getStudentExamObjectCheckStatus(
+  sessionId: string,
+  eventId: string,
+  signal?: AbortSignal,
+): Promise<StudentExamObjectCheckEvent> {
+  const response = await authenticatedFetch(
+    `/api/student/exam-sessions/${encodeURIComponent(sessionId)}/object-checks/${encodeURIComponent(eventId)}`,
+    signal ? { signal } : undefined,
+  );
+  const body = await readResponse(response);
+  if (!isStudentExamObjectCheckEvent(body.event) || body.event.eventId !== eventId) {
+    throw new Error('Phản hồi trạng thái kiểm tra vật thể không đúng định dạng.');
+  }
+  return body.event;
+}
+
+function cancelledBeforeObjectCheckDelivery() {
+  return Object.assign(new Error('Object-check delivery was cancelled before the request was sent.'), {
+    code: 'OBJECT_CHECK_CANCELLED_BEFORE_DELIVERY',
+  });
+}
+
+function linkAbortSignal(controller: AbortController, signal?: AbortSignal) {
+  if (!signal) return () => {};
+  const abort = () => controller.abort();
+  if (signal.aborted) abort();
+  else signal.addEventListener('abort', abort, { once: true });
+  return () => signal.removeEventListener('abort', abort);
+}
+
+function isAmbiguousObjectCheckFailure(error: unknown, signal: AbortSignal) {
+  return signal.aborted
+    || !(error instanceof SchoolApiError)
+    || error.status >= 500;
+}
+
+export async function sendStudentExamObjectCheck(
+  sessionId: string,
+  input: StudentExamObjectCheckInput,
+  requestSignal?: AbortSignal,
+): Promise<StudentExamObjectCheckEvent> {
+  if (input.image.type !== 'image/jpeg' || input.image.size > 500 * 1024) {
+    throw new Error('Ảnh crop cần là JPEG và không vượt quá 500 KiB.');
+  }
+  if (requestSignal?.aborted) throw cancelledBeforeObjectCheckDelivery();
+  const base64 = await blobToBase64(input.image);
+  if (requestSignal?.aborted) throw cancelledBeforeObjectCheckDelivery();
+  const controller = new AbortController();
+  const unlinkAbortSignal = linkAbortSignal(controller, requestSignal);
+  const timeoutMs = 75_000;
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  const deadline = Date.now() + timeoutMs;
+  let postStarted = false;
+  try {
+    if (requestSignal?.aborted) throw cancelledBeforeObjectCheckDelivery();
+    postStarted = true;
+    const response = await authenticatedFetch(
+      `/api/student/exam-sessions/${encodeURIComponent(sessionId)}/object-checks`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: input.eventId,
+          detectedAt: input.detectedAt,
+          detection: input.detection,
+          image: { mimeType: input.image.type, base64 },
+        }),
+        signal: controller.signal,
+      },
+    );
+    const body = await readResponse(response);
+    if (!isStudentExamObjectCheckEvent(body.event)) {
+      throw new Error('Phản hồi kiểm tra vật thể không đúng định dạng.');
+    }
+    let event = body.event;
+    if (event.eventId !== input.eventId) {
+      throw new Error('Phản hồi kiểm tra vật thể không khớp với box nguồn.');
+    }
+    while (event.status === 'queued' || event.status === 'processing') {
+      if (Date.now() >= deadline) throw new Error('Object check timed out before classification completed.');
+      await new Promise((resolve) => window.setTimeout(resolve, 500));
+      const statusResponse = await authenticatedFetch(
+        `/api/student/exam-sessions/${encodeURIComponent(sessionId)}/object-checks/${encodeURIComponent(input.eventId)}`,
+        { signal: controller.signal },
+      );
+      const statusBody = await readResponse(statusResponse);
+      if (!isStudentExamObjectCheckEvent(statusBody.event)) {
+        throw new Error('Phản hồi trạng thái kiểm tra vật thể không đúng định dạng.');
+      }
+      event = statusBody.event;
+      if (event.eventId !== input.eventId) {
+        throw new Error('Trạng thái kiểm tra vật thể không khớp với box nguồn.');
+      }
+    }
+    if (event.status === 'failed') {
+      return event;
+    }
+    return event;
+  } catch (error) {
+    if (requestSignal?.aborted) {
+      if (!postStarted) throw cancelledBeforeObjectCheckDelivery();
+      throw error;
+    }
+    if (!isAmbiguousObjectCheckFailure(error, controller.signal)) throw error;
+    try {
+      const event = await reconcileStudentExamObjectCheck(sessionId, input.eventId);
+      return event;
+    } catch (reconciliationError) {
+      const originalDetail = error instanceof Error ? error.message : 'unknown request failure';
+      const reconciliationDetail = reconciliationError instanceof Error
+        ? reconciliationError.message
+        : 'unknown status lookup failure';
+      throw new Error(
+        `Object check delivery is uncertain; one status lookup failed (${reconciliationDetail}). Original request: ${originalDetail}`,
+      );
+    }
+  } finally {
+    window.clearTimeout(timeout);
+    unlinkAbortSignal();
+  }
+}
+
+export async function recordStudentExamObjectCropFailure(
+  sessionId: string,
+  failure: StudentExamObjectCropFailureInput,
+  requestSignal?: AbortSignal,
+): Promise<StudentExamObjectCheckEvent> {
+  if (requestSignal?.aborted) throw cancelledBeforeObjectCheckDelivery();
+  const controller = new AbortController();
+  const unlinkAbortSignal = linkAbortSignal(controller, requestSignal);
+  const timeout = window.setTimeout(() => controller.abort(), 10_000);
+  let postStarted = false;
+  try {
+    if (requestSignal?.aborted) throw cancelledBeforeObjectCheckDelivery();
+    postStarted = true;
+    const response = await authenticatedFetch(
+      `/api/student/exam-sessions/${encodeURIComponent(sessionId)}/object-checks/crop-failures`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(failure),
+        signal: controller.signal,
+      },
+    );
+    const body = await readResponse(response);
+    if (!isStudentExamObjectCheckEvent(body.event)
+      || body.event.eventId !== failure.eventId
+      || body.event.errorCode !== 'OBJECT_CHECK_CROP_FAILED') {
+      throw new Error('Phản hồi ghi nhận crop failure không đúng định dạng.');
+    }
+    return body.event;
+  } catch (error) {
+    if (requestSignal?.aborted) {
+      if (!postStarted) throw cancelledBeforeObjectCheckDelivery();
+      throw error;
+    }
+    if (!isAmbiguousObjectCheckFailure(error, controller.signal)) throw error;
+    try {
+      const event = await reconcileStudentExamObjectCheck(sessionId, failure.eventId);
+      if (event.errorCode === 'OBJECT_CHECK_CROP_FAILED') return event;
+      throw new Error('Status lookup found an event with a different result.');
+    } catch (reconciliationError) {
+      const originalDetail = error instanceof Error ? error.message : 'unknown request failure';
+      const reconciliationDetail = reconciliationError instanceof Error
+        ? reconciliationError.message
+        : 'unknown status lookup failure';
+      throw new Error(
+        `Crop failure delivery is uncertain; one status lookup failed (${reconciliationDetail}). Original request: ${originalDetail}`,
+      );
+    }
+  } finally {
+    window.clearTimeout(timeout);
+    unlinkAbortSignal();
+  }
 }
 
 export async function createStudentExamMobileUploadSession(
@@ -2120,6 +2558,9 @@ interface RawClassLearningResource {
   lesson: string;
   period: string | null;
   title: string;
+  resource_type: LearningResourceType;
+  resource_type_custom: string;
+  link_url: string;
   content: string;
   editor_document: LessonEditorDocument | null;
   note: string;
@@ -2148,6 +2589,9 @@ function isClassLearningResource(value: unknown): value is RawClassLearningResou
     && typeof value.lesson === 'string'
     && (value.period === null || typeof value.period === 'string')
     && typeof value.title === 'string'
+    && isLearningResourceType(value.resource_type)
+    && typeof value.resource_type_custom === 'string'
+    && typeof value.link_url === 'string'
     && typeof value.content === 'string'
     && (value.editor_document === null || isLessonEditorDocument(value.editor_document))
     && typeof value.note === 'string'
@@ -2167,6 +2611,9 @@ function isClassLearningResourceSummary(value: unknown): value is RawClassLearni
     && typeof value.lesson === 'string'
     && (value.period === null || typeof value.period === 'string')
     && typeof value.title === 'string'
+    && isLearningResourceType(value.resource_type)
+    && typeof value.resource_type_custom === 'string'
+    && typeof value.link_url === 'string'
     && typeof value.note === 'string'
     && typeof value.created_at === 'string'
     && Array.isArray(value.files)
@@ -2184,6 +2631,9 @@ function mapClassLearningResource(value: RawClassLearningResource): ClassLearnin
     lesson: value.lesson,
     period: value.period,
     title: value.title,
+    resourceType: value.resource_type,
+    resourceTypeCustom: value.resource_type_custom,
+    linkUrl: value.link_url,
     content: value.content,
     editorDocument: value.editor_document,
     note: value.note,
@@ -2203,6 +2653,9 @@ function mapClassLearningResourceSummary(value: RawClassLearningResourceSummary)
     lesson: value.lesson,
     period: value.period,
     title: value.title,
+    resourceType: value.resource_type,
+    resourceTypeCustom: value.resource_type_custom,
+    linkUrl: value.link_url,
     note: value.note,
     createdAt: value.created_at,
     files: value.files,
@@ -2376,6 +2829,9 @@ export async function createClassLearningResource(
     lesson: string;
     period: string | null;
     title: string;
+    resourceType: LearningResourceType;
+    resourceTypeCustom?: string;
+    linkUrl?: string;
     content: string;
     note: string;
     editorDraftId?: string;
@@ -2483,6 +2939,9 @@ export async function updateClassLearningResource(
     lesson: string;
     period: string | null;
     title: string;
+    resourceType: LearningResourceType;
+    resourceTypeCustom?: string;
+    linkUrl?: string;
     content: string;
     note: string;
     fileName?: string;
@@ -2498,6 +2957,9 @@ export async function updateClassLearningResource(
   formData.set('lesson', input.lesson);
   formData.set('period', input.period ?? '');
   formData.set('title', input.title);
+  formData.set('resourceType', input.resourceType);
+  formData.set('resourceTypeCustom', input.resourceTypeCustom ?? '');
+  formData.set('linkUrl', input.linkUrl ?? '');
   formData.set('content', input.content);
   formData.set('note', input.note);
   if (input.editorDocument) formData.set('editorDocument', JSON.stringify(input.editorDocument));
@@ -2555,6 +3017,9 @@ export async function uploadClassLearningResource(
     lesson: string;
     period: string | null;
     title: string;
+    resourceType: LearningResourceType;
+    resourceTypeCustom?: string;
+    linkUrl?: string;
     note: string;
     file: File;
   },
@@ -2567,6 +3032,9 @@ export async function uploadClassLearningResource(
   formData.set('lesson', input.lesson);
   formData.set('period', input.period ?? '');
   formData.set('title', input.title);
+  formData.set('resourceType', input.resourceType);
+  formData.set('resourceTypeCustom', input.resourceTypeCustom ?? '');
+  formData.set('linkUrl', input.linkUrl ?? '');
   formData.set('note', input.note);
   formData.set('file', input.file, input.file.name);
   const response = await authenticatedFetch(`/api/classes/${encodeURIComponent(classId)}/resources/upload`, {
@@ -2661,6 +3129,9 @@ function isStudentLearningResource(value: unknown): value is StudentLearningReso
     && typeof value.lesson === 'string'
     && (value.period === null || typeof value.period === 'string')
     && typeof value.title === 'string'
+    && isLearningResourceType(value.resourceType)
+    && typeof value.resourceTypeCustom === 'string'
+    && typeof value.linkUrl === 'string'
     && typeof value.content === 'string'
     && (value.editorDocument === null || isLessonEditorDocument(value.editorDocument))
     && typeof value.note === 'string'
@@ -2683,6 +3154,9 @@ function isStudentLearningResourceSummary(value: unknown): value is StudentLearn
     && typeof value.lesson === 'string'
     && (value.period === null || typeof value.period === 'string')
     && typeof value.title === 'string'
+    && isLearningResourceType(value.resourceType)
+    && typeof value.resourceTypeCustom === 'string'
+    && typeof value.linkUrl === 'string'
     && typeof value.note === 'string'
     && typeof value.createdAt === 'string'
     && typeof value.teacherName === 'string'

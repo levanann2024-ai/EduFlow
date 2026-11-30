@@ -730,6 +730,7 @@ function App() {
               {role === 'lecturer' && lessonsWorkspaceVisited && (
                 <div className={activePage === 'lessons' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
                   <LessonRepository
+                    userId={authUser.id}
                     initialDraft={lessonRepositoryDraft}
                     onCreateStructuredAssignment={(seed) => {
                       setAssignmentEditorSeed(seed);

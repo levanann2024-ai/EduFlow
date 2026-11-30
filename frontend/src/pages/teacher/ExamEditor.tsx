@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, FileCheck2, FileText, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye, FileCheck2, FileText, Pencil, Plus, Trash2, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
+import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
+import { MathAnswerEditor } from '@/components/MathAnswerEditor';
 import {
   defaultAssessmentSections,
   normalizeAssessmentSections,
@@ -15,13 +17,31 @@ import {
 } from '@/pages/teacher/assessmentStorage';
 
 const questionTypeLabels: Record<ExamQuestionType, string> = {
-  'multiple-choice': 'Trắc nghiệm ABCD',
-  'true-false': 'Đúng / Sai',
-  'short-answer': 'Trả lời ngắn',
+  'multiple-choice': 'Trắc nghiệm nhiều phương án',
+  'true-false': 'Trắc nghiệm đúng / sai',
+  'short-answer': 'Trắc nghiệm trả lời ngắn',
   essay: 'Tự luận',
 };
 
 const romanNumbers = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+type StructureSetupPart = {
+  questionCount: number;
+  category: ExamQuestionType | 'other';
+  questionType: ExamQuestionType;
+};
+
+type LiteratureSetupPart = {
+  category: 'reading' | 'writing';
+  questionCount: number;
+};
+
+type DemoStructurePart = {
+  questionCount: number;
+  questionType: ExamQuestionType;
+  title: string;
+  questionTypeMode?: 'other';
+};
 
 function pointsForType(type: ExamQuestionType) {
   if (type === 'multiple-choice') return 0.25;
@@ -50,19 +70,54 @@ function createQuestion(type: ExamQuestionType, index: number): ExamQuestion {
   };
 }
 
+function questionTypeFromSectionTitle(title: string): ExamQuestionType | null {
+  const normalized = title.toLocaleLowerCase('vi');
+  if (normalized.includes('đúng / sai') || normalized.includes('đúng-sai') || normalized.includes('đúng sai')) {
+    return 'true-false';
+  }
+  if (normalized.includes('trả lời ngắn')) return 'short-answer';
+  if (normalized.includes('tự luận') || normalized.includes('đọc hiểu') || normalized.includes('viết')) return 'essay';
+  if (normalized.includes('nhiều phương án') || normalized.includes('abcd')) return 'multiple-choice';
+  return null;
+}
+
+function isLiteratureSubject(subject: string) {
+  const normalized = subject.trim().toLocaleLowerCase('vi');
+  return normalized.includes('văn') || normalized === 'van' || normalized === 'ngu van';
+}
+
 function editableExam(exam: SavedExam): SavedExam {
   const questions = exam.questions.map((question) => ({ ...question, options: [...question.options] }));
-  return { ...exam, questions, sections: normalizeAssessmentSections(questions, exam.sections) };
+  const sections = normalizeAssessmentSections(questions, exam.sections).map((section) => {
+    const sectionQuestions = questions.filter((question) => section.questionIds.includes(question.id));
+    const titleType = questionTypeFromSectionTitle(section.title);
+    const canUseTitleType = titleType && sectionQuestions.every((question) => question.type === titleType);
+    return {
+      ...section,
+      questionType: canUseTitleType ? titleType : section.questionType,
+    };
+  });
+  return { ...exam, questions, sections };
+}
+
+function sectionCategoryValue(section: AssessmentSection & { questions: ExamQuestion[] }) {
+  const titleType = questionTypeFromSectionTitle(section.title);
+  if (section.questionTypeMode === 'other'
+    || !titleType
+    || section.questions.some((question) => question.type !== titleType)) return 'other';
+  return titleType;
 }
 
 export function ExamEditor({
   exam,
   kind = 'exam',
+  startWithStructureSetup = false,
   onClose,
   onSave,
 }: {
   exam: SavedExam;
   kind?: 'exam' | 'assignment';
+  startWithStructureSetup?: boolean;
   onClose: () => void;
   onSave: (updated: SavedExam, status: 'draft' | 'ready') => void;
 }) {
@@ -76,10 +131,24 @@ export function ExamEditor({
   ));
   const [preview, setPreview] = useState(false);
   const [validationError, setValidationError] = useState('');
-  const [focusedOption, setFocusedOption] = useState<string | null>(null);
+  const [showStructureSetup, setShowStructureSetup] = useState(
+    startWithStructureSetup && exam.questions.length === 0,
+  );
+  const [structureSetupParts, setStructureSetupParts] = useState<StructureSetupPart[]>([
+    { questionCount: 5, category: 'multiple-choice', questionType: 'multiple-choice' },
+    { questionCount: 5, category: 'multiple-choice', questionType: 'multiple-choice' },
+  ]);
+  const [structureSetupError, setStructureSetupError] = useState('');
+  const [structureSetupSubject, setStructureSetupSubject] = useState(exam.subject);
+  const [literatureSetupParts, setLiteratureSetupParts] = useState<LiteratureSetupPart[]>([
+    { category: 'reading', questionCount: 5 },
+    { category: 'writing', questionCount: 2 },
+  ]);
   const [sectionPointInputs, setSectionPointInputs] = useState<Record<string, string>>({});
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
-  const optionInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [collapsedSectionIds, setCollapsedSectionIds] = useState<string[]>(
+    () => workingExam.sections?.map((section) => section.id) ?? [],
+  );
   const sectionListRef = useRef<HTMLDivElement>(null);
   const pendingSectionScrollId = useRef<string | null>(null);
   const selectedQuestion = workingExam.questions.find((question) => question.id === selectedId) ?? null;
@@ -87,6 +156,7 @@ export function ExamEditor({
   const hasUnsavedChanges = JSON.stringify(workingExam) !== JSON.stringify(originalEditableExam);
   const assessmentLabel = kind === 'assignment' ? 'bài tập' : 'đề';
   const readyLabel = kind === 'assignment' ? 'Sẵn sàng giao' : 'Sẵn sàng sử dụng';
+  const literatureAssessment = kind === 'exam' && isLiteratureSubject(workingExam.subject);
   const sections = workingExam.sections ?? defaultAssessmentSections(workingExam.questions);
   const selectedQuestionSectionId = selectedQuestion
     ? sections.find((section) => section.questionIds.includes(selectedQuestion.id))?.id ?? ''
@@ -101,10 +171,6 @@ export function ExamEditor({
         .toFixed(4))),
     ])));
   }, [sections, workingExam.questions]);
-
-  useEffect(() => {
-    if (focusedOption) optionInputs.current[focusedOption]?.focus();
-  }, [focusedOption]);
 
   useEffect(() => {
     const sectionId = pendingSectionScrollId.current;
@@ -141,21 +207,6 @@ export function ExamEditor({
       )),
     }));
     setSectionPointInputs((current) => ({ ...current, [section.id]: String(total) }));
-  };
-
-  const changeQuestionType = (type: ExamQuestionType) => {
-    if (!selectedQuestion) return;
-    const section = sections.find((item) => item.questionIds.includes(selectedQuestion.id));
-    if (!section) return;
-    const otherQuestions = section.questionIds.filter((id) => id !== selectedQuestion.id);
-    if (otherQuestions.some((id) => workingExam.questions.find((question) => question.id === id)?.type !== type)) {
-      setValidationError('Mỗi phần chỉ chứa một loại câu hỏi. Hãy tạo phần riêng cho dạng câu hỏi khác.');
-      return;
-    }
-    const replacement = createQuestion(type, workingExam.questions.indexOf(selectedQuestion));
-    updateQuestion(selectedQuestion.id, { ...replacement, id: selectedQuestion.id });
-    updateSection(section.id, { questionType: type });
-    setValidationError('');
   };
 
   const addQuestionOfType = (sectionId: string) => {
@@ -222,22 +273,34 @@ export function ExamEditor({
 
   const addSection = () => {
     const id = `section-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const sectionNumber = romanNumbers[sections.length] ?? sections.length + 1;
+    const literatureTitle = sections.length % 2 === 0 ? 'Đọc hiểu' : 'Viết';
     const section: AssessmentSection = {
       id,
-      title: `Phần ${romanNumbers[sections.length] ?? sections.length + 1}: Phần mới`,
+      title: `Phần ${sectionNumber}: ${literatureAssessment ? literatureTitle : 'Phần mới'}`,
       description: '',
       questionIds: [],
-      questionType: 'multiple-choice',
+      questionType: literatureAssessment ? 'essay' : 'multiple-choice',
+      questionTypeMode: literatureAssessment ? undefined : 'other',
     };
     setWorkingExam((current) => ({ ...current, sections: [...(current.sections ?? []), section] }));
     setSelectedSectionId(id);
+    setCollapsedSectionIds((current) => current.filter((sectionId) => sectionId !== id));
     pendingSectionScrollId.current = id;
   };
 
   const removeSection = (section: AssessmentSection) => {
     if (sections.length <= 1) return;
-    const target = sections.find((item) => item.id !== section.id);
-    if (!target) return;
+    const sectionQuestions = workingExam.questions.filter((question) => section.questionIds.includes(question.id));
+    const sectionType = section.questionType ?? sectionQuestions[0]?.type ?? 'multiple-choice';
+    const remainingSections = sections.filter((item) => item.id !== section.id);
+    const target = remainingSections.find((item) => item.questionType === sectionType)
+      ?? remainingSections.find((item) => item.questionIds.length === 0)
+      ?? (sectionQuestions.length === 0 ? remainingSections[0] : undefined);
+    if (!target) {
+      setValidationError('Không thể xóa phần này vì chưa có phần cùng dạng để chuyển câu hỏi sang.');
+      return;
+    }
     if (section.questionIds.length > 0
       && !window.confirm(`Xóa "${section.title}" và chuyển ${section.questionIds.length} câu sang "${target.title}"?`)) return;
     setWorkingExam((current) => ({
@@ -245,9 +308,14 @@ export function ExamEditor({
       sections: (current.sections ?? [])
         .filter((item) => item.id !== section.id)
         .map((item) => item.id === target.id
-          ? { ...item, questionIds: [...item.questionIds, ...section.questionIds] }
+          ? {
+            ...item,
+            questionType: item.questionIds.length === 0 ? sectionType : item.questionType,
+            questionIds: [...item.questionIds, ...section.questionIds],
+          }
           : item),
     }));
+    setCollapsedSectionIds((current) => current.filter((sectionId) => sectionId !== section.id));
     if (selectedSectionId === section.id) setSelectedSectionId(target.id);
   };
 
@@ -278,6 +346,57 @@ export function ExamEditor({
         ? { ...section, ...patch }
         : section),
     }));
+  };
+
+  const changeSectionType = (section: AssessmentSection, value: string) => {
+    if (value === 'other') {
+      updateSection(section.id, { questionTypeMode: 'other' });
+      setValidationError('');
+      return;
+    }
+    const type = value as ExamQuestionType;
+    const sectionQuestions = workingExam.questions.filter((question) => section.questionIds.includes(question.id));
+    if (sectionQuestions.some((question) => question.type !== type)) {
+      setValidationError('Phần này đã có câu hỏi thuộc dạng khác. Hãy chuyển hoặc xóa các câu trước khi đổi dạng phần.');
+      return;
+    }
+    const sectionIndex = sections.findIndex((item) => item.id === section.id);
+    const sectionNumber = romanNumbers[sectionIndex] ?? sectionIndex + 1;
+    updateSection(section.id, {
+      title: `Phần ${sectionNumber}: ${questionTypeLabels[type]}`,
+      questionType: type,
+      questionTypeMode: undefined,
+    });
+    setEditingSectionId(null);
+    setValidationError('');
+  };
+
+  const changeLiteratureSectionType = (section: AssessmentSection, value: string) => {
+    if (value !== 'reading' && value !== 'writing') return;
+    const sectionIndex = sections.findIndex((item) => item.id === section.id);
+    const sectionNumber = romanNumbers[sectionIndex] ?? sectionIndex + 1;
+    updateSection(section.id, {
+      title: `Phần ${sectionNumber}: ${value === 'reading' ? 'Đọc hiểu' : 'Viết'}`,
+      questionTypeMode: undefined,
+    });
+    setEditingSectionId(null);
+    setValidationError('');
+  };
+
+  const changeOtherSectionType = (section: AssessmentSection, type: ExamQuestionType) => {
+    const sectionQuestions = workingExam.questions.filter((question) => section.questionIds.includes(question.id));
+    if (sectionQuestions.some((question) => question.type !== type)) {
+      setValidationError('Phần này đã có câu hỏi thuộc dạng khác. Hãy chuyển hoặc xóa các câu trước khi đổi dạng câu hỏi.');
+      return;
+    }
+    updateSection(section.id, { questionType: type });
+    setValidationError('');
+  };
+
+  const toggleSection = (sectionId: string) => {
+    setCollapsedSectionIds((current) => current.includes(sectionId)
+      ? current.filter((id) => id !== sectionId)
+      : [...current, sectionId]);
   };
 
   const save = (status: 'draft' | 'ready') => {
@@ -318,14 +437,269 @@ export function ExamEditor({
     }, status);
   };
 
+  const resizeStructureSetup = (count: number) => {
+    const boundedCount = Math.min(10, Math.max(1, Math.trunc(count) || 1));
+    setStructureSetupParts((current) => Array.from({ length: boundedCount }, (_, index) => (
+      current[index] ?? { questionCount: 5, category: 'multiple-choice', questionType: 'multiple-choice' }
+    )));
+    setStructureSetupError('');
+  };
+
+  const updateStructureSetupPart = (index: number, patch: Partial<StructureSetupPart>) => {
+    setStructureSetupParts((current) => current.map((part, partIndex) => (
+      partIndex === index ? { ...part, ...patch } : part
+    )));
+    setStructureSetupError('');
+  };
+
+  const createDemoStructure = () => {
+    const literatureMode = isLiteratureSubject(structureSetupSubject);
+    const demoParts: DemoStructurePart[] = literatureMode
+      ? literatureSetupParts.map((part) => ({
+        questionCount: part.questionCount,
+        questionType: 'essay' as const,
+        title: part.category === 'reading' ? 'Đọc hiểu' : 'Viết',
+      }))
+      : structureSetupParts.map((part) => ({
+        questionCount: part.questionCount,
+        questionType: part.questionType,
+        title: part.category === 'other' ? 'Phần khác' : questionTypeLabels[part.questionType],
+        ...(part.category === 'other' ? { questionTypeMode: 'other' as const } : {}),
+      }));
+    const totalQuestionCount = demoParts.reduce((total, part) => total + part.questionCount, 0);
+    if (demoParts.some((part) => !Number.isInteger(part.questionCount) || part.questionCount < 1 || part.questionCount > 100)) {
+      setStructureSetupError('Mỗi phần cần có từ 1 đến 100 câu hỏi.');
+      return;
+    }
+    if (totalQuestionCount > 500) {
+      setStructureSetupError('Tổng số câu hỏi không được vượt quá 500.');
+      return;
+    }
+
+    const questions: ExamQuestion[] = [];
+    const sections: AssessmentSection[] = [];
+    let pointsAssigned = 0;
+    const basePoints = Number((10 / totalQuestionCount).toFixed(4));
+
+    demoParts.forEach((part, partIndex) => {
+      const sectionId = `section-${Date.now()}-${partIndex}`;
+      const questionIds: string[] = [];
+      for (let questionIndex = 0; questionIndex < part.questionCount; questionIndex += 1) {
+        const question = createQuestion(part.questionType, questions.length);
+        question.points = questions.length === totalQuestionCount - 1
+          ? Number((10 - pointsAssigned).toFixed(4))
+          : basePoints;
+        pointsAssigned = Number((pointsAssigned + question.points).toFixed(4));
+        questionIds.push(question.id);
+        questions.push(question);
+      }
+
+      const sectionNumber = romanNumbers[partIndex] ?? partIndex + 1;
+      sections.push({
+        id: sectionId,
+        title: `Phần ${sectionNumber}: ${part.title}`,
+        description: '',
+        questionIds,
+        questionType: part.questionType,
+        questionTypeMode: part.questionTypeMode,
+      });
+    });
+
+    setWorkingExam((current) => ({
+      ...current,
+      subject: structureSetupSubject.trim(),
+      questions,
+      sections,
+    }));
+    setSelectedId(questions[0]?.id ?? null);
+    setSelectedSectionId(sections[0]?.id ?? null);
+    setCollapsedSectionIds(sections.map((section) => section.id));
+    setStructureSetupError('');
+    setShowStructureSetup(false);
+  };
+
+  if (showStructureSetup) {
+    const literatureMode = isLiteratureSubject(structureSetupSubject);
+    const totalQuestionCount = literatureMode
+      ? literatureSetupParts.reduce((total, part) => total + part.questionCount, 0)
+      : structureSetupParts.reduce((total, part) => total + part.questionCount, 0);
+    return (
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4">
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exam-structure-setup-title"
+          className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 id="exam-structure-setup-title" className="text-xl font-bold text-slate-950">
+                {literatureMode ? 'Soạn đề kiểm tra môn Ngữ văn' : 'Tạo khung đề kiểm tra'}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {literatureMode
+                  ? 'Chọn Đọc hiểu hoặc Viết cho từng phần và số câu cần tạo. Phần I và II được thiết lập sẵn theo cấu trúc thường dùng.'
+                  : 'Chọn số phần và số câu mỗi phần. Hệ thống chỉ tạo câu hỏi trống để thầy cô tự chỉnh sửa, không gọi AI.'}
+              </p>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Đóng tạo khung đề" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <label className="mt-5 block text-sm font-semibold text-slate-700">
+            Môn học
+            <input
+              value={structureSetupSubject}
+              onChange={(event) => {
+                setStructureSetupSubject(event.target.value);
+                setStructureSetupError('');
+              }}
+              placeholder="Ví dụ: Toán, Ngữ văn, Vật lý"
+              className="input-field mt-1.5"
+              aria-label="Môn học của đề"
+            />
+          </label>
+
+          {literatureMode ? (
+            <div className="mt-4 space-y-3">
+              {literatureSetupParts.map((part, index) => (
+                <section key={index} className="rounded-xl border border-slate-200 p-3">
+                  <h3 className="mb-2 text-sm font-semibold text-slate-800">Phần {romanNumbers[index]}</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-sm font-medium text-slate-700">
+                      Nội dung phần
+                      <select
+                        value={part.category}
+                        onChange={(event) => {
+                          const category = event.target.value as LiteratureSetupPart['category'];
+                          setLiteratureSetupParts((current) => current.map((item, partIndex) => (
+                            partIndex === index ? { ...item, category } : item
+                          )));
+                          setStructureSetupError('');
+                        }}
+                        className="input-field mt-1.5"
+                      >
+                        <option value="reading">Đọc hiểu</option>
+                        <option value="writing">Viết</option>
+                      </select>
+                    </label>
+                    <label className="block text-sm font-medium text-slate-700">
+                      Số câu
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={part.questionCount}
+                        onChange={(event) => {
+                          const questionCount = Math.min(100, Math.max(1, Number(event.target.value) || 1));
+                          setLiteratureSetupParts((current) => current.map((item, partIndex) => (
+                            partIndex === index ? { ...item, questionCount } : item
+                          )));
+                          setStructureSetupError('');
+                        }}
+                        className="input-field mt-1.5"
+                        aria-label={`Số câu của Phần ${romanNumbers[index]}`}
+                      />
+                    </label>
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <>
+              <label className="mt-4 block text-sm font-semibold text-slate-700">
+                Số phần (tối đa 10)
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={structureSetupParts.length}
+                  onChange={(event) => resizeStructureSetup(Number(event.target.value))}
+                  className="input-field mt-1.5"
+                  aria-label="Số phần trong đề"
+                />
+              </label>
+
+              <div className="mt-4 space-y-3">
+                {structureSetupParts.map((part, index) => (
+                  <section key={index} className="rounded-xl border border-slate-200 p-3">
+                    <h3 className="mb-2 text-sm font-semibold text-slate-800">
+                      Phần {romanNumbers[index] ?? index + 1}
+                    </h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block text-sm font-medium text-slate-700">
+                        Dạng câu hỏi
+                        <select
+                          value={part.category}
+                          onChange={(event) => {
+                            const category = event.target.value as StructureSetupPart['category'];
+                            updateStructureSetupPart(index, {
+                              category,
+                              ...(category !== 'other' ? { questionType: category } : {}),
+                            });
+                          }}
+                          className="input-field mt-1.5"
+                        >
+                          <option value="multiple-choice">Trắc nghiệm nhiều phương án</option>
+                          <option value="true-false">Trắc nghiệm đúng / sai</option>
+                          <option value="short-answer">Trắc nghiệm trả lời ngắn</option>
+                          <option value="essay">Tự luận</option>
+                          <option value="other">Khác</option>
+                        </select>
+                      </label>
+                      {part.category === 'other' && (
+                        <label className="block text-sm font-medium text-slate-700">
+                          Loại câu hỏi
+                          <select
+                            value={part.questionType}
+                            onChange={(event) => updateStructureSetupPart(index, { questionType: event.target.value as ExamQuestionType })}
+                            className="input-field mt-1.5"
+                          >
+                            {Object.entries(questionTypeLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      <label className="block text-sm font-medium text-slate-700">
+                        Số câu
+                        <input
+                          type="number"
+                          min={1}
+                          max={100}
+                          value={part.questionCount}
+                          onChange={(event) => updateStructureSetupPart(index, {
+                            questionCount: Math.min(100, Math.max(1, Number(event.target.value) || 1)),
+                          })}
+                          className="input-field mt-1.5"
+                          aria-label={`Số câu của phần ${romanNumbers[index] ?? index + 1}`}
+                        />
+                      </label>
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </>
+          )}
+
+          <p className="mt-3 text-xs text-slate-500">Tổng cộng: {totalQuestionCount} câu · Điểm mẫu được chia đều trên tổng 10 điểm · Tối đa 500 câu.</p>
+          {structureSetupError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{structureSetupError}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="btn-outline">Hủy</button>
+            <button type="button" onClick={createDemoStructure} className="btn-primary">Tạo khung đề</button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="assessment-editor-backdrop-enter fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4 sm:p-6" onClick={closeEditor}>
+    <div className="assessment-editor-backdrop-enter fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-0" onClick={closeEditor}>
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="exam-editor-title"
         onClick={(event) => event.stopPropagation()}
-        className="assessment-editor-panel-enter flex h-[calc(100dvh-120px)] max-h-[calc(100dvh-120px)] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl bg-slate-50 shadow-2xl"
+        className="assessment-editor-panel-enter flex h-dvh max-h-dvh w-full max-w-none flex-col overflow-hidden rounded-none bg-slate-50 shadow-2xl"
       >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
           <div className="min-w-0">
@@ -349,7 +723,7 @@ export function ExamEditor({
             <article className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
               <h1 className="text-center text-xl font-bold text-slate-950">{workingExam.title}</h1>
               <p className="mt-2 text-center text-sm text-slate-500">
-                {[kind === 'assignment' ? workingExam.subject : '', workingExam.grade, workingExam.durationMinutes ? `${workingExam.durationMinutes} phút` : '']
+                {[workingExam.subject, workingExam.grade, workingExam.durationMinutes ? `${workingExam.durationMinutes} phút` : '']
                   .filter(Boolean)
                   .join(' - ')}
               </p>
@@ -367,6 +741,13 @@ export function ExamEditor({
                       <MathText text={`Câu ${questionNumber(question)}. ${question.question || 'Chưa nhập nội dung câu hỏi'}`} />
                       <span className="ml-2 whitespace-nowrap text-xs font-normal text-slate-500">({question.points} điểm)</span>
                     </div>
+                    {question.illustration && (
+                      <img
+                        src={question.illustration.dataUrl}
+                        alt={question.illustration.alt}
+                        className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain"
+                      />
+                    )}
                     {question.type === 'multiple-choice' && (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         {question.options.map((option, optionIndex) => (
@@ -405,40 +786,114 @@ export function ExamEditor({
                 </button>
               </div>
               <div ref={sectionListRef} className="space-y-4">
-                {groupedQuestions.map((section) => (
+                {groupedQuestions.map((section) => {
+                  const isEditingSection = editingSectionId === section.id;
+                  const sectionCategory = sectionCategoryValue(section);
+                  return (
                   <section key={section.id} data-section-id={section.id}>
-                    <header className="mb-1.5 space-y-1.5">
-                      <div className="flex items-start justify-between gap-2">
-                        {editingSectionId === section.id ? (
-                          <input
-                            autoFocus
-                            value={section.title}
-                            onChange={(event) => updateSection(section.id, { title: event.target.value })}
-                            onBlur={() => setEditingSectionId(null)}
-                            onKeyDown={(event) => {
-                              if (event.key === 'Enter') {
-                                event.preventDefault();
-                                setEditingSectionId(null);
-                              }
-                            }}
-                            aria-label="Tên phần"
-                            className="input-field min-w-0 px-2 py-1 text-base font-bold text-blue-700"
-                          />
-                        ) : (
+                    <header className={`mb-1.5 ${collapsedSectionIds.includes(section.id) ? '' : 'space-y-1.5'}`}>
+                      <div className="flex items-start gap-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleSection(section.id)}
+                          aria-label={`${collapsedSectionIds.includes(section.id) ? 'Mở rộng' : 'Thu gọn'} ${section.title}`}
+                          aria-expanded={!collapsedSectionIds.includes(section.id)}
+                          className="mt-1 shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                        >
+                          {collapsedSectionIds.includes(section.id)
+                            ? <ChevronRight className="h-3 w-3" />
+                            : <ChevronDown className="h-3 w-3" />}
+                        </button>
+                        <span title={section.title} className="min-w-0 flex-1 py-1 text-base font-bold leading-6 text-blue-700">
+                          {section.title || `Phần ${romanNumbers[sections.findIndex((item) => item.id === section.id)] ?? sections.findIndex((item) => item.id === section.id) + 1}`}
+                        </span>
+                        {isEditingSection && (
                           <button
                             type="button"
-                            onClick={() => setEditingSectionId(section.id)}
-                            aria-label={`Đổi tên ${section.title}`}
-                            title={section.title}
-                            className="min-w-0 flex-1 rounded-md border border-transparent px-0 py-1 text-left text-base font-bold leading-6 text-blue-700 hover:border-slate-200 hover:bg-white"
+                            onClick={() => removeSection(section)}
+                            onMouseDown={(event) => event.preventDefault()}
+                            disabled={sections.length <= 1}
+                            aria-label={`Xóa ${section.title}`}
+                            className="mt-1 shrink-0 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30"
                           >
-                            {section.title || `Phần ${romanNumbers[sections.findIndex((item) => item.id === section.id)] ?? sections.findIndex((item) => item.id === section.id) + 1}`}
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
-                        <button type="button" onClick={() => removeSection(section)} disabled={sections.length <= 1} aria-label={`Xóa ${section.title}`} className="mt-0.5 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30">
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingSection) {
+                              setEditingSectionId(null);
+                              return;
+                            }
+                            setEditingSectionId(section.id);
+                            if (!literatureAssessment && sectionCategory === 'other') {
+                              updateSection(section.id, { questionTypeMode: 'other' });
+                            }
+                          }}
+                          aria-label={`${isEditingSection ? 'Hoàn tất' : 'Chỉnh sửa'} ${section.title}`}
+                          title={isEditingSection ? 'Hoàn tất chỉnh sửa phần' : 'Chỉnh sửa phần'}
+                          className="mt-1 shrink-0 rounded p-1 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
+                        >
+                          {isEditingSection ? <Check className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
                         </button>
                       </div>
+                      {isEditingSection && (
+                        <div className="ml-4 space-y-1.5">
+                          <label htmlFor={`question-category-${section.id}`} className="sr-only">Dạng câu hỏi của {section.title}</label>
+                          {literatureAssessment ? (
+                            <select
+                              id={`question-category-${section.id}`}
+                              value={section.title.toLocaleLowerCase('vi').includes('viết') ? 'writing' : 'reading'}
+                              onChange={(event) => changeLiteratureSectionType(section, event.target.value)}
+                              aria-label={`Nội dung phần ${section.title}`}
+                              className="input-field box-border h-10 min-h-10 w-full min-w-0 !py-0 !pl-3 !pr-8 text-sm leading-normal"
+                            >
+                              <option value="reading">Đọc hiểu</option>
+                              <option value="writing">Viết</option>
+                            </select>
+                          ) : (
+                            <>
+                              <select
+                                id={`question-category-${section.id}`}
+                                value={sectionCategory}
+                                onChange={(event) => changeSectionType(section, event.target.value)}
+                                aria-label={`Dạng câu hỏi của ${section.title}`}
+                                className="input-field box-border h-10 min-h-10 w-full min-w-0 !py-0 !pl-3 !pr-8 text-sm leading-normal"
+                              >
+                                <option value="multiple-choice">Trắc nghiệm nhiều phương án</option>
+                                <option value="true-false">Trắc nghiệm đúng / sai</option>
+                                <option value="short-answer">Trắc nghiệm trả lời ngắn</option>
+                                <option value="essay">Tự luận</option>
+                                <option value="other">Khác</option>
+                              </select>
+                              {sectionCategory === 'other' && (
+                                <input
+                                  autoFocus
+                                  value={section.title}
+                                  maxLength={160}
+                                  onChange={(event) => updateSection(section.id, { title: event.target.value })}
+                                  onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                      event.preventDefault();
+                                      setEditingSectionId(null);
+                                    }
+                                  }}
+                                  aria-label="Tên phần tùy chỉnh"
+                                  placeholder="Nhập tên phần tùy chỉnh"
+                                  className="input-field box-border h-10 min-h-10 w-full min-w-0 !py-0 !pl-3 !pr-3 text-sm leading-normal"
+                                />
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+                      {collapsedSectionIds.includes(section.id) ? (
+                        <p className="ml-4 truncate py-0.5 text-xs text-slate-500">
+                          {section.questions.length} câu · {Number(section.questions.reduce((total, question) => total + question.points, 0).toFixed(2))} điểm
+                        </p>
+                      ) : (
+                        <>
                       <textarea
                         value={section.description}
                         onChange={(event) => updateSection(section.id, { description: event.target.value })}
@@ -448,64 +903,58 @@ export function ExamEditor({
                         spellCheck={false}
                         className="w-full resize-y rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs leading-5 text-slate-700 outline-none hover:border-slate-300 focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
                       />
-                      <div className="space-y-1.5">
-                        {section.questions.length === 0 ? (
-                          <>
-                            <label htmlFor={`question-type-${section.id}`} className="block text-sm font-bold text-slate-700">Loại câu hỏi</label>
+                      {section.questionTypeMode === 'other' && !literatureAssessment && (
+                          <label className="block text-sm font-medium text-slate-700">
+                            Chọn loại câu hỏi
                             <select
-                              id={`question-type-${section.id}`}
                               value={section.questionType ?? 'multiple-choice'}
-                              onChange={(event) => updateSection(section.id, { questionType: event.target.value as ExamQuestionType })}
+                              onChange={(event) => changeOtherSectionType(section, event.target.value as ExamQuestionType)}
                               aria-label={`Loại câu hỏi trong ${section.title}`}
-                              className="input-field box-border h-10 min-h-10 w-full min-w-0 !py-0 !pl-3 !pr-8 text-sm leading-normal"
+                              className="input-field mt-1.5 box-border h-10 min-h-10 w-full min-w-0 !py-0 !pl-3 !pr-8 text-sm leading-normal"
                             >
                               {Object.entries(questionTypeLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
                             </select>
-                          </>
-                        ) : (
-                          <div className="flex min-w-0 items-center gap-1 whitespace-nowrap py-1 text-sm">
-                            <span className="shrink-0 font-bold text-slate-700">Loại câu hỏi:</span>
-                            <span className="min-w-0 truncate font-semibold text-slate-800">{questionTypeLabels[section.questionType ?? 'multiple-choice']}</span>
-                          </div>
-                        )}
-                      </div>
-                      {kind === 'exam' ? (
-                        <div className="flex items-center justify-between gap-2 py-1">
-                          <label htmlFor={`section-points-${section.id}`} className="text-sm font-bold text-slate-700">Tổng điểm:</label>
-                          <input
-                            id={`section-points-${section.id}`}
-                            type="number"
-                            min={0}
-                            max={10}
-                            step={0.25}
-                            value={sectionPointInputs[section.id] ?? '0'}
-                            disabled={section.questions.length === 0}
-                            onChange={(event) => setSectionPointInputs((current) => ({
-                              ...current,
-                              [section.id]: event.target.value,
-                            }))}
-                            onBlur={(event) => distributeSectionPoints(section, event.target.value)}
-                            aria-label={`${section.title}, tổng điểm`}
-                            className="input-field h-8 w-20 px-2 text-right text-sm font-semibold disabled:bg-slate-50"
-                          />
-                        </div>
-                      ) : (
-                        <p className="py-1 text-sm font-bold text-slate-700">
-                          Tổng điểm: {Number(section.questions.reduce((total, question) => total + question.points, 0).toFixed(2))}
-                        </p>
+                          </label>
                       )}
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-between gap-1 py-1">
+                        {kind === 'exam' ? (
+                          <div className="flex min-w-0 items-center gap-1">
+                            <label htmlFor={`section-points-${section.id}`} className="shrink-0 text-xs font-bold text-slate-700">Tổng điểm:</label>
+                            <input
+                              id={`section-points-${section.id}`}
+                              type="number"
+                              min={0}
+                              max={10}
+                              step={0.25}
+                              value={sectionPointInputs[section.id] ?? '0'}
+                              disabled={section.questions.length === 0}
+                              onChange={(event) => setSectionPointInputs((current) => ({
+                                ...current,
+                                [section.id]: event.target.value,
+                              }))}
+                              onBlur={(event) => distributeSectionPoints(section, event.target.value)}
+                              aria-label={`${section.title}, tổng điểm`}
+                              className="input-field h-8 w-12 px-1 text-right text-xs font-semibold disabled:bg-slate-50"
+                            />
+                          </div>
+                        ) : (
+                          <p className="min-w-0 truncate text-xs font-bold text-slate-700">
+                            Tổng điểm: {Number(section.questions.reduce((total, question) => total + question.points, 0).toFixed(2))}
+                          </p>
+                        )}
                         <button
                           type="button"
                           onClick={() => addQuestionOfType(section.id)}
                           aria-label={`Thêm câu vào ${section.title}`}
-                          className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[0.6875rem] font-semibold text-blue-800 hover:bg-blue-100"
+                          className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-blue-50 px-1.5 py-1 text-[0.6875rem] font-semibold text-blue-800 hover:bg-blue-100"
                         >
                           <Plus className="h-3 w-3" /> Thêm câu
                         </button>
                       </div>
+                        </>
+                      )}
                     </header>
-                    <div className="space-y-1.5">
+                    {!collapsedSectionIds.includes(section.id) && <div className="space-y-1.5">
                     {section.questions.map((question) => (
                   <div key={question.id} className={`rounded-lg border p-2 ${selectedId === question.id ? 'border-blue-300 bg-blue-50' : 'border-slate-100'}`}>
                     <button onClick={() => { setSelectedId(question.id); setSelectedSectionId(section.id); }} className="block w-full text-left">
@@ -518,9 +967,10 @@ export function ExamEditor({
                   </div>
                 ))}
                     {section.questions.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 p-2 text-center text-[0.6875rem] text-slate-500">Chưa có câu hỏi</p>}
-                    </div>
+                </div>}
                   </section>
-                ))}
+                  );
+                })}
               </div>
             </aside>
 
@@ -531,11 +981,6 @@ export function ExamEditor({
                     <h3 className="font-semibold text-slate-950">Chỉnh sửa câu hỏi {questionNumber(selectedQuestion)}</h3>
                     <button onClick={() => removeQuestion(selectedQuestion.id)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">Xóa câu hỏi</button>
                   </div>
-                  <label className="block text-sm font-medium text-slate-700">Dạng câu hỏi
-                    <select value={selectedQuestion.type} onChange={(event) => changeQuestionType(event.target.value as ExamQuestionType)} className="input-field mt-1.5">
-                      {Object.entries(questionTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                  </label>
                   <label className="block text-sm font-medium text-slate-700">Phần
                     <select
                       value={selectedQuestionSectionId}
@@ -546,10 +991,35 @@ export function ExamEditor({
                         .map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
                     </select>
                   </label>
-                  <label className="block text-sm font-medium text-slate-700">Nội dung câu hỏi
-                    <textarea value={selectedQuestion.question} onChange={(event) => updateQuestion(selectedQuestion.id, { question: event.target.value })} rows={4} className="input-field mt-1.5 resize-y" />
-                  </label>
-                  <MathPreview value={selectedQuestion.question} />
+                  <div className="block text-sm font-medium text-slate-700">
+                    <p>Nội dung câu hỏi</p>
+                    <MathAnswerEditor
+                      value={selectedQuestion.question}
+                      onChange={(value) => updateQuestion(selectedQuestion.id, { question: value })}
+                      onBlur={() => undefined}
+                      editable
+                      allowTables
+                      allowFormulaInsert
+                      focusOnCreate={false}
+                      ariaLabel={`Nội dung câu hỏi ${questionNumber(selectedQuestion)}`}
+                    />
+                  </div>
+                  {selectedQuestion.illustration && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                      <img
+                        src={selectedQuestion.illustration.dataUrl}
+                        alt={selectedQuestion.illustration.alt}
+                        className="mx-auto max-h-64 max-w-full rounded-lg object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => updateQuestion(selectedQuestion.id, { illustration: undefined })}
+                        className="mt-2 text-sm font-semibold text-rose-700 hover:text-rose-900"
+                      >
+                        Bỏ ảnh minh họa
+                      </button>
+                    </div>
+                  )}
 
                   {selectedQuestion.type === 'multiple-choice' && (
                     <fieldset className="space-y-2">
@@ -559,35 +1029,23 @@ export function ExamEditor({
                           <input type="radio" name={`correct-${selectedQuestion.id}`} checked={selectedQuestion.correctIndex === index} onChange={() => updateQuestion(selectedQuestion.id, { correctIndex: index, correctAnswer: option })} aria-label={`Đặt phương án ${String.fromCharCode(65 + index)} là đáp án đúng`} className="accent-blue-700" />
                           <span className="w-5 text-sm text-slate-500">{String.fromCharCode(65 + index)}.</span>
                           <div className="min-w-0 flex-1">
-                            {focusedOption === `${selectedQuestion.id}-${index}` ? (
-                              <>
-                                <input
-                                  ref={(element) => { optionInputs.current[`${selectedQuestion.id}-${index}`] = element; }}
-                                  value={option}
-                                  onChange={(event) => {
-                                    const options = [...selectedQuestion.options];
-                                    options[index] = event.target.value;
-                                    updateQuestion(selectedQuestion.id, {
-                                      options,
-                                      ...(selectedQuestion.correctIndex === index ? { correctAnswer: event.target.value } : {}),
-                                    });
-                                  }}
-                                  onBlur={() => setFocusedOption(null)}
-                                  className="input-field"
-                                  aria-label={`Phương án ${String.fromCharCode(65 + index)}`}
-                                />
-                                <MathPreview value={option} compact />
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setFocusedOption(`${selectedQuestion.id}-${index}`)}
-                                className="input-field min-h-10 w-full text-left"
-                                aria-label={`Bấm để sửa phương án ${String.fromCharCode(65 + index)}`}
-                              >
-                                <MathText text={option || 'Nhấn để nhập phương án'} className="text-sm text-slate-800" />
-                              </button>
-                            )}
+                            <MathAnswerEditor
+                              value={option}
+                              onChange={(value) => {
+                                const options = [...selectedQuestion.options];
+                                options[index] = value;
+                                updateQuestion(selectedQuestion.id, {
+                                  options,
+                                  ...(selectedQuestion.correctIndex === index ? { correctAnswer: value } : {}),
+                                });
+                              }}
+                              onBlur={() => undefined}
+                              editable
+                              compact
+                              allowFormulaInsert
+                              focusOnCreate={false}
+                              ariaLabel={`Phương án ${String.fromCharCode(65 + index)}`}
+                            />
                           </div>
                         </div>
                       ))}
@@ -614,12 +1072,20 @@ export function ExamEditor({
                           </select>
                           <span className="w-5 text-sm text-slate-500">{String.fromCharCode(97 + index)}.</span>
                           <div className="min-w-0 flex-1">
-                            <input value={option} onChange={(event) => {
-                              const options = [...selectedQuestion.options];
-                              options[index] = event.target.value;
-                              updateQuestion(selectedQuestion.id, { options });
-                            }} className="input-field" aria-label={`Nhận định ${String.fromCharCode(97 + index)}`} />
-                            <MathPreview value={`${String.fromCharCode(97 + index)}. ${option}`} compact />
+                            <MathAnswerEditor
+                              value={option}
+                              onChange={(value) => {
+                                const options = [...selectedQuestion.options];
+                                options[index] = value;
+                                updateQuestion(selectedQuestion.id, { options });
+                              }}
+                              onBlur={() => undefined}
+                              editable
+                              compact
+                              allowFormulaInsert
+                              focusOnCreate={false}
+                              ariaLabel={`Nhận định ${String.fromCharCode(97 + index)}`}
+                            />
                           </div>
                         </div>
                       ))}
@@ -628,22 +1094,36 @@ export function ExamEditor({
                   )}
 
                   {(selectedQuestion.type === 'short-answer' || selectedQuestion.type === 'essay') && (
-                    <label className="block text-sm font-medium text-slate-700">Đáp án / hướng dẫn chấm
-                      <textarea value={selectedQuestion.correctAnswer} onChange={(event) => updateQuestion(selectedQuestion.id, { correctAnswer: event.target.value })} rows={selectedQuestion.type === 'essay' ? 4 : 2} className="input-field mt-1.5 resize-y" />
-                    </label>
-                  )}
-                  {(selectedQuestion.type === 'short-answer' || selectedQuestion.type === 'essay') && (
-                    <MathPreview value={selectedQuestion.correctAnswer} />
+                    <div className="block text-sm font-medium text-slate-700">
+                      <p>Đáp án / hướng dẫn chấm</p>
+                      <MathAnswerEditor
+                        value={selectedQuestion.correctAnswer}
+                        onChange={(value) => updateQuestion(selectedQuestion.id, { correctAnswer: value })}
+                        onBlur={() => undefined}
+                        editable
+                        allowFormulaInsert
+                        focusOnCreate={false}
+                        ariaLabel="Đáp án hoặc hướng dẫn chấm"
+                      />
+                    </div>
                   )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-sm font-medium text-slate-700">Điểm
                       <input type="number" min={0} step={0.25} value={selectedQuestion.points} onChange={(event) => updateQuestion(selectedQuestion.id, { points: Math.max(0, Number(event.target.value) || 0) })} className="input-field mt-1.5" />
                     </label>
                   </div>
-                  <label className="block text-sm font-medium text-slate-700">Lời giải / ghi chú chấm
-                    <textarea value={selectedQuestion.explanation} onChange={(event) => updateQuestion(selectedQuestion.id, { explanation: event.target.value })} rows={3} className="input-field mt-1.5 resize-y" />
-                  </label>
-                  <MathPreview value={selectedQuestion.explanation} />
+                  <div className="block text-sm font-medium text-slate-700">
+                    <p>Lời giải / ghi chú chấm</p>
+                    <MathAnswerEditor
+                      value={selectedQuestion.explanation}
+                      onChange={(value) => updateQuestion(selectedQuestion.id, { explanation: value })}
+                      onBlur={() => undefined}
+                      editable
+                      allowFormulaInsert
+                      focusOnCreate={false}
+                      ariaLabel="Lời giải hoặc ghi chú chấm"
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="flex min-h-48 flex-col items-center justify-center text-center text-sm text-slate-500">
@@ -659,11 +1139,9 @@ export function ExamEditor({
               <label className="block text-xs font-medium text-slate-600">Tên {assessmentLabel}
                 <input value={workingExam.title} onChange={(event) => setWorkingExam((current) => ({ ...current, title: event.target.value, topic: event.target.value }))} className="input-field mt-1" />
               </label>
-              {kind === 'assignment' && (
-                <label className="block text-xs font-medium text-slate-600">Môn học
-                  <input value={workingExam.subject} onChange={(event) => setWorkingExam((current) => ({ ...current, subject: event.target.value }))} className="input-field mt-1" />
-                </label>
-              )}
+              <label className="block text-xs font-medium text-slate-600">Môn học
+                <input value={workingExam.subject} onChange={(event) => setWorkingExam((current) => ({ ...current, subject: event.target.value }))} className="input-field mt-1" />
+              </label>
               <label className="block text-xs font-medium text-slate-600">Khối lớp
                 <input value={workingExam.grade} onChange={(event) => setWorkingExam((current) => ({ ...current, grade: event.target.value }))} className="input-field mt-1" />
               </label>
@@ -693,23 +1171,26 @@ export function ExamEditor({
   );
 }
 
-function MathPreview({ value, compact = false }: { value: string; compact?: boolean }) {
-  const normalized = normalizeMathDelimiters(value);
-  if (!normalized.trim() || !/(\$[^$]+\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\))/.test(normalized)) return null;
-  return (
-    <div className={compact
-      ? 'mt-1 rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-600'
-      : 'rounded-lg border border-blue-100 bg-blue-50/50 px-3 py-2'}>
-      {!compact && <p className="mb-1 text-[0.6875rem] font-semibold text-blue-800">Xem trước công thức</p>}
-      <MathText text={normalized} className="min-w-0 overflow-x-auto text-sm leading-6 text-slate-800" />
-    </div>
-  );
-}
-
 function MathText({ text, className = '' }: { text: string; className?: string }) {
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeInlineMathLayout, rehypeKatex]}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeInlineMathLayout, rehypeKatex]}
+        components={{
+          table: ({ children }) => (
+            <div className="my-2 overflow-x-auto">
+              <table className="min-w-full border-collapse text-left">{children}</table>
+            </div>
+          ),
+          th: ({ children }) => (
+            <th className="border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold">{children}</th>
+          ),
+          td: ({ children }) => (
+            <td className="border border-slate-200 px-3 py-1.5">{children}</td>
+          ),
+        }}
+      >
         {normalizeMathDelimiters(text)}
       </ReactMarkdown>
     </div>

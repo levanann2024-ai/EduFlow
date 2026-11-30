@@ -1,6 +1,11 @@
 const { randomUUID } = require('node:crypto');
 const { performance } = require('node:perf_hooks');
-const { generateText, generateJson, generateGroundedJson } = require('../services/ai.service');
+const {
+  generateText,
+  generateJson,
+  generateGroundedJson,
+  generateQuestionImage,
+} = require('../services/ai.service');
 const schoolService = require('../services/school.service');
 const getStudentChatContext = require('../services/studentChatContext.service').createStudentChatContextService();
 const getTeacherChatContext = require('../services/teacherChatContext.service').createTeacherChatContextService();
@@ -259,6 +264,7 @@ async function generateQuestions(req, res, {
   listClasses = schoolService.listClasses,
   generateJsonRequest = generateJson,
   generateGroundedJsonRequest = generateGroundedJson,
+  generateImageRequest = generateQuestionImage,
 } = {}) {
   try {
     const {
@@ -269,7 +275,24 @@ async function generateQuestions(req, res, {
       difficulty,
       questionFormat = 'multiple-choice',
       questionStructure,
+      generateImages = false,
     } = req.body || {};
+    if (typeof generateImages !== 'boolean') {
+      const error = new Error('Tùy chọn tạo ảnh không hợp lệ.');
+      error.statusCode = 400;
+      throw error;
+    }
+    if (generateImages && req.auth?.role !== 'lecturer') {
+      const error = new Error('Chỉ giáo viên mới có thể tạo ảnh minh họa cho đề.');
+      error.statusCode = 403;
+      throw error;
+    }
+    if (generateImages && (typeof subject !== 'string'
+      || !['toán', 'toán học'].includes(subject.trim().toLocaleLowerCase('vi')))) {
+      const error = new Error('Tạo ảnh minh họa hiện chỉ hỗ trợ câu hỏi môn Toán học.');
+      error.statusCode = 400;
+      throw error;
+    }
     const isStudent = req.auth?.role === 'student';
     const outputLanguage = isStudent && req.body?.language === 'en' ? 'English' : 'Vietnamese';
     const prompt = requireText(topic, 'Topic');
@@ -350,9 +373,15 @@ async function generateQuestions(req, res, {
         'true-false: options có đúng 4 nhận định ngắn, correctAnswers là mảng 4 giá trị boolean tương ứng, correctAnswer ghi tóm tắt các nhận định đúng/sai.',
         'short-answer: options là mảng rỗng, correctAnswer chứa đáp án ngắn và các đáp án tương đương (nếu có) phân tách bằng ||; không bịa đáp án duy nhất nếu câu hỏi mở.',
         'essay: options là mảng rỗng, correctAnswer chứa các ý cần có hoặc hướng dẫn chấm, giáo viên sẽ chấm thủ công.',
+        'Với câu tự luận có nhiều ý, mỗi ý bắt đầu bằng a), b), c)... phải nằm ở một đoạn riêng; chèn dòng trống giữa các ý và mã hóa ranh giới đoạn bằng \\n\\n trong chuỗi JSON, không viết các ý nối tiếp trên cùng một dòng.',
         'points là điểm tối đa của câu, không mặc định tất cả đều 1: dùng mức nền gợi ý multiple-choice 0.25, true-false 1, short-answer 0.5, essay 2; tăng/giảm theo độ khó, công sức và độ phức tạp. Đúng/sai có 4 ý và áp dụng điểm thành phần theo rubric.',
         'Với nội dung Toán, Lý, Hóa, dùng cú pháp LaTeX hợp lệ cho công thức: $...$ cho công thức trong dòng và $$...$$ cho công thức riêng dòng. Trong chuỗi JSON, escape dấu gạch chéo ngược theo chuẩn JSON. Không dùng dấu $ thừa, không đặt toàn bộ câu hỏi trong công thức.',
+        'Không xuất giá trị literal undefined, null hoặc NaN. Mọi phương án có công thức phải được bọc trong delimiters LaTeX; bảng số liệu phải là Markdown table có dấu | và hàng phân cách, hoặc một LaTeX array hoàn chỉnh. Không xếp giá trị bảng bằng dấu cách, không xuất dòng dữ liệu bảng bằng lệnh \\text trần hoặc lệnh \\hline rời.',
         'Giải thích ngắn gọn cách xác định đáp án; bảo đảm đáp án nhất quán với câu hỏi và lựa chọn.',
+        generateImages ? [
+          'Với tối đa 3 câu toán thực tế phù hợp, thêm imagePrompt (mô tả ảnh minh họa đơn giản) và imageAlt (mô tả ngắn bằng tiếng Việt). Các câu phải tự giải được từ nội dung chữ; ảnh chỉ để minh họa, không chứa dữ kiện bắt buộc để giải.',
+          'Ảnh nên là hình minh họa giáo dục rõ ràng, không chèn chữ, số, công thức, đáp án, nhãn hoặc logo; chỉ thêm ảnh khi thực sự giúp hình dung bối cảnh.',
+        ].join('\n') : '',
       ].filter(Boolean).join('\n');
     const generated = req.body?.useWebGrounding === true
       ? await generateGroundedJsonRequest({
@@ -365,12 +394,62 @@ async function generateQuestions(req, res, {
         prompt: questionPrompt,
         schema: 'questions',
       });
-    const questions = req.body?.useWebGrounding === true ? generated.data : generated;
+    let questions = req.body?.useWebGrounding === true ? generated.data : generated;
     if (!Array.isArray(questions) || questions.length !== safeQuantity) {
       const error = new Error('Không đủ nguồn đáng tin cậy để tạo đủ số câu mà không suy đoán.');
       error.statusCode = 422;
       throw error;
     }
+    if (generateImages) {
+      const imageCandidates = questions.filter((question) => (
+        question && typeof question === 'object'
+        && typeof question.imagePrompt === 'string'
+        && question.imagePrompt.trim()
+      )).slice(0, 3);
+      if (imageCandidates.length === 0) {
+        const error = new Error('AI không chọn được câu toán thực tế phù hợp để minh họa. Hãy thử chủ đề khác.');
+        error.statusCode = 422;
+        throw error;
+      }
+      if (imageCandidates.some((question) => (
+        question.imagePrompt.length > 1000
+        || (question.imageAlt !== undefined
+          && (typeof question.imageAlt !== 'string' || question.imageAlt.length > 300))
+      ))) {
+        const error = new Error('Mô tả ảnh minh họa do AI tạo không hợp lệ.');
+        error.statusCode = 422;
+        throw error;
+      }
+      await Promise.all(imageCandidates.map(async (question) => {
+        const promptForImage = [
+          'Tạo một hình minh họa giáo dục đơn giản, sạch sẽ, dễ hiểu cho câu hỏi toán thực tế sau.',
+          'Ảnh chỉ minh họa bối cảnh, không chứa chữ, số, công thức, đáp án, nhãn hoặc logo. Không thêm dữ kiện cần thiết để giải.',
+          'Mô tả bối cảnh:',
+          question.imagePrompt.trim(),
+        ].join('\n');
+        const image = await generateImageRequest(promptForImage);
+        if (!image || !['image/jpeg', 'image/png', 'image/webp'].includes(image.mimeType)
+          || typeof image.data !== 'string'
+          || image.data.length > 4 * 1024 * 1024
+          || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)
+          || Buffer.from(image.data, 'base64').toString('base64') !== image.data) {
+          const error = new Error('Gemini không trả về ảnh minh họa hợp lệ.');
+          error.statusCode = 502;
+          throw error;
+        }
+        question.illustration = {
+          dataUrl: `data:${image.mimeType};base64,${image.data}`,
+          alt: typeof question.imageAlt === 'string' && question.imageAlt.trim()
+            ? question.imageAlt.trim()
+            : 'Ảnh minh họa cho tình huống thực tế trong câu hỏi.',
+        };
+      }));
+    }
+    questions = questions.map((question) => {
+      if (!question || typeof question !== 'object' || Array.isArray(question)) return question;
+      const { imagePrompt, imageAlt, ...safeQuestion } = question;
+      return safeQuestion;
+    });
     return res.json({
       success: true,
       data: questions,

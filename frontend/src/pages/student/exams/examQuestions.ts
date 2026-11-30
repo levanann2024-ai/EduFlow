@@ -9,6 +9,10 @@ export interface ExamQuestion {
   sectionId?: string;
   sectionTitle?: string;
   sectionInstruction?: string;
+  illustration?: {
+    dataUrl: string;
+    alt: string;
+  };
   options?: string[];
   statements?: string[];
   correctAnswer: string | Record<number, string>;

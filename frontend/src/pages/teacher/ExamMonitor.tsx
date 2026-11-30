@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  acknowledgeTeacherExamObjectCheck,
+  getTeacherExamObjectEvidence,
+  listTeacherExamObjectChecks,
+  terminateTeacherExamSessionForPhoneAlert,
+  type TeacherExamObjectCheck,
+} from '@/api/schoolApi';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -16,6 +23,10 @@ import {
   X,
 } from 'lucide-react';
 import { defaultAssessmentSections } from './assessmentStorage';
+import { summarizeExamBehaviorLogs } from './examBehaviorLogSummary';
+import { countStudentTabSwitches } from './examSessionEventCounts';
+import { needsTeacherReview } from '@/utils/examReviewCriteria';
+import { findPendingConsecutivePhoneAlert } from '@/utils/phoneReviewPause';
 import type { ExamBehaviorLog, ExamRoomRecord, ExamRoomStatus, ExamSessionStatus } from './examRoomDemoData';
 import { sortByVietnameseName } from './studentSorting';
 
@@ -33,6 +44,7 @@ const sessionStatusLabels: Record<ExamSessionStatus, string> = {
   submitted: 'Đã nộp',
   disconnected: 'Mất kết nối',
   review: 'Cần xem xét',
+  terminated: 'Đã kết thúc',
 };
 
 const sessionStatusStyles: Record<ExamSessionStatus, string> = {
@@ -41,6 +53,7 @@ const sessionStatusStyles: Record<ExamSessionStatus, string> = {
   submitted: 'bg-blue-50 text-blue-800',
   disconnected: 'bg-amber-50 text-amber-800',
   review: 'bg-rose-50 text-rose-800',
+  terminated: 'bg-slate-200 text-slate-800',
 };
 
 const roomStatusTextStyles: Record<ExamRoomStatus, string> = {
@@ -49,6 +62,14 @@ const roomStatusTextStyles: Record<ExamRoomStatus, string> = {
   open: 'text-emerald-700',
   closed: 'text-slate-600',
   completed: 'text-slate-600',
+};
+
+const roomScheduleCardStyles: Record<ExamRoomStatus, string> = {
+  draft: 'border-slate-200 bg-slate-50 text-slate-800',
+  scheduled: 'border-amber-200 bg-amber-50 text-amber-950',
+  open: 'border-emerald-200 bg-emerald-50 text-emerald-950',
+  closed: 'border-slate-200 bg-slate-100 text-slate-800',
+  completed: 'border-indigo-200 bg-indigo-50 text-indigo-950',
 };
 
 type DetailTab = 'overview' | 'monitor' | 'events';
@@ -108,11 +129,18 @@ function sortSessionsByStudentName(sessions: ExamRoomRecord['sessions']) {
 }
 
 const behaviorLogLabels: Record<ExamBehaviorLog['eventType'], string> = {
-  tab_hidden: 'Chuyển tab hoặc ẩn trang',
-  face_missing: 'Không phát hiện khuôn mặt',
-  multiple_faces: 'Phát hiện nhiều khuôn mặt',
-  speech_activity: 'Phát hiện hoạt động giọng nói',
+  tab_hidden: 'Rời trang thi hoặc chuyển tab',
+  face_missing: 'Không thấy khuôn mặt',
+  multiple_faces: 'Có nhiều khuôn mặt',
+  speech_activity: 'Có âm thanh trong phòng',
 };
+
+const objectClassificationLabels = {
+  PHONE: 'Điện thoại',
+  CALCULATOR: 'Máy tính',
+  OTHER: 'Vật khác',
+  UNCERTAIN: 'Chưa rõ',
+} as const;
 
 function logTimestamp(value: string) {
   const date = new Date(value);
@@ -145,7 +173,19 @@ export function ExamMonitor({
   const [roomFilter, setRoomFilter] = useState<'all' | ExamRoomStatus>('all');
   const [roomSearch, setRoomSearch] = useState('');
   const [sessionFilter, setSessionFilter] = useState<SessionFilter>('all');
+  const [studentLogClassFilter, setStudentLogClassFilter] = useState('all');
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [objectChecks, setObjectChecks] = useState<TeacherExamObjectCheck[]>([]);
+  const [objectCheckError, setObjectCheckError] = useState('');
+  const [reviewingObjectCheckId, setReviewingObjectCheckId] = useState<string | null>(null);
+  const [selectedEvidence, setSelectedEvidence] = useState<{
+    eventId: string;
+    url: string | null;
+    loading: boolean;
+    error: string | null;
+  } | null>(null);
+  const [evidenceLoadingId, setEvidenceLoadingId] = useState<string | null>(null);
+  const evidenceRequestId = useRef(0);
   const [now, setNow] = useState(Date.now);
   const effectiveRooms = useMemo(
     () => rooms.map((room) => ({ ...room, status: effectiveRoomStatus(room, now) })),
@@ -153,6 +193,36 @@ export function ExamMonitor({
   );
   const selectedRoom = effectiveRooms.find((room) => room.id === selectedRoomId);
   const selectedSession = selectedRoom?.sessions.find((session) => session.id === selectedSessionId);
+  const selectedObjectCheckRoomId = selectedRoom?.id;
+  const selectedRoomIsDemo = selectedRoom?.isDemo;
+  const selectedBehaviorLogGroups = useMemo(
+    () => summarizeExamBehaviorLogs(selectedSession?.behaviorLogs ?? []),
+    [selectedSession?.behaviorLogs],
+  );
+  const activePhoneAlert = useMemo(() => findPendingConsecutivePhoneAlert(objectChecks), [objectChecks]);
+  const visibleObjectChecks = useMemo(
+    () => objectChecks.filter((event) => event.errorCode !== 'OBJECT_CHECK_CROP_FAILED'),
+    [objectChecks],
+  );
+  const objectCheckSummary = useMemo(() => {
+    const summary = {
+      phone: 0,
+      calculator: 0,
+      other: 0,
+      uncertain: 0,
+      pending: 0,
+      failed: 0,
+    };
+    for (const event of visibleObjectChecks) {
+      if (event.classification === 'PHONE') summary.phone += 1;
+      else if (event.classification === 'CALCULATOR') summary.calculator += 1;
+      else if (event.classification === 'OTHER') summary.other += 1;
+      else if (event.classification === 'UNCERTAIN') summary.uncertain += 1;
+      if (event.reviewStatus === 'PENDING_REVIEW') summary.pending += 1;
+      if (event.status === 'failed') summary.failed += 1;
+    }
+    return summary;
+  }, [visibleObjectChecks]);
   const filteredRooms = useMemo(() => {
     const normalizedQuery = roomSearch.trim().toLocaleLowerCase('vi');
     return effectiveRooms.filter((room) => {
@@ -172,10 +242,19 @@ export function ExamMonitor({
   };
   const visibleSessions = selectedRoom?.sessions.filter((session) => sessionFilter === 'all' || session.status === sessionFilter) ?? [];
   const sessionsByStudentName = selectedRoom ? sortSessionsByStudentName(selectedRoom.sessions) : [];
+  const studentLogClasses = useMemo(
+    () => [...new Set((selectedRoom?.sessions ?? []).map((session) => session.className.trim()).filter(Boolean))]
+      .sort((first, second) => first.localeCompare(second, 'vi')),
+    [selectedRoom?.sessions],
+  );
+  const visibleStudentLogSessions = sessionsByStudentName.filter(
+    (session) => studentLogClassFilter === 'all' || session.className.trim() === studentLogClassFilter,
+  );
 
   useEffect(() => {
     if (openRoomId) {
       setSelectedRoomId(openRoomId);
+      setStudentLogClassFilter('all');
       setDetailTab('overview');
       setSelectedSessionId(null);
     }
@@ -186,8 +265,98 @@ export function ExamMonitor({
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!selectedObjectCheckRoomId || selectedRoomIsDemo || !selectedSessionId) {
+      setObjectChecks([]);
+      setObjectCheckError('');
+      return undefined;
+    }
+    let active = true;
+    const refresh = async () => {
+      try {
+        const events = await listTeacherExamObjectChecks(selectedObjectCheckRoomId, selectedSessionId);
+        if (active) {
+          setObjectChecks(events);
+          setObjectCheckError('');
+        }
+      } catch (error) {
+        if (active) {
+          setObjectCheckError(error instanceof Error ? error.message : 'Không thể tải sự kiện vật thể.');
+        }
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 5_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [selectedObjectCheckRoomId, selectedRoomIsDemo, selectedSessionId]);
+
+  useEffect(() => () => {
+    if (selectedEvidence?.url) URL.revokeObjectURL(selectedEvidence.url);
+  }, [selectedEvidence?.url]);
+
+  useEffect(() => () => {
+    evidenceRequestId.current += 1;
+  }, []);
+
   const updateStatus = (room: ExamRoomRecord, status: ExamRoomStatus) => {
     onUpdateRoom({ ...room, status });
+  };
+
+  const acknowledgePhoneAlert = async (eventId: string) => {
+    if (!selectedRoom || !selectedSession) return;
+    setReviewingObjectCheckId(eventId);
+    try {
+      const reviewedEventIds = await acknowledgeTeacherExamObjectCheck(
+        selectedRoom.id,
+        selectedSession.id,
+        eventId,
+      );
+      const reviewed = new Set(reviewedEventIds);
+      setObjectChecks((current) => current.map((event) => (
+        reviewed.has(event.eventId) ? { ...event, reviewStatus: 'REVIEWED' } : event
+      )));
+      setObjectCheckError('');
+    } catch (error) {
+      setObjectCheckError(error instanceof Error ? error.message : 'Không thể xác nhận cảnh báo PHONE.');
+    } finally {
+      setReviewingObjectCheckId(null);
+    }
+  };
+
+  const terminatePhoneAlert = async (eventId: string) => {
+    if (!selectedRoom || !selectedSession) return;
+    const confirmed = window.confirm(
+      `Kết thúc phiên thi của ${selectedSession.studentName} và chặn vào lại phòng thi này? Bài làm chưa nộp sẽ không được tiếp tục.`,
+    );
+    if (!confirmed) return;
+    setReviewingObjectCheckId(eventId);
+    try {
+      const result = await terminateTeacherExamSessionForPhoneAlert(
+        selectedRoom.id,
+        selectedSession.id,
+        eventId,
+      );
+      const reviewed = new Set(result.eventIds);
+      setObjectChecks((current) => current.map((event) => (
+        reviewed.has(event.eventId) ? { ...event, reviewStatus: 'REVIEWED' } : event
+      )));
+      onUpdateRoom({
+        ...selectedRoom,
+        sessions: selectedRoom.sessions.map((session) => (
+          session.id === selectedSession.id
+            ? { ...session, status: 'terminated', hasPendingPhoneDetection: false, remainingMinutes: null }
+            : session
+        )),
+      });
+      setObjectCheckError('');
+    } catch (error) {
+      setObjectCheckError(error instanceof Error ? error.message : 'Không thể kết thúc phiên thi.');
+    } finally {
+      setReviewingObjectCheckId(null);
+    }
   };
 
   const deleteRoom = (room: ExamRoomRecord) => {
@@ -196,11 +365,99 @@ export function ExamMonitor({
     onDeleteRoom(room.id);
   };
 
+  const openObjectEvidence = async (roomId: string, sessionId: string, eventId: string) => {
+    const requestId = evidenceRequestId.current + 1;
+    evidenceRequestId.current = requestId;
+    setEvidenceLoadingId(eventId);
+    setSelectedEvidence({ eventId, url: null, loading: true, error: null });
+    try {
+      const blob = await getTeacherExamObjectEvidence(roomId, sessionId, eventId);
+      if (blob.size === 0 || blob.type !== 'image/jpeg') {
+        throw new Error('Phản hồi ảnh evidence không hợp lệ.');
+      }
+      if (evidenceRequestId.current !== requestId) return;
+      setSelectedEvidence({ eventId, url: URL.createObjectURL(blob), loading: false, error: null });
+    } catch (error) {
+      if (evidenceRequestId.current !== requestId) return;
+      setSelectedEvidence({
+        eventId,
+        url: null,
+        loading: false,
+        error: error instanceof Error ? error.message : 'Không thể tải ảnh evidence.',
+      });
+    } finally {
+      if (evidenceRequestId.current === requestId) setEvidenceLoadingId(null);
+    }
+  };
+
+  const closeObjectEvidence = () => {
+    evidenceRequestId.current += 1;
+    setEvidenceLoadingId(null);
+    setSelectedEvidence(null);
+  };
+
+  const renderObjectCheck = (event: TeacherExamObjectCheck) => {
+    const title = event.classification
+      ? objectClassificationLabels[event.classification]
+      : event.status === 'failed' ? 'Chưa xử lý được' : 'Đang kiểm tra ảnh';
+    const tone = event.status === 'failed'
+      ? 'border-l-rose-600 bg-rose-50'
+      : event.classification === 'PHONE' || event.classification === 'UNCERTAIN'
+        ? 'border-l-amber-500 bg-amber-50'
+        : 'border-l-blue-500 bg-blue-50';
+    const reviewStatusLabel = event.reviewStatus === 'PENDING_REVIEW'
+      ? 'Cần giáo viên xem'
+      : event.reviewStatus === 'REVIEWED' ? 'Đã xem' : 'Không cần xem';
+
+    return (
+      <article key={event.id} className={`rounded-xl border border-slate-200 border-l-4 ${tone} p-4 text-base`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h4 className="font-bold text-slate-950">
+              {title}
+              {event.classification && event.confidence !== null
+                ? ` · ${Math.round(event.confidence * 100)}%`
+                : ''}
+            </h4>
+            <p className="mt-1 text-sm text-slate-700">{logTimestamp(event.detectedAt)}</p>
+          </div>
+          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${
+            event.reviewStatus === 'PENDING_REVIEW'
+              ? 'bg-amber-200 text-amber-950'
+              : 'bg-white text-slate-700'
+          }`}>
+            {reviewStatusLabel}
+          </span>
+        </div>
+        {event.reason && (
+          <details className="mt-3 rounded-lg bg-white/80 p-3">
+            <summary className="cursor-pointer font-semibold text-slate-800">Nhận xét</summary>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{event.reason}</p>
+          </details>
+        )}
+        {event.hasEvidence && selectedRoom && selectedSession && (
+          <button
+            type="button"
+            disabled={evidenceLoadingId !== null}
+            onClick={() => void openObjectEvidence(selectedRoom.id, selectedSession.id, event.eventId)}
+            className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+          >
+            {evidenceLoadingId === event.eventId
+              ? 'Đang mở ảnh…'
+              : event.classification === 'OTHER' ? 'Xem ảnh xem trước' : 'Mở ảnh crop'}
+          </button>
+        )}
+      </article>
+    );
+  };
+
   if (selectedRoom) {
     const formatSections = examFormat(selectedRoom);
     const tabs: { id: DetailTab; label: string }[] = [
       { id: 'overview', label: 'Tổng quan' },
-      ...(selectedRoom.status === 'open' ? [{ id: 'monitor' as const, label: 'Sự cố đang diễn ra' }] : []),
+      ...(['open', 'closed', 'completed'].includes(selectedRoom.status)
+        ? [{ id: 'monitor' as const, label: selectedRoom.status === 'open' ? 'Sự cố đang diễn ra' : 'Phiên thi' }]
+        : []),
       { id: 'events', label: 'Nhật ký học sinh' },
     ];
     const canStart = selectedRoom.status === 'scheduled';
@@ -217,7 +474,6 @@ export function ExamMonitor({
           <header className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 p-5 sm:p-6">
             <div className="min-w-0">
               <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm"><BookOpenCheck className="h-5 w-5" /></span>
                 <div className="min-w-0">
                   <h1 className="text-xl font-bold text-slate-950 sm:text-2xl">{selectedRoom.title}</h1>
                   <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
@@ -235,12 +491,65 @@ export function ExamMonitor({
             <div className="space-y-4 p-4 sm:p-5">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <article className="rounded-xl border border-blue-100 bg-blue-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-blue-800"><Users className="h-4 w-4" /> Học sinh tham gia</div><p className="mt-2 text-2xl font-black text-slate-950">{selectedRoom.sessions.filter((session) => session.status !== 'not-started').length}<span className="text-base font-semibold text-slate-500"> / {selectedRoom.studentCount}</span></p></article>
-                <article className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-indigo-800"><Check className="h-4 w-4" /> Đã nộp</div><p className="mt-2 text-2xl font-black text-slate-950">{countStatus(selectedRoom, 'submitted')}</p></article>
-                <article className="rounded-xl border border-amber-100 bg-amber-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-amber-800"><AlertTriangle className="h-4 w-4" /> Cần xem</div><p className="mt-2 text-2xl font-black text-slate-950">{selectedRoom.sessions.filter((session) => session.eventCount >= 3).length}</p></article>
+                <article className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-indigo-800"><Check className="h-4 w-4" /> Đã nộp</div><p className="mt-2 text-2xl font-black text-slate-950">{countStatus(selectedRoom, 'submitted')}<span className="text-base font-semibold text-slate-500"> / {selectedRoom.studentCount}</span></p></article>
+                <article className="rounded-xl border border-amber-100 bg-amber-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-amber-800"><AlertTriangle className="h-4 w-4" /> Cần xem</div><p className="mt-2 text-2xl font-black text-slate-950">{selectedRoom.sessions.filter(needsTeacherReview).length}<span className="text-base font-semibold text-slate-500"> / {selectedRoom.studentCount}</span></p></article>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
-                <article className="rounded-xl border border-slate-200 border-t-4 border-t-blue-500 bg-white p-4"><h2 className="flex items-center gap-2 font-bold text-slate-900"><CalendarClock className="h-4 w-4 text-blue-600" /> Lịch thi</h2><dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">Thời điểm bắt đầu</dt><dd className="text-right">{dateLabel(selectedRoom.startsAt)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Thời gian làm bài</dt><dd>{selectedRoom.durationMinutes} phút mỗi học sinh</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Khung giờ dự kiến</dt><dd>{examTimeRange(selectedRoom.startsAt, selectedRoom.durationMinutes)}</dd></div></dl></article>
-                <article className="rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white p-4"><h2 className="flex items-center gap-2 font-bold text-slate-900"><FileText className="h-4 w-4 text-indigo-600" /> Đề thi</h2><p className="mt-2 font-semibold text-slate-800">{selectedRoom.examSnapshot.title}</p><div className="mt-1 text-sm text-slate-500"><p>Format đề:</p>{formatSections.length > 0 ? <ul className="mt-1 space-y-1">{formatSections.map((section) => <li key={section.id}><span className="font-medium">{section.title}</span> - {section.questionCount} câu{section.description && <p className="text-xs">{section.description}</p>}</li>)}</ul> : <p>Chưa có phần thi</p>}</div><p className="mt-3 text-sm text-slate-600">{selectedRoom.instructions || 'Chưa có hướng dẫn.'}</p></article>
+                <article className="flex h-full flex-col rounded-xl border border-slate-200 border-t-4 border-t-blue-500 bg-white p-5 md:min-h-[440px]">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><CalendarClock className="h-5 w-5 text-blue-600" /> Lịch thi</h2>
+                  <dl className="mt-4 flex flex-1 flex-col gap-3">
+                    <div className="flex flex-1 flex-col justify-center rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-100 p-5">
+                      <dt className="text-sm font-semibold text-blue-800">Ngày bắt đầu</dt>
+                      <dd className="mt-2 text-2xl font-black text-slate-950 sm:text-3xl">{dateLabel(selectedRoom.startsAt)}</dd>
+                    </div>
+                    <div className="grid flex-1 gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col justify-center rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-100 p-5">
+                        <dt className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><Clock3 className="h-4 w-4" /> Thời gian làm bài</dt>
+                        <dd className="mt-3 text-2xl font-black text-slate-950">{selectedRoom.durationMinutes} phút</dd>
+                        <p className="mt-1 text-sm leading-5 text-emerald-900/75">Mỗi học sinh</p>
+                      </div>
+                      <div className="flex flex-col justify-center rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-purple-100 p-5">
+                        <dt className="flex items-center gap-2 text-sm font-semibold text-violet-800"><CalendarClock className="h-4 w-4" /> Khung giờ dự kiến</dt>
+                        <dd className="mt-3 text-xl font-black text-slate-950">{examTimeRange(selectedRoom.startsAt, selectedRoom.durationMinutes)}</dd>
+                      </div>
+                    </div>
+                    <div className={`flex flex-1 items-center justify-between gap-3 rounded-xl border p-5 ${roomScheduleCardStyles[selectedRoom.status]}`}>
+                      <div>
+                        <dt className="text-sm font-semibold opacity-80">Trạng thái phòng</dt>
+                        <dd className="mt-2 text-xl font-black">
+                          {selectedRoom.status === 'open' ? 'Đang mở' : roomStatusLabels[selectedRoom.status]}
+                        </dd>
+                      </div>
+                      <span className="rounded-full bg-white/80 p-3">
+                        <CalendarClock className="h-6 w-6" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </dl>
+                </article>
+                <article className="rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white p-5">
+                  <h2 className="flex items-center gap-2 font-bold text-slate-900"><FileText className="h-4 w-4 text-indigo-600" /> Đề thi</h2>
+                  <p className="mt-3 text-lg font-bold leading-7 text-slate-950">{selectedRoom.examSnapshot.title}</p>
+                  <div className="mt-4">
+                    <h3 className="text-sm font-semibold text-slate-600">Cấu trúc đề</h3>
+                    {formatSections.length > 0 ? (
+                      <ul className="mt-2 space-y-3">
+                        {formatSections.map((section) => (
+                          <li key={section.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <span className="font-semibold leading-6 text-slate-900">{section.title}</span>
+                              <span className="shrink-0 rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-700">{section.questionCount} câu</span>
+                            </div>
+                            {section.description && <p className="mt-2 text-sm leading-6 text-slate-600">{section.description}</p>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="mt-2 text-sm leading-6 text-slate-600">Chưa có phần thi.</p>}
+                  </div>
+                  <div className="mt-4 border-t border-slate-100 pt-4">
+                    <h3 className="text-sm font-semibold text-slate-600">Hướng dẫn</h3>
+                    <p className="mt-2 rounded-xl bg-indigo-50/70 p-4 text-sm leading-6 text-slate-700">{selectedRoom.instructions || 'Chưa có hướng dẫn.'}</p>
+                  </div>
+                </article>
               </div>
               <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <div className="border-b border-slate-100 px-4 py-3">
@@ -275,7 +584,45 @@ export function ExamMonitor({
             <section className="p-4">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-slate-900">Danh sách phiên</h2><select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value as SessionFilter)} className="input-field w-auto"><option value="all">Mọi trạng thái</option>{Object.entries(sessionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
               {visibleSessions.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Chưa có phiên ở trạng thái này.</p> : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Học sinh</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Còn lại</th><th className="px-4 py-3">Sự kiện trình duyệt</th><th className="px-4 py-3">Log thiết bị</th><th className="px-4 py-3">Cảnh báo</th><th className="px-4 py-3"></th></tr></thead><tbody className="divide-y divide-slate-100">{visibleSessions.map((session) => <tr key={session.id}><td className="px-4 py-3"><p className="font-semibold text-slate-900">{session.studentName}</p><p className="text-xs text-slate-500">{session.className}</p></td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${sessionStatusStyles[session.status]}`}>{sessionStatusLabels[session.status]}</span></td><td className="px-4 py-3">{session.remainingMinutes === null ? '—' : `${session.remainingMinutes} phút`}</td><td className="px-4 py-3">{session.eventCount}</td><td className="px-4 py-3 font-semibold">{session.behaviorLogCount ?? session.behaviorLogs?.length ?? 0}</td><td className="px-4 py-3">{session.eventCount >= 3 ? <span className="font-semibold text-rose-700">Cần xem xét</span> : session.eventCount > 0 ? <span className="font-semibold text-amber-700">Cần kiểm tra</span> : <span className="text-slate-500">Không có</span>}</td><td className="px-4 py-3">{session.status === 'not-started' ? <span className="text-slate-400">—</span> : <button type="button" onClick={() => setSelectedSessionId(session.id)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-semibold text-blue-700 hover:bg-blue-50"><Eye className="h-4 w-4" /> Chi tiết</button>}</td></tr>)}</tbody></table></div>
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[760px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                      <tr>
+                        <th className="px-4 py-3">Học sinh</th>
+                        <th className="px-4 py-3">Trạng thái</th>
+                        <th className="px-4 py-3">Còn lại</th>
+                        <th className="px-4 py-3">Lần chuyển tab</th>
+                        <th className="px-4 py-3">Ghi nhận sự kiện</th>
+                        <th className="px-4 py-3">Cảnh báo</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {visibleSessions.map((session) => (
+                        <tr key={session.id}>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-slate-900">{session.studentName}</p>
+                            <p className="text-xs text-slate-500">{session.className}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${sessionStatusStyles[session.status]}`}>
+                              {sessionStatusLabels[session.status]}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">{session.remainingMinutes === null ? '—' : `${session.remainingMinutes} phút`}</td>
+                          <td className="px-4 py-3 font-semibold">{countStudentTabSwitches(session)}</td>
+                          <td className="px-4 py-3 font-semibold">{session.behaviorLogCount ?? session.behaviorLogs?.length ?? 0}</td>
+                          <td className="px-4 py-3">
+                            {needsTeacherReview(session)
+                              ? <span className="font-semibold text-rose-700">Cần xem</span>
+                              : session.eventCount > 0
+                                ? <span className="font-semibold text-amber-700">Cần kiểm tra</span>
+                                : <span className="text-slate-500">Không có</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
               <p className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900">
                 Webcam: {selectedRoom.settings.monitorFace ? 'đang bật' : 'đang tắt'} - Micro: {selectedRoom.settings.monitorSpeech ? 'đang bật' : 'đang tắt'}.
@@ -288,23 +635,40 @@ export function ExamMonitor({
 
           {detailTab === 'events' && (
             <section className="space-y-3 p-4">
-              <div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-semibold text-slate-900">Nhật ký học sinh</h2>
-                <p className="mt-1 text-xs leading-5 text-slate-500">Chỉ lưu loại sự kiện, thời điểm và thời lượng; không lưu ảnh, video hoặc âm thanh. Nhật ký không tự động thay đổi điểm hay trạng thái bài thi.</p>
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <span>Lọc theo lớp</span>
+                  <select
+                    value={studentLogClassFilter}
+                    onChange={(event) => setStudentLogClassFilter(event.target.value)}
+                    className="input-field w-auto min-w-36"
+                  >
+                    <option value="all">Tất cả lớp</option>
+                    {studentLogClasses.map((className) => (
+                      <option key={className} value={className}>{className}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
               {sessionsByStudentName.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Chưa có học sinh trong lớp.</p>
+              ) : visibleStudentLogSessions.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Không có học sinh trong lớp đã chọn.</p>
               ) : (
                 <ol className="space-y-2">
-                  {sessionsByStudentName.map((session) => {
+                  {visibleStudentLogSessions.map((session) => {
                     const behaviorLogs = session.behaviorLogs ?? [];
                     const hasLogs = behaviorLogs.length > 0;
                     const hasAlerts = session.eventCount > 0;
+                    const requiresReview = needsTeacherReview(session);
                     return (
                       <li
                         key={session.id}
                         className={`rounded-xl border p-3 ${
-                          hasLogs
+                          requiresReview
+                            ? 'border-rose-300 bg-rose-50 text-rose-950'
+                            : hasLogs
                             ? 'border-amber-300 bg-amber-50 text-amber-950'
                             : hasAlerts
                               ? 'border-amber-300 bg-amber-50 text-amber-950'
@@ -312,33 +676,55 @@ export function ExamMonitor({
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="font-semibold">{session.studentName}</p>
-                            <p className="text-xs opacity-75">{session.className} - {sessionStatusLabels[session.status]}</p>
+                          <p className="text-sm font-semibold">
+                            {session.studentName} - {session.className} (
+                            <span className={session.status === 'submitted' ? 'text-emerald-700' : 'text-current'}>
+                              {sessionStatusLabels[session.status]}
+                            </span>
+                            )
+                          </p>
+                          <div className="ml-auto text-right">
+                            <span className={`text-sm font-semibold ${requiresReview ? 'text-rose-800' : 'text-current'}`}>
+                              {requiresReview
+                                ? 'CẦN GIÁO VIÊN XEM XÉT'
+                                : hasLogs ? `${behaviorLogs.length} log phát hiện` : hasAlerts ? `${session.eventCount} sự kiện trình duyệt` : 'Chưa có log'}
+                            </span>
                           </div>
-                          <span className="text-sm font-semibold">
-                            {hasLogs ? `${behaviorLogs.length} log phát hiện` : hasAlerts ? `${session.eventCount} sự kiện trình duyệt` : 'Chưa có log'}
-                          </span>
                         </div>
                         {behaviorLogs.length > 0 && (
                           <ul className="mt-2 space-y-1 border-t border-current/10 pt-2 text-sm">
-                            {behaviorLogs.map((log) => (
-                              <li key={log.id} className="flex flex-wrap justify-between gap-2">
-                                <span>{behaviorLogLabels[log.eventType]} - {behaviorLogDuration(log.durationSeconds)}</span>
-                                <time className="text-xs opacity-75">{logTimestamp(log.occurredAt)}</time>
+                            {summarizeExamBehaviorLogs(behaviorLogs).map((summary) => (
+                              <li key={summary.eventType} className="flex flex-wrap justify-between gap-2">
+                                <span>{behaviorLogLabels[summary.eventType]} · {summary.count} lần</span>
                               </li>
                             ))}
                           </ul>
                         )}
                         {session.events.length > 0 && (
-                          <ul className="mt-2 space-y-1 border-t border-current/10 pt-2 text-sm">
-                            {session.events.map((event) => (
-                              <li key={event.id} className="flex flex-wrap justify-between gap-2">
-                                <span>{event.label}</span>
-                                <time className="text-xs opacity-75">{event.at}</time>
-                              </li>
-                            ))}
-                          </ul>
+                          <details className="mt-2 border-t border-current/10 pt-2 text-sm">
+                            <summary className="cursor-pointer font-semibold">Sự kiện khác · {session.events.length}</summary>
+                            <ul className="mt-2 space-y-2">
+                              {session.events.map((event) => (
+                                <li key={event.id} className="flex flex-wrap justify-between gap-2">
+                                  <span>{event.label}</span>
+                                  <time className="text-sm opacity-75">{event.at}</time>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                        {session.status !== 'not-started' && (hasLogs || hasAlerts || requiresReview) && (
+                          <div className="mt-3 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedSessionId(session.id)}
+                              aria-label={`Xem chi tiết nhật ký của ${session.studentName}`}
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-800 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+                            >
+                              <Eye className="h-4 w-4" aria-hidden="true" />
+                              Xem chi tiết
+                            </button>
+                          </div>
                         )}
                       </li>
                     );
@@ -351,32 +737,157 @@ export function ExamMonitor({
 
         {selectedSession && (
           <div className="fixed inset-0 z-[75] flex justify-end bg-slate-950/35" onClick={() => setSelectedSessionId(null)}>
-            <aside role="dialog" aria-modal="true" aria-label={`Phiên thi của ${selectedSession.studentName}`} onClick={(event) => event.stopPropagation()} className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-              <header className="flex items-start justify-between border-b border-slate-100 p-5"><div><p className="text-xs text-slate-500">Phiên thi</p><h2 className="mt-1 font-semibold text-slate-950">{selectedSession.studentName}</h2><p className="mt-1 text-sm text-slate-500">{selectedSession.className} - {sessionStatusLabels[selectedSession.status]}</p></div><button type="button" onClick={() => setSelectedSessionId(null)} aria-label="Đóng chi tiết" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button></header>
+            <aside role="dialog" aria-modal="true" aria-label={`Nhật ký học sinh của ${selectedSession.studentName}`} onClick={(event) => event.stopPropagation()} className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+              <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+                <h2 className="min-w-0 text-xl font-extrabold text-slate-950 sm:text-2xl">
+                  {selectedSession.studentName} - {selectedSession.className}
+                </h2>
+                <button type="button" onClick={() => setSelectedSessionId(null)} aria-label="Đóng chi tiết" className="shrink-0 rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              </header>
               <div className="flex-1 space-y-4 overflow-y-auto p-5">
-                <div className="grid grid-cols-2 gap-2">
-                  <p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Thời gian còn</span>{selectedSession.remainingMinutes === null ? '—' : `${selectedSession.remainingMinutes} phút`}</p>
-                  <p className="rounded-lg bg-slate-50 p-3 text-sm"><span className="block text-xs text-slate-500">Log thiết bị</span>{selectedSession.behaviorLogCount ?? selectedSession.behaviorLogs?.length ?? 0}</p>
-                </div>
-                <h3 className="font-semibold text-slate-900">Nhật ký hành vi</h3>
-                {(selectedSession.behaviorLogs?.length ?? 0) > 0 || selectedSession.events.length > 0 ? (
-                  <ol className="space-y-2">
-                    {selectedSession.behaviorLogs?.map((log) => (
-                      <li key={log.id} className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-                        <time className="mr-2 text-xs text-slate-500">{logTimestamp(log.occurredAt)}</time>
-                        {behaviorLogLabels[log.eventType]} - {behaviorLogDuration(log.durationSeconds)}
-                      </li>
-                    ))}
-                    {selectedSession.events.map((event) => (
-                      <li key={event.id} className={`rounded-lg border p-3 text-sm ${event.kind === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 text-slate-700'}`}>
-                        <span className="mr-2 text-xs text-slate-500">{event.at}</span>{event.label}
-                      </li>
-                    ))}
-                  </ol>
-                ) : <p className="text-sm text-slate-500">Chưa có log nào được ghi nhận.</p>}
-                <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Log chỉ cung cấp thông tin để giáo viên xem xét; không tự động tính điểm tin cậy, đổi trạng thái hay trừ điểm.</p>
+                <section aria-label="Nhật ký hoạt động" className="space-y-3">
+                  <h3 className="text-lg font-bold text-slate-950">Nhật ký hoạt động</h3>
+                  {selectedBehaviorLogGroups.length > 0 ? (
+                    <ul className="space-y-3">
+                      {selectedBehaviorLogGroups.map((group) => (
+                        <li key={group.eventType} className={`rounded-xl border p-4 ${
+                          group.eventType === 'speech_activity'
+                            ? 'border-blue-200 bg-blue-50'
+                            : 'border-amber-200 bg-amber-50'
+                        }`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="text-base font-bold text-slate-950">{behaviorLogLabels[group.eventType]}</h4>
+                            <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-800">{group.count} lần</span>
+                          </div>
+                          <details className="mt-2 border-t border-slate-200 pt-2">
+                            <summary className="cursor-pointer py-1 text-sm font-semibold text-blue-800">
+                              Xem từng lần ghi nhận
+                            </summary>
+                            <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+                              {group.logs.map((log) => (
+                                <li key={log.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-white p-2 text-sm text-slate-800">
+                                  <span>{behaviorLogLabels[log.eventType]}{log.durationSeconds > 0 ? ` · ${behaviorLogDuration(log.durationSeconds)}` : ''}</span>
+                                  <time>{logTimestamp(log.occurredAt)}</time>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="rounded-xl border border-dashed border-slate-300 p-4 text-base text-slate-600">Chưa ghi nhận hoạt động bất thường.</p>}
+                  {selectedSession.events.length > 0 && (
+                    <details className="rounded-xl border border-slate-200 bg-white p-4">
+                      <summary className="cursor-pointer text-base font-semibold text-slate-800">
+                        Sự kiện khác · {selectedSession.events.length}
+                      </summary>
+                      <ul className="mt-3 space-y-2">
+                        {selectedSession.events.map((event) => (
+                          <li key={event.id} className={`rounded-lg p-3 text-sm leading-6 ${
+                            event.kind === 'warning' ? 'bg-amber-50 text-amber-950' : 'bg-slate-50 text-slate-800'
+                          }`}>
+                            <time className="mr-2 font-semibold">{event.at}</time>{event.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </section>
+                <section aria-label="Kết quả kiểm tra vật thể" className="space-y-3">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-950">Kiểm tra vật thể</h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">Thông tin hỗ trợ giáo viên xem xét, không phải kết luận vi phạm.</p>
+                  </div>
+                  {activePhoneAlert && (
+                    <div role="alert" aria-live="assertive" className="rounded-xl border-4 border-red-500 bg-red-700 p-4 text-white shadow-lg">
+                      <p className="text-base font-black tracking-wide">
+                        CẢNH BÁO: Hai lần phân loại liên tiếp là PHONE
+                      </p>
+                      <p className="mt-1 text-sm">
+                        Detector của học sinh đang tạm dừng. Đây là tín hiệu cần giáo viên kiểm tra, không phải kết luận vi phạm.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={reviewingObjectCheckId !== null}
+                          onClick={() => void acknowledgePhoneAlert(activePhoneAlert.eventId)}
+                          className="rounded-lg bg-white px-3 py-2 text-sm font-bold text-red-800 hover:bg-red-50 disabled:cursor-wait disabled:opacity-70"
+                        >
+                          {reviewingObjectCheckId === activePhoneAlert.eventId
+                            ? 'Đang xác nhận…'
+                            : 'Chấp nhận — cho phép detector tiếp tục'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reviewingObjectCheckId !== null}
+                          onClick={() => void terminatePhoneAlert(activePhoneAlert.eventId)}
+                          className="rounded-lg border border-white/80 bg-red-950 px-3 py-2 text-sm font-bold text-white hover:bg-black disabled:cursor-wait disabled:opacity-70"
+                        >
+                          {reviewingObjectCheckId === activePhoneAlert.eventId
+                            ? 'Đang kết thúc phiên…'
+                            : 'Từ chối — kết thúc và chặn vào lại'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {objectCheckError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{objectCheckError}</p>}
+                  {visibleObjectChecks.length > 0 && (
+                    <div className="flex flex-wrap gap-2" aria-label="Tổng hợp kết quả">
+                      {([
+                        ['Điện thoại', objectCheckSummary.phone, 'bg-rose-100 text-rose-900'],
+                        ['Máy tính', objectCheckSummary.calculator, 'bg-emerald-100 text-emerald-900'],
+                        ['Khác', objectCheckSummary.other, 'bg-slate-100 text-slate-800'],
+                        ['Chưa rõ', objectCheckSummary.uncertain, 'bg-amber-100 text-amber-950'],
+                        ['Cần xem', objectCheckSummary.pending, 'bg-orange-100 text-orange-950'],
+                        ['Lỗi xử lý', objectCheckSummary.failed, 'bg-red-100 text-red-900'],
+                      ] as const).map(([label, count, tone]) => (
+                        <span key={label} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${tone}`}>
+                          {label}: {count}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {selectedRoom.isDemo
+                    ? <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-base text-slate-600">Dữ liệu mẫu không có ảnh thật để xem.</p>
+                    : visibleObjectChecks.length === 0
+                      ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-base text-slate-600">Chưa có kết quả kiểm tra vật thể.</p>
+                      : (
+                        <div className="space-y-3">
+                          {visibleObjectChecks.slice(0, 5).map(renderObjectCheck)}
+                        </div>
+                      )}
+                </section>
               </div>
             </aside>
+          </div>
+        )}
+        {selectedEvidence && (
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-labelledby="object-evidence-title">
+            <section className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-xl bg-white p-4 shadow-2xl">
+              <header className="mb-3 flex items-center justify-between gap-3">
+                <h2 id="object-evidence-title" className="font-semibold text-slate-950">Ảnh crop đã gửi Gemini</h2>
+              <button type="button" onClick={closeObjectEvidence} className="rounded-md p-2 text-slate-600 hover:bg-slate-100" aria-label="Đóng ảnh evidence">
+                  <X className="h-5 w-5" />
+                </button>
+              </header>
+            {selectedEvidence.loading && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Đang tải ảnh crop…</p>}
+            {selectedEvidence.error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{selectedEvidence.error}</p>}
+            {selectedEvidence.url && (
+              <>
+                <img
+                  src={selectedEvidence.url}
+                  alt="Ảnh crop đã gửi Gemini"
+                  onError={() => setSelectedEvidence((current) => current?.eventId === selectedEvidence.eventId
+                    ? { ...current, error: 'Ảnh đã tải nhưng trình duyệt không hiển thị được ảnh crop.' }
+                    : current)}
+                  className="max-h-[72vh] w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
+                />
+                <a href={selectedEvidence.url} download={`exam-object-${selectedEvidence.eventId}.jpg`} className="mt-3 inline-flex rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                  Tải ảnh crop
+                </a>
+              </>
+            )}
+            </section>
           </div>
         )}
       </main>
@@ -385,6 +896,7 @@ export function ExamMonitor({
 
   const openRoom = (room: ExamRoomRecord) => {
     setSelectedRoomId(room.id);
+    setStudentLogClassFilter('all');
     setDetailTab('overview');
     setSessionFilter('all');
   };
@@ -434,7 +946,9 @@ export function ExamMonitor({
             {filteredRooms.map((room) => {
               const submittedCount = countStatus(room, 'submitted');
               const activeCount = countStatus(room, 'in-progress');
-              const flaggedCount = countStatus(room, 'review') + countStatus(room, 'disconnected');
+              const flaggedCount = room.sessions.filter((session) => (
+                needsTeacherReview(session) || session.status === 'disconnected'
+              )).length;
               const ended = room.status === 'completed' || room.status === 'closed';
               const active = room.status === 'open';
               const startsAt = new Date(room.startsAt).getTime();

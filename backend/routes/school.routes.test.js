@@ -140,6 +140,7 @@ function makeFixture() {
     examGradeViews: new Map(),
     examEvents: [],
     examLogs: [],
+    examObjectChecks: [],
   };
 }
 
@@ -842,6 +843,12 @@ const fakePool = {
             started_at: session.started_at,
             submitted_at: session.submitted_at,
             event_count: events.length,
+            has_pending_phone_detection: fixture.examObjectChecks.some((check) => (
+              check.session_id === session.id
+              && check.processing_status === 'complete'
+              && check.classification === 'PHONE'
+              && check.review_status === 'PENDING_REVIEW'
+            )),
             events,
             files: [...fixture.examSubmissionFiles.values()]
               .filter((file) => file.sessionId === session?.id)
@@ -2344,7 +2351,7 @@ test('assessment sections retain custom names and embed their question list', as
       { id: 'writing-1', type: 'essay', question: 'Viết bài văn.', options: [] },
     ],
     sections: [
-      { id: 'reading', title: 'Phần I: Đọc hiểu', description: 'Đọc văn bản và trả lời.', questionIds: ['reading-1'] },
+      { id: 'reading', title: 'Phần I: Đọc hiểu', description: 'Đọc văn bản và trả lời.', questionIds: ['reading-1'], questionTypeMode: 'other' },
       { id: 'writing', title: 'Phần II: Làm văn', description: 'Trình bày bài viết.', questionIds: ['writing-1'] },
     ],
     status: 'draft',
@@ -2361,6 +2368,7 @@ test('assessment sections retain custom names and embed their question list', as
     { id: 'reading', title: 'Phần I: Đọc hiểu', description: 'Đọc văn bản và trả lời.', questionIds: ['reading-1'], questions: ['reading-1'] },
     { id: 'writing', title: 'Phần II: Làm văn', description: 'Trình bày bài viết.', questionIds: ['writing-1'], questions: ['writing-1'] },
   ]);
+  assert.equal(saved.body.assessment.sections[0].questionTypeMode, 'other');
   const invalid = await request('/teacher/assessments/assignment', ids.teacherA, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2686,6 +2694,12 @@ test('teacher exam rooms are saved, isolated by owner, and only accept ready exa
   assert.deepEqual(behaviorLog.body, { success: true, saved: true, duplicate: false });
   assert.equal(fixture.examLogs.length, 1);
   assert.equal(fixture.examSessions.get(`${room.id}:${ids.studentB}`).status, 'in-progress');
+  fixture.examObjectChecks.push({
+    session_id: started.body.session.id,
+    processing_status: 'complete',
+    classification: 'PHONE',
+    review_status: 'PENDING_REVIEW',
+  });
   const teacherExamRooms = await request('/teacher/exam-rooms', ids.teacherB);
   assert.equal(teacherExamRooms.status, 200);
   const teacherRoom = teacherExamRooms.body.rooms.find((item) => item.id === room.id);
@@ -2693,6 +2707,7 @@ test('teacher exam rooms are saved, isolated by owner, and only accept ready exa
   assert.equal(teacherSession.behaviorLogCount, 1);
   assert.equal(teacherSession.behaviorLogs[0].eventType, 'face_missing');
   assert.equal(teacherSession.behaviorLogs[0].durationSeconds, 3.2);
+  assert.equal(teacherSession.hasPendingPhoneDetection, true);
   const duplicateBehaviorLog = await request(
     `/student/exam-sessions/${started.body.session.id}/behavior-logs`,
     ids.studentB,

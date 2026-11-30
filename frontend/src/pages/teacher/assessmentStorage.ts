@@ -38,6 +38,7 @@ export interface AssessmentSection {
   description: string;
   questionIds: string[];
   questionType?: ExamQuestionType;
+  questionTypeMode?: 'other';
   questions?: ExamQuestion[];
 }
 
@@ -46,6 +47,7 @@ export interface ExamQuestion {
   type: ExamQuestionType;
   question: string;
   options: string[];
+  illustration?: QuizQuestion['illustration'];
   correctIndex: number;
   correctAnswer: string;
   correctAnswers?: boolean[];
@@ -110,6 +112,7 @@ export function normalizeAssessmentSections(
       questionType: ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(raw.questionType))
         ? raw.questionType as ExamQuestionType
         : undefined,
+      questionTypeMode: raw.questionTypeMode === 'other' ? 'other' : undefined,
     }];
   });
   if (sections.length !== value.length) return defaultAssessmentSections(questions);

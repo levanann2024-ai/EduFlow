@@ -10,6 +10,11 @@ const { router: authRoutes } = require('./auth/routes');
 const { getAllowedOrigins } = require('./auth/trustedOrigins');
 const { requireAccountReady, requireAuth } = require('./auth/middleware');
 const { purgeExpiredStudentExamMobileUploadSessions } = require('./services/school.service');
+const {
+  isExamObjectCheckEnabled,
+  purgeExpiredExamObjectEvidence,
+  recoverStaleExamObjectChecks,
+} = require('./services/examObjectCheck.service');
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -84,6 +89,42 @@ app.use((error, _req, res, _next) => {
 app.listen(port, '0.0.0.0', () => {
   console.log(`EduFlow backend listening on port ${port}`);
 });
+
+if (isExamObjectCheckEnabled()) {
+  let recoveringObjectChecks = false;
+  const recoverObjectChecks = async () => {
+    if (recoveringObjectChecks) return;
+    recoveringObjectChecks = true;
+    try {
+      const failedCount = await recoverStaleExamObjectChecks();
+      if (failedCount > 0) {
+        console.info('Expired exam object checks were marked failed.', { failedCount });
+      }
+    } catch (error) {
+      console.error('Expired exam object check recovery failed.', error);
+    } finally {
+      recoveringObjectChecks = false;
+    }
+  };
+  void recoverObjectChecks();
+  const objectCheckRecoveryTimer = setInterval(() => {
+    void recoverObjectChecks();
+  }, 15_000);
+  objectCheckRecoveryTimer.unref();
+
+  const purgeObjectEvidence = () => {
+    void purgeExpiredExamObjectEvidence()
+      .then((deletedCount) => {
+        console.info('Expired exam object evidence cleanup completed.', { deletedCount });
+      })
+      .catch((error) => {
+        console.error('Expired exam object evidence cleanup failed.', error);
+      });
+  };
+  purgeObjectEvidence();
+  const objectEvidenceCleanupTimer = setInterval(purgeObjectEvidence, 15 * 60 * 1000);
+  objectEvidenceCleanupTimer.unref();
+}
 
 const mobileUploadCleanupTimer = setInterval(() => {
   void purgeExpiredStudentExamMobileUploadSessions().catch((error) => {

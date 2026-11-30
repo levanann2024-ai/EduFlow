@@ -92,6 +92,25 @@
   outline: none;
 }
 
+.lesson-editor-page-content p:hover,
+.lesson-editor-page-content h1:hover,
+.lesson-editor-page-content h2:hover,
+.lesson-editor-page-content h3:hover,
+.lesson-editor-page-content p.lesson-assistant-hover-target,
+.lesson-editor-page-content h1.lesson-assistant-hover-target,
+.lesson-editor-page-content h2.lesson-assistant-hover-target,
+.lesson-editor-page-content h3.lesson-assistant-hover-target {
+  position: relative;
+  border-radius: 0.25rem;
+  transition: background-color 120ms ease;
+  background-color: #f7faff;
+}
+
+.lesson-editor-page-content ::selection {
+  background-color: #dbeafe;
+  color: #334155;
+}
+
 .lesson-editor-page-content {
   min-height: 820px;
 }

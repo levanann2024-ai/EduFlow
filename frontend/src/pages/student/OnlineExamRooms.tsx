@@ -8,6 +8,7 @@ import {
   DoorOpen,
   Search,
   Users,
+  X,
 } from 'lucide-react';
 import {
   listStudentExamRooms,
@@ -98,6 +99,7 @@ function workspaceQuestions(questions: StudentExamQuestion[]): ExamQuestion[] {
           : 'choice',
     prompt: question.question,
     points: question.points,
+    illustration: question.illustration,
     sectionId: question.sectionId,
     sectionTitle: question.sectionTitle,
     sectionInstruction: question.sectionDescription,
@@ -297,7 +299,9 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
           <button
             type="button"
             className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${
-              room.hasSubmitted
+              room.hasTerminated
+                ? 'cursor-not-allowed border-rose-200 bg-rose-50 text-rose-800'
+                : room.hasSubmitted
                 ? 'cursor-not-allowed border-slate-200 bg-white text-slate-500'
                 : canEnter
                 ? 'bg-blue-600 text-white shadow-sm hover:bg-blue-700 hover:shadow-md'
@@ -305,14 +309,16 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
                   ? 'cursor-not-allowed border-slate-200 bg-white text-slate-500'
                   : 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
             }`}
-            disabled={room.hasSubmitted || !canEnter}
+            disabled={room.hasSubmitted || room.hasTerminated || !canEnter}
             onClick={() => {
               if (!canEnter) return;
               setSelectedRoom(room);
               setExamStage('check');
             }}
           >
-            {room.hasSubmitted
+            {room.hasTerminated
+              ? <><X className="h-4 w-4" /> {t(language, "Phiên thi đã kết thúc theo quyết định của giáo viên")}</>
+              : room.hasSubmitted
               ? <><CheckCircle2 className="h-4 w-4" /> {t(language, "Đã nộp bài")}</>
               : <>{canEnter ? t(language, "Vào phòng thi") : room.status === 'ended' ? t(language, "Đã kết thúc") : t(language, "Chưa mở")}{room.status !== 'ended' && <ArrowRight className="h-4 w-4" />}</>}
           </button>
@@ -413,6 +419,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
           requireMicrophone={selectedRoom.settings.requireMicrophone}
           monitorFace={selectedRoom.settings.monitorFace}
           monitorSpeech={selectedRoom.settings.monitorSpeech}
+          monitorObjectCheck={selectedRoom.settings.monitorObjectCheck}
           monitorTabSwitch={selectedRoom.settings.monitorTabSwitch}
           allowBackNavigation={selectedRoom.settings.allowBackNavigation}
           allowEarlySubmit={selectedRoom.settings.allowEarlySubmit}

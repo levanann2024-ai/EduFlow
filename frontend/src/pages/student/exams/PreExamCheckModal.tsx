@@ -13,6 +13,7 @@ interface PreExamCheckModalProps {
   requireMicrophone: boolean;
   monitorFace: boolean;
   monitorSpeech: boolean;
+  monitorObjectCheck: boolean;
   monitorTabSwitch: boolean;
   allowBackNavigation: boolean;
   allowEarlySubmit: boolean;
@@ -29,6 +30,7 @@ export function PreExamCheckModal({
   requireMicrophone,
   monitorFace,
   monitorSpeech,
+  monitorObjectCheck,
   monitorTabSwitch,
   allowBackNavigation,
   allowEarlySubmit,
@@ -43,7 +45,7 @@ export function PreExamCheckModal({
   const [microphoneReady, setMicrophoneReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamTransferred = useRef(false);
-  const needsCamera = requireCamera || monitorFace;
+  const needsCamera = requireCamera || monitorFace || monitorObjectCheck;
   const needsMicrophone = requireMicrophone || monitorSpeech;
   const permissionGranted = (!needsCamera || cameraReady) && (!needsMicrophone || microphoneReady);
 
@@ -88,18 +90,20 @@ export function PreExamCheckModal({
       return;
     }
     setStarting(true);
-    if (!document.fullscreenEnabled) {
-      setError(t(language, 'preExam.error.fullscreenUnsupported'));
-      setStarting(false);
-      return;
-    }
-    if (!document.fullscreenElement) {
-      try {
-        await document.documentElement.requestFullscreen();
-      } catch {
-        setError(t(language, 'preExam.error.fullscreen'));
+    if (!import.meta.env.DEV) {
+      if (!document.fullscreenEnabled) {
+        setError(t(language, 'preExam.error.fullscreenUnsupported'));
         setStarting(false);
         return;
+      }
+      if (!document.fullscreenElement) {
+        try {
+          await document.documentElement.requestFullscreen();
+        } catch {
+          setError(t(language, 'preExam.error.fullscreen'));
+          setStarting(false);
+          return;
+        }
       }
     }
     try {
@@ -172,6 +176,14 @@ export function PreExamCheckModal({
             </div>
           </section>
 
+          {monitorObjectCheck && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+              {language === 'en'
+                ? 'Object checking runs in this browser. Only a qualifying cropped image is sent to Gemini. Images classified as PHONE or UNCERTAIN are available to the exam teacher for review and deleted 5 days after the exam session ends; CALCULATOR images are not retained. AI does not determine cheating.'
+                : 'Kiểm tra vật thể chạy trên trình duyệt này. Chỉ ảnh crop đủ điều kiện mới được gửi tới Gemini. Ảnh được phân loại PHONE hoặc UNCERTAIN sẽ được giáo viên của phiên thi xem xét và tự động xóa 5 ngày sau khi phiên thi kết thúc; ảnh CALCULATOR không được lưu. AI không tự kết luận gian lận.'}
+            </section>
+          )}
+
           <section aria-label={t(language, 'preExam.devices.label')} className="space-y-3">
             <div>
               <h3 className="font-semibold text-slate-900">{t(language, 'preExam.devices.label')}</h3>
@@ -182,6 +194,7 @@ export function PreExamCheckModal({
                     purposes: [
                       monitorFace && t(language, 'preExam.devices.purpose.face'),
                       monitorSpeech && t(language, 'preExam.devices.purpose.speech'),
+                      monitorObjectCheck && (language === 'en' ? 'object checking' : 'kiểm tra vật thể'),
                       (requireCamera || requireMicrophone) && t(language, 'preExam.devices.purpose.check'),
                     ].filter(Boolean).join(language === 'en' ? ' and ' : ' và '),
                   })

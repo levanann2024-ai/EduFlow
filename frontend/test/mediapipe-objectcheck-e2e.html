@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFlow synthetic MediaPipe to backend check</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 24px; }
+      canvas { width: 320px; border: 1px solid #aaa; }
+      pre { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Generated synthetic video frame</h1>
+    <p>No webcam, student, or real person data. Every valid detector box is queued and cropped; at most three selected crops are sent to the local backend and the real Gemini 3.6 Flash model.</p>
+    <canvas id="frame" width="640" height="480"></canvas>
+    <video id="source" muted playsinline hidden></video>
+    <pre id="result">Loading MediaPipe…</pre>
+    <script type="module">
+      import { ObjectDetector } from '@mediapipe/tasks-vision';
+      import visionWasmLoaderUrl from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
+      import visionWasmBinaryUrl from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
+      import { cropPhoneEvidence } from '../src/pages/student/exams/phoneDetectionPrototype.ts';
+      import { createBoundedTaskQueue, mapObjectDetections } from '../src/pages/student/exams/objectDetectionGeometry.ts';
+
+      const canvas = document.querySelector('#frame');
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#f4f4f4';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#15191f';
+      context.fillRect(205, 36, 230, 408);
+      context.fillStyle = '#147bd1';
+      context.fillRect(221, 82, 198, 292);
+      context.fillStyle = '#ffffff';
+      context.fillRect(237, 100, 166, 254);
+      context.fillStyle = '#e7ebf0';
+      context.fillRect(281, 391, 78, 8);
+      context.fillStyle = '#9aa3af';
+      context.fillRect(292, 55, 56, 7);
+
+      const output = document.querySelector('#result');
+      const video = document.querySelector('#source');
+      const stream = canvas.captureStream(5);
+      video.srcObject = stream;
+
+      function encodeBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = () => reject(reader.error ?? new Error('Failed to encode crop.'));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function run() {
+        const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float32/1/efficientdet_lite0.tflite';
+        const detector = await ObjectDetector.createFromOptions(
+          { wasmLoaderPath: visionWasmLoaderUrl, wasmBinaryPath: visionWasmBinaryUrl },
+          {
+            baseOptions: { modelAssetPath, delegate: 'CPU' },
+            runningMode: 'VIDEO',
+            scoreThreshold: 0,
+            maxResults: -1,
+          },
+        );
+        await video.play();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const detectedAt = new Date().toISOString();
+        const startedAt = performance.now();
+        const result = detector.detectForVideo(video, Math.round(performance.now()));
+        const detectionMs = performance.now() - startedAt;
+        detector.close();
+        stream.getTracks().forEach((track) => track.stop());
+
+        const predictions = mapObjectDetections(result.detections, canvas.width, canvas.height);
+        const valid = predictions.filter((prediction) => prediction.boundingBoxValid && prediction.bbox);
+        const invalid = predictions.length - valid.length;
+        const frameId = crypto.randomUUID();
+        const maxGeminiBatch = 3;
+        let cropSuccess = 0;
+        let cropFailure = 0;
+        let queueAdmitted = 0;
+        let peakOutstanding = 0;
+        let peakBlocked = 0;
+        const queueErrors = [];
+        const boxAudit = predictions.map((prediction) => ({
+          frameId,
+          detectionIndex: prediction.sourceIndex,
+          detectorLabel: prediction.className,
+          state: prediction.boundingBoxValid && prediction.bbox ? 'awaiting_queue' : 'invalid_bbox',
+          cropMs: null,
+          eventId: null,
+        }));
+        const auditByIndex = new Map(boxAudit.map((item) => [item.detectionIndex, item]));
+        const queue = createBoundedTaskQueue(
+          3,
+          (error) => queueErrors.push(error instanceof Error ? error.message : String(error)),
+          6,
+          () => {
+            peakOutstanding = Math.max(peakOutstanding, queue.outstandingCount);
+            peakBlocked = Math.max(peakBlocked, queue.blockedCount);
+          },
+          valid.length,
+        );
+        const cropCandidates = [];
+        for (const prediction of valid) {
+          const audit = auditByIndex.get(prediction.sourceIndex);
+          try {
+            const admitted = await queue.enqueue(async () => {
+              audit.state = 'queued';
+              try {
+                const cropped = await cropPhoneEvidence(canvas, prediction.bbox);
+                cropSuccess += 1;
+                audit.state = 'crop_succeeded';
+                audit.cropMs = Number(cropped.cropMs.toFixed(2));
+                cropCandidates.push({ prediction, cropped });
+                cropCandidates.sort((a, b) => (
+                  (b.prediction.bbox[2] * b.prediction.bbox[3]) - (a.prediction.bbox[2] * a.prediction.bbox[3])
+                ));
+                if (cropCandidates.length > maxGeminiBatch) cropCandidates.length = maxGeminiBatch;
+              } catch (error) {
+                cropFailure += 1;
+                audit.state = 'crop_failed';
+                audit.reason = error instanceof Error ? error.message : String(error);
+              }
+            });
+            if (admitted) queueAdmitted += 1;
+            else audit.state = 'cancelled_before_queue';
+          } catch (error) {
+            audit.state = 'queue_rejected';
+            audit.reason = error instanceof Error ? error.message : String(error);
+          }
+        }
+        await queue.drain();
+
+        const validBoxAuditComplete = boxAudit.filter((item) => (
+          predictions.some((prediction) => prediction.sourceIndex === item.detectionIndex
+            && prediction.boundingBoxValid && prediction.bbox)
+        )).every((item) => ['crop_succeeded', 'crop_failed'].includes(item.state));
+        if (cropCandidates.length === 0) {
+          output.textContent = JSON.stringify({
+            source: 'Generated canvas captured as synthetic video; no physical webcam.',
+            detector: { model: 'EfficientDet-Lite0 via MediaPipe', detections: predictions.length, validBoxes: valid.length, invalidBoxes: invalid, inferenceMs: Number(detectionMs.toFixed(2)) },
+            queue: { admitted: queueAdmitted, peakOutstanding, peakBlocked, rejected: boxAudit.filter((item) => item.state === 'queue_rejected').length, errors: queueErrors },
+            cropAccounting: { attempted: cropSuccess + cropFailure, success: cropSuccess, failure: cropFailure, allValidBoxesAccounted: validBoxAuditComplete },
+            batch: { limit: maxGeminiBatch, submitted: 0, reason: 'no valid crop' },
+          }, null, 2);
+          return;
+        }
+
+        const submissions = [];
+        for (const candidate of cropCandidates) {
+          const { prediction, cropped } = candidate;
+          const audit = auditByIndex.get(prediction.sourceIndex);
+          const response = await fetch('http://127.0.0.1:3002/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              detectedAt,
+              detectionMs,
+              cropMs: cropped.cropMs,
+              detectionIndex: prediction.sourceIndex,
+              frameId,
+              label: prediction.className,
+              score: prediction.confidence,
+              bbox: prediction.bbox,
+              frameWidth: canvas.width,
+              frameHeight: canvas.height,
+              frameDetectedCount: predictions.length,
+              frameQueuedCount: cropCandidates.length,
+              imageBase64: await encodeBase64(cropped.image),
+            }),
+          });
+          const backendPost = await response.json();
+          audit.state = response.ok ? 'gemini_batch_submitted' : 'backend_rejected';
+          audit.eventId = backendPost.eventId ?? null;
+          submissions.push({
+            httpStatus: response.status,
+            detectionIndex: prediction.sourceIndex,
+            detectorLabel: prediction.className,
+            cropMs: Number(cropped.cropMs.toFixed(2)),
+            jpegBytes: cropped.image.size,
+            ...backendPost,
+          });
+        }
+
+        for (const audit of boxAudit) {
+          if (audit.state === 'crop_succeeded') audit.state = 'crop_succeeded_not_submitted_by_test_batch_cap';
+        }
+        const terminalValidBoxAuditCount = boxAudit.filter((item) => (
+          predictions.some((prediction) => prediction.sourceIndex === item.detectionIndex
+            && prediction.boundingBoxValid && prediction.bbox)
+          && ['crop_succeeded_not_submitted_by_test_batch_cap', 'gemini_batch_submitted', 'backend_rejected', 'crop_failed'].includes(item.state)
+        )).length;
+        const auditCountsByState = Object.fromEntries(
+          [...new Set(boxAudit.map((item) => item.state))].map((state) => [
+            state,
+            boxAudit.filter((item) => item.state === state).length,
+          ]),
+        );
+
+        output.textContent = JSON.stringify({
+          source: 'Generated canvas captured as synthetic video; no physical webcam.',
+          detector: { model: 'EfficientDet-Lite0 via MediaPipe', detections: predictions.length, validBoxes: valid.length, invalidBoxes: invalid, inferenceMs: Number(detectionMs.toFixed(2)) },
+          queue: { concurrency: 3, capacity: 6, admitted: queueAdmitted, peakOutstanding, peakBlocked, rejected: boxAudit.filter((item) => item.state === 'queue_rejected').length, errors: queueErrors },
+          cropAccounting: { attempted: cropSuccess + cropFailure, success: cropSuccess, failure: cropFailure, allValidBoxesAccounted: validBoxAuditComplete, validBoxesWithTerminalTrace: terminalValidBoxAuditCount },
+          batch: { provider: 'real Gemini 3.6 Flash through the local backend', limit: maxGeminiBatch, submitted: submissions.length, intentionallyNotSubmitted: cropSuccess - submissions.length, unsubmittedState: 'crop_succeeded_not_submitted_by_test_batch_cap', submissions },
+          boxAudit: { totalRows: boxAudit.length, countsByState: auditCountsByState, sample: boxAudit.slice(0, 12), failedCropSamples: boxAudit.filter((item) => item.state === 'crop_failed').slice(0, 5), selectedBatch: boxAudit.filter((item) => item.state === 'gemini_batch_submitted') },
+        }, null, 2);
+      }
+
+      run().catch((error) => {
+        output.textContent = JSON.stringify({ error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, null, 2);
+      });
+    </script>
+  </body>
+</html>

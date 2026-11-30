@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Save, TrendingDown, TrendingUp } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import readXlsxFile from 'read-excel-file/browser';
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, Save, TrendingDown, TrendingUp } from 'lucide-react';
 import {
   getClassGradebook,
   saveClassGradebook,
@@ -8,6 +9,7 @@ import {
 } from '@/api/schoolApi';
 import { sortByVietnameseName } from './studentSorting';
 import { showToast } from '@/components/toast';
+import { parseGradebookSpreadsheet } from '@/utils/gradebookSpreadsheet';
 
 interface TeacherClassGradebookProps {
   classId: string;
@@ -42,6 +44,26 @@ function hasGradeChanges(inputs: string[], grades: TermGrades): boolean {
   return inputs.some((value, scoreIndex) => !Object.is(toScore(value), toScore(savedInputs[scoreIndex])));
 }
 
+function normalizeStudentIdentifier(value: string): string {
+  return value.trim().toLocaleLowerCase('vi');
+}
+
+function normalizeStudentName(value: string): string {
+  return value.trim()
+    .toLocaleLowerCase('vi')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+interface PendingGradeImport {
+  updates: Array<{ studentId: string; scores: (number | null)[] }>;
+  studentCount: number;
+  scoreCount: number;
+  overwrittenScoreCount: number;
+}
+
 export function TeacherClassGradebook({ classId, className, academicYear, subjects }: TeacherClassGradebookProps) {
   const [semester, setSemester] = useState('Kỳ 1');
   const [subject, setSubject] = useState(subjects[0] ?? '');
@@ -52,6 +74,11 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
   const [reloadKey, setReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState('');
+  const [importNotice, setImportNotice] = useState('');
+  const [pendingImport, setPendingImport] = useState<PendingGradeImport | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const sortedStudents = useMemo(() => sortByVietnameseName(students, (student) => student.fullName), [students]);
 
   useEffect(() => {
@@ -92,6 +119,109 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
     const values = drafts[student.id] ?? toInputs(student.grades);
     return hasGradeChanges(values, student.grades);
   });
+
+  const prepareGradeImport = async (file: File) => {
+    setImportError('');
+    setImportNotice('');
+    setPendingImport(null);
+    setImporting(true);
+    try {
+      const workbook = await readXlsxFile(file);
+      const parsed = parseGradebookSpreadsheet(workbook[0]?.data ?? []);
+      if (parsed.errors.length > 0) {
+        setImportError(parsed.errors.slice(0, 5).join(' '));
+        return;
+      }
+      if (parsed.records.length === 0) {
+        setImportError('File không có dòng học sinh nào để nhập.');
+        return;
+      }
+
+      const studentsByNumber = new Map(
+        students
+          .filter((student) => student.studentNumber)
+          .map((student) => [normalizeStudentIdentifier(student.studentNumber ?? ''), student]),
+      );
+      const studentsByName = new Map<string, GradebookStudent[]>();
+      students.forEach((student) => {
+        const key = normalizeStudentName(student.fullName);
+        studentsByName.set(key, [...(studentsByName.get(key) ?? []), student]);
+      });
+
+      const updates: PendingGradeImport['updates'] = [];
+      const errors: string[] = [];
+      let scoreCount = 0;
+      let overwrittenScoreCount = 0;
+      parsed.records.forEach((record) => {
+        if (!record.scores.some((score) => score !== null)) return;
+        const idMatch = record.studentNumber
+          ? studentsByNumber.get(normalizeStudentIdentifier(record.studentNumber))
+          : undefined;
+        const nameMatches = record.fullName
+          ? studentsByName.get(normalizeStudentName(record.fullName)) ?? []
+          : [];
+        const student = idMatch ?? (nameMatches.length === 1 ? nameMatches[0] : undefined);
+        if (!student && nameMatches.length > 1) {
+          errors.push(`Dòng ${record.rowNumber}: tên "${record.fullName}" trùng với nhiều học sinh; hãy thêm cột Mã học sinh.`);
+          return;
+        }
+        if (!student) {
+          errors.push(`Dòng ${record.rowNumber}: không tìm thấy học sinh "${record.studentNumber || record.fullName}" trong lớp.`);
+          return;
+        }
+        const currentScores = drafts[student.id] ?? toInputs(student.grades);
+        record.scores.forEach((score, scoreIndex) => {
+          if (score === null) return;
+          scoreCount += 1;
+          if (currentScores[scoreIndex]?.trim() && toScore(currentScores[scoreIndex]) !== score) {
+            overwrittenScoreCount += 1;
+          }
+        });
+        updates.push({ studentId: student.id, scores: record.scores });
+      });
+
+      if (errors.length > 0) {
+        setImportError(errors.slice(0, 5).join(' '));
+        return;
+      }
+      if (updates.length === 0 || scoreCount === 0) {
+        setImportError('Không tìm thấy điểm nào để nhập. Hãy kiểm tra các cột điểm trong file.');
+        return;
+      }
+      setPendingImport({
+        updates,
+        studentCount: updates.length,
+        scoreCount,
+        overwrittenScoreCount,
+      });
+    } catch (requestError) {
+      setImportError(requestError instanceof Error
+        ? `Không đọc được file Excel: ${requestError.message}`
+        : 'Không đọc được file Excel.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const applyGradeImport = () => {
+    if (!pendingImport) return;
+    setDrafts((current) => {
+      const next = { ...current };
+      pendingImport.updates.forEach(({ studentId, scores }) => {
+        const student = students.find((item) => item.id === studentId);
+        if (!student) return;
+        const inputs = [...(next[studentId] ?? toInputs(student.grades))];
+        scores.forEach((score, scoreIndex) => {
+          if (score !== null) inputs[scoreIndex] = String(score);
+        });
+        next[studentId] = inputs;
+      });
+      return next;
+    });
+    setImportNotice(`Đã nhập ${pendingImport.scoreCount} ô điểm cho ${pendingImport.studentCount} học sinh vào bản nháp. Nhấn “Lưu bảng điểm” để lưu.`);
+    setImportError('');
+    setPendingImport(null);
+  };
 
   const saveGrades = async () => {
     if (changedStudents.length === 0) return;
@@ -136,8 +266,21 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Tổng quan học sinh lớp {className}</h2>
+            <p className="mt-1 text-xs text-slate-500">File Excel dùng cột Mã học sinh hoặc Họ và tên, cùng các cột CC 1–4, Giữa kỳ, Cuối kỳ.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              className="sr-only"
+              aria-label="Chọn file Excel bảng điểm"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void prepareGradeImport(file);
+                event.target.value = '';
+              }}
+            />
             <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
               Học kỳ
               <select
@@ -151,6 +294,15 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
             </label>
             <button
               type="button"
+              onClick={() => importInputRef.current?.click()}
+              disabled={importing || loading || students.length === 0}
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              {importing ? 'Đang đọc Excel...' : 'Nhập Excel'}
+            </button>
+            <button
+              type="button"
               onClick={() => void saveGrades()}
               disabled={saving || loading || changedStudents.length === 0}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -162,6 +314,27 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
         </div>
 
         {saveError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{saveError}</p>}
+        {importError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{importError}</p>}
+        {importNotice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{importNotice}</p>}
+        {pendingImport && (
+          <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              Sẽ cập nhật {pendingImport.scoreCount} ô điểm của {pendingImport.studentCount} học sinh.
+              {pendingImport.overwrittenScoreCount > 0
+                ? ` ${pendingImport.overwrittenScoreCount} ô đang có điểm khác sẽ bị thay thế.`
+                : ''}{' '}
+              Ô trống trong file được giữ nguyên; nội dung vẫn là bản nháp, chưa lưu lên hệ thống.
+            </p>
+            <div className="flex shrink-0 gap-2">
+              <button type="button" onClick={() => setPendingImport(null)} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-semibold hover:bg-amber-100">
+                Hủy
+              </button>
+              <button type="button" onClick={applyGradeImport} className="rounded-lg bg-amber-700 px-3 py-1.5 font-semibold text-white hover:bg-amber-800">
+                Áp dụng điểm
+              </button>
+            </div>
+          </div>
+        )}
         {error ? (
           <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
             <p>{error}</p>
