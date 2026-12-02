@@ -754,7 +754,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div data-guide-target="student-results-filters" className="flex flex-wrap gap-2">
           <label>
             <span className="sr-only">{t(language, "Lọc theo học kỳ")}</span>
             <select
@@ -913,6 +913,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
         <div>
           <button
             type="button"
+            data-guide-target="student-results-ai-analysis"
             disabled={analysisLoading || !selectedClass}
             onClick={() => void runAnalysis({ semester })}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
@@ -931,7 +932,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
       </div>
 
       <section className={`grid gap-3 ${chartExpanded ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
-        {!chartExpanded && <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        {!chartExpanded && <article data-guide-target="student-results-achievements" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-extrabold text-slate-900">{t(language, "Thành tích theo môn")}</h2>
@@ -1055,7 +1056,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
           )}
         </article>}
 
-        <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <article data-guide-target="student-results-chart" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <h2 className="min-w-0 text-lg font-extrabold text-slate-900">{t(language, "Lịch sử bài làm &amp; điểm TBM")}</h2>

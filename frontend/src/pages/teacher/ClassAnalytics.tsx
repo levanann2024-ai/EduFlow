@@ -473,7 +473,7 @@ export function ClassAnalytics() {
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-end gap-3">
+      <header data-guide-target="teacher-analytics-filters" className="flex flex-wrap items-center justify-end gap-3">
         <div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -501,6 +501,7 @@ export function ClassAnalytics() {
             type="button"
             disabled={loadingClasses || loadingReport || analysisLoading || !selectedClass || !subject}
             onClick={() => void runAnalysis()}
+            data-guide-target="teacher-analytics-analyze"
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:from-violet-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {analysisLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -524,7 +525,7 @@ export function ClassAnalytics() {
         <p role="status" className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Đang tải dữ liệu tiến độ...</p>
       ) : !error ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div data-guide-target="teacher-analytics-summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {[
               { label: 'Học sinh trong lớp', value: students.length, icon: Users },
               { label: 'Điểm trung bình các cột đã nhập', value: report.average ?? 'Chưa có điểm', icon: BarChart3 },
@@ -691,7 +692,7 @@ export function ClassAnalytics() {
               <p className="p-5 text-sm text-slate-500">Lớp hiện chưa có học sinh đang theo học.</p>
             ) : (
               <div className="grid items-stretch lg:grid-cols-[minmax(0,1fr)_17rem]">
-                <div className="min-w-0 p-4">
+                <div data-guide-target="teacher-analytics-chart" className="min-w-0 p-4">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-bold text-slate-900">{selectedStudent?.fullName}</h3>
@@ -741,7 +742,7 @@ export function ClassAnalytics() {
                     <p role="alert" className="mt-2 text-xs text-rose-700">Không thể tải điểm bài thi: {examResultsError}</p>
                   )}
                 </div>
-                <aside className="border-t border-slate-100 lg:max-h-[32rem] lg:overflow-y-auto lg:border-l lg:border-t-0">
+                <aside data-guide-target="teacher-analytics-students" className="border-t border-slate-100 lg:max-h-[32rem] lg:overflow-y-auto lg:border-l lg:border-t-0">
                   <div className="border-b border-slate-100 px-4 py-3">
                     <h3 className="text-sm font-bold text-slate-800">Học sinh trong lớp</h3>
                     <p className="mt-1 text-xs text-slate-500">{students.length} học sinh</p>

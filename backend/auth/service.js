@@ -2,6 +2,7 @@ const argon2 = require('argon2');
 const { randomBytes, randomInt, randomUUID } = require('node:crypto');
 const { getPool } = require('../db/pool');
 const { hasValidSchoolScope } = require('./school-scope');
+const { isPrimarySystemAdmin } = require('./primary-admin');
 const {
   ACCESS_TOKEN_TTL_SECONDS,
   createRefreshToken,
@@ -53,6 +54,11 @@ function publicUser(row) {
     email: row.email,
     fullName: row.full_name,
     role: row.role,
+    isPrimaryAdmin: isPrimarySystemAdmin({
+      email: row.email,
+      role: row.role,
+      adminScope: row.admin_scope,
+    }),
     gender: row.teacher_gender ?? null,
     adminScope: row.admin_scope ?? null,
     schoolIds: row.school_ids ?? [],
@@ -473,6 +479,126 @@ async function createInvitation({ email, role, schoolId, invitedBy, adminScope, 
   return { token, expiresAt };
 }
 
+async function createUserAccount({
+  email,
+  fullName,
+  role,
+  schoolId,
+  systemAdmin,
+  allowedSchoolIds,
+  primarySystemAdmin,
+}) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    const error = new Error('Email không hợp lệ.');
+    error.status = 400;
+    throw error;
+  }
+  if (!['student', 'lecturer', 'admin'].includes(role)) {
+    const error = new Error('Vai trò tài khoản không hợp lệ.');
+    error.status = 400;
+    throw error;
+  }
+  if (role === 'admin' && !primarySystemAdmin) {
+    const error = new Error('Chỉ quản trị viên chính được tạo tài khoản quản trị viên trường.');
+    error.status = 403;
+    throw error;
+  }
+  if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.trim().length > 120) {
+    const error = new Error('Họ và tên cần có từ 2 đến 120 ký tự.');
+    error.status = 400;
+    throw error;
+  }
+  if (
+    typeof schoolId !== 'string'
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(schoolId)
+  ) {
+    const error = new Error('Trường được chọn không hợp lệ.');
+    error.status = 400;
+    throw error;
+  }
+  if (!systemAdmin && !allowedSchoolIds.includes(schoolId)) {
+    const error = new Error('Trường được chọn không thuộc phạm vi quản lý của tài khoản.');
+    error.status = 403;
+    throw error;
+  }
+
+  const temporaryPassword = generateTemporaryPassword();
+  const passwordHash = await argon2.hash(temporaryPassword, { type: argon2.argon2id });
+  const client = await getPool().connect();
+  const userId = randomUUID();
+  const membershipId = randomUUID();
+  try {
+    await client.query('BEGIN');
+    const school = await client.query(
+      'SELECT 1 FROM schools WHERE id = $1 AND status = $2 FOR UPDATE',
+      [schoolId, 'active'],
+    );
+    if (!school.rowCount) {
+      const error = new Error('Trường được chọn không hoạt động hoặc không tồn tại.');
+      error.status = 400;
+      throw error;
+    }
+
+    const existingUser = await client.query('SELECT 1 FROM users WHERE lower(email) = $1', [normalizedEmail]);
+    if (existingUser.rowCount) {
+      const error = new Error('Email này đã có tài khoản.');
+      error.status = 409;
+      throw error;
+    }
+
+    await client.query(
+      `UPDATE account_invitations
+          SET closed_at = now(), closed_reason = 'revoked'
+        WHERE lower(email) = $1 AND consumed_at IS NULL AND closed_at IS NULL`,
+      [normalizedEmail],
+    );
+    await client.query(
+      `INSERT INTO users
+         (id, email, full_name, password_hash, role, admin_scope, must_change_password, profile_completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, true, CASE WHEN $5 = 'admin' THEN now() ELSE NULL END)`,
+      [userId, normalizedEmail, fullName.trim(), passwordHash, role, role === 'admin' ? 'school' : null],
+    );
+    await client.query(
+      'INSERT INTO school_memberships (id, user_id, school_id, role) VALUES ($1, $2, $3, $4)',
+      [membershipId, userId, schoolId, role],
+    );
+    if (role === 'student') {
+      await client.query(
+        'INSERT INTO student_profiles (user_id, membership_id, school_id) VALUES ($1, $2, $3)',
+        [userId, membershipId, schoolId],
+      );
+    } else if (role === 'lecturer') {
+      await client.query(
+        'INSERT INTO teacher_profiles (user_id, membership_id, school_id) VALUES ($1, $2, $3)',
+        [userId, membershipId, schoolId],
+      );
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if (error.code === '23505') {
+      const conflict = new Error('Email này đã có tài khoản hoặc đang được sử dụng.');
+      conflict.status = 409;
+      throw conflict;
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  return {
+    id: userId,
+    email: normalizedEmail,
+    full_name: fullName.trim(),
+    role,
+    admin_scope: role === 'admin' ? 'school' : null,
+    status: 'active',
+    school_ids: [schoolId],
+    temporaryPassword,
+  };
+}
+
 async function acceptInvitation({ token, fullName, password }) {
   if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.trim().length > 120) {
     const error = new Error('Họ và tên cần có từ 2 đến 120 ký tự.');
@@ -652,7 +778,7 @@ async function listUsers(allowedSchoolIds, systemAdmin) {
   return result.rows;
 }
 
-async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, systemAdmin }) {
+async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, systemAdmin, primarySystemAdmin }) {
   const normalizedEmail = normalizeEmail(email);
   if (
     normalizedEmail.length > 254
@@ -672,7 +798,7 @@ async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, s
   try {
     await client.query('BEGIN');
     const result = await client.query(
-      `SELECT u.id, u.email, u.role
+      `SELECT u.id, u.email, u.role, u.admin_scope
          FROM users u
         WHERE u.id = $1
           AND ($2::boolean OR EXISTS (
@@ -690,7 +816,7 @@ async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, s
       error.status = 404;
       throw error;
     }
-    if (target.role === 'admin') {
+    if (target.role === 'admin' && (!primarySystemAdmin || target.admin_scope !== 'school')) {
       const error = new Error('Không thể đổi email tài khoản quản trị viên này.');
       error.status = 403;
       throw error;
@@ -717,7 +843,7 @@ async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, s
   }
 }
 
-async function setUserStatus(userId, status, { actorUserId, allowedSchoolIds, systemAdmin }) {
+async function setUserStatus(userId, status, { actorUserId, allowedSchoolIds, systemAdmin, primarySystemAdmin }) {
   if (!['active', 'disabled'].includes(status)) {
     const error = new Error('Trạng thái tài khoản không hợp lệ.');
     error.status = 400;
@@ -751,7 +877,7 @@ async function setUserStatus(userId, status, { actorUserId, allowedSchoolIds, sy
       error.status = 404;
       throw error;
     }
-    if (target.role === 'admin' && (!systemAdmin || target.admin_scope === 'system')) {
+    if (target.role === 'admin' && (!primarySystemAdmin || target.admin_scope !== 'school')) {
       const error = new Error('Không thể thay đổi trạng thái tài khoản quản trị viên này.');
       error.status = 403;
       throw error;
@@ -781,7 +907,7 @@ async function setUserStatus(userId, status, { actorUserId, allowedSchoolIds, sy
   }
 }
 
-async function resetUserPassword(userId, { actorUserId, allowedSchoolIds, systemAdmin }) {
+async function resetUserPassword(userId, { actorUserId, allowedSchoolIds, systemAdmin, primarySystemAdmin }) {
   if (userId === actorUserId) {
     const error = new Error('Không thể cấp lại mật khẩu cho tài khoản đang sử dụng.');
     error.status = 400;
@@ -810,7 +936,7 @@ async function resetUserPassword(userId, { actorUserId, allowedSchoolIds, system
       error.status = 404;
       throw error;
     }
-    if (target.role === 'admin') {
+    if (target.role === 'admin' && (!primarySystemAdmin || target.admin_scope !== 'school')) {
       const error = new Error('Không thể cấp lại mật khẩu cho tài khoản quản trị viên.');
       error.status = 403;
       throw error;
@@ -849,6 +975,7 @@ module.exports = {
   updateAvatar,
   createSchool,
   createInvitation,
+  createUserAccount,
   listSchools,
   listUsers,
   loadUser,

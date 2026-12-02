@@ -1,14 +1,26 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import type { Role } from '@/types';
+
+type DemoRole = Extract<Role, 'student' | 'lecturer'>;
 
 interface LoginProps {
   error?: string;
   busy?: boolean;
+  demoEnabled?: boolean;
   onLogin: (email: string, password: string) => Promise<void>;
+  onDemoLogin?: (role: DemoRole) => Promise<void>;
   onBackToLanding: () => void;
 }
 
-export function Login({ error, busy = false, onLogin, onBackToLanding }: LoginProps) {
+export function Login({
+  error,
+  busy = false,
+  demoEnabled = false,
+  onLogin,
+  onDemoLogin,
+  onBackToLanding,
+}: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -95,6 +107,32 @@ export function Login({ error, busy = false, onLogin, onBackToLanding }: LoginPr
               EduFlow đang trong giai đoạn thử nghiệm. Một số tính năng có thể chưa hoàn thiện. Mọi góp ý của bạn đều giúp chúng tôi cải thiện hệ thống.
             </p>
           </form>
+          {demoEnabled && onDemoLogin && (
+            <section aria-label="Đăng nhập thử nghiệm" className="mt-5 border-t border-slate-100 pt-4">
+              <p className="text-xs font-semibold text-slate-600">Chế độ thử nghiệm cục bộ</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void onDemoLogin('student')}
+                  className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Thử với vai trò học sinh
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void onDemoLogin('lecturer')}
+                  className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Thử với vai trò giáo viên
+                </button>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-500">
+                Dùng tài khoản demo do backend local cấp; không dùng tài khoản thật.
+              </p>
+            </section>
+          )}
           <button type="button" onClick={onBackToLanding} className="mt-4 text-sm font-medium text-blue-700 hover:text-blue-900">
             Tìm hiểu về EduFlow
           </button>

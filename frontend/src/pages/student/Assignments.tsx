@@ -144,6 +144,7 @@ function AssignmentCard({
                 <button
                   type="submit"
                   disabled={saving}
+                  data-guide-target={!saving ? "student-assignment-submit" : undefined}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {submitted ? <CheckCircle2 className="h-4 w-4" /> : <Send className="h-4 w-4" />}
@@ -295,7 +296,7 @@ export function Assignments() {
       ) : !error && assignments.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500">{t(language, "Hiện chưa có bài tập được giao cho các lớp của bạn.")}</p>
       ) : !error ? (
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={t(language, "Danh sách bài tập")}>
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={t(language, "Danh sách bài tập")} data-guide-target="student-assignments-list">
           {assignments.map((assignment) => (
             <AssignmentCard
               key={assignment.id}

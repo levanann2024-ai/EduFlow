@@ -394,7 +394,7 @@ export function StudentProfile({
       )}
 
       <div className={isTeacher ? '' : 'grid gap-5 lg:grid-cols-[1.05fr_0.95fr]'}>
-      {!isTeacher && <section aria-labelledby="learning-journey-title" className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-5 shadow-sm sm:p-6">
+      {!isTeacher && <section data-guide-target="shared-profile-activity" aria-labelledby="learning-journey-title" className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><Activity className="h-5 w-5" /></span>
@@ -577,7 +577,7 @@ export function StudentProfile({
             <p className="mt-1 text-sm text-slate-500">{t(language, 'studentProfile.security.description')}</p>
           </div>
           </div>
-          <form onSubmit={(event) => void requestPasswordChange(event)} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <form data-guide-target="shared-profile-security" onSubmit={(event) => void requestPasswordChange(event)} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label className="block text-sm font-medium text-slate-700">
             {t(language, 'studentProfile.password.current')}
             <input required type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder={t(language, 'studentProfile.password.current.placeholder')} />

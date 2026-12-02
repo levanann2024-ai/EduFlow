@@ -124,7 +124,7 @@ export function SavedResources({ role, onOpen }: {
       </header>
 
       {legacy && !('error' in legacy) && (
-        <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+        <section data-guide-target="shared-saved-import" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
           <h2 className="font-bold">{t(language, "Dữ liệu đã lưu cũ trên trình duyệt")}</h2>
           <p>{t(language, "Dữ liệu này có thể bao gồm nội dung của tài khoản khác đã dùng cùng trình duyệt. Chỉ nhập nếu bạn đã kiểm tra và muốn đưa dữ liệu vào tài khoản hiện tại.")}</p>
           {importedRaw === null ? (
@@ -144,7 +144,7 @@ export function SavedResources({ role, onOpen }: {
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
           <label className="relative block"><Search className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-            <input aria-label={t(language, "Tìm nội dung đã lưu")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(language, "Tìm theo tên hoặc môn học")} className="input-field w-full pl-10" />
+            <input data-guide-target="shared-saved-search" aria-label={t(language, "Tìm nội dung đã lưu")} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(language, "Tìm theo tên hoặc môn học")} className="input-field w-full pl-10" />
           </label>
           <select aria-label={t(language, "Lọc loại nội dung")} className="input-field" value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">{t(language, "Tất cả nội dung")}</option>
@@ -166,7 +166,7 @@ export function SavedResources({ role, onOpen }: {
               <p className="mt-2 text-sm text-slate-500">{items.length ? t(language, "Thử từ khóa hoặc bộ lọc khác.") : t(language, "Chọn ngôi sao trên nội dung bạn muốn xem lại để lưu vào đây.")}</p>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul data-guide-target="shared-saved-items" className="divide-y divide-slate-100">
               {visible.map((item) => {
                 const key = `${item.type}:${item.id}`;
                 const canPreview = item.type === 'answer' || item.type === 'question' || item.type === 'lesson';

@@ -23,6 +23,7 @@ async function requireAuth(req, res, next, { allowMissingSchool = false } = {}) 
         userId: claims.sub,
         sessionId: null,
         role: claims.role,
+        email: null,
         gender: null,
         adminScope: claims.role === 'admin' ? 'system' : null,
         schoolIds: [],
@@ -37,7 +38,7 @@ async function requireAuth(req, res, next, { allowMissingSchool = false } = {}) 
       return res.status(401).json({ success: false, message: 'Phiên đăng nhập không hợp lệ.' });
     }
     const result = await getPool().query(
-      `SELECT u.id, u.role, u.admin_scope, u.must_change_password, u.profile_completed_at,
+      `SELECT u.id, u.email, u.role, u.admin_scope, u.must_change_password, u.profile_completed_at,
               teacher_profile.gender AS teacher_gender,
               COALESCE(array_agg(sm.school_id) FILTER (
                 WHERE sm.status = 'active' AND sc.status = 'active'
@@ -77,6 +78,7 @@ async function requireAuth(req, res, next, { allowMissingSchool = false } = {}) 
       userId: user.id,
       sessionId: claims.sid,
       role: user.role,
+      email: user.email,
       adminScope: user.admin_scope,
       schoolIds: user.school_ids,
       mustChangePassword: user.must_change_password,

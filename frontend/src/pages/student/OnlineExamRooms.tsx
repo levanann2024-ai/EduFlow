@@ -351,7 +351,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
       </main>
     ) : (
     <main className="animate-fadeIn space-y-5 pb-8">
-      <section className="space-y-3" aria-label={t(language, "Lọc phòng thi")}>
+      <section className="space-y-3" aria-label={t(language, "Lọc phòng thi")} data-guide-target="student-online-exam-filters">
         <div className="flex gap-2 overflow-x-auto pb-1">
           {statusTabs.map((tab) => {
             const count = statusCounts[tab.id];
@@ -393,7 +393,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
           </p>
         )}
         {filteredRooms.length > 0 ? (
-          <section aria-label={t(language, "Danh sách phòng thi")} className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <section aria-label={t(language, "Danh sách phòng thi")} className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3" data-guide-target="student-online-exam-list">
             {filteredRooms.map(renderRoomCard)}
           </section>
         ) : loadingRooms ? (

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { ArrowLeft, Camera, Star, Maximize2, Minimize2, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Paperclip, Plus, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Camera, CircleHelp, Star, Maximize2, Minimize2, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Paperclip, Plus, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import type { ChatMessage, Role } from '@/types';
 import { useSavedItems } from '@/pages/student/savedItems';
 import { MathText } from '@/components/MathText';
@@ -13,7 +13,15 @@ import { useAppLanguage } from '@/i18n/AppLanguageContext';
 import { t } from '@/i18n/i18n';
 import 'katex/dist/katex.min.css';
 
-function SpeechButton({ speech, disabled }: { speech: ReturnType<typeof useSpeechInput>; disabled: boolean }) {
+function SpeechButton({
+  speech,
+  disabled,
+  guideTarget,
+}: {
+  speech: ReturnType<typeof useSpeechInput>;
+  disabled: boolean;
+  guideTarget?: string;
+}) {
   const language = useAppLanguage();
   const label = speech.listening
     ? t(language, "Dừng nhập giọng nói")
@@ -21,6 +29,7 @@ function SpeechButton({ speech, disabled }: { speech: ReturnType<typeof useSpeec
   return (
     <button
       type="button"
+      data-guide-target={guideTarget}
       onClick={speech.toggle}
       disabled={disabled || speech.stopping}
       aria-label={label}
@@ -616,7 +625,7 @@ function useIsMobileChat() {
   return isMobile;
 }
 
-export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gender, initialSubject, initialPrompt, autoSendInitialPrompt = false, onInitialPromptConsumed, initialImage, onInitialImageConsumed, initialConversationId, onExit, isDemo = false }: { role: Role; userName: string; userId?: string; avatarUrl?: string; studentId?: string; gender?: AuthUser['gender']; initialSubject?: string; initialPrompt?: string; autoSendInitialPrompt?: boolean; onInitialPromptConsumed?: () => void; initialImage?: File | null; onInitialImageConsumed?: () => void; initialConversationId?: string; onExit?: () => void; isDemo?: boolean }) {
+export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gender, initialSubject, initialPrompt, autoSendInitialPrompt = false, onInitialPromptConsumed, initialImage, onInitialImageConsumed, initialConversationId, onExit, onShowGuide, isDemo = false }: { role: Role; userName: string; userId?: string; avatarUrl?: string; studentId?: string; gender?: AuthUser['gender']; initialSubject?: string; initialPrompt?: string; autoSendInitialPrompt?: boolean; onInitialPromptConsumed?: () => void; initialImage?: File | null; onInitialImageConsumed?: () => void; initialConversationId?: string; onExit?: () => void; onShowGuide?: () => void; isDemo?: boolean }) {
   const language = useAppLanguage();
   const userInitials = userName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toLocaleUpperCase('vi');
   const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages(role, gender, language));
@@ -1019,7 +1028,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       >
         {historyOpen && <button type="button" aria-label={t(language, "Đóng lịch sử chat")} onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
         {historyOpen && (
-          <aside className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white shadow-xl md:relative md:w-56 md:shrink-0 md:bg-slate-50 md:shadow-none xl:w-72">
+          <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white shadow-xl md:relative md:w-56 md:shrink-0 md:bg-slate-50 md:shadow-none xl:w-72">
             <div className="p-1 md:p-3">
               <button type="button" aria-label={t(language, "Cuộc trò chuyện mới")} disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
                 <Plus className="h-4 w-4 shrink-0" /> <span className="md:hidden">{t(language, "Chat mới")}</span><span className="hidden md:inline">{t(language, "Cuộc trò chuyện mới")}</span>
@@ -1058,7 +1067,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   <ArrowLeft className="h-4 w-4" /> {t(language, "Thoát")}
                 </button>
               )}
-              <button type="button" onClick={() => setHistoryOpen((open) => !open)} aria-label={t(language, historyOpen ? 'chat.history.collapse' : 'chat.history.expand')} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
+              <button type="button" data-guide-target="shared-ai-chat-history" onClick={() => setHistoryOpen((open) => !open)} aria-label={t(language, historyOpen ? 'chat.history.collapse' : 'chat.history.expand')} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
                 {historyOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
               </button>
               <div className="hidden min-w-0 md:block">
@@ -1067,6 +1076,18 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {onShowGuide && (
+                <button
+                  type="button"
+                  onClick={onShowGuide}
+                  data-guide-target="help-button"
+                  aria-label={t(language, 'Mở hướng dẫn sử dụng')}
+                  title={t(language, 'Mở hướng dẫn sử dụng')}
+                  className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 md:hidden"
+                >
+                  <CircleHelp className="h-5 w-5" aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
@@ -1086,7 +1107,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
 
           {error && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{error}</p>}
           {saved.error && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{saved.error}</p>}
-          <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} style={mobileComposerStyle} className="fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] border-t border-slate-100 bg-white p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:p-3 md:static md:z-auto md:w-full md:max-w-none md:self-stretch md:shadow-none">
+          <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] border-t border-slate-100 bg-white p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:p-3 md:static md:z-auto md:w-full md:max-w-none md:self-stretch md:shadow-none">
             <SpeechStatus speech={speech} />
             {selectedImage && (
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-2">
@@ -1101,8 +1122,8 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               <div className="flex min-w-0 items-end gap-1.5 xl:flex-1 xl:gap-2">
                 <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { handleImageSelection(event.target.files?.[0]); event.target.value = ''; }} />
                 <input ref={cameraInputRef} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={(event) => { handleImageSelection(event.target.files?.[0]); event.target.value = ''; }} />
-                <div className="relative shrink-0 xl:hidden">
-                  <button type="button" disabled={thinking} onClick={() => setMobileToolsOpen((open) => !open)} aria-label={t(language, "Thêm tùy chọn")} aria-expanded={mobileToolsOpen} className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
+                <div data-guide-target="student-ai-chat-attachment" className="relative shrink-0 xl:hidden">
+                  <button type="button" data-guide-target="student-ai-chat-options" disabled={thinking} onClick={() => setMobileToolsOpen((open) => !open)} aria-label={t(language, "Thêm tùy chọn")} aria-expanded={mobileToolsOpen} className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
                     <Plus className="h-5 w-5" />
                   </button>
                   {mobileToolsOpen && (
@@ -1111,7 +1132,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                         <Paperclip className="h-4 w-4" /> {t(language, "Chọn ảnh")}
                       </button>
                       <label className="block px-3 pt-2 text-xs font-medium text-slate-500" htmlFor="student-mobile-chat-style">{t(language, "Phong cách trả lời")}</label>
-                      <select id="student-mobile-chat-style" aria-label={t(language, "Chế độ trả lời của EduBot")} value={explanationStyle} onChange={(event) => { updateExplanationStyle(event.target.value as ExplanationStyle); setMobileToolsOpen(false); }} disabled={thinking} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-50">
+                      <select id="student-mobile-chat-style" data-guide-target="student-ai-chat-options" aria-label={t(language, "Chế độ trả lời của EduBot")} value={explanationStyle} onChange={(event) => { updateExplanationStyle(event.target.value as ExplanationStyle); setMobileToolsOpen(false); }} disabled={thinking} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-50">
                         <option value="concise">{t(language, "Ngắn gọn — giải luôn")}</option>
                         <option value="detailed">{t(language, "Chi tiết — giải đầy đủ")}</option>
                         <option value="thinking">{t(language, "Tư duy — hỏi gợi mở")}</option>
@@ -1120,7 +1141,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   )}
                 </div>
                 <div className="hidden shrink-0 items-end gap-1 xl:flex">
-                  <button type="button" disabled={thinking} onClick={() => imageInputRef.current?.click()} aria-label={t(language, "Đính kèm ảnh")} title={t(language, "Chọn ảnh hoặc dán ảnh")} className="shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
+                  <button type="button" data-guide-target="student-ai-chat-attachment" disabled={thinking} onClick={() => imageInputRef.current?.click()} aria-label={t(language, "Đính kèm ảnh")} title={t(language, "Chọn ảnh hoặc dán ảnh")} className="shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Paperclip className="h-5 w-5" />
                   </button>
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
@@ -1130,6 +1151,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                 <textarea
                   ref={textareaRef}
                   value={input}
+                  data-guide-target="student-ai-chat-input"
                   onChange={(event) => setInput(event.target.value)}
                   onPaste={handlePasteImage}
                   onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }}
@@ -1138,17 +1160,18 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   className="min-h-10 max-h-40 min-w-0 flex-1 resize-none overflow-y-hidden rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-5 text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 xl:resize-y sm:px-4 sm:py-3"
                 />
                 <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
-                  <SpeechButton speech={speech} disabled={thinking} />
+                  <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Camera className="h-5 w-5" />
                   </button>
                 </div>
-                <button type="submit" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:hidden" aria-label={t(language, "Gửi tin nhắn")}>
+                <button type="submit" data-guide-target="student-ai-chat-send" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:hidden" aria-label={t(language, "Gửi tin nhắn")}>
                   <Send className="h-4 w-4" />
                 </button>
               </div>
               <div className="flex shrink-0 items-center justify-end gap-2">
                 <select
+                  data-guide-target="student-ai-chat-options"
                   aria-label={t(language, "Chế độ trả lời của EduBot")}
                   title={t(language, "Chọn phong cách trả lời")}
                   value={explanationStyle}
@@ -1161,9 +1184,9 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   <option value="thinking">{t(language, "Tư duy — hỏi gợi mở")}</option>
                 </select>
                 <div className="hidden xl:block">
-                  <SpeechButton speech={speech} disabled={thinking} />
+                  <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
                 </div>
-                <button type="submit" disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex">
+                <button type="submit" data-guide-target="student-ai-chat-send" disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex">
                   {t(language, "Gửi")} <Send className="h-4 w-4" />
                 </button>
               </div>
@@ -1180,7 +1203,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     >
       {historyOpen && <button type="button" aria-label="Đóng lịch sử chat" onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
       {historyOpen && (
-        <aside className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white shadow-xl md:relative md:w-56 md:shrink-0 md:bg-slate-50 md:shadow-none xl:w-72">
+        <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white shadow-xl md:relative md:w-56 md:shrink-0 md:bg-slate-50 md:shadow-none xl:w-72">
           <div className="p-1 md:p-3">
             <button type="button" aria-label="Cuộc trò chuyện mới" disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
               <Plus className="h-4 w-4 shrink-0" /> <span className="md:hidden">Chat mới</span><span className="hidden md:inline">Cuộc trò chuyện mới</span>
@@ -1213,7 +1236,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       <section className="flex min-h-0 min-w-0 flex-1 flex-col md:p-3 lg:p-4">
         <header className="flex min-h-12 items-center justify-between border-b border-slate-100 px-3 py-1.5 md:card md:mb-3 md:px-4 md:py-3">
           <div className="flex items-center gap-2.5">
-            <button type="button" onClick={() => setHistoryOpen((open) => !open)} aria-label={historyOpen ? 'Thu gọn lịch sử chat' : 'Mở lịch sử chat'} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
+            <button type="button" data-guide-target="shared-ai-chat-history" onClick={() => setHistoryOpen((open) => !open)} aria-label={historyOpen ? 'Thu gọn lịch sử chat' : 'Mở lịch sử chat'} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
               {historyOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
             </button>
             <img src="/eduflow-mark.png" alt="" className="hidden h-8 w-8 rounded-xl object-cover md:block" />
@@ -1223,6 +1246,18 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {onShowGuide && (
+              <button
+                type="button"
+                onClick={onShowGuide}
+                data-guide-target="help-button"
+                aria-label="Mở hướng dẫn sử dụng"
+                title="Mở hướng dẫn sử dụng"
+                className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 md:hidden"
+              >
+                <CircleHelp className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
@@ -1287,7 +1322,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
           <div ref={endRef} />
         </div>
         {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
-        <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} style={mobileComposerStyle} className="card fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:p-3 md:static md:z-auto md:mt-3 md:w-full md:max-w-none md:self-stretch md:shadow-none">
+        <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="card fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:p-3 md:static md:z-auto md:mt-3 md:w-full md:max-w-none md:self-stretch md:shadow-none">
           {role === 'lecturer' && <SpeechStatus speech={speech} />}
           {selectedImage && (
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-2">
@@ -1302,7 +1337,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { handleImageSelection(event.target.files?.[0]); event.target.value = ''; }} />
             <input ref={cameraInputRef} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={(event) => { handleImageSelection(event.target.files?.[0]); event.target.value = ''; }} />
             <div className="relative shrink-0 xl:hidden">
-              <button type="button" disabled={thinking} onClick={() => setMobileToolsOpen((open) => !open)} aria-label="Thêm tùy chọn" aria-expanded={mobileToolsOpen} className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
+              <button type="button" data-guide-target="shared-ai-chat-options" disabled={thinking} onClick={() => setMobileToolsOpen((open) => !open)} aria-label="Thêm tùy chọn" aria-expanded={mobileToolsOpen} className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
                 <Plus className="h-5 w-5" />
               </button>
               {mobileToolsOpen && (
@@ -1311,7 +1346,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                     <Paperclip className="h-4 w-4" /> Chọn ảnh
                   </button>
                   <label className="block px-3 pt-2 text-xs font-medium text-slate-500" htmlFor="teacher-mobile-chat-style">Phong cách trả lời</label>
-                  <select id="teacher-mobile-chat-style" aria-label="Chế độ trả lời của EduBot" value={explanationStyle} onChange={(event) => { updateExplanationStyle(event.target.value as ExplanationStyle); setMobileToolsOpen(false); }} disabled={thinking} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-50">
+                  <select id="teacher-mobile-chat-style" data-guide-target="shared-ai-chat-options" aria-label="Chế độ trả lời của EduBot" value={explanationStyle} onChange={(event) => { updateExplanationStyle(event.target.value as ExplanationStyle); setMobileToolsOpen(false); }} disabled={thinking} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-50">
                     <option value="concise">Ngắn gọn — giải luôn</option>
                     <option value="detailed">Chi tiết — giải đầy đủ</option>
                     <option value="thinking">Tư duy — hỏi gợi mở</option>

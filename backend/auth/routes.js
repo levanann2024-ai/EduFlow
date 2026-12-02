@@ -14,6 +14,7 @@ const {
   acceptInvitation,
   changePassword,
   completeProfile,
+  createUserAccount,
   createInvitation,
   createSchool,
   loadUser,
@@ -26,6 +27,7 @@ const {
   updateUserEmail,
   updateAvatar,
 } = require('./service');
+const { isPrimarySystemAdmin } = require('./primary-admin');
 const { hashRefreshToken, signDemoToken } = require('./tokens');
 
 const router = express.Router();
@@ -182,6 +184,9 @@ router.post('/invitations/accept', requireTrustedOrigin, loginLimiter, asyncRout
 
 router.post('/invitations', requireTrustedOrigin, requireAuth, requireAccountReady, requireRole('admin'), asyncRoute(async (req, res) => {
   const { email, role, schoolId } = req.body ?? {};
+  if (role === 'admin' && !isPrimarySystemAdmin(req.auth)) {
+    return res.status(403).json({ success: false, message: 'Chỉ quản trị viên chính được quản lý tài khoản quản trị viên trường.' });
+  }
   if (typeof email !== 'string' || email.length > 254) {
     return res.status(400).json({ success: false, message: 'Email không hợp lệ.' });
   }
@@ -198,6 +203,27 @@ router.post('/invitations', requireTrustedOrigin, requireAuth, requireAccountRea
     invitationToken: invitation.token,
     expiresAt: invitation.expiresAt,
   });
+}));
+
+router.post('/users', requireTrustedOrigin, requireAuth, requireAccountReady, requirePersistentAccount, requireRole('admin'), asyncRoute(async (req, res) => {
+  const bodyKeys = Object.keys(req.body ?? {});
+  if (
+    bodyKeys.length !== 4
+    || !['email', 'fullName', 'role', 'schoolId'].every((key) => bodyKeys.includes(key))
+    || typeof req.body.email !== 'string'
+    || typeof req.body.fullName !== 'string'
+    || typeof req.body.role !== 'string'
+    || typeof req.body.schoolId !== 'string'
+  ) {
+    return res.status(400).json({ success: false, message: 'Thông tin tạo tài khoản không hợp lệ.' });
+  }
+  const user = await createUserAccount({
+    ...req.body,
+    systemAdmin: req.auth.adminScope === 'system',
+    allowedSchoolIds: req.auth.schoolIds,
+    primarySystemAdmin: isPrimarySystemAdmin(req.auth),
+  });
+  return res.status(201).json({ success: true, user });
 }));
 
 router.get('/schools', requireAuth, requireAccountReady, requireRole('admin'), asyncRoute(async (req, res) => {
@@ -230,6 +256,7 @@ router.patch('/users/:userId/email', requireTrustedOrigin, requireAuth, requireA
     actorUserId: req.auth.userId,
     allowedSchoolIds: req.auth.schoolIds,
     systemAdmin: req.auth.adminScope === 'system',
+    primarySystemAdmin: isPrimarySystemAdmin(req.auth),
   });
   return res.json({ success: true, user });
 }));
@@ -242,6 +269,7 @@ router.patch('/users/:userId/status', requireTrustedOrigin, requireAuth, require
     actorUserId: req.auth.userId,
     allowedSchoolIds: req.auth.schoolIds,
     systemAdmin: req.auth.adminScope === 'system',
+    primarySystemAdmin: isPrimarySystemAdmin(req.auth),
   });
   return res.json({ success: true, user });
 }));
@@ -254,6 +282,7 @@ router.post('/users/:userId/password-reset', requireTrustedOrigin, requireAuth, 
     actorUserId: req.auth.userId,
     allowedSchoolIds: req.auth.schoolIds,
     systemAdmin: req.auth.adminScope === 'system',
+    primarySystemAdmin: isPrimarySystemAdmin(req.auth),
   });
   return res.json({ success: true, user });
 }));
@@ -281,6 +310,31 @@ router.put('/avatar', requireTrustedOrigin, requireAuth, requirePersistentAccoun
   await updateAvatar(req.auth.userId, req.body?.avatar);
   const user = await loadUser(req.auth.userId);
   return res.json({ success: true, user });
+}));
+
+router.get('/onboarding-progress', requireAuth, requireAccountReady, requirePersistentAccount, requireRole('student', 'lecturer'), asyncRoute(async (req, res) => {
+  const result = await getPool().query(
+    `SELECT page_key
+       FROM user_onboarding_progress
+      WHERE user_id = $1 AND role = $2
+      ORDER BY page_key`,
+    [req.auth.userId, req.auth.role],
+  );
+  return res.json({ success: true, completedPageKeys: result.rows.map((row) => row.page_key) });
+}));
+
+router.put('/onboarding-progress/:pageKey', requireTrustedOrigin, requireAuth, requireAccountReady, requirePersistentAccount, requireRole('student', 'lecturer'), asyncRoute(async (req, res) => {
+  const { pageKey } = req.params;
+  if (typeof pageKey !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageKey) || pageKey.length > 80) {
+    return res.status(400).json({ success: false, message: 'Trang hướng dẫn không hợp lệ.' });
+  }
+  await getPool().query(
+    `INSERT INTO user_onboarding_progress (user_id, role, page_key)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (user_id, role, page_key) DO NOTHING`,
+    [req.auth.userId, req.auth.role, pageKey],
+  );
+  return res.json({ success: true });
 }));
 
 router.get('/me', requireAuth, asyncRoute(async (req, res) => {

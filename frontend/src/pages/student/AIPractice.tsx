@@ -277,6 +277,7 @@ export function AIPractice({
             <textarea
               id="practice-natural-prompt"
               value={naturalPrompt}
+              data-guide-target="student-ai-practice-setup"
               onChange={(event) => setNaturalPrompt(event.target.value)}
               placeholder={t(language, "Ví dụ: Luyện 5 câu dao động điều hòa lớp 11")}
               rows={3}
@@ -377,6 +378,7 @@ export function AIPractice({
                 <label htmlFor="practice-topic" className="mb-2 block text-sm font-medium text-slate-700">{t(language, "Chủ đề")}</label>
                 <input
                   id="practice-topic"
+                  data-guide-target="student-ai-practice-setup"
                   className="input-field"
                   placeholder={t(language, "VD: Hàm số bậc hai")}
                   value={topic}
@@ -519,7 +521,7 @@ export function AIPractice({
                 </button>
               </div>
             ) : phase === 'answering' && currentQuestion ? (
-              <div className="card space-y-5 p-5 sm:p-7">
+              <div data-guide-target="student-ai-practice-session" className="card space-y-5 p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
                     <p className="text-sm font-semibold text-blue-700">{mode === 'practice' ? t(language, "Luyện tập") : t(language, "Đang làm đề")}</p>
@@ -605,7 +607,7 @@ export function AIPractice({
               </div>
             ) : phase === 'results' ? (
               <div className="space-y-4">
-                <div className="card flex flex-wrap items-center justify-between gap-4 border-blue-100 bg-blue-50 p-5 sm:p-7">
+                <div data-guide-target="student-ai-practice-result" className="card flex flex-wrap items-center justify-between gap-4 border-blue-100 bg-blue-50 p-5 sm:p-7">
                   <div>
                     <p className="font-semibold text-blue-800">{mode === 'practice' ? t(language, "Hoàn thành luyện tập") : t(language, "Kết quả bài làm")}</p>
                     <h3 className="mt-1 text-2xl font-bold text-slate-900">{t(language, "Đúng")}: {correctCount}/{questions.length} {t(language, "câu")}</h3>

@@ -1030,7 +1030,7 @@ export function AIQuizGenerator({
       <div className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-14rem)] lg:min-h-0 lg:grid-cols-3 lg:grid-rows-1 lg:overflow-hidden">
         {/* Config panel */}
         <div className="lg:col-span-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
-          <div className="card p-4">
+          <div data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-4">
 
             {assessmentType && (
               <div className="mb-4 space-y-3 border-b border-slate-100 pb-4">
@@ -1494,7 +1494,7 @@ export function AIQuizGenerator({
                   </label>
                 </div>
               )}
-              <button onClick={handleGenerate} disabled={(!(assessmentType && isVietnamese && !hasReadingSection) && !assessmentTopic.trim() && !(examMode && !isVietnamese && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese && !isEnglish && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+              <button data-guide-target="teacher-lesson-builder-generate" onClick={handleGenerate} disabled={(!(assessmentType && isVietnamese && !hasReadingSection) && !assessmentTopic.trim() && !(examMode && !isVietnamese && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese && !isEnglish && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 {generating ? (
                   <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Đang tạo...</>
                 ) : (
@@ -1506,7 +1506,7 @@ export function AIQuizGenerator({
         </div>
 
         {/* Results */}
-        <div className="lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+        <div data-guide-target="teacher-lesson-builder-content" data-guide-large-target className="lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-800">
               {assessmentType === 'official' ? 'Xem trước bài kiểm tra chính thức' : assessmentType === 'practice' ? 'Xem trước bài tập tự luyện' : 'Kết quả tạo câu hỏi'}
@@ -1528,7 +1528,7 @@ export function AIQuizGenerator({
                     <p className="font-semibold text-slate-800 text-sm">{assessmentType === 'official' ? 'Đã tạo đề kiểm tra' : assessmentType === 'practice' ? 'Đã tạo bài tập tự luyện' : `Đã tạo ${questions.length} câu hỏi`}</p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-3">
+                <div data-guide-target="teacher-lesson-builder-output-actions" className="flex flex-wrap items-center justify-end gap-3">
                   <button onClick={handleGenerate} className="btn-ghost">
                     <RefreshCw className="w-3.5 h-3.5" /> Tạo lại
                   </button>
@@ -1538,6 +1538,7 @@ export function AIQuizGenerator({
                   <button
                     disabled={examMode && !isVietnamese && !isEnglish && (!sectionPointsValid || !generatedStructureMatches)}
                     onClick={beginSaving}
+                    data-guide-target="teacher-lesson-builder-save"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" /> {saveLabel}

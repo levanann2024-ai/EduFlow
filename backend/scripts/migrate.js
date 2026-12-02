@@ -442,6 +442,11 @@ const MIGRATIONS = [
     file: path.join(__dirname, '..', 'db', 'migrations', '048_teacher_exam_session_termination.sql'),
     preflight: null,
   },
+  {
+    name: '049_user_onboarding_progress',
+    file: path.join(__dirname, '..', 'db', 'migrations', '049_user_onboarding_progress.sql'),
+    preflight: null,
+  },
 ];
 
 const CORE_TABLES = [
@@ -461,6 +466,7 @@ const CORE_TABLES = [
 const APPLICATION_TABLES = [
   ...CORE_TABLES,
   'user_notification_reads',
+  'user_onboarding_progress',
   'student_learning_activity',
   'student_term_grades',
   'class_assignments',

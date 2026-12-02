@@ -424,7 +424,7 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
       )}
 
       {/* 2. Danh sách menu ở giữa có đường gạch nhỏ (border-t) phía trên mỗi mục */}
-      <nav aria-label="Điều hướng chính" className={`flex-1 space-y-1 overflow-y-auto py-3 ${iconOnly ? 'px-2' : tightSpacingViewport ? 'px-1.5' : 'px-3'}`}>
+      <nav data-guide-target="navigation" aria-label="Điều hướng chính" className={`flex-1 space-y-1 overflow-y-auto py-3 ${iconOnly ? 'px-2' : tightSpacingViewport ? 'px-1.5' : 'px-3'}`}>
         {sections.map((section, sectionIndex) => {
           const sectionId = `sidebar-section-${sectionIndex}`;
           const sectionExpanded = iconOnly || (role !== 'lecturer' && role !== 'student')
@@ -435,6 +435,7 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
             {!iconOnly && (role === 'lecturer' || role === 'student' ? (
               <button
                 type="button"
+                data-guide-target={`navigation-section-${sectionIndex}`}
                 aria-expanded={sectionExpanded}
                 aria-controls={sectionId}
                 onClick={() => setExpandedSections((expanded) => ({
@@ -451,10 +452,10 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
                   : <ChevronDown className="h-3.5 w-3.5 shrink-0" />}
               </button>
             ) : (
-              <h2 className="px-3 py-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500">{section.label}</h2>
+              <h2 data-guide-target={`navigation-section-${sectionIndex}`} className="px-3 py-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500">{section.label}</h2>
             ))}
             <div id={sectionId} hidden={!sectionExpanded} className="space-y-1">
-              {section.items.map((item) => {
+              {section.items.map((item, itemIndex) => {
                 const active = isMenuItemActive(role, item, current);
                 const Icon = menuIcons[item.id];
                 const highlight = item.highlight;
@@ -462,6 +463,7 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
                 return (
                   <button
                     key={item.id}
+                    data-guide-target={iconOnly && itemIndex === 0 ? `navigation-section-${sectionIndex}` : undefined}
                     onClick={() => {
                       newMenuBadges.markSeen(item.id);
                       onNavigate(item.id);
@@ -491,7 +493,7 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
 
       {/* 3. Phần Cài đặt cố định ở đáy sidebar */}
       <div className={`shrink-0 border-t border-slate-800 bg-slate-900 py-3 ${iconOnly ? 'px-2' : tightSpacingViewport ? 'px-1.5' : 'px-3'}`}>
-        <button onClick={() => { newMenuBadges.markSeen('settings'); onNavigate('settings'); }} title={iconOnly ? (language === 'en' ? 'Settings' : 'Cài đặt') : undefined} aria-label={iconOnly ? (language === 'en' ? 'Settings' : 'Cài đặt') : undefined} className={`nav-item relative flex w-full items-center rounded-lg py-2 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800/50 hover:text-slate-200 ${iconOnly ? 'justify-center px-2' : tightSpacingViewport ? 'gap-1.5 px-1.5' : 'gap-3 px-3'}`}>
+        <button data-guide-target="navigation-settings" onClick={() => { newMenuBadges.markSeen('settings'); onNavigate('settings'); }} title={iconOnly ? (language === 'en' ? 'Settings' : 'Cài đặt') : undefined} aria-label={iconOnly ? (language === 'en' ? 'Settings' : 'Cài đặt') : undefined} className={`nav-item relative flex w-full items-center rounded-lg py-2 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800/50 hover:text-slate-200 ${iconOnly ? 'justify-center px-2' : tightSpacingViewport ? 'gap-1.5 px-1.5' : 'gap-3 px-3'}`}>
           <Settings className="w-[18px] h-[18px]" />
           {!iconOnly && <span className="min-w-0 flex-1 truncate">{language === 'en' ? 'Settings' : 'Cài đặt'}</span>}
           {newMenuBadges.isNew('settings') && !iconOnly && <NewItemBadge />}
@@ -515,15 +517,15 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
   return (
     <>
       {menuOpen && (
-        <div className="md:hidden fixed inset-0 z-[55]" onClick={() => setMenuOpen(false)}>
+        <div className="md:hidden fixed inset-0 z-[65]" onClick={() => setMenuOpen(false)}>
           <div className="absolute inset-0 bg-slate-950/30" />
           <nav
             aria-label="Tất cả trang"
             className="absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] inset-x-3 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            {menus[role].map((section) => (
-              <section key={section.label} className="mb-3 last:mb-0">
+            {menus[role].map((section, sectionIndex) => (
+              <section key={section.label} data-guide-target={`navigation-section-${sectionIndex}`} className="mb-3 last:mb-0">
                 <h2 className="px-3 py-2 text-[0.6875rem] font-semibold text-slate-500 uppercase tracking-wider">{sectionLabel(language, section.label)}</h2>
                 {section.items.map((item) => {
                   const Icon = menuIcons[item.id];
@@ -547,16 +549,33 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
                 })}
               </section>
             ))}
+            <section className="mt-3 border-t border-slate-100 pt-2">
+              <button
+                type="button"
+                data-guide-target="navigation-settings-mobile"
+                onClick={() => {
+                  newMenuBadges.markSeen('settings');
+                  onNavigate('settings');
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Settings className="h-[18px] w-[18px] shrink-0 text-slate-500" />
+                <span className="flex-1">{language === 'en' ? 'Settings' : 'Cài đặt'}</span>
+                {newMenuBadges.isNew('settings') && <NewItemBadge />}
+              </button>
+            </section>
           </nav>
         </div>
       )}
-      <div className="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 border-t border-slate-800 z-50 px-1 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex justify-around">
+      <div data-guide-target="navigation" className="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 border-t border-slate-800 z-50 px-1 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex justify-around">
         {items.map((item) => {
           const active = isMenuItemActive(role, item, current);
           const Icon = menuIcons[item.id];
           return (
           <button
             key={item.id}
+            data-guide-target={item.id === 'dashboard' ? 'navigation-dashboard' : undefined}
             onClick={() => {
               newMenuBadges.markSeen(item.id);
               onNavigate(item.id);
@@ -575,6 +594,7 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
         })}
         <button
           onClick={() => setMenuOpen((open) => !open)}
+          data-guide-target="navigation-more"
           aria-expanded={menuOpen}
           className={`flex flex-col items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
             menuOpen ? 'text-blue-400' : 'text-slate-500'
@@ -803,6 +823,7 @@ export function TopBar({
           <button
             type="button"
             onClick={onShowGuide}
+            data-guide-target="help-button"
             aria-label={language === 'en' ? 'Open user guide' : 'Mở hướng dẫn sử dụng'}
             title={language === 'en' ? 'User guide' : 'Hướng dẫn sử dụng'}
             className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -828,7 +849,7 @@ export function TopBar({
           </button>
         )}
         <div className="group relative">
-          <button type="button" aria-haspopup="menu" className="flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+          <button type="button" data-guide-target="account-menu" aria-haspopup="menu" className="flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             {avatarUrl ? (
               <img src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
             ) : (

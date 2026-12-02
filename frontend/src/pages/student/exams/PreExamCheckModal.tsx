@@ -184,7 +184,7 @@ export function PreExamCheckModal({
             </section>
           )}
 
-          <section aria-label={t(language, 'preExam.devices.label')} className="space-y-3">
+          <section aria-label={t(language, 'preExam.devices.label')} className="space-y-3" data-guide-target="student-exam-check">
             <div>
               <h3 className="font-semibold text-slate-900">{t(language, 'preExam.devices.label')}</h3>
               <p className="mt-1 text-xs leading-5 text-slate-500">

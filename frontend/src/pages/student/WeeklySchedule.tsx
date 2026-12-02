@@ -67,7 +67,7 @@ export function WeeklySchedule({
   const selectedDay = weekDays[activeDayIndex];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white" data-guide-target={editable ? 'teacher-schedule-grid' : 'student-schedule-week'} data-guide-large-target={editable ? '' : undefined}>
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
         <h2 className="font-semibold text-slate-900">{sessionLabel}</h2>
         <span className="text-xs font-medium text-slate-500">{t(language, 'weeklySchedule.period.count', { count: periodCount })}</span>
@@ -135,6 +135,7 @@ export function WeeklySchedule({
                     type="button"
                     className={cellClass}
                     onClick={() => onSelectCell?.(weekday, period, entry)}
+                    data-guide-target={editable && period === 1 ? 'teacher-schedule-grid-next' : undefined}
                     aria-label={t(language, entry ? 'weeklySchedule.cell.edit' : 'weeklySchedule.cell.add', { period, day: selectedDay?.label ?? '' })}
                   >
                     {content}
@@ -231,6 +232,7 @@ export function WeeklySchedule({
                           type="button"
                           className={cellClass}
                           onClick={() => onSelectCell?.(weekday, period, entry)}
+                          data-guide-target={editable && weekday === 1 && period === 1 ? 'teacher-schedule-grid-next' : undefined}
                           aria-label={t(language, entry ? 'weeklySchedule.cell.edit' : 'weeklySchedule.cell.add', { period, day: weekDays[dayIndex].label })}
                         >
                           {content}

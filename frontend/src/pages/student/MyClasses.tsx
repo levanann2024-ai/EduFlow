@@ -12,6 +12,7 @@ import {
   FileImage,
   FileText,
   Link2,
+  LoaderCircle,
   Mic,
   MicOff,
   Paperclip,
@@ -69,6 +70,7 @@ import { localizeStudentSubject, t } from '@/i18n/i18n';
 interface MyClassesProps {
   studentUserId: string;
   isDemo?: boolean;
+  isGuideActive?: boolean;
   onOpenSchedule: () => void;
   initialSubjectCode: string | null;
   initialSubjectView: 'lessons' | 'assignments' | 'exam' | null;
@@ -78,6 +80,7 @@ interface MyClassesProps {
   initialResourceId?: string | null;
   initialAssignmentId?: string | null;
   routeSubjectSlug: string | null;
+  onActiveTabChange: (tab: 'lesson' | 'assignment' | 'exam') => void;
   onSubjectSelected: (subject: string) => void;
   onExitGroup: () => void;
   onAskAI: (prompt: string, subject?: string) => void;
@@ -251,11 +254,106 @@ function scoreColor(score: number) {
   return `rgb(${channels.join(' ')})`;
 }
 
+function TourAssignmentExample() {
+  const [answer, setAnswer] = useState('x^2 + 2x + 1 = 0');
+  const [normalized, setNormalized] = useState(false);
+  const [formatting, setFormatting] = useState(false);
+  const [formatError, setFormatError] = useState('');
+  const speech = useSpeechInput((transcript) => {
+    setAnswer((current) => `${current}${current && !/\s$/.test(current) ? ' ' : ''}${transcript}`);
+    setNormalized(false);
+    setFormatError('');
+  });
+  const normalizeAnswer = async () => {
+    if (!answer.trim() || formatting) return;
+    setFormatting(true);
+    setFormatError('');
+    setNormalized(false);
+    try {
+      const response = await authenticatedFetch('/api/ai/format-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: answer }),
+      });
+      const result: {
+        success: boolean;
+        data?: { formattedText?: string };
+        message?: string;
+      } = await response.json();
+      const formattedText = result.data?.formattedText;
+      if (!response.ok || !result.success || typeof formattedText !== 'string' || !formattedText.trim()) {
+        throw new Error('Không thể chuẩn hóa câu trả lời. Vui lòng thử lại.');
+      }
+      setAnswer(formattedText.trim());
+      setNormalized(true);
+    } catch {
+      setFormatError('Không thể chuẩn hóa câu trả lời. Vui lòng thử lại.');
+    } finally {
+      setFormatting(false);
+    }
+  };
+
+  return (
+    <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <p className="text-sm font-bold text-blue-700">Bài tự luận mẫu · chỉ trong hướng dẫn</p>
+      <div className="mt-3 rounded-xl bg-slate-50 p-4 text-base leading-7 text-slate-800">
+        <MathText text="Giải phương trình x^2 + 2x + 1 = 0 và trình bày cách làm." />
+      </div>
+      <label data-guide-target="student-assignment-answer" className="mt-4 block text-sm font-semibold text-slate-700">
+        Câu trả lời
+        <MathAnswerEditor
+          value={answer}
+          editable={!formatting}
+          onChange={(value) => {
+            setAnswer(value);
+            setNormalized(false);
+            setFormatError('');
+          }}
+          onBlur={() => setNormalized(false)}
+        />
+      </label>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-guide-target="student-assignment-normalize"
+          onClick={() => void normalizeAnswer()}
+          disabled={formatting || !answer.trim()}
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-wait disabled:opacity-60"
+        >
+          {formatting
+            ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang gửi...</>
+            : <><Sparkles className="h-4 w-4" /> Chuẩn hóa ký hiệu</>}
+        </button>
+        <button
+          type="button"
+          data-guide-target="student-assignment-mic"
+          onClick={() => speech.toggle()}
+          disabled={formatting}
+          className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${
+            speech.listening
+              ? 'border-rose-200 bg-rose-50 text-rose-700'
+              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {speech.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {speech.listening ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
+        </button>
+      </div>
+      {formatting && <p role="status" className="mt-2 text-xs text-blue-700">Đang chuẩn hóa ký hiệu LaTeX...</p>}
+      {normalized && <p role="status" className="mt-2 text-xs text-emerald-700">Đã chuẩn hóa ký hiệu; câu trả lời chưa được nộp.</p>}
+      {formatError && <p role="alert" className="mt-2 text-xs text-rose-700">{formatError}</p>}
+      {speech.error && <p role="alert" className="mt-2 text-xs text-rose-700">{speech.error}</p>}
+      <p className="mt-3 text-xs leading-5 text-slate-500">Có thể thử nhập, chuẩn hóa hoặc đọc câu trả lời. Nội dung mẫu chỉ nằm trong trình duyệt; tour không lưu hay nộp bài.</p>
+    </article>
+  );
+}
+
 export function MyClasses(props: MyClassesProps) {
   const language = useAppLanguage();
   const {
     studentUserId,
     isDemo = false,
+    isGuideActive = false,
     initialSubjectCode,
     initialSubjectView,
     initialSubjectTopic,
@@ -264,6 +362,7 @@ export function MyClasses(props: MyClassesProps) {
     initialResourceId,
     initialAssignmentId,
     routeSubjectSlug,
+    onActiveTabChange,
     onSubjectSelected,
     onExitGroup,
     onAskAI,
@@ -294,6 +393,9 @@ export function MyClasses(props: MyClassesProps) {
   const [activeTab, setActiveTab] = useState<'lesson' | 'assignment' | 'exam'>(() => (
     initialSubjectView === 'assignments' ? 'assignment' : initialSubjectView === 'exam' ? 'exam' : 'lesson'
   ));
+  useEffect(() => {
+    onActiveTabChange(activeTab);
+  }, [activeTab, onActiveTabChange]);
   const [contentSidebarHidden, setContentSidebarHidden] = useState(false);
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
@@ -437,7 +539,7 @@ export function MyClasses(props: MyClassesProps) {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      refreshGeneration.current += 1;
+      // StrictMode replays this cleanup; keep the in-flight initial load valid.
       assignmentDetailRefreshController.current?.abort();
     };
   }, []);
@@ -1212,8 +1314,17 @@ export function MyClasses(props: MyClassesProps) {
           </button>
         </header>
         <div className={`grid min-h-[min(72vh,760px)] ${contentSidebarHidden ? 'grid-cols-1' : 'lg:grid-cols-[360px_minmax(0,1fr)]'}`}>
-          {!contentSidebarHidden && <aside id="student-class-content-sidebar" className="min-w-0 overflow-x-hidden border-b border-slate-200 bg-slate-50/70 p-4 lg:border-b-0 lg:border-r sm:p-5">
-            <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label={t(language, "Nội dung lớp học")}>
+          {!contentSidebarHidden && <aside
+            id="student-class-content-sidebar"
+            data-guide-target={activeTab === 'lesson'
+              ? 'student-subject-lessons-sidebar'
+              : activeTab === 'assignment'
+                ? 'student-subject-assignment-sidebar'
+                : 'student-subject-exam-sidebar'}
+            data-guide-large-target=""
+            className="min-w-0 overflow-x-hidden border-b border-slate-200 bg-slate-50/70 p-4 lg:border-b-0 lg:border-r sm:p-5"
+          >
+            <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label={t(language, "Nội dung lớp học")} data-guide-target="student-subject-tabs">
               <button
                 id="student-lessons-tab"
                 type="button"
@@ -1233,6 +1344,7 @@ export function MyClasses(props: MyClassesProps) {
                 role="tab"
                 aria-selected={activeTab === 'assignment'}
                 aria-controls="student-assignments-panel"
+                data-guide-target="student-subject-assignment-tab"
                 onClick={() => setActiveTab('assignment')}
                 className={`inline-flex min-h-10 items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs font-semibold ${
                   activeTab === 'assignment' ? 'bg-rose-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
@@ -1249,6 +1361,7 @@ export function MyClasses(props: MyClassesProps) {
                 role="tab"
                 aria-selected={activeTab === 'exam'}
                 aria-controls="student-exams-panel"
+                data-guide-target="student-subject-exam-tab"
                 onClick={() => setActiveTab('exam')}
                 className={`inline-flex min-h-10 items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs font-semibold ${
                   activeTab === 'exam' ? 'bg-blue-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
@@ -1472,10 +1585,18 @@ export function MyClasses(props: MyClassesProps) {
               </div>
             )}
           </aside>}
-          <main className="min-w-0 px-5 py-7 sm:px-8 sm:py-10 lg:px-12">
+          <main
+            className="min-w-0 px-5 py-7 sm:px-8 sm:py-10 lg:px-12"
+            data-guide-large-target=""
+            data-guide-target={activeTab === 'lesson'
+              ? 'student-subject-lesson-content'
+              : activeTab === 'assignment' ? 'student-subject-assignment-content' : 'student-subject-exam-content'}
+          >
             {loadError && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{loadError}</p>}
             {bookmarkError && !(activeTab === 'assignment' && selectedAssignment) && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{bookmarkError}</p>}
-            {activeTab === 'exam' ? (
+            {activeTab === 'assignment' && isGuideActive ? (
+              <TourAssignmentExample />
+            ) : activeTab === 'exam' ? (
               <StudentExamResults
                 results={selectedGroupExamResults}
                 loading={examResultsLoading}
@@ -1492,11 +1613,12 @@ export function MyClasses(props: MyClassesProps) {
             ) : activeTab === 'assignment' && selectedAssignmentSummary ? selectedAssignment ? (
               <article className="mx-auto max-w-4xl">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <h1 className="min-w-0 flex-1 text-2xl font-bold text-slate-950 sm:text-3xl">{selectedAssignment.title}</h1>
+                  <h1 data-guide-target="student-class-assignment" className="min-w-0 flex-1 text-2xl font-bold text-slate-950 sm:text-3xl">{selectedAssignment.title}</h1>
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {canEditAssignment(selectedAssignment, currentTime) && (
                       <button
                         type="button"
+                        data-guide-target="student-assignment-normalize"
                         disabled={!hasAnswersToFormat || formattingAnswerIndex !== null || speech.listening}
                         onClick={() => void handleFormatAllAnswers()}
                         className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1631,7 +1753,7 @@ export function MyClasses(props: MyClassesProps) {
                           <div className="text-base leading-7 text-slate-800">
                             <MathText text={withAssignmentQuestionPoints(question.content, assignmentQuestionMaximums[index])} />
                           </div>
-                          <label className="mt-4 block text-sm font-semibold text-slate-700">
+                          <label data-guide-target="student-assignment-answer" className="mt-4 block text-sm font-semibold text-slate-700">
                             Câu trả lời
                             {assignmentAnswerValues[index]?.trim() && editingAnswerIndex !== index ? (
                               canEditAssignment(selectedAssignment, currentTime) ? (
@@ -1675,6 +1797,7 @@ export function MyClasses(props: MyClassesProps) {
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
+                                data-guide-target="student-assignment-mic"
                                 disabled={formattingAnswerIndex !== null}
                                 onClick={() => toggleSpeechForAnswer(index)}
                                 className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${speech.listening && speechTargetIndex.current === index ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
@@ -1749,7 +1872,7 @@ export function MyClasses(props: MyClassesProps) {
                   ) : (
                     <>
                       <div className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-base leading-7 text-slate-700">{selectedAssignment.description}</div>
-                      <label className="mt-5 block text-sm font-semibold text-slate-700">
+                      <label data-guide-target="student-assignment-answer" className="mt-5 block text-sm font-semibold text-slate-700">
                         {selectedAssignment.submittedAt ? 'Bài làm đã nộp' : 'Câu trả lời'}
                         {responseText.trim() && !editingPlainAnswer ? (
                           canEditAssignment(selectedAssignment, currentTime) ? (
@@ -1791,6 +1914,7 @@ export function MyClasses(props: MyClassesProps) {
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <button
                             type="button"
+                            data-guide-target="student-assignment-mic"
                             disabled={formattingAnswerIndex !== null}
                             onClick={() => toggleSpeechForAnswer(-1)}
                             className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${speech.listening && speechTargetIndex.current === -1 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
@@ -1950,7 +2074,7 @@ export function MyClasses(props: MyClassesProps) {
           <div className="flex gap-2">
             <label className="relative">
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(language, "Tìm lớp, môn, giáo viên")} className="input-field w-96 h-10 pl-9 pr-3 text-sm" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(language, "Tìm lớp, môn, giáo viên")} className="input-field w-96 h-10 pl-9 pr-3 text-sm" data-guide-target="student-classes-search" />
             </label>
             <select className="input-field h-10 px-3 text-sm" value={semester} onChange={(event) => setSemester(event.target.value as Semester)}>
               <option value="Kỳ 1">{t(language, "Học kỳ 1")}</option>
@@ -1980,8 +2104,8 @@ export function MyClasses(props: MyClassesProps) {
           </div>
         )}
         {!loading && !loadError && groups.length > 0 && !filteredGroups.length && <p className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">{t(language, "Không tìm thấy lớp học phù hợp.")}</p>}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {filteredGroups.map((group) => {
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-guide-target="student-classes-list">
+          {filteredGroups.map((group, index) => {
             const termAssignments = group.assignments.filter((item) => item.semester === semester && item.submittedAt === null);
             const groupExamResults = examResults.filter((result) => (
               result.classId === group.classId
@@ -1996,7 +2120,12 @@ export function MyClasses(props: MyClassesProps) {
               && item.subject === group.subject
               && item.academicYear === group.academicYear);
             return (
-              <article key={group.key} style={{ zoom: 0.9 }} className="group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6">
+              <article
+                key={group.key}
+                data-guide-target={index === 0 ? 'student-classes-first-subject' : undefined}
+                style={{ zoom: 0.9 }}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6"
+              >
                 <button
                   type="button"
                   aria-label={unreadExamCount > 0
@@ -2050,8 +2179,8 @@ export function MyClasses(props: MyClassesProps) {
                     )}
                   </div>
                   <div className="pointer-events-auto relative mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-                    <button type="button" onClick={() => openGroup(group, 'lesson')} className="min-h-11 rounded-lg bg-blue-600 px-2 text-sm font-semibold text-white transition hover:bg-blue-700">{t(language, "Tài liệu")}</button>
-                    <button type="button" onClick={() => openGroup(group, 'assignment')} className="min-h-11 rounded-lg border border-slate-200 px-2 text-sm font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">{t(language, 'phrase:Bài tập::Assignments')}</button>
+                    <button type="button" data-guide-target={index === 0 ? 'student-classes-first-subject-resources' : undefined} onClick={() => openGroup(group, 'lesson')} className="min-h-11 rounded-lg bg-blue-600 px-2 text-sm font-semibold text-white transition hover:bg-blue-700">{t(language, "Tài liệu")}</button>
+                    <button type="button" data-guide-target={index === 0 ? 'student-classes-first-subject-assignments' : undefined} onClick={() => openGroup(group, 'assignment')} className="min-h-11 rounded-lg border border-slate-200 px-2 text-sm font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">{t(language, 'phrase:Bài tập::Assignments')}</button>
                   </div>
                 </div>
               </article>

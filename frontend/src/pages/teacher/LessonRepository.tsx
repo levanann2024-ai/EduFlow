@@ -2033,6 +2033,7 @@ export function LessonRepository({
           role="tab"
           aria-selected={activeTab === 'create'}
           onClick={() => setActiveTab('create')}
+          data-guide-target="teacher-lessons-create-tab"
           className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold ${activeTab === 'create' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-blue-50'}`}
         >
           <CloudUpload className="h-4 w-4" /> Đăng tài liệu / bài tập
@@ -2042,6 +2043,7 @@ export function LessonRepository({
           role="tab"
           aria-selected={activeTab === 'review'}
           onClick={() => setActiveTab('review')}
+          data-guide-target="teacher-lessons-review-tab"
           className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold ${activeTab === 'review' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-blue-50'}`}
         >
           <Eye className="h-4 w-4" /> Kiểm tra bài giảng
@@ -2051,16 +2053,16 @@ export function LessonRepository({
       {activeTab === 'create' && (
       <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-visible md:overflow-y-auto lg:grid-cols-[minmax(0,1fr)_260px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <div className="order-last flex min-h-0 flex-col gap-3 lg:order-none lg:overflow-y-auto lg:pr-1">
-          <section className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
+          <section data-guide-target="teacher-lessons-editor" data-guide-large-target className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-950">
               <CloudUpload className="h-5 w-5 text-blue-600" /> 1. Tạo nội dung
             </h2>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Loại nội dung">
+              <div data-guide-target="teacher-lessons-content-type" className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Loại nội dung">
                 <button type="button" onClick={() => setContentType('lesson')} aria-pressed={contentType === 'lesson'} className={`h-full rounded-md px-3 text-xs font-semibold transition-colors ${contentType === 'lesson' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'}`}>Bài giảng</button>
                 <button type="button" onClick={() => setContentType('assignment')} aria-pressed={contentType === 'assignment'} className={`h-full rounded-md px-3 text-xs font-semibold transition-colors ${contentType === 'assignment' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'}`}>Bài tập</button>
               </div>
-              <div className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Cách tạo tài liệu">
+              <div data-guide-target="teacher-lessons-entry-mode" className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Cách tạo tài liệu">
                 <button
                   role="tab"
                   aria-selected={entryMode === 'write'}
@@ -2080,7 +2082,7 @@ export function LessonRepository({
               </div>
             </div>
             {entryMode === 'write' ? (
-              <div className="space-y-2">
+              <div data-guide-target="teacher-lessons-content-input" className="space-y-2">
                 <textarea
                   ref={documentContentTextareaRef}
                   hidden={hasComposedLessonContent || (Boolean(documentContent.trim()) && !editingDocumentContent)}
@@ -2172,6 +2174,7 @@ export function LessonRepository({
                     <button
                       type="button"
                       onClick={() => { void runDocumentAssistant(); }}
+                      data-guide-target="teacher-lessons-advanced"
                       disabled={aiBusy || !documentContent.trim()}
                       aria-label="Trình bày nâng cao toàn bộ nội dung bằng AI"
                       className="inline-flex items-center gap-1.5 rounded-md border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-[0.6875rem] font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
@@ -2185,6 +2188,7 @@ export function LessonRepository({
                     <button
                       type="button"
                       onClick={() => setEditorOpen(true)}
+                      data-guide-target="teacher-lessons-rich-editor"
                       disabled={editorDraftLoading || publishing}
                       title="Mở môi trường soạn bài chuyên nghiệp"
                       aria-label="Mở môi trường soạn bài chuyên nghiệp"
@@ -2202,6 +2206,7 @@ export function LessonRepository({
                         grade: selectedClass?.grade ?? '',
                         topic: lesson.trim() || chapter.trim(),
                       })}
+                      data-guide-target="teacher-lessons-assignment-editor"
                       title="Mở trình soạn bài tập theo câu hỏi"
                       aria-label="Mở trình soạn bài tập theo câu hỏi"
                       className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
@@ -2214,6 +2219,7 @@ export function LessonRepository({
             ) : (
               <>
                 <div
+                  data-guide-target="teacher-lessons-content-input"
                   onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
                   onDragLeave={() => setDragging(false)}
                   onDrop={onDrop}
@@ -2249,7 +2255,7 @@ export function LessonRepository({
             )}
           </section>
 
-          <section className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
+          <section data-guide-target="teacher-lessons-chapter" className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-blue-950">
               <BookOpen className="h-5 w-5 text-blue-600" /> 2. Gắn chương - bài
             </h2>
@@ -2370,7 +2376,7 @@ export function LessonRepository({
             </div>
           </section>
 
-          <section className="shrink-0 rounded-xl border border-blue-100 bg-white p-2.5 shadow-sm">
+          <section data-guide-target="teacher-lessons-metadata" className="shrink-0 rounded-xl border border-blue-100 bg-white p-2.5 shadow-sm">
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-950">
               {contentType === 'lesson'
                 ? <SelectedResourceTypeIcon className={`h-5 w-5 ${getLearningResourceType(resourceType).color}`} />
@@ -2426,6 +2432,7 @@ export function LessonRepository({
           <button
             onClick={sendFiles}
             disabled={publishing}
+            data-guide-target="teacher-lessons-publish"
             className="inline-flex min-h-14 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 text-base font-bold text-white shadow-md transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:opacity-60"
           >
             <Send className="h-5 w-5" /> {publishing ? 'Đang đăng...' : contentType === 'lesson' ? 'Đăng bài giảng' : 'Giao bài tập'}
@@ -2433,7 +2440,7 @@ export function LessonRepository({
         </div>
 
         <div className="order-first flex min-h-0 flex-col gap-3 lg:order-last lg:h-full lg:overflow-y-auto lg:pr-1">
-          <section className="flex shrink-0 flex-col rounded-xl border border-blue-100 bg-white p-2.5 shadow-sm">
+          <section data-guide-target="teacher-lessons-classes" data-guide-large-target className="flex shrink-0 flex-col rounded-xl border border-blue-100 bg-white p-2.5 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-blue-950">
                 <BookOpen className="h-4 w-4 text-blue-600" /> Chọn lớp nhận
@@ -2477,7 +2484,7 @@ export function LessonRepository({
               <h2 className="flex items-center gap-2 text-sm font-semibold text-blue-950"><Clock3 className="h-4 w-4 text-blue-600" /> Tài liệu mới đăng</h2>
               <span className="text-[0.625rem] font-medium text-blue-600">{loadingRecent ? 'Đang tải...' : 'Gần đây'}</span>
             </div>
-            <div className="max-h-[300px] divide-y divide-slate-100 overflow-y-auto">
+            <div data-guide-target="teacher-lessons-list" className="max-h-[300px] divide-y divide-slate-100 overflow-y-auto">
               {recentEntries.map((entry) => {
                 const resourceType = entry.kind === 'lesson'
                   ? getLearningResourceType(entry.resourceType ?? 'lesson')
@@ -2565,7 +2572,7 @@ export function LessonRepository({
             </div>
           </header>
           <div className="grid min-h-0 flex-1 lg:grid-cols-[360px_minmax(0,1fr)]">
-            <aside className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-b border-slate-200 bg-slate-50/70 p-4 lg:border-b-0 lg:border-r sm:p-5">
+            <aside data-guide-target="teacher-lessons-review-sidebar" data-guide-large-target className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-b border-slate-200 bg-slate-50/70 p-4 lg:border-b-0 lg:border-r sm:p-5">
               <div className="mb-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Nội dung học sinh">
                 <button
                   type="button"
@@ -2763,6 +2770,7 @@ export function LessonRepository({
                                           <li key={resource.id} className="min-w-0">
                                             <button
                                               type="button"
+                                              data-guide-target="teacher-lessons-review-resource"
                                               onClick={() => {
                                                 setSelectedReviewId(resource.id);
                                                 setSelectedReviewAssignmentId(null);
@@ -3015,7 +3023,7 @@ export function LessonRepository({
                 </nav>
               ) : <p className="py-3 text-sm text-slate-500">{selectedClass ? 'Không có bài tập còn hạn trong học kỳ này.' : 'Chọn lớp để xem bài tập.'}</p>)}
             </aside>
-            <article className="min-h-0 overflow-y-auto p-5 sm:p-8">
+            <article data-guide-target="teacher-lessons-preview" data-guide-large-target className="min-h-0 overflow-y-auto p-5 sm:p-8">
               {reviewPreviewTab === 'assignment' && selectedReviewAssignmentSummary
                 && (reviewAssignmentLoading || reviewAssignmentError) ? (
                 <div role={reviewAssignmentError ? 'alert' : 'status'} className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
@@ -3149,6 +3157,7 @@ export function LessonRepository({
                       <button
                         type="button"
                         onClick={() => setEditingReview(true)}
+                        data-guide-target="teacher-lessons-review-edit"
                         className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50"
                       >
                         <Edit3 className="h-4 w-4" /> Chỉnh sửa
@@ -3191,6 +3200,7 @@ export function LessonRepository({
                         <button
                           type="button"
                           onClick={() => void saveReviewedLesson()}
+                          data-guide-target="teacher-lessons-review-publish"
                           disabled={publishing}
                           className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                         >
@@ -3302,6 +3312,7 @@ export function LessonRepository({
                                 reviewEditorDocumentRef.current = reviewEditorDocument ?? selectedReviewResource.editorDocument;
                                 setReviewEditorOpen(true);
                               }}
+                              data-guide-target="teacher-lessons-edit"
                               className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50"
                             >
                               <Pencil className="h-4 w-4" /> Sửa nội dung
@@ -3311,15 +3322,24 @@ export function LessonRepository({
                           <p className="mt-3 text-xs text-slate-500">Chỉnh sửa trong trình soạn thảo rồi nhấn “Đăng lại” để lưu và gửi bản mới cho học sinh.</p>
                         </section>
                       ) : (
-                        <label className="block text-sm font-semibold text-slate-700">Nội dung bài giảng
-                          <textarea
-                            value={reviewDraft.content}
-                            onChange={(event) => setReviewDraft((current) => ({ ...current, content: event.target.value }))}
-                            maxLength={50000}
-                            rows={12}
-                            className="input-field mt-1 min-h-56 resize-y whitespace-pre-wrap text-sm leading-6"
-                          />
-                        </label>
+                        <section className="rounded-xl border border-slate-200 bg-white p-4">
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-semibold text-slate-700">Nội dung bài giảng</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                reviewEditorDocumentRef.current = reviewEditorDocument;
+                                setReviewEditorOpen(true);
+                              }}
+                              data-guide-target="teacher-lessons-edit"
+                              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+                            >
+                              <Pencil className="h-4 w-4" /> Sửa nội dung
+                            </button>
+                          </div>
+                          <MathText text={reviewDraft.content || 'Chưa có nội dung dạng văn bản.'} className="whitespace-pre-wrap text-sm leading-6 text-slate-700" variant="lesson" />
+                          <p className="mt-3 text-xs text-slate-500">Chỉnh sửa trong trình soạn thảo rồi nhấn “Đăng lại” để gửi bản mới cho học sinh.</p>
+                        </section>
                       )}
                       <p className="text-xs text-slate-500">Tệp hiện tại được giữ nguyên nếu không chọn tệp thay thế. Nhấn “Đăng lại” để học sinh thấy bản cập nhật.</p>
                     </div>
@@ -3397,8 +3417,7 @@ export function LessonRepository({
       {activeTab === 'review'
         && reviewEditorOpen
         && selectedReviewResource
-        && selectedClass
-        && reviewEditorDocument && (
+        && selectedClass && (
           <LessonEditor
             title={reviewDraft.title}
             initialMarkdown={reviewDraft.content}

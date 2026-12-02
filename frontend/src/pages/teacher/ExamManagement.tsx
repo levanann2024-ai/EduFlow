@@ -104,7 +104,7 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
   return (
     <main className="space-y-4">
       <div className="flex justify-end">
-        <button onClick={createExam} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+        <button onClick={createExam} data-guide-target="teacher-exams-create" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
           <Plus className="h-4 w-4" /> Soạn bài kiểm tra
         </button>
       </div>
@@ -121,7 +121,7 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
             <option value="">Tất cả khối lớp</option>
             {grades.map((grade) => <option key={grade}>{grade}</option>)}
           </select>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input-field">
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} data-guide-target="teacher-exams-status" className="input-field">
             <option value="">Mọi trạng thái</option>
             <option value="draft">Bản nháp</option>
             <option value="ready">Sẵn sàng sử dụng</option>
@@ -137,7 +137,7 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
             <p className="mt-1 max-w-md text-sm text-slate-500">{exams.length ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Bấm Soạn bài kiểm tra để tạo đề trong môi trường chỉnh sửa. Đề sẽ được lưu vào cơ sở dữ liệu.'}</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div data-guide-target="teacher-exams-list" className="divide-y divide-slate-100">
             {filteredExams.map((exam) => (
               <article key={exam.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="min-w-0">

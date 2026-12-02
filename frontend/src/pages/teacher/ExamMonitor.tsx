@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   acknowledgeTeacherExamObjectCheck,
   getTeacherExamObjectEvidence,
@@ -27,7 +27,14 @@ import { summarizeExamBehaviorLogs } from './examBehaviorLogSummary';
 import { countStudentTabSwitches } from './examSessionEventCounts';
 import { needsTeacherReview } from '@/utils/examReviewCriteria';
 import { findPendingConsecutivePhoneAlert } from '@/utils/phoneReviewPause';
-import type { ExamBehaviorLog, ExamRoomRecord, ExamRoomStatus, ExamSessionStatus } from './examRoomDemoData';
+import {
+  demoCalculatorObjectCheckEventId,
+  demoPhoneObjectCheckEventId,
+  type ExamBehaviorLog,
+  type ExamRoomRecord,
+  type ExamRoomStatus,
+  type ExamSessionStatus,
+} from './examRoomDemoData';
 import { sortByVietnameseName } from './studentSorting';
 
 const roomStatusLabels: Record<ExamRoomStatus, string> = {
@@ -195,6 +202,7 @@ export function ExamMonitor({
   const selectedSession = selectedRoom?.sessions.find((session) => session.id === selectedSessionId);
   const selectedObjectCheckRoomId = selectedRoom?.id;
   const selectedRoomIsDemo = selectedRoom?.isDemo;
+  const selectedDemoObjectChecks = selectedRoomIsDemo ? selectedSession?.objectChecks : undefined;
   const selectedBehaviorLogGroups = useMemo(
     () => summarizeExamBehaviorLogs(selectedSession?.behaviorLogs ?? []),
     [selectedSession?.behaviorLogs],
@@ -251,8 +259,11 @@ export function ExamMonitor({
     (session) => studentLogClassFilter === 'all' || session.className.trim() === studentLogClassFilter,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (openRoomId) {
+      evidenceRequestId.current += 1;
+      setEvidenceLoadingId(null);
+      setSelectedEvidence(null);
       setSelectedRoomId(openRoomId);
       setStudentLogClassFilter('all');
       setDetailTab('overview');
@@ -266,8 +277,13 @@ export function ExamMonitor({
   }, []);
 
   useEffect(() => {
-    if (!selectedObjectCheckRoomId || selectedRoomIsDemo || !selectedSessionId) {
+    if (!selectedObjectCheckRoomId || !selectedSessionId) {
       setObjectChecks([]);
+      setObjectCheckError('');
+      return undefined;
+    }
+    if (selectedRoomIsDemo) {
+      setObjectChecks(selectedDemoObjectChecks ?? []);
       setObjectCheckError('');
       return undefined;
     }
@@ -291,10 +307,10 @@ export function ExamMonitor({
       active = false;
       window.clearInterval(timer);
     };
-  }, [selectedObjectCheckRoomId, selectedRoomIsDemo, selectedSessionId]);
+  }, [selectedDemoObjectChecks, selectedObjectCheckRoomId, selectedRoomIsDemo, selectedSessionId]);
 
   useEffect(() => () => {
-    if (selectedEvidence?.url) URL.revokeObjectURL(selectedEvidence.url);
+    if (selectedEvidence?.url?.startsWith('blob:')) URL.revokeObjectURL(selectedEvidence.url);
   }, [selectedEvidence?.url]);
 
   useEffect(() => () => {
@@ -366,6 +382,15 @@ export function ExamMonitor({
   };
 
   const openObjectEvidence = async (roomId: string, sessionId: string, eventId: string) => {
+    if (selectedRoom?.isDemo) {
+      setSelectedEvidence({
+        eventId,
+        url: '/demo-phone-evidence.png',
+        loading: false,
+        error: null,
+      });
+      return;
+    }
     const requestId = evidenceRequestId.current + 1;
     evidenceRequestId.current = requestId;
     setEvidenceLoadingId(eventId);
@@ -410,7 +435,17 @@ export function ExamMonitor({
       : event.reviewStatus === 'REVIEWED' ? 'Đã xem' : 'Không cần xem';
 
     return (
-      <article key={event.id} className={`rounded-xl border border-slate-200 border-l-4 ${tone} p-4 text-base`}>
+      <article
+        key={event.id}
+        data-guide-target={selectedRoom?.isDemo
+          ? event.eventId === demoPhoneObjectCheckEventId
+            ? 'teacher-exam-monitor-phone-demo-result'
+            : event.eventId === demoCalculatorObjectCheckEventId
+              ? 'teacher-exam-monitor-calculator-demo-result'
+              : undefined
+          : undefined}
+        className={`rounded-xl border border-slate-200 border-l-4 ${tone} p-4 text-base`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h4 className="font-bold text-slate-950">
@@ -430,7 +465,7 @@ export function ExamMonitor({
           </span>
         </div>
         {event.reason && (
-          <details className="mt-3 rounded-lg bg-white/80 p-3">
+          <details open={selectedRoom?.isDemo} className="mt-3 rounded-lg bg-white/80 p-3">
             <summary className="cursor-pointer font-semibold text-slate-800">Nhận xét</summary>
             <p className="mt-2 text-sm leading-6 text-slate-700">{event.reason}</p>
           </details>
@@ -440,6 +475,7 @@ export function ExamMonitor({
             type="button"
             disabled={evidenceLoadingId !== null}
             onClick={() => void openObjectEvidence(selectedRoom.id, selectedSession.id, event.eventId)}
+            data-guide-target={event.hasEvidence ? 'teacher-exam-monitor-object-evidence-open' : undefined}
             className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-50"
           >
             {evidenceLoadingId === event.eventId
@@ -471,7 +507,7 @@ export function ExamMonitor({
           </div>
         </div>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <header className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 p-5 sm:p-6">
+          <header data-guide-target="teacher-exam-monitor-room" className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 p-5 sm:p-6">
             <div className="min-w-0">
               <div className="flex items-start gap-3">
                 <div className="min-w-0">
@@ -483,8 +519,8 @@ export function ExamMonitor({
               </div>
             </div>
           </header>
-          <nav className="flex flex-wrap gap-1 border-b border-slate-100 px-3 pt-2">
-            {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setDetailTab(tab.id)} className={`rounded-t-lg border-b-2 px-3 py-2.5 text-sm font-semibold ${detailTab === tab.id ? 'border-blue-700 text-blue-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{tab.label}</button>)}
+          <nav data-guide-target="teacher-exam-monitor-tabs" data-guide-active-tab={detailTab} className="flex flex-wrap gap-1 border-b border-slate-100 px-3 pt-2">
+            {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setDetailTab(tab.id)} data-guide-target={tab.id === 'events' ? 'teacher-exam-monitor-events-tab' : undefined} className={`rounded-t-lg border-b-2 px-3 py-2.5 text-sm font-semibold ${detailTab === tab.id ? 'border-blue-700 text-blue-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{tab.label}</button>)}
           </nav>
 
           {detailTab === 'overview' && (
@@ -495,7 +531,7 @@ export function ExamMonitor({
                 <article className="rounded-xl border border-amber-100 bg-amber-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-amber-800"><AlertTriangle className="h-4 w-4" /> Cần xem</div><p className="mt-2 text-2xl font-black text-slate-950">{selectedRoom.sessions.filter(needsTeacherReview).length}<span className="text-base font-semibold text-slate-500"> / {selectedRoom.studentCount}</span></p></article>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
-                <article className="flex h-full flex-col rounded-xl border border-slate-200 border-t-4 border-t-blue-500 bg-white p-5 md:min-h-[440px]">
+                <article data-guide-target="teacher-exam-monitor-schedule-card" data-guide-large-target className="flex h-full flex-col rounded-xl border border-slate-200 border-t-4 border-t-blue-500 bg-white p-5 md:min-h-[440px]">
                   <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><CalendarClock className="h-5 w-5 text-blue-600" /> Lịch thi</h2>
                   <dl className="mt-4 flex flex-1 flex-col gap-3">
                     <div className="flex flex-1 flex-col justify-center rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-100 p-5">
@@ -526,7 +562,7 @@ export function ExamMonitor({
                     </div>
                   </dl>
                 </article>
-                <article className="rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white p-5">
+                <article data-guide-target="teacher-exam-monitor-exam-card" data-guide-large-target className="rounded-xl border border-slate-200 border-t-4 border-t-indigo-500 bg-white p-5">
                   <h2 className="flex items-center gap-2 font-bold text-slate-900"><FileText className="h-4 w-4 text-indigo-600" /> Đề thi</h2>
                   <p className="mt-3 text-lg font-bold leading-7 text-slate-950">{selectedRoom.examSnapshot.title}</p>
                   <div className="mt-4">
@@ -551,7 +587,7 @@ export function ExamMonitor({
                   </div>
                 </article>
               </div>
-              <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <article data-guide-target="teacher-exam-monitor-students" data-guide-large-target className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <div className="border-b border-slate-100 px-4 py-3">
                   <h2 className="font-bold text-slate-900">Danh sách học sinh trong lớp</h2>
                 </div>
@@ -636,7 +672,7 @@ export function ExamMonitor({
           {detailTab === 'events' && (
             <section className="space-y-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-semibold text-slate-900">Nhật ký học sinh</h2>
+                <h2 data-guide-target="teacher-exam-monitor-review" className="font-semibold text-slate-900">Nhật ký học sinh</h2>
                 <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
                   <span>Lọc theo lớp</span>
                   <select
@@ -656,7 +692,7 @@ export function ExamMonitor({
               ) : visibleStudentLogSessions.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Không có học sinh trong lớp đã chọn.</p>
               ) : (
-                <ol className="space-y-2">
+                <ol data-guide-target="teacher-exam-monitor-events" data-guide-large-target className="space-y-2">
                   {visibleStudentLogSessions.map((session) => {
                     const behaviorLogs = session.behaviorLogs ?? [];
                     const hasLogs = behaviorLogs.length > 0;
@@ -719,6 +755,11 @@ export function ExamMonitor({
                               type="button"
                               onClick={() => setSelectedSessionId(session.id)}
                               aria-label={`Xem chi tiết nhật ký của ${session.studentName}`}
+                              data-guide-target={
+                                !selectedRoom.isDemo || (session.objectChecks?.length ?? 0) > 0
+                                  ? 'teacher-exam-monitor-session-details'
+                                  : undefined
+                              }
                               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-800 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
                             >
                               <Eye className="h-4 w-4" aria-hidden="true" />
@@ -745,7 +786,7 @@ export function ExamMonitor({
                 <button type="button" onClick={() => setSelectedSessionId(null)} aria-label="Đóng chi tiết" className="shrink-0 rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button>
               </header>
               <div className="flex-1 space-y-4 overflow-y-auto p-5">
-                <section aria-label="Nhật ký hoạt động" className="space-y-3">
+                <section data-guide-target="teacher-exam-monitor-selected-session-activity" aria-label="Nhật ký hoạt động" className="space-y-3">
                   <h3 className="text-lg font-bold text-slate-950">Nhật ký hoạt động</h3>
                   {selectedBehaviorLogGroups.length > 0 ? (
                     <ul className="space-y-3">
@@ -793,7 +834,7 @@ export function ExamMonitor({
                     </details>
                   )}
                 </section>
-                <section aria-label="Kết quả kiểm tra vật thể" className="space-y-3">
+                <section data-guide-target="teacher-exam-monitor-object-checks" data-guide-large-target aria-label="Kết quả kiểm tra vật thể" className="space-y-3">
                   <div>
                     <h3 className="text-lg font-bold text-slate-950">Kiểm tra vật thể</h3>
                     <p className="mt-1 text-sm leading-6 text-slate-600">Thông tin hỗ trợ giáo viên xem xét, không phải kết luận vi phạm.</p>
@@ -847,15 +888,18 @@ export function ExamMonitor({
                       ))}
                     </div>
                   )}
-                  {selectedRoom.isDemo
-                    ? <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-base text-slate-600">Dữ liệu mẫu không có ảnh thật để xem.</p>
-                    : visibleObjectChecks.length === 0
-                      ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-base text-slate-600">Chưa có kết quả kiểm tra vật thể.</p>
-                      : (
-                        <div className="space-y-3">
-                          {visibleObjectChecks.slice(0, 5).map(renderObjectCheck)}
-                        </div>
-                      )}
+                  {visibleObjectChecks.length === 0
+                    ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-base text-slate-600">Chưa có kết quả kiểm tra vật thể.</p>
+                    : (
+                      <div className="space-y-3">
+                        {visibleObjectChecks.slice(0, 5).map(renderObjectCheck)}
+                      </div>
+                    )}
+                  {selectedRoom.isDemo && visibleObjectChecks.length > 0 && (
+                    <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                      Kết quả và ảnh trong phòng mẫu chỉ để minh họa, không phải dữ liệu của học sinh.
+                    </p>
+                  )}
                 </section>
               </div>
             </aside>
@@ -865,7 +909,9 @@ export function ExamMonitor({
           <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-labelledby="object-evidence-title">
             <section className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-xl bg-white p-4 shadow-2xl">
               <header className="mb-3 flex items-center justify-between gap-3">
-                <h2 id="object-evidence-title" className="font-semibold text-slate-950">Ảnh crop đã gửi Gemini</h2>
+                <h2 id="object-evidence-title" className="font-semibold text-slate-950">
+                  {selectedRoom?.isDemo ? 'Ảnh điện thoại minh họa' : 'Ảnh crop đã gửi Gemini'}
+                </h2>
               <button type="button" onClick={closeObjectEvidence} className="rounded-md p-2 text-slate-600 hover:bg-slate-100" aria-label="Đóng ảnh evidence">
                   <X className="h-5 w-5" />
                 </button>
@@ -876,13 +922,16 @@ export function ExamMonitor({
               <>
                 <img
                   src={selectedEvidence.url}
-                  alt="Ảnh crop đã gửi Gemini"
+                  alt={selectedRoom?.isDemo ? 'Ảnh điện thoại minh họa cho dữ liệu mẫu' : 'Ảnh crop đã gửi Gemini'}
+                  data-guide-target="teacher-exam-monitor-object-evidence-image"
+                  data-guide-large-target
                   onError={() => setSelectedEvidence((current) => current?.eventId === selectedEvidence.eventId
                     ? { ...current, error: 'Ảnh đã tải nhưng trình duyệt không hiển thị được ảnh crop.' }
                     : current)}
                   className="max-h-[72vh] w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
                 />
-                <a href={selectedEvidence.url} download={`exam-object-${selectedEvidence.eventId}.jpg`} className="mt-3 inline-flex rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                {selectedRoom?.isDemo && <p className="mt-2 text-sm text-slate-600">Ảnh minh họa, không phải ảnh của học sinh.</p>}
+                <a href={selectedEvidence.url} download={selectedRoom?.isDemo ? 'demo-phone-evidence.png' : `exam-object-${selectedEvidence.eventId}.jpg`} className="mt-3 inline-flex rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
                   Tải ảnh crop
                 </a>
               </>
@@ -913,6 +962,7 @@ export function ExamMonitor({
           <button
             type="button"
             onClick={onCreateRoom}
+            data-guide-target="teacher-exam-monitor-create"
             className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2"
           >
             <Plus className="h-4 w-4" />
@@ -941,8 +991,8 @@ export function ExamMonitor({
             );
           })}
         </div>
-        {filteredRooms.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"><BookOpenCheck className="mx-auto h-8 w-8 text-slate-300" /><h2 className="mt-3 font-semibold text-slate-800">{effectiveRooms.length ? 'Không tìm thấy phòng phù hợp' : 'Chưa có phòng thi nào'}</h2><p className="mt-1 text-sm text-slate-500">{effectiveRooms.length ? 'Thử đổi tên, mã phòng hoặc trạng thái lọc.' : 'Tạo phòng thi từ mục Đề thi đã lưu.'}</p></div> : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {filteredRooms.length === 0 ? <div data-guide-target="teacher-exam-monitor-list" className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center"><BookOpenCheck className="mx-auto h-8 w-8 text-slate-300" /><h2 className="mt-3 font-semibold text-slate-800">{effectiveRooms.length ? 'Không tìm thấy phòng phù hợp' : 'Chưa có phòng thi nào'}</h2><p className="mt-1 text-sm text-slate-500">{effectiveRooms.length ? 'Thử đổi tên, mã phòng hoặc trạng thái lọc.' : 'Tạo phòng thi từ mục Đề thi đã lưu.'}</p></div> : (
+          <div data-guide-target="teacher-exam-monitor-list" data-guide-large-target className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredRooms.map((room) => {
               const submittedCount = countStatus(room, 'submitted');
               const activeCount = countStatus(room, 'in-progress');
@@ -987,6 +1037,7 @@ export function ExamMonitor({
                   <button
                     type="button"
                     onClick={() => room.status === 'scheduled' || room.status === 'draft' ? onEditDraft(room) : openRoom(room)}
+                    data-guide-target={active || ended ? 'teacher-exam-monitor-list-open' : undefined}
                     className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${active ? 'bg-blue-600 text-white hover:bg-blue-700' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
                   >
                     {active ? <Eye className="h-4 w-4" /> : null}

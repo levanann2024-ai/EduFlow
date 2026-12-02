@@ -18,6 +18,7 @@ const {
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
+const host = process.env.HOST || '0.0.0.0';
 const trustedProxyHops = process.env.TRUST_PROXY_HOPS === undefined
   ? (process.env.NODE_ENV === 'production' ? 1 : 0)
   : Number(process.env.TRUST_PROXY_HOPS);
@@ -86,8 +87,8 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-app.listen(port, '0.0.0.0', () => {
-  console.log(`EduFlow backend listening on port ${port}`);
+app.listen(port, host, () => {
+  console.log(`EduFlow backend listening on ${host}:${port}`);
 });
 
 if (isExamObjectCheckEnabled()) {

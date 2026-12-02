@@ -262,13 +262,13 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
 
   return (
     <div className="space-y-4">
-      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+      <section data-guide-target="teacher-classes-gradebook" data-guide-large-target className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Tổng quan học sinh lớp {className}</h2>
             <p className="mt-1 text-xs text-slate-500">File Excel dùng cột Mã học sinh hoặc Họ và tên, cùng các cột CC 1–4, Giữa kỳ, Cuối kỳ.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-guide-target="teacher-classes-gradebook-actions" className="flex flex-wrap items-center gap-3">
             <input
               ref={importInputRef}
               type="file"

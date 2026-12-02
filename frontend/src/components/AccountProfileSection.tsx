@@ -176,7 +176,7 @@ export function AccountProfileSection({
         <h2 id="profile-title" className="font-bold text-slate-900">{labels.title}</h2>
         <p className="mt-1 text-sm text-slate-500">{labels.description}</p>
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 p-4">
+      <div data-guide-target="shared-profile-details" className="mt-5 flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 p-4">
         {avatarUrl ? (
           <img src={avatarUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" />
         ) : (

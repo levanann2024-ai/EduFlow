@@ -49,6 +49,29 @@
     @apply bg-white rounded-xl border border-slate-200;
   }
 
+  .exam-answer-tour-demo {
+    display: none;
+  }
+
+  html[data-guide-current-target^='teacher-exams-tour-demo-'] .exam-answer-tour-demo,
+  html[data-guide-current-target^='teacher-assignment-tour-demo-'] .exam-answer-tour-demo {
+    display: grid;
+  }
+
+  .exam-answer-tour-form {
+    display: none;
+  }
+
+  html[data-guide-current-target$='section-multiple-choice'] .exam-answer-tour-form[data-answer-demo-type='multiple-choice'],
+  html[data-guide-current-target$='question-multiple-choice'] .exam-answer-tour-form[data-answer-demo-type='multiple-choice'],
+  html[data-guide-current-target$='question-content'] .exam-answer-tour-form[data-answer-demo-type='multiple-choice'],
+  html[data-guide-current-target$='answer-multiple-choice'] .exam-answer-tour-form[data-answer-demo-type='multiple-choice'],
+  html[data-guide-current-target$='answer-true-false'] .exam-answer-tour-form[data-answer-demo-type='true-false'],
+  html[data-guide-current-target$='answer-short-answer'] .exam-answer-tour-form[data-answer-demo-type='short-answer'],
+  html[data-guide-current-target$='answer-essay'] .exam-answer-tour-form[data-answer-demo-type='essay'] {
+    display: block;
+  }
+
   @keyframes toast-progress-fill {
     from {
       transform: scaleX(0);

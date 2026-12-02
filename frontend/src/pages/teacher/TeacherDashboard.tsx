@@ -34,7 +34,6 @@ import {
   type TeacherTimetableResponse,
 } from '@/api/schoolApi';
 import type { Page } from '@/types';
-import { AiImageAttachment } from '@/components/AiImageAttachment';
 import { getTeacherHonorific } from '@/auth/teacherHonorific';
 import { useDashboardCycle } from '@/hooks/useDashboardCycle';
 import { getIncompleteTeacherScheduleEntries, getUpcomingTeacherSchedule } from '@/utils/teacherDashboardSchedule';
@@ -44,7 +43,7 @@ interface TeacherDashboardProps {
   userName: string;
   userGender?: 'female' | 'male' | 'other' | 'unspecified' | null;
   onNavigate: (page: Page) => void;
-  onAskAI: (prompt: string, image?: File) => void;
+  onAskAI: (prompt: string) => void;
 }
 
 interface StudentConcern {
@@ -296,7 +295,6 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
   const [error, setError] = useState('');
   const [retryToken, setRetryToken] = useState(0);
   const [chatPrompt, setChatPrompt] = useState('');
-  const [chatImage, setChatImage] = useState<File | null>(null);
   const [progressFilter, setProgressFilter] = useState('');
   const now = useMemo(() => new Date(), []);
   const currentWeekStart = getWeekStart(now);
@@ -561,8 +559,8 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
   const submitChatPrompt = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const prompt = chatPrompt.trim();
-    if (!prompt && !chatImage) return;
-    onAskAI(prompt, chatImage ?? undefined);
+    if (!prompt) return;
+    onAskAI(prompt);
   };
 
   const attentionItems = [
@@ -654,18 +652,18 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
               <label htmlFor="teacher-dashboard-ai-prompt" className="sr-only">Hỏi trợ lý AI EduFlow</label>
               <input
                 id="teacher-dashboard-ai-prompt"
+                data-guide-target="teacher-dashboard-ai-input"
                 value={chatPrompt}
                 onChange={(event) => setChatPrompt(event.target.value)}
                 placeholder={honorific === 'thầy' ? 'Thầy muốn chuẩn bị gì hôm nay?' : honorific === 'cô' ? 'Cô muốn chuẩn bị gì hôm nay?' : 'Muốn chuẩn bị gì hôm nay?'}
                 className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
               />
-              <button type="submit" aria-label="Gửi câu hỏi cho AI" disabled={!chatPrompt.trim() && !chatImage} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="submit" aria-label="Gửi câu hỏi cho AI" data-guide-target="teacher-dashboard-ai-send" disabled={!chatPrompt.trim()} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 <Send className="h-4 w-4" />
               </button>
             </div>
-            <AiImageAttachment file={chatImage} onChange={setChatImage} />
           </form>
-          <nav aria-label="Lối tắt công cụ AI giáo viên" className="mt-3 flex flex-wrap gap-2">
+          <nav aria-label="Lối tắt công cụ AI giáo viên" data-guide-target="teacher-dashboard-actions" className="mt-3 flex flex-wrap gap-2">
             {([
               { page: 'lesson-builder', label: 'Soạn bài với AI', Icon: BookOpen },
               { page: 'exams', label: 'Tạo đề kiểm tra', Icon: FileCheck2 },
@@ -694,7 +692,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
       ))}
 
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <section data-guide-target="teacher-dashboard-work" data-guide-large-target className="rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
               <SectionHeading
                 icon={CalendarDays}
@@ -745,7 +743,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section data-guide-target="teacher-dashboard-summary" data-guide-large-target className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <Trophy className="h-5 w-5 text-blue-600" />
@@ -872,7 +870,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
       </div>
 
         <aside className="flex min-w-0 flex-col gap-3">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section data-guide-target="teacher-dashboard-attention" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <SectionHeading icon={CalendarClock}>Cần chú ý</SectionHeading>
             <div
               onMouseEnter={() => attentionCycle.setPaused(true)}
@@ -942,7 +940,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section data-guide-target="teacher-dashboard-tomorrow" data-guide-large-target className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <CalendarDays className="h-5 w-5 text-blue-600" />
@@ -1022,7 +1020,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section data-guide-target="teacher-dashboard-resources" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <FileCheck2 className="h-5 w-5 text-blue-600" />

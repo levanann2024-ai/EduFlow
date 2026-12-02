@@ -550,12 +550,13 @@ export function AssignmentGradingWorkspace() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại bài cần chấm">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại bài cần chấm" data-guide-target="teacher-ai-grading-tabs">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'assignments'}
             onClick={() => setActiveTab('assignments')}
+            data-guide-target="teacher-ai-grading-tab-assignments"
             className={`rounded-lg border border-slate-900/15 px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'assignments' ? 'bg-blue-700 text-white shadow-sm hover:bg-blue-800' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
           >
             Bài tập
@@ -565,6 +566,7 @@ export function AssignmentGradingWorkspace() {
             role="tab"
             aria-selected={activeTab === 'exams'}
             onClick={() => setActiveTab('exams')}
+            data-guide-target="teacher-ai-grading-tab-exams"
             className={`rounded-lg border border-slate-900/15 px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'exams' ? 'bg-blue-700 text-white shadow-sm hover:bg-blue-800' : 'bg-white text-slate-600 hover:bg-slate-100'}`}
           >
             Bài kiểm tra
@@ -600,7 +602,7 @@ export function AssignmentGradingWorkspace() {
         ) : visibleAssignments.length === 0 ? (
           <p className="text-sm text-slate-500">Lớp này chưa có bài tập được giao.</p>
         ) : (
-          <nav aria-label="Danh sách bài tập" className="flex gap-2 overflow-x-auto pb-1">
+          <nav aria-label="Danh sách bài tập" data-guide-target="teacher-ai-grading-queue" className="flex gap-2 overflow-x-auto pb-1">
             {visibleAssignments.map((assignment) => {
               return (
                 <button
@@ -608,6 +610,7 @@ export function AssignmentGradingWorkspace() {
                   type="button"
                   aria-pressed={selectedAssignmentId === assignment.id}
                   onClick={() => setSelectedAssignmentId(assignment.id)}
+                  data-guide-target="teacher-ai-grading-item"
                   title={assignment.title}
                   className={`w-72 shrink-0 rounded-xl border p-3 text-left transition ${
                     selectedAssignmentId === assignment.id
@@ -625,7 +628,7 @@ export function AssignmentGradingWorkspace() {
           </nav>
         )}
 
-        <main className="min-w-0 rounded-2xl border border-slate-200 bg-white">
+        <main data-guide-target="teacher-ai-grading-workspace" data-guide-large-target className="min-w-0 rounded-2xl border border-slate-200 bg-white">
           {!selectedAssignment ? (
             <div className="flex min-h-[400px] flex-col items-center justify-center p-8 text-center">
               <BookOpen className="h-8 w-8 text-slate-300" />
@@ -819,6 +822,7 @@ export function AssignmentGradingWorkspace() {
                         <button
                           type="button"
                           onClick={() => void saveGrade()}
+                          data-guide-target="teacher-ai-grading-publish"
                           disabled={saving || (parsedAssignment ? !allQuestionsScored : score.trim() === '')}
                           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
@@ -833,7 +837,7 @@ export function AssignmentGradingWorkspace() {
                       </div>
                     )}
                   </section>
-                  <aside className="border-t border-slate-100 lg:border-l lg:border-t-0">
+                  <aside data-guide-target="teacher-ai-grading-students" data-guide-large-target className="border-t border-slate-100 lg:border-l lg:border-t-0">
                     <div className="border-b border-slate-100 p-4">
                       <h3 className="font-semibold text-slate-900">Danh sách học sinh</h3>
                     </div>
@@ -847,6 +851,7 @@ export function AssignmentGradingWorkspace() {
                             disabled={!hasSubmitted}
                             aria-pressed={selectedStudentId === submission.studentId}
                             onClick={() => setSelectedStudentId(submission.studentId)}
+                            data-guide-target="teacher-ai-grading-student-item"
                             className={`w-full p-3 text-left transition ${selectedStudentId === submission.studentId ? 'border-l-2 border-blue-700 bg-blue-50' : hasSubmitted ? 'hover:bg-slate-50' : 'cursor-not-allowed opacity-60'}`}
                           >
                             <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">

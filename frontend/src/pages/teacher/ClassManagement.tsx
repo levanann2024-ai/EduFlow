@@ -218,6 +218,7 @@ function ClassDetailView({ classId, onBack }: { classId: string; onBack: () => v
               type="button"
               aria-current={activeTab === id ? 'page' : undefined}
               onClick={() => setActiveTab(id)}
+              data-guide-target={id === 'assignments' ? 'teacher-class-assignments-tab' : undefined}
               className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                 activeTab === id
                   ? 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'
@@ -454,7 +455,7 @@ export function ClassManagement() {
             </label>
           </section>
           {filteredClasses.length > 0 || filteredDemoClasses.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
+            <div data-guide-target="teacher-classes-list" data-guide-large-target className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
           {filteredClasses.map((classData) => (
             <article
               key={classData.id}
@@ -486,6 +487,7 @@ export function ClassManagement() {
               <button
                 type="button"
                 onClick={() => setSelectedClassId(classData.id)}
+                data-guide-target="teacher-class-open"
                 className="mt-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
               >
                 Xem lớp <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

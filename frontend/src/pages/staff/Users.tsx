@@ -53,10 +53,10 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | Role>('all');
   const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'student' | 'lecturer' | 'admin'>('student');
   const [schoolId, setSchoolId] = useState(currentUser.schoolIds.length === 1 ? currentUser.schoolIds[0] : '');
   const [schoolName, setSchoolName] = useState('');
-  const [inviteLink, setInviteLink] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [statusBusyId, setStatusBusyId] = useState('');
@@ -114,28 +114,29 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
     }
   };
 
-  const createInvitation = async (event: React.FormEvent<HTMLFormElement>) => {
+  const createUserAccount = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
-    setInviteLink('');
     try {
-      const result = await requestJson<never>('/api/auth/invitations', 'POST', { email, role, schoolId });
-      if (!result.invitationToken) throw new Error('Phản hồi tạo lời mời thiếu mã token.');
-      setInviteLink(`${window.location.origin}/#invite=${encodeURIComponent(result.invitationToken)}`);
+      const result = await requestJson<{
+        id: string;
+        email: string;
+        full_name: string;
+        temporaryPassword: string;
+      }>('/api/auth/users', 'POST', { email, fullName, role, schoolId });
+      if (!result.user?.temporaryPassword) throw new Error('Phản hồi tạo tài khoản thiếu mật khẩu tạm.');
+      setResetCredential({
+        fullName: result.user.full_name,
+        email: result.user.email,
+        password: result.user.temporaryPassword,
+        status: 'active',
+      });
       setEmail('');
-      showToast('Đã tạo lời mời. Hãy gửi liên kết bảo mật này cho người được mời.');
+      setFullName('');
+      await loadData();
+      showToast('Đã tạo tài khoản. Hãy gửi mật khẩu tạm qua kênh riêng.');
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Không thể tạo lời mời.');
-    }
-  };
-
-  const copyInviteLink = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      showToast('Đã sao chép liên kết lời mời.');
-      setError('');
-    } catch {
-      setError('Không thể sao chép. Hãy chọn và sao chép liên kết thủ công.');
+      setError(createError instanceof Error ? createError.message : 'Không thể tạo tài khoản.');
     }
   };
 
@@ -252,12 +253,13 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
         </form>
       )}
 
-      <form onSubmit={(event) => void createInvitation(event)} className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="text-xs font-medium text-slate-700">Email người được mời<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="input-field mt-1" /></label>
+      <form onSubmit={(event) => void createUserAccount(event)} className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+        <label className="text-xs font-medium text-slate-700">Email tài khoản<input required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="input-field mt-1" /></label>
+        <label className="text-xs font-medium text-slate-700">Họ và tên<input required minLength={2} maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} className="input-field mt-1" /></label>
         <label className="text-xs font-medium text-slate-700">Vai trò<select value={role} onChange={(event) => setRole(event.target.value as 'student' | 'lecturer' | 'admin')} className="input-field mt-1"><option value="student">Học sinh</option><option value="lecturer">Giáo viên</option>{currentUser.adminScope === 'system' && <option value="admin">Quản trị viên trường</option>}</select></label>
         <label className="text-xs font-medium text-slate-700">Trường<select required value={schoolId} onChange={(event) => setSchoolId(event.target.value)} className="input-field mt-1"><option value="">Chọn trường</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
-        <button disabled={!schoolId} type="submit" className="btn-primary self-end disabled:cursor-not-allowed disabled:opacity-60"><UserPlus className="h-4 w-4" />Tạo lời mời</button>
-        {inviteLink && <div className="flex gap-2 sm:col-span-2 lg:col-span-4"><input readOnly value={inviteLink} aria-label="Liên kết lời mời" className="input-field min-w-0 flex-1" /><button type="button" onClick={() => void copyInviteLink()} className="btn-ghost"><Copy className="h-4 w-4" />Sao chép</button></div>}
+        <button disabled={!schoolId || !fullName.trim() || (role === 'admin' && !currentUser.isPrimaryAdmin)} type="submit" className="btn-primary self-end disabled:cursor-not-allowed disabled:opacity-60"><UserPlus className="h-4 w-4" />Tạo tài khoản</button>
+        {role === 'admin' && !currentUser.isPrimaryAdmin && <p role="status" className="text-xs text-amber-700 sm:col-span-2 lg:col-span-5">Cần đặt PRIMARY_ADMIN_EMAIL bằng email quản trị viên chính trong cấu hình backend để tạo hoặc quản lý tài khoản quản trị viên trường.</p>}
       </form>
 
       <section className="card overflow-hidden">
@@ -283,7 +285,11 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
           </select>
         </div>
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-slate-500"><tr><th className="px-4 py-3">Người dùng</th><th className="px-4 py-3">Vai trò</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Trường</th><th className="px-4 py-3">Thao tác</th></tr></thead><tbody className="divide-y divide-slate-100">
-          {loading ? <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Đang tải…</td></tr> : filteredUsers.map((user) => <tr key={user.id}><td className="px-4 py-3"><p className="font-medium">{user.full_name}</p><p className="text-slate-500">{user.email}</p></td><td className="px-4 py-3">{user.role === 'lecturer' ? 'Giáo viên' : user.role === 'student' ? 'Học sinh' : user.admin_scope === 'system' ? 'Quản trị viên hệ thống' : 'Quản trị viên trường'}</td><td className="px-4 py-3">{user.status === 'active' ? 'Đang hoạt động' : 'Tạm khóa'}</td><td className="px-4 py-3 text-xs text-slate-500">{user.school_ids?.length ? user.school_ids.map((id) => schoolNames.get(id) ?? 'Trường không hoạt động').join(', ') : user.admin_scope === 'system' ? 'Toàn hệ thống' : 'Chưa gắn trường'}</td><td className="px-4 py-3">{user.role === 'admin' || user.id === currentUser.id ? <span className="text-xs text-slate-400">—</span> : <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><button type="button" disabled={emailBusyId === user.id || passwordBusyId === user.id || statusBusyId === user.id} onClick={() => setEditingEmail({ id: user.id, fullName: user.full_name, email: user.email })} className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-800 disabled:cursor-wait disabled:opacity-50"><AtSign className="h-3.5 w-3.5" />Đổi email</button><button type="button" disabled={passwordBusyId === user.id || statusBusyId === user.id || emailBusyId === user.id} onClick={() => void resetUserPassword(user)} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-900 disabled:cursor-wait disabled:opacity-50">{passwordBusyId === user.id ? <><span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700" />Đang cấp…</> : <><KeyRound className="h-3.5 w-3.5" />Cấp lại mật khẩu</>}</button><button type="button" disabled={statusBusyId === user.id || passwordBusyId === user.id || emailBusyId === user.id} onClick={() => void changeUserStatus(user)} className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-50">{statusBusyId === user.id ? 'Đang cập nhật…' : user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}</button></div>}</td></tr>)}
+          {loading ? <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Đang tải…</td></tr> : filteredUsers.map((user) => {
+            const canManageUser = user.id !== currentUser.id
+              && (user.role !== 'admin' || (currentUser.isPrimaryAdmin && user.admin_scope === 'school'));
+            return <tr key={user.id}><td className="px-4 py-3"><p className="font-medium">{user.full_name}</p><p className="text-slate-500">{user.email}</p></td><td className="px-4 py-3">{user.role === 'lecturer' ? 'Giáo viên' : user.role === 'student' ? 'Học sinh' : user.admin_scope === 'system' ? 'Quản trị viên hệ thống' : 'Quản trị viên trường'}</td><td className="px-4 py-3">{user.status === 'active' ? 'Đang hoạt động' : 'Tạm khóa'}</td><td className="px-4 py-3 text-xs text-slate-500">{user.school_ids?.length ? user.school_ids.map((id) => schoolNames.get(id) ?? 'Trường không hoạt động').join(', ') : user.admin_scope === 'system' ? 'Toàn hệ thống' : 'Chưa gắn trường'}</td><td className="px-4 py-3">{!canManageUser ? <span className="text-xs text-slate-400">—</span> : <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><button type="button" disabled={emailBusyId === user.id || passwordBusyId === user.id || statusBusyId === user.id} onClick={() => setEditingEmail({ id: user.id, fullName: user.full_name, email: user.email })} className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-800 disabled:cursor-wait disabled:opacity-50"><AtSign className="h-3.5 w-3.5" />Đổi email</button><button type="button" disabled={passwordBusyId === user.id || statusBusyId === user.id || emailBusyId === user.id} onClick={() => void resetUserPassword(user)} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-900 disabled:cursor-wait disabled:opacity-50">{passwordBusyId === user.id ? <><span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700" />Đang cấp…</> : <><KeyRound className="h-3.5 w-3.5" />Cấp lại mật khẩu</>}</button><button type="button" disabled={statusBusyId === user.id || passwordBusyId === user.id || emailBusyId === user.id} onClick={() => void changeUserStatus(user)} className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-50">{statusBusyId === user.id ? 'Đang cập nhật…' : user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}</button></div>}</td></tr>;
+          })}
           {!loading && filteredUsers.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Không tìm thấy người dùng.</td></tr>}
         </tbody></table></div>
       </section>

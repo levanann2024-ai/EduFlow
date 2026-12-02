@@ -10,6 +10,7 @@ process.env.AUTH_JWT_SECRET = crypto.randomBytes(32).toString('base64');
 process.env.AUTH_ALLOWED_ORIGINS = 'http://localhost:5173';
 process.env.EDUFLOW_DEMO_MODE = 'true';
 process.env.NODE_ENV = 'test';
+process.env.PRIMARY_ADMIN_EMAIL = 'test@example.invalid';
 
 let activePool;
 const poolModulePath = require.resolve('../db/pool');
@@ -26,6 +27,7 @@ const USER_ID = 'user-test';
 const SESSION_ID = 'session-test';
 const SCHOOL_ID = 'school-test';
 const TARGET_USER_ID = '00000000-0000-4000-8000-000000000002';
+const DIRECT_SCHOOL_ID = '00000000-0000-4000-8000-000000000003';
 const INITIAL_REFRESH_TOKEN = 'initial-test-refresh-token';
 const REFRESH_COOKIE_NAME = 'eduflow_refresh';
 const INITIAL_PASSWORD = 'Temporary-Password-2026';
@@ -47,6 +49,8 @@ class FakeAuthPool {
       school_ids: role === 'admin' ? [] : [SCHOOL_ID],
     };
     this.profile = { grade: null, student_number: null, employee_number: null };
+    this.createdProfiles = [];
+    this.onboardingPages = new Set();
     this.targetUsers = new Map();
     this.sessions = new Map([[
       SESSION_ID,
@@ -100,6 +104,7 @@ class FakeAuthPool {
       return {
         rows: [{
           id: this.user.id,
+          email: this.user.email,
           role: this.user.role,
           admin_scope: this.user.admin_scope,
           must_change_password: this.user.must_change_password,
@@ -117,6 +122,14 @@ class FakeAuthPool {
       this.user.avatar_url = values[1];
       return { rowCount: 1, rows: [] };
     }
+    if (normalized.startsWith('SELECT page_key FROM user_onboarding_progress')) {
+      if (values[0] !== this.user.id || values[1] !== this.user.role) return { rows: [] };
+      return { rows: [...this.onboardingPages].sort().map((page_key) => ({ page_key })) };
+    }
+    if (normalized.startsWith('INSERT INTO user_onboarding_progress')) {
+      if (values[0] === this.user.id && values[1] === this.user.role) this.onboardingPages.add(values[2]);
+      return { rowCount: 1, rows: [] };
+    }
     throw new Error(`Unexpected pool query in auth test: ${normalized}`);
   }
 
@@ -131,6 +144,45 @@ class FakeAuthPool {
     const normalized = sql.replace(/\s+/g, ' ').trim();
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(normalized)) {
       return { rows: [] };
+    }
+    if (normalized.startsWith('SELECT 1 FROM schools WHERE id = $1 AND status = $2')) {
+      const exists = values[0] === DIRECT_SCHOOL_ID && values[1] === 'active';
+      return { rowCount: exists ? 1 : 0, rows: exists ? [{}] : [] };
+    }
+    if (normalized.startsWith('SELECT 1 FROM users WHERE lower(email) = $1')) {
+      const exists = this.user.email.toLowerCase() === values[0]
+        || [...this.targetUsers.values()].some((user) => user.email?.toLowerCase() === values[0]);
+      return { rowCount: exists ? 1 : 0, rows: exists ? [{}] : [] };
+    }
+    if (normalized.startsWith('UPDATE account_invitations')) {
+      return { rowCount: 0, rows: [] };
+    }
+    if (normalized.startsWith('INSERT INTO users')) {
+      this.targetUsers.set(values[0], {
+        id: values[0],
+        email: values[1],
+        full_name: values[2],
+        password_hash: values[3],
+        role: values[4],
+        admin_scope: values[5],
+        status: 'active',
+        must_change_password: true,
+        school_ids: [],
+      });
+      return { rowCount: 1, rows: [] };
+    }
+    if (normalized.startsWith('INSERT INTO school_memberships')) {
+      const target = this.targetUsers.get(values[1]);
+      if (target) target.school_ids.push(values[2]);
+      return { rowCount: target ? 1 : 0, rows: [] };
+    }
+    if (normalized.startsWith('INSERT INTO student_profiles')) {
+      this.createdProfiles.push({ role: 'student', user_id: values[0], membership_id: values[1], school_id: values[2] });
+      return { rowCount: 1, rows: [] };
+    }
+    if (normalized.startsWith('INSERT INTO teacher_profiles')) {
+      this.createdProfiles.push({ role: 'lecturer', user_id: values[0], membership_id: values[1], school_id: values[2] });
+      return { rowCount: 1, rows: [] };
     }
     if (normalized.startsWith('INSERT INTO auth_sessions')) {
       this.sessions.set(values[0], {
@@ -167,12 +219,12 @@ class FakeAuthPool {
           : [],
       };
     }
-    if (normalized.startsWith('SELECT u.id, u.email, u.role FROM users u')) {
+    if (normalized.startsWith('SELECT u.id, u.email, u.role, u.admin_scope FROM users u')) {
       const target = this.targetUsers.get(values[0]);
       const inScope = values[1] || target?.school_ids?.some((schoolId) => values[2].includes(schoolId));
       return {
         rows: target && inScope
-          ? [{ id: target.id, email: target.email, role: target.role }]
+          ? [{ id: target.id, email: target.email, role: target.role, admin_scope: target.admin_scope }]
           : [],
       };
     }
@@ -399,6 +451,18 @@ function getWithAccessToken(path, token) {
   });
 }
 
+function putWithAccessToken(path, token, body = {}) {
+  return fetch(`${baseUrl}/api/auth/${path}`, {
+    method: 'PUT',
+    headers: {
+      Origin: 'http://localhost:5173',
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+}
+
 function patchWithAccessToken(path, token, body) {
   return fetch(`${baseUrl}/api/auth/${path}`, {
     method: 'PATCH',
@@ -541,6 +605,35 @@ test('expired and disabled accounts are rejected, and non-admins cannot access a
   assert.equal((await inconsistentScopeResponse.json()).code, 'SCHOOL_MEMBERSHIP_INVARIANT_VIOLATION');
 });
 
+test('students and lecturers can persist onboarding completion separately by page', async () => {
+  activePool = new FakeAuthPool({ role: 'student' });
+  const studentToken = signAccessToken(USER_ID, SESSION_ID);
+  const studentStatus = await getWithAccessToken('onboarding-progress', studentToken);
+  assert.equal(studentStatus.status, 200);
+  assert.deepEqual((await studentStatus.json()).completedPageKeys, []);
+
+  const invalidPage = await putWithAccessToken('onboarding-progress/not a page', studentToken);
+  assert.equal(invalidPage.status, 400);
+
+  const studentSave = await putWithAccessToken('onboarding-progress/my-classes-subject-lessons', studentToken);
+  assert.equal(studentSave.status, 200);
+  const savedStudentStatus = await getWithAccessToken('onboarding-progress', studentToken);
+  assert.deepEqual((await savedStudentStatus.json()).completedPageKeys, ['my-classes-subject-lessons']);
+
+  activePool = new FakeAuthPool({ role: 'lecturer' });
+  const lecturerToken = signAccessToken(USER_ID, SESSION_ID);
+  const lecturerStatus = await getWithAccessToken('onboarding-progress', lecturerToken);
+  assert.deepEqual((await lecturerStatus.json()).completedPageKeys, []);
+  const lecturerSave = await putWithAccessToken('onboarding-progress/exam-monitor-room', lecturerToken);
+  assert.equal(lecturerSave.status, 200);
+  const savedLecturerStatus = await getWithAccessToken('onboarding-progress', lecturerToken);
+  assert.deepEqual((await savedLecturerStatus.json()).completedPageKeys, ['exam-monitor-room']);
+
+  activePool = new FakeAuthPool({ role: 'admin' });
+  const adminStatus = await getWithAccessToken('onboarding-progress', signAccessToken(USER_ID, SESSION_ID));
+  assert.equal(adminStatus.status, 403);
+});
+
 test('admins can disable accounts, revoke sessions, and re-enable them without restoring old sessions', async () => {
   activePool.targetUsers.set(TARGET_USER_ID, {
     id: TARGET_USER_ID,
@@ -660,11 +753,121 @@ test('admins can issue a one-time 12-character alphanumeric password and revoke 
     role: 'admin',
     admin_scope: 'school',
   });
+  activePool.user.email = 'another-admin@example.invalid';
   const adminTargetResponse = await postWithAccessToken(
     `users/${TARGET_USER_ID}/password-reset`,
     signAccessToken(USER_ID, SESSION_ID),
   );
   assert.equal(adminTargetResponse.status, 403);
+});
+
+test('primary system admin directly creates school admins with a forced password change', async () => {
+  const response = await postWithAccessToken(
+    'users',
+    signAccessToken(USER_ID, SESSION_ID),
+    {
+      email: ' ThanhBinh@example.test ',
+      fullName: 'Thanh Bình',
+      role: 'admin',
+      schoolId: DIRECT_SCHOOL_ID,
+    },
+  );
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.user.email, 'thanhbinh@example.test');
+  assert.equal(body.user.role, 'admin');
+  assert.equal(body.user.admin_scope, 'school');
+  assert.deepEqual(body.user.school_ids, [DIRECT_SCHOOL_ID]);
+  assert.equal(body.user.temporaryPassword.length, 12);
+
+  const createdUser = activePool.targetUsers.get(body.user.id);
+  assert.equal(createdUser.must_change_password, true);
+  assert.ok(await argon2.verify(createdUser.password_hash, body.user.temporaryPassword));
+
+  const emailResponse = await patchWithAccessToken(
+    `users/${body.user.id}/email`,
+    signAccessToken(USER_ID, SESSION_ID),
+    { email: 'updated.thanhbinh@example.test' },
+  );
+  assert.equal(emailResponse.status, 200);
+  assert.equal(activePool.targetUsers.get(body.user.id).email, 'updated.thanhbinh@example.test');
+
+  const resetResponse = await postWithAccessToken(
+    `users/${body.user.id}/password-reset`,
+    signAccessToken(USER_ID, SESSION_ID),
+  );
+  assert.equal(resetResponse.status, 200);
+  assert.equal(activePool.targetUsers.get(body.user.id).must_change_password, true);
+
+  const disableResponse = await patchWithAccessToken(
+    `users/${body.user.id}/status`,
+    signAccessToken(USER_ID, SESSION_ID),
+    { status: 'disabled' },
+  );
+  assert.equal(disableResponse.status, 200);
+  assert.equal(activePool.targetUsers.get(body.user.id).status, 'disabled');
+
+  activePool.user.email = 'another-admin@example.invalid';
+  const forbiddenResponse = await postWithAccessToken(
+    'users',
+    signAccessToken(USER_ID, SESSION_ID),
+    {
+      email: 'another@example.test',
+      fullName: 'Another Admin',
+      role: 'admin',
+      schoolId: DIRECT_SCHOOL_ID,
+    },
+  );
+  assert.equal(forbiddenResponse.status, 403);
+  const forbiddenStatus = await patchWithAccessToken(
+    `users/${body.user.id}/status`,
+    signAccessToken(USER_ID, SESSION_ID),
+    { status: 'active' },
+  );
+  assert.equal(forbiddenStatus.status, 403);
+  const forbiddenReset = await postWithAccessToken(
+    `users/${body.user.id}/password-reset`,
+    signAccessToken(USER_ID, SESSION_ID),
+  );
+  assert.equal(forbiddenReset.status, 403);
+  const forbiddenEmail = await patchWithAccessToken(
+    `users/${body.user.id}/email`,
+    signAccessToken(USER_ID, SESSION_ID),
+    { email: 'hijacked@example.test' },
+  );
+  assert.equal(forbiddenEmail.status, 403);
+});
+
+test('admins directly create student and lecturer accounts with the required profiles', async () => {
+  const studentResponse = await postWithAccessToken(
+    'users',
+    signAccessToken(USER_ID, SESSION_ID),
+    {
+      email: 'student@example.test',
+      fullName: 'Student User',
+      role: 'student',
+      schoolId: DIRECT_SCHOOL_ID,
+    },
+  );
+  assert.equal(studentResponse.status, 201);
+  const student = await studentResponse.json();
+  assert.equal(student.user.role, 'student');
+  assert.equal(activePool.targetUsers.get(student.user.id).must_change_password, true);
+
+  const lecturerResponse = await postWithAccessToken(
+    'users',
+    signAccessToken(USER_ID, SESSION_ID),
+    {
+      email: 'lecturer@example.test',
+      fullName: 'Lecturer User',
+      role: 'lecturer',
+      schoolId: DIRECT_SCHOOL_ID,
+    },
+  );
+  assert.equal(lecturerResponse.status, 201);
+  const lecturer = await lecturerResponse.json();
+  assert.equal(lecturer.user.role, 'lecturer');
+  assert.deepEqual(activePool.createdProfiles.map((profile) => profile.role), ['student', 'lecturer']);
 });
 
 test('role-specific profile completion stores optional student and lecturer details', async () => {

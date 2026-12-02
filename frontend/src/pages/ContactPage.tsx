@@ -119,6 +119,7 @@ export function ContactPage({ role, language = 'vi' }: { role: Role; language?: 
             </p>
             <a
               href={emailHref}
+              data-guide-target="shared-contact-support"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/15 transition hover:from-indigo-700 hover:to-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
@@ -167,6 +168,7 @@ export function ContactPage({ role, language = 'vi' }: { role: Role; language?: 
             </p>
             <a
               href={GOOGLE_FORMS_SURVEY_URL}
+              data-guide-target="shared-contact-survey"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-amber-950 shadow-sm transition-colors hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"

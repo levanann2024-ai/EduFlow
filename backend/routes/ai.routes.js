@@ -45,7 +45,7 @@ router.post('/conversations/import-legacy', importLegacyAIConversations);
 router.get('/conversations/:conversationId/messages/:messageId/image', getAIConversationImage);
 router.get('/conversations/:conversationId', getAIConversation);
 router.delete('/conversations/:conversationId', deleteAIConversation);
-router.post('/format-answer', requireRole('student'), formatStudentAnswer);
+router.post('/format-answer', requireRole('student', 'lecturer'), formatStudentAnswer);
 router.post('/questions', generateQuestions);
 router.post('/slides', generateSlides);
 router.post('/lesson-plan', generateLessonPlan);

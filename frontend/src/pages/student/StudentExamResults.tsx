@@ -467,7 +467,7 @@ export function StudentExamResults({
       </button>
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <p className="text-sm font-semibold text-blue-700">{localizeStudentSubject(selectedResult.subject, language)} - {selectedResult.className}</p>
-        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">{selectedResult.title}</h2>
+        <h2 data-guide-target="student-exam-result" className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">{selectedResult.title}</h2>
         <p className="mt-2 text-sm text-slate-500">{t(language, 'studentExam.submittedAt')} {formatDate(selectedResult.submittedAt, language)} - {t(language, 'studentExam.gradedAt')} {formatDate(selectedResult.grade.gradedAt, language)}</p>
         <div className="mt-5 flex flex-wrap items-end gap-x-3 gap-y-1">
           <strong className="text-5xl font-black leading-none" style={{ color: scoreColor(selectedResult.grade.totalScore, maxScore) }}>

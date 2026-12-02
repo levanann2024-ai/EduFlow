@@ -231,7 +231,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
   return (
     <main className="space-y-4">
       <div className="flex justify-end">
-        <button onClick={openNewQuestion} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+        <button onClick={openNewQuestion} data-guide-target="teacher-question-bank-create" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
           <Plus className="h-4 w-4" /> Tạo câu hỏi
         </button>
       </div>
@@ -239,7 +239,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="space-y-3 border-b border-slate-100 p-4">
+          <div data-guide-target="teacher-question-bank-filters" className="space-y-3 border-b border-slate-100 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-slate-600"><span className="font-semibold text-slate-900">{filtered.length}</span> câu hỏi hiển thị</p>
               <button onClick={toggleAll} disabled={filtered.length === 0} className="text-sm font-medium text-blue-700 hover:text-blue-900 disabled:text-slate-400">
@@ -269,7 +269,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
             <div className="flex flex-wrap items-center gap-2 border-b border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
               <Check className="h-4 w-4" />
               Đã chọn {selectedEntries.length} câu hỏi
-              <button onClick={() => setCreatingAssignment(true)} className="ml-auto rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800">Tạo bài tập từ câu đã chọn</button>
+              <button onClick={() => setCreatingAssignment(true)} data-guide-target="teacher-question-bank-create-assignment" className="ml-auto rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800">Tạo bài tập từ câu đã chọn</button>
             </div>
           )}
 
@@ -282,7 +282,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
               <p className="mt-1 max-w-md text-sm text-slate-500">{entries.length ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Dùng nút Tạo câu hỏi để tự nhập câu hỏi và lưu vào ngân hàng.'}</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div data-guide-target="teacher-question-bank-list" className="divide-y divide-slate-100">
               {filtered.map((entry) => {
                 const { set, question, index } = entry;
                 const key = entryKey(entry);
@@ -292,6 +292,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                     <div className="flex items-start gap-3">
                       <input
                         type="checkbox"
+                        data-guide-target="teacher-question-bank-selection"
                         aria-label={`Chọn câu hỏi ${index + 1}: ${question.question}`}
                         checked={selected.includes(key)}
                         onChange={() => setSelected((current) => current.includes(key) ? current.filter((id) => id !== key) : [...current, key])}
@@ -346,7 +347,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
 
       {editing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4" onClick={() => setEditing(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="edit-question-title" onClick={(event) => event.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="edit-question-title" data-guide-target="teacher-question-bank-form" onClick={(event) => event.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="edit-question-title" className="text-lg font-semibold text-slate-950">{editing.isNew ? 'Tạo câu hỏi' : 'Chỉnh sửa câu hỏi'}</h2>
               <button onClick={() => { setEditing(null); setError(''); }} aria-label="Đóng" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
@@ -458,7 +459,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
 
       {creatingAssignment && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4" onClick={() => setCreatingAssignment(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="create-assignment-title" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="create-assignment-title" data-guide-target="teacher-question-bank-assignment-form" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 id="create-assignment-title" className="text-lg font-semibold text-slate-950">Tạo bài tập từ câu đã chọn</h2>

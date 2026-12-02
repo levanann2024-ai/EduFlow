@@ -1,4 +1,5 @@
 import { mockClasses, mockStudents } from '@/data';
+import type { TeacherExamObjectCheck } from '@/api/schoolApi';
 import type { SavedExam } from '@/pages/teacher/assessmentStorage';
 
 export type ExamRoomStatus = 'draft' | 'scheduled' | 'open' | 'closed' | 'completed';
@@ -41,6 +42,7 @@ export interface DemoExamSession {
   behaviorLogs?: ExamBehaviorLog[];
   behaviorLogCount?: number;
   hasPendingPhoneDetection?: boolean;
+  objectChecks?: TeacherExamObjectCheck[];
   score: number | null;
   needsManualGrading: number;
 }
@@ -67,6 +69,8 @@ export interface ExamRoomRecord {
 
 export const demoClasses = mockClasses;
 export const demoStudents = mockStudents;
+export const demoPhoneObjectCheckEventId = 'demo-phone-object-check';
+export const demoCalculatorObjectCheckEventId = 'demo-calculator-object-check';
 
 export const demoSampleExam: SavedExam = {
   id: 'demo-exam-algebra',
@@ -112,6 +116,7 @@ function makeSampleRoom({
   durationMinutes,
   status,
   sessions = [],
+  settings,
 }: {
   id: string;
   code: string;
@@ -121,6 +126,7 @@ function makeSampleRoom({
   durationMinutes: number;
   status: ExamRoomStatus;
   sessions?: DemoExamSession[];
+  settings?: Partial<ExamRoomSettings>;
 }): ExamRoomRecord {
   const classRoom = demoClasses.find((item) => item.id === classId) ?? demoClasses[0];
   const starts = new Date(Date.now() + startsInMinutes * 60_000);
@@ -139,7 +145,7 @@ function makeSampleRoom({
     status,
     examId: demoSampleExam.id,
     examSnapshot: { ...demoSampleExam, questions: demoSampleExam.questions.map((question) => ({ ...question, options: [...question.options] })) },
-    settings: { ...defaultSettings },
+    settings: { ...defaultSettings, ...settings },
     sessions: sessions.length > 0 ? sessions : students.slice(0, 2).map((student) => ({
       id: `${id}-${student.id}`,
       studentId: student.id,
@@ -169,9 +175,91 @@ export const demoRoomSeed: ExamRoomRecord[] = [
     startsInMinutes: -20,
     durationMinutes: 45,
     status: 'open',
+    settings: {
+      requireCamera: true,
+      monitorFace: true,
+      monitorObjectCheck: true,
+    },
     sessions: [
       { id: 'demo-session-1', studentId: 's1', studentName: 'Học sinh mẫu 01', className: '10A1', status: 'in-progress', startedAt: new Date(Date.now() - 18 * 60_000).toISOString(), submittedAt: null, remainingMinutes: 27, eventCount: 1, risk: 'none', events: [{ id: 'e1', at: '08:02', label: 'Bắt đầu lượt làm bài', kind: 'info' }], score: null, needsManualGrading: 0 },
-      { id: 'demo-session-2', studentId: 's2', studentName: 'Học sinh mẫu 02', className: '10A1', status: 'review', startedAt: new Date(Date.now() - 22 * 60_000).toISOString(), submittedAt: null, remainingMinutes: 23, eventCount: 2, risk: 'low', events: [{ id: 'e2', at: '08:03', label: 'Bắt đầu lượt làm bài', kind: 'info' }, { id: 'e3', at: '08:11', label: 'Rời màn hình trong thời gian ngắn - cần giáo viên xem xét', kind: 'warning' }], score: null, needsManualGrading: 0 },
+      {
+        id: 'demo-session-2',
+        studentId: 's2',
+        studentName: 'Học sinh mẫu 02',
+        className: '10A1',
+        status: 'review',
+        startedAt: new Date(Date.now() - 22 * 60_000).toISOString(),
+        submittedAt: null,
+        remainingMinutes: 23,
+        eventCount: 2,
+        risk: 'low',
+        events: [
+          { id: 'e2', at: '08:03', label: 'Bắt đầu lượt làm bài', kind: 'info' },
+          { id: 'e3', at: '08:11', label: 'Rời màn hình trong thời gian ngắn - cần giáo viên xem xét', kind: 'warning' },
+        ],
+        behaviorLogs: [
+          { id: 'demo-tab-hidden', eventType: 'tab_hidden', occurredAt: new Date(Date.now() - 12 * 60_000).toISOString(), durationSeconds: 2.4 },
+          { id: 'demo-face-missing', eventType: 'face_missing', occurredAt: new Date(Date.now() - 9 * 60_000).toISOString(), durationSeconds: 3.2 },
+        ],
+        objectChecks: [
+          {
+            id: demoCalculatorObjectCheckEventId,
+            eventId: demoCalculatorObjectCheckEventId,
+            detectedAt: new Date(Date.now() - 8 * 60_000).toISOString(),
+            detectorLabel: 'calculator',
+            detectorScore: 0.98,
+            bbox: {
+              x: null,
+              y: null,
+              width: null,
+              height: null,
+              frameWidth: null,
+              frameHeight: null,
+              coordinateSpace: 'normalized',
+            },
+            durationMs: 2_100,
+            detectionMs: 36,
+            cropMs: 22,
+            geminiMs: 680,
+            classification: 'CALCULATOR',
+            confidence: 0.98,
+            reason: 'Kết quả minh họa: ảnh có vật thể giống máy tính cầm tay. Loại CALCULATOR không lưu ảnh crop.',
+            reviewStatus: 'NOT_REQUIRED',
+            status: 'complete',
+            hasEvidence: false,
+            errorCode: null,
+          },
+          {
+            id: demoPhoneObjectCheckEventId,
+            eventId: demoPhoneObjectCheckEventId,
+            detectedAt: new Date(Date.now() - 7 * 60_000).toISOString(),
+            detectorLabel: 'cell phone',
+            detectorScore: 0.96,
+            bbox: {
+              x: null,
+              y: null,
+              width: null,
+              height: null,
+              frameWidth: null,
+              frameHeight: null,
+              coordinateSpace: 'normalized',
+            },
+            durationMs: 2_400,
+            detectionMs: 38,
+            cropMs: 24,
+            geminiMs: 720,
+            classification: 'PHONE',
+            confidence: 0.96,
+            reason: 'Kết quả minh họa: ảnh có vật thể giống điện thoại, cần giáo viên xem xét; đây không phải kết luận vi phạm.',
+            reviewStatus: 'PENDING_REVIEW',
+            status: 'complete',
+            hasEvidence: true,
+            errorCode: null,
+          },
+        ],
+        score: null,
+        needsManualGrading: 0,
+      },
       { id: 'demo-session-3', studentId: 'demo-s3', studentName: 'Học sinh mẫu 03', className: '10A1', status: 'submitted', startedAt: new Date(Date.now() - 40 * 60_000).toISOString(), submittedAt: new Date(Date.now() - 4 * 60_000).toISOString(), remainingMinutes: 12, eventCount: 0, risk: 'none', events: [{ id: 'e4', at: '08:01', label: 'Bắt đầu lượt làm bài', kind: 'info' }, { id: 'e5', at: '08:27', label: 'Học sinh chủ động nộp bài', kind: 'info' }], score: 8, needsManualGrading: 1 },
       { id: 'demo-session-4', studentId: 'demo-s4', studentName: 'Học sinh mẫu 04', className: '10A1', status: 'disconnected', startedAt: new Date(Date.now() - 14 * 60_000).toISOString(), submittedAt: null, remainingMinutes: 31, eventCount: 1, risk: 'review', events: [{ id: 'e6', at: '08:09', label: 'Mất kết nối - đang chờ cập nhật phiên', kind: 'warning' }], score: null, needsManualGrading: 0 },
     ],

@@ -179,6 +179,7 @@ function SubjectCarousel({
       ) : (
         <div
           className="student-subject-marquee"
+          data-guide-target="student-dashboard-subjects"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
@@ -597,7 +598,7 @@ export function StudentDashboard({
               </h1>
               <p className="mt-2 max-w-2xl text-xs leading-5 text-blue-50 sm:text-sm">{t(language, "Hỏi bài, lên kế hoạch học phù hợp với bạn.")}</p>
 
-              <form onSubmit={submitChatPrompt} className="mt-4 w-full">
+              <form onSubmit={submitChatPrompt} className="mt-4 w-full" data-guide-target="student-dashboard-ai">
                 <div className="flex items-center gap-2 rounded-full border border-white/70 bg-white p-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.2)] ring-4 ring-white/15 focus-within:ring-cyan-200/50">
                   <Sparkles aria-hidden="true" className="ml-2 h-5 w-5 shrink-0 text-blue-500" />
                   <label htmlFor="dashboard-ai-prompt" className="sr-only">{t(language, "Hỏi trợ lý AI EduFlow")}</label>
@@ -610,6 +611,7 @@ export function StudentDashboard({
                   />
                   <button
                     type="submit"
+                    data-guide-target="student-dashboard-ai-send"
                     aria-label={t(language, "Gửi câu hỏi cho AI")}
                     disabled={!chatPrompt.trim()}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -641,7 +643,7 @@ export function StudentDashboard({
           </section>
 
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(220px,0.85fr)]">
-            <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" data-guide-target="student-dashboard-work">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><FileText className="h-4 w-4 text-blue-600" />{t(language, "Bài tập & kiểm tra sắp tới")}</h2>
                 <div role="group" aria-label={t(language, "Lọc hoạt động học tập")} className="flex rounded-lg bg-slate-100 p-0.5">
@@ -743,7 +745,7 @@ export function StudentDashboard({
               </div>
             </section>
 
-            <section className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <section data-guide-target="student-dashboard-progress" className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><Trophy className="h-4 w-4 text-blue-600" />{t(language, "Tiến độ học tập")}</h2>
                 <button type="button" onClick={() => onNavigate('my-results')} className="shrink-0 text-xs font-semibold text-blue-700 hover:text-blue-900">
@@ -810,7 +812,7 @@ export function StudentDashboard({
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3">
-          <section className="flex h-[15rem] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section data-guide-target="student-dashboard-attention" className="flex h-[15rem] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-slate-900">
               <Clock3 className="h-4 w-4 text-blue-600" /> {t(language, "Cần chú ý")}
             </h2>
@@ -863,7 +865,7 @@ export function StudentDashboard({
             </div>
           </section>
 
-          <section className="flex h-[17rem] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section data-guide-target="student-dashboard-tomorrow" className="flex h-[17rem] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><CalendarClock className="h-4 w-4 text-blue-600" />{t(language, "Lịch ngày mai")} - {tomorrow.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })}</h2>
               <button type="button" onClick={() => onNavigate('schedule')} className="shrink-0 text-[0.625rem] font-semibold text-blue-700 hover:text-blue-900">

@@ -402,6 +402,7 @@ export function ExamGradingWorkspace() {
     <section className="space-y-4">
       {(error || syncError) && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error || syncError}</p>}
       <details
+        data-guide-target="teacher-ai-grading-appeals"
         className="rounded-xl border border-slate-200 bg-white"
         onToggle={(event) => {
           if (event.currentTarget.open) void refreshAppealsRef.current?.();
@@ -442,7 +443,7 @@ export function ExamGradingWorkspace() {
         </div>
       ) : (
         <>
-          <div className="flex gap-2 overflow-x-auto">
+          <div data-guide-target="teacher-ai-grading-queue" className="flex gap-2 overflow-x-auto">
             {exams.map((exam) => {
               const submitted = exam.students.filter((student) => student.status === 'submitted').length;
               const graded = exam.students.filter((student) => student.grade).length;
@@ -456,6 +457,7 @@ export function ExamGradingWorkspace() {
                   type="button"
                   aria-pressed={selectedExam?.room.id === exam.room.id}
                   onClick={() => chooseExam(exam)}
+                  data-guide-target="teacher-ai-grading-item"
                   title={exam.room.title}
                   className={`w-72 shrink-0 rounded-xl border p-3 text-left transition ${selectedExam?.room.id === exam.room.id ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
                 >
@@ -479,6 +481,7 @@ export function ExamGradingWorkspace() {
                type="button"
                disabled={publishing || gradedCount === 0}
                 onClick={() => void publishGrades()}
+                data-guide-target="teacher-ai-grading-publish"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {publishing ? <Clock3 className="h-4 w-4 animate-pulse" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -488,7 +491,7 @@ export function ExamGradingWorkspace() {
           )}
 
           <div className="grid min-h-[560px] gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
-            <main className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <main data-guide-target="teacher-ai-grading-workspace" data-guide-large-target className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               {!selectedStudent || selectedStudent.status !== 'submitted' ? (
                 <div className="flex min-h-80 flex-col items-center justify-center p-8 text-center">
                   <FileText className="h-9 w-9 text-slate-300" />
@@ -713,7 +716,7 @@ export function ExamGradingWorkspace() {
               )}
             </main>
 
-            <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <aside data-guide-target="teacher-ai-grading-students" data-guide-large-target className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <header className="border-b border-slate-100 p-4">
                 <h3 className="font-semibold text-slate-900">Danh sách học sinh</h3>
               </header>
@@ -730,6 +733,7 @@ export function ExamGradingWorkspace() {
                       disabled={!submitted}
                       aria-pressed={selected}
                       onClick={() => chooseStudent(student)}
+                      data-guide-target="teacher-ai-grading-student-item"
                       className={`w-full p-3 text-left transition ${pendingAppeal ? 'border-l-4 border-red-600 bg-red-50 hover:bg-red-100' : selected ? 'border-l-2 border-blue-700 bg-blue-50' : submitted ? 'hover:bg-slate-50' : 'cursor-not-allowed opacity-60'}`}
                     >
                       <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">

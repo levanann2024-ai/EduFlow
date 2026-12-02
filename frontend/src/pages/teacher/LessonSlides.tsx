@@ -174,7 +174,7 @@ export function LessonSlides({
   return (
     <div className="space-y-5 animate-fadeIn">
       <div className="grid xl:grid-cols-[360px_1fr] gap-5 items-start">
-        <section className="card p-5">
+        <section data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-5">
           {format && onFormatChange && (
             <div className="mb-4">
               <LessonFormatSelector value={format} onChange={onFormatChange} />
@@ -282,6 +282,7 @@ export function LessonSlides({
             </div>
             <button
               onClick={handleGenerate}
+              data-guide-target="teacher-lesson-builder-generate"
               disabled={generating || !subject.trim() || !topic.trim() || !textbook.trim()}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-600 disabled:opacity-60"
             >
@@ -290,7 +291,7 @@ export function LessonSlides({
           </div>
         </section>
 
-        <section className="card p-5">
+        <section data-guide-target="teacher-lesson-builder-content" data-guide-large-target className="card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-blue-600 font-medium">BẢN NHÁP</p>
@@ -299,7 +300,7 @@ export function LessonSlides({
                 <p className="text-sm text-slate-500 mt-1">Chưa có cấu trúc bài giảng</p>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div data-guide-target="teacher-lesson-builder-output-actions" className="flex items-center gap-2">
               <button type="button" onClick={openPreview} disabled={generatedSlides.length === 0} className="btn-outline disabled:opacity-50 disabled:cursor-not-allowed">
                 <LayoutTemplate className="w-4 h-4" /> Trình chiếu
               </button>

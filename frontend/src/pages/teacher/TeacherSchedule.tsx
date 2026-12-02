@@ -680,11 +680,12 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-guide-target="teacher-schedule-actions" className="flex flex-wrap items-center gap-3">
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <button
               type="button"
               onClick={exportCalendar}
+              data-guide-target="teacher-schedule-export"
               disabled={loading || !academicYear || !data || (entries.length === 0 && data.upcomingWork.length === 0)}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-blue-200 bg-white px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -696,6 +697,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
             type="button"
             onClick={() => void persistSchedule('published')}
             disabled={saving || !academicYear || availableClasses.length === 0}
+            data-guide-target="teacher-schedule-publish"
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             <Check className="h-4 w-4" />
@@ -767,18 +769,20 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 aria-label="Thêm mục nội dung"
                 aria-expanded={contentMenuOpen}
                 disabled={!canSaveEditor}
+                data-guide-target="teacher-schedule-editor-add"
                 className="grid h-10 w-10 place-items-center rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
               >
                 <Plus className="h-5 w-5" />
               </button>
               {contentMenuOpen && (
-                <div className="absolute right-12 top-0 z-20 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl" role="menu" aria-label="Chọn loại nội dung">
+                <div data-guide-target="teacher-schedule-content-menu" className="absolute right-12 top-0 z-20 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl" role="menu" aria-label="Chọn loại nội dung">
                   {(Object.entries(contentTypeLabels) as Array<[ScheduleContentType, string]>).map(([contentType, label]) => (
                     <button
                       key={contentType}
                       type="button"
                       role="menuitem"
                       onClick={() => addEditorContent(contentType)}
+                      data-guide-target={contentType === 'lesson' ? 'teacher-schedule-menu-item-lesson' : undefined}
                       className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700"
                     >
                       {label}
@@ -793,6 +797,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                   setContentMenuOpen(false);
                 }}
                 aria-label="Đóng phần chỉnh sửa"
+                data-guide-target="teacher-schedule-editor-close"
                 className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
@@ -803,6 +808,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
             <label className="text-sm font-semibold text-slate-800">
               Lớp học
               <select
+                data-guide-target="teacher-schedule-editor-class"
                 value={editor.classId}
                 onChange={(event) => {
                   const nextClass = availableClasses.find((item) => item.id === event.target.value);
@@ -846,6 +852,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 <label className="sr-only" htmlFor="teacher-schedule-lesson">Nội dung tài liệu / bài giảng</label>
                 <textarea
                   id="teacher-schedule-lesson"
+                  data-guide-target="teacher-schedule-label"
                   value={editor.topic}
                   onChange={(event) => setEditor((current) => current && ({ ...current, topic: event.target.value }))}
                   maxLength={1000}
@@ -866,6 +873,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 <label className="sr-only" htmlFor="teacher-schedule-homework">Bài tập cần nộp trên lớp</label>
                   <textarea
                     id="teacher-schedule-homework"
+                    data-guide-target="teacher-schedule-label"
                     value={editor.homeworkTitle}
                     onChange={(event) => setEditor((current) => current && ({ ...current, homeworkTitle: event.target.value }))}
                     maxLength={200}
@@ -886,6 +894,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 <label className="sr-only" htmlFor="teacher-schedule-exam">Nội dung bài kiểm tra</label>
                   <textarea
                     id="teacher-schedule-exam"
+                    data-guide-target="teacher-schedule-label"
                     value={editor.examTitle}
                     onChange={(event) => setEditor((current) => current && ({ ...current, examTitle: event.target.value }))}
                     maxLength={200}
@@ -906,6 +915,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 <label className="sr-only" htmlFor="teacher-schedule-other">Ghi chú khác</label>
                 <textarea
                   id="teacher-schedule-other"
+                  data-guide-target="teacher-schedule-label"
                   value={editor.title}
                   onChange={(event) => setEditor((current) => current && ({ ...current, title: event.target.value }))}
                   maxLength={200}
@@ -938,7 +948,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
         </div>
       ), document.body)}
 
-      <section className="overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-violet-50 p-4 shadow-sm shadow-blue-100 sm:p-5">
+      <section data-guide-target="teacher-schedule-week-plan" data-guide-large-target className="overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-violet-50 p-4 shadow-sm shadow-blue-100 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-violet-600 text-white shadow-md shadow-blue-200">
@@ -960,7 +970,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
           </button>
         </div>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
-          <label className="block rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-100 via-green-50 to-white p-3.5 shadow-sm shadow-emerald-100">
+          <label data-guide-target="teacher-schedule-free-time" className="block rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-100 via-green-50 to-white p-3.5 shadow-sm shadow-emerald-100">
             <span className="flex items-center gap-2 text-sm font-bold text-emerald-950">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-200/70" />
               Thời gian rảnh
@@ -974,7 +984,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
               className="mt-2 min-h-32 w-full resize-y rounded-xl border border-emerald-200 bg-white/95 p-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100"
             />
           </label>
-          <label className="block rounded-2xl border border-rose-300 bg-gradient-to-br from-rose-100 via-orange-50 to-white p-3.5 shadow-sm shadow-rose-100">
+          <label data-guide-target="teacher-schedule-busy-time" className="block rounded-2xl border border-rose-300 bg-gradient-to-br from-rose-100 via-orange-50 to-white p-3.5 shadow-sm shadow-rose-100">
             <span className="flex items-center gap-2 text-sm font-bold text-rose-950">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-500 ring-4 ring-rose-200/70" />
               Thời gian bận

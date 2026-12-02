@@ -11,7 +11,7 @@ import { ExamManagement } from './ExamManagement';
 import { AssignmentManagement } from './AssignmentManagement';
 import { ExamMonitor } from './ExamMonitor';
 import { ExamRoomWizard } from './ExamRoomWizard';
-import type { ExamRoomRecord } from './examRoomDemoData';
+import { demoRoomSeed, type ExamRoomRecord } from './examRoomDemoData';
 import { QuestionBank } from './QuestionBank';
 
 interface WorkspaceTab {
@@ -46,13 +46,18 @@ function WorkspaceTabs({
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Các chức năng trong khu vực" className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+      <nav aria-label="Các chức năng trong khu vực" data-guide-target="teacher-assessment-tabs" className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
         {tabs.map(({ page, label, icon: Icon }) => (
           <button
             key={page}
             type="button"
             aria-current={activePage === page ? 'page' : undefined}
             onClick={() => selectTab(page)}
+            data-guide-target={page === 'question-bank'
+              ? 'teacher-assessment-tab-questions'
+              : page === 'saved-assignments'
+                ? 'teacher-assessment-tab-assignments'
+                : 'teacher-assessment-tab-exams'}
             className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               activePage === page
                 ? 'bg-blue-700 text-white shadow-sm'
@@ -139,11 +144,42 @@ export function ProctoringWorkspace({
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [roomsError, setRoomsError] = useState('');
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardHiddenForTour, setWizardHiddenForTour] = useState(false);
   const [editingRoom, setEditingRoom] = useState<ExamRoomRecord | null>(null);
   const [openRoomId, setOpenRoomId] = useState<string | null>(null);
+  const [tourPreviewRoom, setTourPreviewRoom] = useState<ExamRoomRecord | null>(null);
   const [wizardExam, setWizardExam] = useState<SavedExam | null>(null);
   const [error, setError] = useState('');
   const roomsRefreshInFlight = useRef(false);
+
+  useEffect(() => {
+    const showTourPreview = () => {
+      setWizardHiddenForTour(true);
+      setTourPreviewRoom(demoRoomSeed[0]);
+      setOpenRoomId(demoRoomSeed[0].id);
+    };
+    const hideTourPreview = () => {
+      setTourPreviewRoom(null);
+      setOpenRoomId(null);
+      setWizardHiddenForTour(false);
+      setWizardOpen(false);
+      setEditingRoom(null);
+      setWizardExam(null);
+    };
+    const returnToWizard = () => {
+      setTourPreviewRoom(null);
+      setOpenRoomId(null);
+      setWizardHiddenForTour(false);
+    };
+    window.addEventListener('teacher-exam-room-tour-preview', showTourPreview);
+    window.addEventListener('teacher-exam-room-tour-preview-end', hideTourPreview);
+    window.addEventListener('teacher-exam-room-tour-preview-back', returnToWizard);
+    return () => {
+      window.removeEventListener('teacher-exam-room-tour-preview', showTourPreview);
+      window.removeEventListener('teacher-exam-room-tour-preview-end', hideTourPreview);
+      window.removeEventListener('teacher-exam-room-tour-preview-back', returnToWizard);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -200,12 +236,12 @@ export function ProctoringWorkspace({
   return (
     <div className="space-y-4">
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
-      {roomsLoading
+      {!tourPreviewRoom && roomsLoading
         ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Đang tải phòng thi...</p>
-        : roomsError
+        : !tourPreviewRoom && roomsError
           ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{roomsError}</p>
           : <ExamMonitor
-            rooms={rooms}
+            rooms={tourPreviewRoom ? [tourPreviewRoom] : rooms}
             openRoomId={openRoomId}
             onCreateRoom={() => {
               setEditingRoom(null);
@@ -238,7 +274,11 @@ export function ProctoringWorkspace({
                 });
             }}
           />}
-      {wizardOpen && <ExamRoomWizard initialRoom={editingRoom} initialExam={wizardExam} onCancel={() => { setWizardOpen(false); setEditingRoom(null); setWizardExam(null); }} onSave={saveRoom} onNavigate={onNavigate} />}
+      {wizardOpen && (
+        <div className={wizardHiddenForTour ? 'hidden' : undefined}>
+          <ExamRoomWizard initialRoom={editingRoom} initialExam={wizardExam} onCancel={() => { setWizardOpen(false); setEditingRoom(null); setWizardExam(null); }} onSave={saveRoom} onNavigate={onNavigate} />
+        </div>
+      )}
     </div>
   );
 }

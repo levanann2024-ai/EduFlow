@@ -901,6 +901,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
             type="button"
             onClick={() => void exportCalendar()}
             disabled={loading || exportingCalendar || !timetable || !classroom}
+            data-guide-target={!loading && !exportingCalendar && timetable && classroom ? "student-schedule-export" : undefined}
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {exportingCalendar
@@ -945,12 +946,14 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
           {t(language, "Tài khoản hiện chưa có lớp học đang hoạt động.")}
         </div>
       ) : timetable ? (
-        <WeeklySchedule
-          entries={entries}
-          weekDays={weekDays}
-          periodCount={timetable.periodCount}
-          sessionLabel={timetable.session === 'morning' ? t(language, "Buổi sáng") : t(language, "Buổi chiều")}
-        />
+        <div data-guide-target="student-schedule-timetable" data-guide-large-target="">
+          <WeeklySchedule
+            entries={entries}
+            weekDays={weekDays}
+            periodCount={timetable.periodCount}
+            sessionLabel={timetable.session === 'morning' ? t(language, "Buổi sáng") : t(language, "Buổi chiều")}
+          />
+        </div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
           {t(language, 'myClasses.timetable.empty', {
@@ -960,7 +963,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
         </div>
       )}
 
-      <section className="relative isolate overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-sky-50/80 to-violet-50 p-4 shadow-sm shadow-indigo-100/60 sm:p-6">
+      <section data-guide-target="student-schedule-plan" data-guide-large-target="" className="relative isolate overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-white via-sky-50/80 to-violet-50 p-4 shadow-sm shadow-indigo-100/60 sm:p-6">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-fuchsia-200/40 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-cyan-200/40 blur-3xl" />
         <div className="relative z-10">
@@ -987,7 +990,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
             </button>
           </div>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
-            <label className="block rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-white p-3.5">
+            <label data-guide-target="student-schedule-free-time" className="block rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-white p-3.5">
               <span className="flex items-center gap-2 text-sm font-bold text-emerald-900">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 {t(language, "Thời gian rảnh")}
@@ -1001,7 +1004,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                 className="mt-2 min-h-32 w-full resize-y rounded-xl border border-emerald-100 bg-white/90 p-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100/70"
               />
             </label>
-            <label className="block rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50/90 to-white p-3.5">
+            <label data-guide-target="student-schedule-busy-time" className="block rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50/90 to-white p-3.5">
               <span className="flex items-center gap-2 text-sm font-bold text-rose-900">
                 <span className="h-2 w-2 rounded-full bg-rose-500" />
                 {t(language, "Thời gian bận")}
@@ -1030,7 +1033,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
               </span>
             </span>
           </label>
-          <details className="mt-3 rounded-2xl border border-slate-200 bg-white/75 p-4">
+          <details data-guide-target="student-schedule-preferences" className="mt-3 rounded-2xl border border-slate-200 bg-white/75 p-4">
             <summary className="cursor-pointer text-sm font-bold text-slate-800">
               {t(language, "Cá nhân hóa kế hoạch")} <span className="font-normal text-slate-500">({t(language, "không bắt buộc")})</span>
             </summary>

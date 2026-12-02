@@ -148,7 +148,7 @@ export function AssignmentManagement({
   return (
     <main className="space-y-4">
       <div className="flex justify-end">
-        <button onClick={() => createAssignment()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+        <button onClick={() => createAssignment()} data-guide-target="teacher-saved-assignment-actions" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
           <Plus className="h-4 w-4" /> Tạo bài tập
         </button>
       </div>
@@ -185,7 +185,7 @@ export function AssignmentManagement({
             <p className="mt-1 max-w-md text-sm text-slate-500">{assignments.length ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Tạo bài tập từ các câu hỏi trong ngân hàng hoặc lưu bài tập tự luyện vào đây.'}</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div data-guide-target="teacher-saved-assignment-list" className="divide-y divide-slate-100">
             {filteredAssignments.map((assignment) => (
               <article key={assignment.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="min-w-0">

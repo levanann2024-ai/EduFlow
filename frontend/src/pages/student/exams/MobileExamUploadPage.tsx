@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Upload } from 'lucide-react';
+import { Camera, CheckCircle2, CircleHelp, Upload } from 'lucide-react';
+import { OnboardingGuide } from '@/pages/OnboardingGuide';
+import { readLocalOnboardingProgress, saveLocalOnboardingCompletion } from '@/auth/onboarding';
 import { useAppLanguage } from '@/i18n/AppLanguageContext';
 import { t } from '@/i18n/i18n';
 
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+const MOBILE_UPLOAD_ONBOARDING_USER_ID = 'mobile-upload-device';
 
 export function MobileExamUploadPage() {
   const language = useAppLanguage();
@@ -13,7 +16,15 @@ export function MobileExamUploadPage() {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideStorageError, setGuideStorageError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const progress = readLocalOnboardingProgress(MOBILE_UPLOAD_ONBOARDING_USER_ID, 'student');
+    setGuideStorageError(progress.error);
+    setGuideOpen(!progress.completedPageKeys.includes('mobile-upload'));
+  }, []);
 
   useEffect(() => {
     if (!file) {
@@ -58,7 +69,16 @@ export function MobileExamUploadPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
-      <section className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <section className="relative mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          aria-label={language === 'en' ? 'Open user guide' : 'Mở hướng dẫn sử dụng'}
+          title={language === 'en' ? 'User guide' : 'Hướng dẫn sử dụng'}
+          className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          <CircleHelp className="h-5 w-5" aria-hidden="true" />
+        </button>
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
           {sent ? <CheckCircle2 className="h-6 w-6" /> : <Camera className="h-6 w-6" />}
         </div>
@@ -99,6 +119,7 @@ export function MobileExamUploadPage() {
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
+              data-guide-target="student-mobile-upload-file"
               className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-base font-bold text-white transition hover:bg-blue-800"
             >
               <Camera className="h-5 w-5" />
@@ -118,6 +139,7 @@ export function MobileExamUploadPage() {
                   type="button"
                   disabled={sending}
                   onClick={() => void sendPhoto()}
+                  data-guide-target={!sending ? "student-mobile-upload-submit" : undefined}
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"
                 >
                   <Upload className="h-4 w-4" />
@@ -129,6 +151,20 @@ export function MobileExamUploadPage() {
         )}
         {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       </section>
+      {guideOpen && (
+        <OnboardingGuide
+          role="student"
+          page="mobile-upload"
+          initialStorageError={guideStorageError}
+          onDismiss={() => {
+            const error = saveLocalOnboardingCompletion(MOBILE_UPLOAD_ONBOARDING_USER_ID, 'student', 'mobile-upload');
+            if (error) return `Không thể lưu trạng thái hướng dẫn: ${error}`;
+            setGuideOpen(false);
+            return null;
+          }}
+          onCloseWithoutSaving={() => setGuideOpen(false)}
+        />
+      )}
     </main>
   );
 }

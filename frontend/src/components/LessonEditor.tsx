@@ -976,19 +976,20 @@ export function LessonEditor({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void handleSave()}
             disabled={saveState === 'saving' || saveState === 'saved' || saveState === 'idle' || pendingImageUploads > 0}
+            data-guide-target="teacher-lessons-editor-save"
             className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             aria-label="Lưu bài giảng"
           >
             {saveState === 'saving' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>Lưu</span>
           </button>
-          <button type="button" onClick={handleClose} disabled={saveState === 'saving'} className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Đóng trình soạn thảo">
+          <button type="button" onClick={handleClose} disabled={saveState === 'saving'} data-guide-target="teacher-lessons-editor-close" className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Đóng trình soạn thảo">
             <X className="h-4 w-4" /><span className="hidden sm:inline">Đóng</span>
           </button>
         </div>
       </header>
 
-      <div className={`lesson-editor-toolbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 ${saveState === 'saving' ? 'pointer-events-none opacity-60' : ''}`} role="toolbar" aria-label="Công cụ định dạng">
+      <div data-guide-target="teacher-lessons-editor-toolbar" className={`lesson-editor-toolbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 ${saveState === 'saving' ? 'pointer-events-none opacity-60' : ''}`} role="toolbar" aria-label="Công cụ định dạng">
         <div className={toolGroupClass()}>
           <select
             aria-label="Phông chữ"
@@ -1136,7 +1137,7 @@ export function LessonEditor({
         </div>
       </div>
 
-      <main className="lesson-editor-workspace flex-1 overflow-y-auto px-3 py-6 sm:px-8 sm:py-10">
+      <main data-guide-target="teacher-lessons-editor-content" data-guide-large-target className="lesson-editor-workspace flex-1 overflow-y-auto px-3 py-6 sm:px-8 sm:py-10">
         {pendingImageUploads > 0 && (
           <div role="status" aria-live="polite" className="sticky top-0 z-10 mx-auto mb-4 flex max-w-5xl items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 shadow-sm">
             <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />

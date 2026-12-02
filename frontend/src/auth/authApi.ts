@@ -6,6 +6,7 @@ export interface AuthUser {
   fullName: string;
   avatarUrl?: string | null;
   role: Role;
+  isPrimaryAdmin?: boolean;
   gender?: 'female' | 'male' | 'other' | 'unspecified' | null;
   adminScope?: 'system' | 'school' | null;
   schoolIds: string[];

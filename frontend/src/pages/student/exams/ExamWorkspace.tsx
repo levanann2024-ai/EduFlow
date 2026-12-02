@@ -1287,7 +1287,7 @@ export function ExamWorkspace({
       onPaste={(event) => event.preventDefault()}
       onDragStart={(event) => event.preventDefault()}
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-5">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-5" data-guide-target="student-exam-workspace">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white"><BookIcon /></span>
           <div className="min-w-0">
@@ -1878,7 +1878,7 @@ export function ExamWorkspace({
             </div>
           )}
 
-          <button type="button" onClick={() => setConfirmSubmit(true)} disabled={!settings.allowEarlySubmit && secondsLeft > 0} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => setConfirmSubmit(true)} disabled={!settings.allowEarlySubmit && secondsLeft > 0} data-guide-target={settings.allowEarlySubmit || secondsLeft <= 0 ? 'student-exam-submit' : undefined} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
             <Send className="h-4 w-4" /> {t(language, 'examWorkspace.submit')}
           </button>
           {!settings.allowEarlySubmit && secondsLeft > 0 && <p className="text-xs text-slate-500">{t(language, 'examWorkspace.submitAtEndOnly')}</p>}

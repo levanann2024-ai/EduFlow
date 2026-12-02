@@ -77,6 +77,7 @@ export function LessonPlan({
   const editorDocumentRef = useRef<LessonEditorDocument | null>(null);
   const draftGenerationRef = useRef(0);
   const saveSequenceRef = useRef(0);
+  const pendingGeneratedSaveRef = useRef(false);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const subjectExamples = getAISubjectExamples(subject);
 
@@ -128,6 +129,10 @@ export function LessonPlan({
   const handleEditorDocumentReady = (document: LessonEditorDocument) => {
     editorDocumentRef.current = document;
     setDraftSaveState((current) => current === 'saved' ? current : 'unsaved');
+    if (pendingGeneratedSaveRef.current) {
+      pendingGeneratedSaveRef.current = false;
+      void saveCurrentEditorDocument(document, topic.trim()).catch(() => undefined);
+    }
   };
 
   const saveCurrentEditorDocument = async (
@@ -175,6 +180,7 @@ export function LessonPlan({
     if (!subject.trim() || !topic.trim() || !textbook.trim()) return;
     draftGenerationRef.current += 1;
     saveSequenceRef.current += 1;
+    pendingGeneratedSaveRef.current = false;
     draftIdRef.current = null;
     editorDocumentRef.current = null;
     setEditorDocument(null);
@@ -264,6 +270,16 @@ export function LessonPlan({
     onAssignToStudents({ title: topic.trim(), subject, grade, content });
   };
 
+  const saveGeneratedDraft = () => {
+    if (draftSaveState === 'saving') return;
+    if (editorDocumentRef.current) {
+      void saveCurrentEditorDocument(editorDocumentRef.current, topic.trim()).catch(() => undefined);
+      return;
+    }
+    pendingGeneratedSaveRef.current = true;
+    setEditorOpen(true);
+  };
+
   const uploadEditorImage = async (file: File) => {
     return readLessonImageAsDataUrl(file);
   };
@@ -286,7 +302,7 @@ export function LessonPlan({
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* Config */}
         <div>
-          <div className="card p-4 sticky top-4">
+          <div data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-4 sticky top-4">
             {format && onFormatChange && (
               <div className="mb-4">
                 <LessonFormatSelector value={format} onChange={onFormatChange} />
@@ -388,6 +404,7 @@ export function LessonPlan({
 
               <button
                 onClick={handleGenerate}
+                data-guide-target="teacher-lesson-builder-generate"
                 disabled={!subject.trim() || !topic.trim() || !textbook.trim() || generating}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-600 disabled:opacity-60"
               >
@@ -398,7 +415,7 @@ export function LessonPlan({
         </div>
 
         {/* Result */}
-        <div className="min-w-0">
+        <div data-guide-target="teacher-lesson-builder-content" data-guide-large-target className="min-w-0">
           {generating ? (
             <div className="card p-10 flex flex-col items-center justify-center min-h-[400px]">
               <RefreshCw className="w-6 h-6 text-blue-500 animate-spin mb-3" />
@@ -423,24 +440,44 @@ export function LessonPlan({
                   </p>
                 </div>
                 {format && onAssignToStudents ? (
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div data-guide-target="teacher-lesson-builder-output-actions" className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setEditorOpen(true)}
+                      data-guide-target="teacher-lesson-builder-open-editor"
                       title="Mở trình soạn thảo bài giảng"
                       aria-label="Mở trình soạn thảo bài giảng"
                       className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button type="button" onClick={() => { void assignToStudents(); }} className="btn-primary">
+                    <button
+                      type="button"
+                      onClick={saveGeneratedDraft}
+                      disabled={draftSaveState === 'saving'}
+                      data-guide-target="teacher-lesson-builder-save"
+                      className="btn-outline disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {draftSaveState === 'saving' ? 'Đang lưu...' : draftSaveState === 'saved' ? 'Đã lưu bản nháp' : 'Lưu bản nháp'}
+                    </button>
+                    <button type="button" onClick={() => { void assignToStudents(); }} data-guide-target="teacher-lesson-builder-assign" className="btn-primary">
                       <Send className="w-3.5 h-3.5" /> Giao cho học sinh
                     </button>
                   </div>
                 ) : (
-                  <div className="flex gap-1.5">
+                  <div data-guide-target="teacher-lesson-builder-output-actions" className="flex gap-1.5">
                     <button className="btn-outline"><Download className="w-3.5 h-3.5" /> Xuất PDF</button>
-                    <button className="btn-primary"><Save className="w-3.5 h-3.5" /> Lưu</button>
+                    <button
+                      type="button"
+                      onClick={saveGeneratedDraft}
+                      disabled={draftSaveState === 'saving'}
+                      data-guide-target="teacher-lesson-builder-save"
+                      className="btn-primary disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {draftSaveState === 'saving' ? 'Đang lưu...' : draftSaveState === 'saved' ? 'Đã lưu bản nháp' : 'Lưu bản nháp'}
+                    </button>
                   </div>
                 )}
               </div>
@@ -517,7 +554,7 @@ export function LessonPlan({
           Không thể lưu bản nháp: {draftSaveError}
         </p>
       )}
-      {editorOpen && format && plan && (
+      {editorOpen && plan && (
         <LessonEditor
           title={topic}
           initialMarkdown={plan.map((section) => section.content).join('\n\n')}

@@ -53,6 +53,7 @@ export function AILearning({ onNavigate }: AILearningProps) {
             <button
               key={tool.page}
               type="button"
+              data-guide-target={tool.page === 'ai-chat' ? 'student-ai-learning-tutor' : 'student-ai-learning-practice'}
               onClick={() => onNavigate(tool.page)}
               className="group relative flex min-h-72 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:p-6"
             >

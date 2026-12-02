@@ -17,7 +17,7 @@ export function StudentFeaturePage({ icon: Icon, title, description }: StudentFe
       </div>
       <h2 className="mt-5 text-lg font-semibold text-slate-900">{title}</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">{description}</p>
-      <span className="mt-5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
+      <span data-guide-target="student-leaderboard-placeholder" className="mt-5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
         {t(language, 'feature.comingSoon')}
       </span>
     </section>

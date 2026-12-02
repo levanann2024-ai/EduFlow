@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sidebar, MobileNav, NotificationDrawer, TopBar } from '@/components/Sidebar';
 import { ToastViewport } from '@/components/ToastNotifications';
+import { AppFooter } from '@/components/AppFooter';
 import { Login } from '@/pages/Login';
 import { Landing } from '@/pages/Landing';
 import { OnboardingGuide } from '@/pages/OnboardingGuide';
-import { readOnboardingStatus, saveOnboardingCompletion } from '@/auth/onboarding';
+import { getGuidePageKey, getPageTour, type GuidePageKey } from '@/pages/pageTourContent';
+import { readLocalOnboardingProgress, saveLocalOnboardingCompletion } from '@/auth/onboarding';
+import { completeOnboardingPage, fetchOnboardingProgress } from '@/auth/onboardingApi';
 import { Dashboard } from '@/pages/Dashboard';
 import { ClassManagement } from '@/pages/teacher/ClassManagement';
 import { AIChat } from '@/pages/AIChat';
@@ -51,7 +54,7 @@ import {
 } from '@/settings/userSettings';
 import { FirstLoginSetup } from '@/auth/FirstLoginSetup';
 import { InvitationAcceptance } from '@/auth/InvitationAcceptance';
-import { login as authenticate, logout as endSession, restoreSession, saveAvatar, type AuthUser } from '@/auth/authApi';
+import { demoLogin as authenticateDemo, login as authenticate, logout as endSession, restoreSession, saveAvatar, type AuthUser } from '@/auth/authApi';
 import { getStudentSubjectCode, getStudentSubjectSlug } from '@/pages/student/studentSubjectRoutes';
 import {
   ensureAppHistoryRoute,
@@ -103,6 +106,7 @@ function getStudentSubjectSlugFromPath(pathname: string) {
 }
 
 function App() {
+  const demoLoginEnabled = import.meta.env.DEV && import.meta.env.VITE_EDUFLOW_DEMO_MODE === 'true';
   const [role, setRole] = useState<Role | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [adminSchoolId, setAdminSchoolId] = useState('');
@@ -139,6 +143,7 @@ function App() {
     () => window.location.pathname === '/teacher/lessons',
   );
   const [initialSubjectView, setInitialSubjectView] = useState<'lessons' | 'assignments' | 'exam' | null>(null);
+  const [studentSubjectView, setStudentSubjectView] = useState<'lesson' | 'assignment' | 'exam'>('lesson');
   const [initialSubjectTopic, setInitialSubjectTopic] = useState<string | null>(null);
   const [initialExamSessionId, setInitialExamSessionId] = useState<string | null>(null);
   const [initialExamClassId, setInitialExamClassId] = useState<string | null>(null);
@@ -148,6 +153,15 @@ function App() {
   const [studentRouteSubjectSlug, setStudentRouteSubjectSlug] = useState(
     () => getStudentSubjectSlugFromPath(window.location.pathname),
   );
+  const [onboardingProgress, setOnboardingProgress] = useState<{
+    userId: string;
+    role: 'student' | 'lecturer';
+    completedPageKeys: Set<string>;
+    error: string;
+  } | null>(null);
+  const onboardingPage: GuidePageKey | null = role === 'student' || role === 'lecturer'
+    ? getGuidePageKey(role, allowedPages[role].includes(page) ? page : 'dashboard', role === 'student' && Boolean(studentRouteSubjectSlug), studentSubjectView)
+    : null;
 
   useEffect(() => {
     const syncLocation = () => {
@@ -183,16 +197,78 @@ function App() {
   }, [role]);
 
   useEffect(() => {
-    if (!authUser || (authUser.role !== 'student' && authUser.role !== 'lecturer')
-      || authUser.mustChangePassword || !authUser.profileComplete) {
+    const user = authUser;
+    if (!user || (user.role !== 'student' && user.role !== 'lecturer')
+      || user.mustChangePassword || !user.profileComplete) {
+      setOnboardingProgress(null);
       setOnboardingOpen(false);
       setOnboardingStorageError('');
       return;
     }
-    const status = readOnboardingStatus(authUser.id, authUser.role);
-    setOnboardingOpen(!status.completed);
-    setOnboardingStorageError(status.error);
+    const userRole: 'student' | 'lecturer' = user.role;
+    let active = true;
+    setOnboardingProgress(null);
+    setOnboardingOpen(false);
+    setOnboardingStorageError('');
+    const loadProgress = async () => {
+      if (user.isDemo) {
+        const status = readLocalOnboardingProgress(user.id, userRole);
+        if (!active) return;
+        setOnboardingProgress({
+          userId: user.id,
+          role: userRole,
+          completedPageKeys: new Set(status.completedPageKeys),
+          error: status.error,
+        });
+        setOnboardingStorageError(status.error);
+        return;
+      }
+      try {
+        const completedPageKeys = await fetchOnboardingProgress();
+        if (!active) return;
+        setOnboardingProgress({
+          userId: user.id,
+          role: userRole,
+          completedPageKeys: new Set(completedPageKeys),
+          error: '',
+        });
+      } catch (error) {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : 'Không thể tải trạng thái hướng dẫn.';
+        setOnboardingProgress({
+          userId: user.id,
+          role: userRole,
+          completedPageKeys: new Set(),
+          error: message,
+        });
+        setOnboardingStorageError(`Không thể tải trạng thái hướng dẫn: ${message}`);
+      }
+    };
+    void loadProgress();
+    return () => {
+      active = false;
+    };
   }, [authUser]);
+
+  useEffect(() => {
+    const user = authUser;
+    if (!user || (user.role !== 'student' && user.role !== 'lecturer')
+      || user.mustChangePassword || !user.profileComplete || !onboardingPage
+      || !getPageTour(user.role, onboardingPage)) {
+      setOnboardingOpen(false);
+      return;
+    }
+    if (!onboardingProgress
+      || onboardingProgress.userId !== user.id
+      || onboardingProgress.role !== user.role) {
+      setOnboardingOpen(false);
+      return;
+    }
+    setOnboardingStorageError(onboardingProgress.error
+      ? `Không thể tải trạng thái hướng dẫn: ${onboardingProgress.error}`
+      : '');
+    setOnboardingOpen(!onboardingProgress.completedPageKeys.has(onboardingPage));
+  }, [authUser, onboardingPage, onboardingProgress]);
 
   useEffect(() => {
     if (!authUser) {
@@ -302,13 +378,29 @@ function App() {
     setAuthScreen('landing');
   };
 
-  const dismissOnboarding = () => {
-    if (!authUser || (authUser.role !== 'student' && authUser.role !== 'lecturer')) return null;
-    const error = saveOnboardingCompletion(authUser.id, authUser.role);
-    if (error) return `Không thể lưu trạng thái hướng dẫn: ${error}`;
-    setOnboardingOpen(false);
-    setOnboardingStorageError('');
-    return null;
+  const dismissOnboarding = async () => {
+    if (!authUser || (authUser.role !== 'student' && authUser.role !== 'lecturer') || !onboardingPage) return null;
+    try {
+      if (authUser.isDemo) {
+        const error = saveLocalOnboardingCompletion(authUser.id, authUser.role, onboardingPage);
+        if (error) return `Không thể lưu trạng thái hướng dẫn: ${error}`;
+      } else {
+        await completeOnboardingPage(onboardingPage);
+      }
+      setOnboardingProgress((current) => {
+        if (!current || current.userId !== authUser.id || current.role !== authUser.role) return current;
+        return {
+          ...current,
+          completedPageKeys: new Set([...current.completedPageKeys, onboardingPage]),
+          error: '',
+        };
+      });
+      setOnboardingOpen(false);
+      setOnboardingStorageError('');
+      return null;
+    } catch (error) {
+      return `Không thể lưu trạng thái hướng dẫn: ${error instanceof Error ? error.message : 'Đã xảy ra lỗi.'}`;
+    }
   };
 
 
@@ -627,6 +719,7 @@ function App() {
       <Login
         error={authError}
         busy={authBusy}
+        demoEnabled={demoLoginEnabled}
         onBackToLanding={openLanding}
         onLogin={async (email, password) => {
           setAuthBusy(true);
@@ -635,6 +728,17 @@ function App() {
             completeLogin(await authenticate(email, password));
           } catch (error) {
             setAuthError(error instanceof Error ? error.message : 'Không thể đăng nhập.');
+          } finally {
+            setAuthBusy(false);
+          }
+        }}
+        onDemoLogin={async (demoRole) => {
+          setAuthBusy(true);
+          setAuthError('');
+          try {
+            completeLogin(await authenticateDemo(demoRole));
+          } catch (error) {
+            setAuthError(error instanceof Error ? error.message : 'Không thể đăng nhập demo.');
           } finally {
             setAuthBusy(false);
           }
@@ -657,10 +761,13 @@ function App() {
   }
 
   const activePage = allowedPages[role].includes(page) ? page : 'dashboard';
+  const guidePage = onboardingPage ?? 'dashboard';
+  const showGlobalFooter = activePage !== 'ai-chat'
+    && !(role === 'lecturer' && activePage === 'lessons');
   const pageContentClassName = activePage === 'ai-chat'
     ? 'flex min-h-0 max-w-none flex-col overflow-hidden p-0 md:max-w-[1480px] md:p-6 md:pb-8 lg:p-8 lg:pb-8'
     : [
-      'max-w-[1480px] p-3 pb-24 sm:p-5 sm:pb-24 md:p-6 md:pb-8',
+      'max-w-[1480px] p-3 pb-4 sm:p-5 sm:pb-4 md:p-6 md:pb-8',
       role === 'lecturer' && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-0' : '',
       role === 'student' && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-8' : '',
       role === 'lecturer' && activePage === 'lessons'
@@ -685,7 +792,7 @@ function App() {
           onToggleCollapsed={() => setSidebarCollapsed((collapsed) => !collapsed)}
         />
       </div>
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col transition-[margin] duration-200 ${sidebarCollapsed ? 'md:ml-16' : 'md:ml-[clamp(80px,14vw,224px)]'}`}>
+      <div className={`flex ${showGlobalFooter ? 'min-h-screen' : 'min-h-0'} min-w-0 flex-1 flex-col transition-[margin] duration-200 ${sidebarCollapsed ? 'md:ml-16' : 'md:ml-[clamp(80px,14vw,224px)]'}`}>
         <div className={activePage === 'ai-chat' ? 'hidden md:block' : ''}>
           <TopBar
             role={role}
@@ -726,7 +833,7 @@ function App() {
                   : <Dashboard onNavigate={navigateToPage} role={role} />)}
               {activePage === 'classes' && <ClassManagement />}
               {activePage === 'ai-learning' && <AILearning onNavigate={navigateToPage} />}
-              {activePage === 'ai-chat' && <AIChat role={role} userName={authUser.fullName} userId={authUser.id} avatarUrl={userSettings.avatar} studentId={role === 'student' ? authUser.id : undefined} gender={authUser.gender} isDemo={authUser.isDemo} onExit={role === 'student' ? () => navigateToPage('ai-learning') : undefined} initialSubject={role === 'student' ? studentChatSeed?.subject : undefined} initialPrompt={role === 'student' ? studentChatSeed?.prompt : teacherChatPrompt || undefined} autoSendInitialPrompt={role === 'student' && autoSendStudentChatSeed} onInitialPromptConsumed={() => setAutoSendStudentChatSeed(false)} initialImage={initialChatImage} onInitialImageConsumed={() => setInitialChatImage(null)} initialConversationId={initialChatConversationId ?? undefined} />}
+              {activePage === 'ai-chat' && <AIChat role={role} userName={authUser.fullName} userId={authUser.id} avatarUrl={userSettings.avatar} studentId={role === 'student' ? authUser.id : undefined} gender={authUser.gender} isDemo={authUser.isDemo} onExit={role === 'student' ? () => navigateToPage('ai-learning') : undefined} onShowGuide={() => { setOnboardingStorageError(''); setOnboardingOpen(true); }} initialSubject={role === 'student' ? studentChatSeed?.subject : undefined} initialPrompt={role === 'student' ? studentChatSeed?.prompt : teacherChatPrompt || undefined} autoSendInitialPrompt={role === 'student' && autoSendStudentChatSeed} onInitialPromptConsumed={() => setAutoSendStudentChatSeed(false)} initialImage={initialChatImage} onInitialImageConsumed={() => setInitialChatImage(null)} initialConversationId={initialChatConversationId ?? undefined} />}
               {role === 'lecturer' && lessonsWorkspaceVisited && (
                 <div className={activePage === 'lessons' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
                   <LessonRepository
@@ -794,6 +901,7 @@ function App() {
                 <MyClasses
                   studentUserId={authUser.id}
                   isDemo={authUser.isDemo}
+                  isGuideActive={onboardingOpen && guidePage === 'my-classes-subject-assignments'}
                   initialSubjectCode={resourceSubjectSeed}
                   initialSubjectView={initialSubjectView}
                   initialSubjectTopic={initialSubjectTopic}
@@ -802,6 +910,7 @@ function App() {
                   initialResourceId={initialResourceId}
                   initialAssignmentId={initialAssignmentId}
                   routeSubjectSlug={studentRouteSubjectSlug}
+                  onActiveTabChange={setStudentSubjectView}
                   onSubjectSelected={(subject) => setStudentSubjectPath(subject, 'push')}
                   onExitGroup={() => {
                     setResourceSubjectSeed(null);
@@ -906,6 +1015,7 @@ function App() {
             </>
           )}
         </div>
+        {showGlobalFooter && <AppFooter />}
       </div>
       <MobileNav
         current={activePage}
@@ -918,6 +1028,7 @@ function App() {
         <OnboardingGuide
           key={`${authUser.id}:${role}`}
           role={role}
+          page={guidePage}
           initialStorageError={onboardingStorageError}
           onDismiss={dismissOnboarding}
           onCloseWithoutSaving={() => setOnboardingOpen(false)}

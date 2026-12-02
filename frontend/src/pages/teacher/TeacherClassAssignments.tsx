@@ -105,7 +105,7 @@ export function TeacherClassAssignments({
       ) : !error && assignments.length === 0 ? (
         <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Chưa có bài tập nào được giao cho lớp.</p>
       ) : !error ? (
-        <div className="divide-y divide-slate-100">
+        <div data-guide-target="teacher-class-assignments-list" data-guide-large-target className="divide-y divide-slate-100">
           {assignments.map((assignment) => (
             <article key={assignment.id} className="py-4">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -130,6 +130,7 @@ export function TeacherClassAssignments({
                     onClick={() => setCheckingAssignmentId((current) => (
                       current === assignment.id ? null : assignment.id
                     ))}
+                    data-guide-target="teacher-class-assignment-open"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   >
                     {checkingAssignmentId === assignment.id
@@ -141,6 +142,7 @@ export function TeacherClassAssignments({
               {checkingAssignmentId === assignment.id && (
                 <div
                   id={`assignment-submissions-${assignment.id}`}
+                  data-guide-target="teacher-class-submission-status"
                   className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4"
                 >
                   {loadingSubmissionAssignmentId === assignment.id ? (
