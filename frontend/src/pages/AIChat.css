@@ -1,0 +1,8 @@
+.edu-chat-math-input::part(menu-toggle),
+.edu-chat-math-input::part(virtual-keyboard-toggle) {
+  display: none;
+}
+
+.edu-chat-math-input::part(container) {
+  padding: 0;
+}

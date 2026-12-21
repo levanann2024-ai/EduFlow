@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Presentation, Shapes } from 'lucide-react';
-import { AIQuizGenerator } from '@/pages/teacher/AIQuizGenerator';
+import { AIQuizGenerator, type QuestionGenerationResult } from '@/pages/teacher/AIQuizGenerator';
+import type { TeacherLessonDraftGeneration } from '@/api/schoolApi';
 import { LessonPlan } from '@/pages/teacher/LessonPlan';
 import { LessonSlides } from '@/pages/teacher/LessonSlides';
 import type { LessonFormat } from '@/pages/teacher/LessonFormatSelector';
@@ -20,6 +21,7 @@ type AssignableLessonDraft = {
   grade: string;
   content: string;
   editorDraftId?: string;
+  generation?: TeacherLessonDraftGeneration;
 };
 
 function getBuilderMode(initialMode: InitialBuilderMode): BuilderMode {
@@ -81,10 +83,12 @@ export function AILessonBuilder({
   }, [initialMode]);
 
   const saveAssignment = async (generated: {
+    id?: string;
     topic: string;
     subject: string;
     grade: string;
     questions: QuizQuestion[];
+    generation?: QuestionGenerationResult;
     durationMinutes?: number | null;
     sourceReferences?: { title: string; url: string }[];
   }) => {
@@ -92,7 +96,7 @@ export function AILessonBuilder({
       const questionPoints = distributeAssignmentPoints(generated.questions.length);
       const next = {
         ...generated,
-        id: `assignment-${Date.now()}`,
+        id: generated.id ?? `assignment-${Date.now()}`,
         title: generated.topic,
         createdAt: new Date().toLocaleDateString('vi-VN'),
         durationMinutes: generated.durationMinutes ?? null,
@@ -121,6 +125,7 @@ export function AILessonBuilder({
     subject: string;
     grade: string;
     questions: QuizQuestion[];
+    generation?: QuestionGenerationResult;
     durationMinutes?: number | null;
     structureSummary?: string[];
     sectionPoints?: Record<NonNullable<QuizQuestion['type']>, number>;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Eye, FileCheck2, FileText, LoaderCircle, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import ReactMarkdown from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
@@ -7,8 +8,13 @@ import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
 import { MathAnswerEditor } from '@/components/MathAnswerEditor';
+import { ProvenancePanel } from '@/components/ProvenancePanel';
 import { authenticatedFetch } from '@/auth/authApi';
 import { ExamAnswerTourDemo } from './ExamAnswerTourDemo';
+import {
+  downloadEduFlowPdf,
+  restoreTeacherAssessmentContentVersion,
+} from '@/api/schoolApi';
 import {
   defaultAssessmentSections,
   normalizeAssessmentSections,
@@ -114,14 +120,18 @@ export function ExamEditor({
   exam,
   kind = 'exam',
   startWithStructureSetup = false,
+  showProvenance = false,
   onClose,
   onSave,
+  onAssessmentRestored,
 }: {
   exam: SavedExam;
   kind?: 'exam' | 'assignment';
   startWithStructureSetup?: boolean;
+  showProvenance?: boolean;
   onClose: () => void;
-  onSave: (updated: SavedExam, status: 'draft' | 'ready') => void;
+  onSave: (updated: SavedExam, status: 'draft' | 'ready') => boolean | void | Promise<boolean | void>;
+  onAssessmentRestored?: (updated: SavedExam) => void;
 }) {
   const originalEditableExam = useMemo(() => editableExam(exam), [exam]);
   const [workingExam, setWorkingExam] = useState<SavedExam>(() => editableExam(exam));
@@ -133,6 +143,7 @@ export function ExamEditor({
   ));
   const [preview, setPreview] = useState(false);
   const [validationError, setValidationError] = useState('');
+  const [savingAssessment, setSavingAssessment] = useState(false);
   const [normalizingAssessment, setNormalizingAssessment] = useState(false);
   const [normalizationProgress, setNormalizationProgress] = useState('');
   const [normalizationError, setNormalizationError] = useState('');
@@ -533,7 +544,8 @@ export function ExamEditor({
       : [...current, sectionId]);
   };
 
-  const save = (status: 'draft' | 'ready') => {
+  const save = async (status: 'draft' | 'ready') => {
+    if (savingAssessment) return;
     if (!workingExam.title.trim()) {
       setValidationError(`Hãy nhập tên ${assessmentLabel} trước khi lưu.`);
       return;
@@ -565,10 +577,18 @@ export function ExamEditor({
       }
     }
     setValidationError('');
-    onSave({
-      ...workingExam,
-      sectionPoints: undefined,
-    }, status);
+    setSavingAssessment(true);
+    try {
+      const saved = await onSave({
+        ...workingExam,
+        sectionPoints: undefined,
+      }, status);
+      if (saved === false) {
+        setValidationError('Không lưu được. Hãy kiểm tra kết nối và thử lại.');
+      }
+    } finally {
+      setSavingAssessment(false);
+    }
   };
 
   const resizeStructureSetup = (count: number) => {
@@ -650,6 +670,44 @@ export function ExamEditor({
     setCollapsedSectionIds(sections.map((section) => section.id));
     setStructureSetupError('');
     setShowStructureSetup(false);
+  };
+
+  const exportExamPdf = async () => {
+    if (!workingExam.title.trim()) {
+      setValidationError('Hãy nhập tên đề trước khi xuất PDF.');
+      return;
+    }
+    if (workingExam.questions.length === 0) {
+      setValidationError('Đề cần có ít nhất một câu hỏi để xuất PDF.');
+      return;
+    }
+    try {
+      const exported = await downloadEduFlowPdf({
+        kind: 'exam',
+        title: workingExam.title,
+        questions: workingExam.questions.map((question) => ({
+          question: question.question,
+          options: question.options,
+          answer: question.correctAnswer
+            || question.options[question.correctIndex]
+            || question.correctAnswers?.map((answer, index) => `${String.fromCharCode(97 + index)}. ${answer ? 'Đúng' : 'Sai'}`).join('; ')
+            || '',
+          explanation: question.explanation,
+          ...(question.illustration?.dataUrl ? { imageDataUrl: question.illustration.dataUrl } : {}),
+        })),
+      });
+      const url = URL.createObjectURL(exported.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = exported.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setValidationError('');
+    } catch (exportError) {
+      setValidationError(exportError instanceof Error ? exportError.message : 'Không thể xuất PDF.');
+    }
   };
 
   if (showStructureSetup) {
@@ -828,7 +886,7 @@ export function ExamEditor({
     );
   }
 
-  return (
+  return createPortal((
     <div className="assessment-editor-backdrop-enter fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-0" onClick={closeEditor}>
       <section
         role="dialog"
@@ -861,14 +919,44 @@ export function ExamEditor({
             <button onClick={() => setPreview((current) => !current)} disabled={normalizingAssessment} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${preview ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
               <Eye className="h-4 w-4" /> {preview ? 'Quay lại chỉnh sửa' : 'Xem trước học sinh'}
             </button>
+            <button type="button" onClick={() => void exportExamPdf()} disabled={normalizingAssessment} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+              <FileText className="h-4 w-4" /> Xuất PDF
+            </button>
             {!preview && (
-              <button onClick={() => save('ready')} disabled={normalizingAssessment} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
-                <FileCheck2 className="h-4 w-4" /> {readyLabel}
+              <button onClick={() => void save('ready')} disabled={normalizingAssessment || savingAssessment} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
+                {savingAssessment
+                  ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang lưu...</>
+                  : <><FileCheck2 className="h-4 w-4" /> {readyLabel}</>}
               </button>
             )}
-            <button onClick={closeEditor} disabled={normalizingAssessment} aria-label="Đóng trình chỉnh sửa" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"><X className="h-5 w-5" /></button>
+            <button onClick={closeEditor} disabled={normalizingAssessment || savingAssessment} aria-label="Đóng trình chỉnh sửa" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"><X className="h-5 w-5" /></button>
           </div>
         </header>
+
+        {showProvenance && (
+          <div className="shrink-0 border-b border-slate-200 bg-slate-50 px-3 py-3 sm:px-5">
+            <ProvenancePanel
+              target={{ type: 'assessment', kind, clientId: exam.id }}
+              onRestoreAssessment={async (snapshotId) => {
+                const restored = await restoreTeacherAssessmentContentVersion<SavedExam>(
+                  kind,
+                  exam.id,
+                  snapshotId,
+                );
+                const nextExam = editableExam(restored);
+                setWorkingExam(nextExam);
+                setSelectedId(nextExam.questions[0]?.id ?? null);
+                setSelectedSectionId(
+                  nextExam.sections?.find((section) => section.questionIds.includes(nextExam.questions[0]?.id ?? ''))?.id
+                    ?? nextExam.sections?.[0]?.id
+                    ?? null,
+                );
+                setValidationError('');
+                onAssessmentRestored?.(restored);
+              }}
+            />
+          </div>
+        )}
 
         {preview ? (
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
@@ -1345,7 +1433,7 @@ export function ExamEditor({
         )}
       </section>
     </div>
-  );
+  ), document.body);
 }
 
 function MathText({ text, className = '' }: { text: string; className?: string }) {

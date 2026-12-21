@@ -1,5 +1,6 @@
 const schoolService = require('./school.service');
 const { getStudentProgress } = require('./studentProgress.service');
+const { canProcessLearningResourceWithAi } = require('./learningResourceRights');
 
 const MAX_LEARNING_MATERIALS = 40;
 const MAX_ASSIGNMENT_TEXT = 1800;
@@ -143,7 +144,8 @@ function createStudentChatContextService({
       Promise.all(semesters.map((semester) => getTimetable(auth, semester, weekStart))),
     ]);
 
-    const learningMaterials = resources.slice(0, MAX_LEARNING_MATERIALS).map((resource) => ({
+    const aiEligibleResources = resources.filter(canProcessLearningResourceWithAi);
+    const learningMaterials = aiEligibleResources.slice(0, MAX_LEARNING_MATERIALS).map((resource) => ({
       subject: text(resource.subject, 100),
       className: text(resource.className, 100),
       academicYear: text(resource.academicYear, 32),
@@ -155,7 +157,7 @@ function createStudentChatContextService({
       note: text(resource.note, 500),
     }));
 
-    return {
+    const context = {
       currentWeek: weekStart,
       classes: progress.classes.map((classroom) => ({
         name: classroom.name,
@@ -185,9 +187,24 @@ function createStudentChatContextService({
       })),
       academicCalendar: progress.academicCalendar,
       learningMaterials,
-      omittedLearningMaterialCount: Math.max(0, resources.length - learningMaterials.length),
+      omittedLearningMaterialCount: Math.max(0, aiEligibleResources.length - learningMaterials.length),
       weeklyPlan: normalizeWeeklyPlan(weeklyPlanInput),
     };
+    Object.defineProperty(context, 'provenanceSources', {
+      enumerable: false,
+      value: {
+        learningMaterials: aiEligibleResources.slice(0, MAX_LEARNING_MATERIALS).map((resource, index) => ({
+          resourceId: resource.id,
+          versionId: resource.provenanceVersionId ?? null,
+          version: typeof resource.provenanceVersionNo === 'number'
+            ? String(resource.provenanceVersionNo)
+            : null,
+          updatedAt: resource.createdAt ?? null,
+          index,
+        })),
+      },
+    });
+    return context;
   };
 }
 

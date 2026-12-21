@@ -1,13 +1,140 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 const {
   classifyExamObject,
   extractGroundingSources,
+  generateJson,
+  generateText,
+  generateGroundedText,
   generateGroundedJson,
   getGenerationConfig,
   getSystemInstruction,
   getTeacherHonorific,
+  retry,
 } = require('./ai.service');
+
+test('generateText invokes provider-attempt hooks around its mocked model request', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const originalGetGenerativeModel = GoogleGenerativeAI.prototype.getGenerativeModel;
+  const calls = [];
+  process.env.GEMINI_API_KEY = 'test-key';
+  GoogleGenerativeAI.prototype.getGenerativeModel = function getGenerativeModel() {
+    return {
+      generateContent: async () => {
+        calls.push('provider');
+        return { response: { text: () => 'Generated plan' } };
+      },
+    };
+  };
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    GoogleGenerativeAI.prototype.getGenerativeModel = originalGetGenerativeModel;
+  });
+
+  const result = await generateText({
+    type: 'lesson-plan',
+    prompt: 'Mock lesson plan prompt',
+    onProviderAttemptStart: ({ attemptNumber }) => calls.push(`start-${attemptNumber}`),
+    onProviderAttemptFailure: () => calls.push('failure'),
+  });
+
+  assert.equal(result, 'Generated plan');
+  assert.deepEqual(calls, ['start-1', 'provider']);
+});
+
+test('generateJson preserves the JSON prompt and reports each actual provider retry', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousSetTimeout = global.setTimeout;
+  const previousRandom = Math.random;
+  const originalGetGenerativeModel = GoogleGenerativeAI.prototype.getGenerativeModel;
+  const calls = [];
+  let providerCalls = 0;
+  process.env.GEMINI_API_KEY = 'test-key';
+  Math.random = () => 0;
+  global.setTimeout = (callback) => {
+    callback();
+    return 0;
+  };
+  GoogleGenerativeAI.prototype.getGenerativeModel = function getGenerativeModel() {
+    return {
+      generateContent: async (prompt) => {
+        calls.push(['provider', prompt]);
+        providerCalls += 1;
+        if (providerCalls === 1) throw new Error('Mock provider status 503');
+        return { response: { text: () => '{"slides":[]}' } };
+      },
+    };
+  };
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    global.setTimeout = previousSetTimeout;
+    Math.random = previousRandom;
+    GoogleGenerativeAI.prototype.getGenerativeModel = originalGetGenerativeModel;
+  });
+
+  const result = await generateJson({
+    type: 'slides',
+    prompt: 'Create a slide deck.',
+    schema: 'slides',
+    onProviderAttemptStart: ({ attemptNumber }) => calls.push(['start', attemptNumber]),
+    onProviderAttemptFailure: ({ attemptNumber }) => calls.push(['failure', attemptNumber]),
+  });
+
+  assert.deepEqual(result, { slides: [] });
+  assert.deepEqual(calls, [
+    ['start', 1],
+    ['provider', 'Create a slide deck.\nChỉ trả về JSON hợp lệ, không có Markdown.'],
+    ['failure', 1],
+    ['start', 2],
+    ['provider', 'Create a slide deck.\nChỉ trả về JSON hợp lệ, không có Markdown.'],
+  ]);
+});
+
+test('retry reports every provider attempt and its failure without changing retry count', async () => {
+  const starts = [];
+  const failures = [];
+  let providerCalls = 0;
+  const result = await retry(async () => {
+    providerCalls += 1;
+    if (providerCalls === 1) {
+      const error = new Error('Mock provider status 503');
+      error.code = 'MOCK_PROVIDER_FAILURE';
+      throw error;
+    }
+    return 'generated';
+  }, {
+    retries: 3,
+    baseDelayMs: 0,
+    onAttemptStart: ({ attemptNumber }) => starts.push(attemptNumber),
+    onAttemptFailure: ({ attemptNumber, error }) => failures.push({ attemptNumber, error }),
+  });
+
+  assert.equal(result, 'generated');
+  assert.equal(providerCalls, 2);
+  assert.deepEqual(starts, [1, 2]);
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].attemptNumber, 1);
+  assert.equal(failures[0].error.code, 'MOCK_PROVIDER_FAILURE');
+});
+
+test('retry does not call the provider when attempt provenance setup fails', async () => {
+  let providerCalls = 0;
+  await assert.rejects(
+    retry(async () => {
+      providerCalls += 1;
+      return 'unexpected';
+    }, {
+      onAttemptStart: async () => {
+        throw new Error('Mock provenance setup failure');
+      },
+    }),
+    /Mock provenance setup failure/,
+  );
+  assert.equal(providerCalls, 0);
+});
 
 test('exam object classifier pins Gemini 3.6 Flash and supports all normalized classes', async (t) => {
   const previousKey = process.env.GEMINI_API_KEY;
@@ -154,11 +281,16 @@ test('grounding sources include unique secure web URLs only', () => {
   assert.deepEqual(extractGroundingSources([
     { web: { title: 'Official text', uri: 'https://example.edu/text' } },
     { web: { title: 'Duplicate', uri: 'https://example.edu/text' } },
+    { web: { title: 'Second source', uri: 'https://example.edu/second' } },
+    { web: { title: 'Third source', uri: 'https://example.edu/third' } },
+    { web: { title: 'Fourth source', uri: 'https://example.edu/fourth' } },
     { web: { title: 'Insecure', uri: 'http://example.edu/text' } },
     { web: { title: 'Invalid', uri: 'not a url' } },
     { retrievedContext: { title: 'Not a web citation', uri: 'https://example.edu/context' } },
   ]), [
     { title: 'Official text', url: 'https://example.edu/text' },
+    { title: 'Second source', url: 'https://example.edu/second' },
+    { title: 'Third source', url: 'https://example.edu/third' },
   ]);
 });
 
@@ -204,14 +336,95 @@ test('grounded question generation enables Google Search and returns source cita
     json: async () => ({
       candidates: [{
         content: { parts: [{ text: '[]' }] },
-        groundingMetadata: { groundingChunks: [] },
+        groundingMetadata: {
+          webSearchQueries: ['biology grade 11 semester 1'],
+          groundingChunks: [],
+        },
       }],
     }),
   });
   await assert.rejects(
     generateGroundedJson({ type: 'questions', prompt: 'No source', schema: 'questions' }),
-    /Không tìm thấy nguồn web có thể xác minh/,
+    (error) => error.statusCode === 422
+      && error.code === 'AI_GROUNDING_SOURCES_NOT_FOUND'
+      && /biology grade 11 semester 1/.test(error.message),
   );
+});
+
+test('grounded lesson generation returns only grounding metadata sources and allows none', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = global.fetch;
+  process.env.GEMINI_API_KEY = 'test-key';
+  const requestOptions = [];
+  global.fetch = async (_url, options) => {
+    requestOptions.push(options);
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: { parts: [{ text: 'Grounded lesson content' }] },
+          groundingMetadata: {
+            webSearchQueries: ['official curriculum'],
+            groundingChunks: [
+              { web: { title: 'Official source', uri: 'https://example.edu/curriculum' } },
+              { web: { title: 'Reference source', uri: 'https://reference.example.edu/lesson' } },
+            ],
+            groundingSupports: [
+              {
+                segment: { text: 'A supported lesson statement.' },
+                groundingChunkIndices: [0],
+              },
+              {
+                segment: { text: 'A supported reference statement.' },
+                groundingChunkIndices: [1],
+              },
+            ],
+          },
+        }],
+      }),
+    };
+  };
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    global.fetch = previousFetch;
+  });
+
+  const attempts = [];
+  const result = await generateGroundedText({
+    type: 'lesson-material',
+    prompt: 'Create a lesson.',
+    onProviderAttemptStart: async ({ attemptNumber }) => attempts.push(attemptNumber),
+  });
+  assert.equal(result.text, 'Grounded lesson content');
+  assert.deepEqual(result.sources, [{
+    title: 'Official source',
+    url: 'https://example.edu/curriculum',
+    sourceType: 'web',
+    citation: 'A supported lesson statement.',
+  }, {
+    title: 'Reference source',
+    url: 'https://reference.example.edu/lesson',
+    sourceType: 'web',
+    citation: 'A supported reference statement.',
+  }]);
+  assert.deepEqual(result.searchQueries, ['official curriculum']);
+  assert.deepEqual(attempts, [1]);
+  assert.deepEqual(JSON.parse(requestOptions[0].body).tools, [{ google_search: {} }]);
+
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: 'Lesson without web citations' }] } }],
+    }),
+  });
+  const ungrounded = await generateGroundedText({
+    type: 'lesson-material',
+    prompt: 'Create a lesson without web citations.',
+  });
+  assert.equal(ungrounded.text, 'Lesson without web citations');
+  assert.deepEqual(ungrounded.sources, []);
+  assert.deepEqual(ungrounded.searchQueries, []);
 });
 
 test('student AI instructions consistently use toi-ban address', () => {

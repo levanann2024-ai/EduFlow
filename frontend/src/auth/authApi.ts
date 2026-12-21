@@ -105,7 +105,6 @@ export async function acceptInvitation(token: string, fullName: string, password
 
 export interface RoleProfileInput {
   grade?: string;
-  studentNumber?: string;
   employeeNumber?: string;
 }
 

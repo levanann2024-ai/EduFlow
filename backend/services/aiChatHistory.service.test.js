@@ -33,16 +33,56 @@ test('conversation reads are scoped to the authenticated user and role', async (
 test('legacy history import is idempotent and only stores messages once', async () => {
   const importedLegacyIds = new Set();
   const savedMessages = [];
+  const savedArtifacts = new Map();
   const client = {
     query: async (sql, values = []) => {
       if (sql.includes('INSERT INTO ai_chat_conversations')) {
         const legacyId = values[2];
         if (importedLegacyIds.has(legacyId)) return { rows: [] };
         importedLegacyIds.add(legacyId);
-        return { rows: [{ id: values[0] }] };
+        return { rows: [{ id: values[0] }], rowCount: 1 };
       }
-      if (sql.includes('INSERT INTO ai_chat_messages')) savedMessages.push(values);
-      return { rows: [] };
+      if (sql.includes('INSERT INTO ai_chat_messages')) {
+        savedMessages.push(values);
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes('FROM ai_chat_messages message') && sql.includes('provenance_artifact_id')) {
+        return { rows: [{ id: values[0], provenance_artifact_id: null }], rowCount: 1 };
+      }
+      if (sql.includes('FROM content_provenance_artifacts') && sql.includes('target_kind = $1')) {
+        const key = `${values[0]}:${values[1]}`;
+        if (savedArtifacts.has(key)) {
+          return {
+            rows: [{
+              id: savedArtifacts.get(key),
+              target_kind: values[0],
+              target_id: values[1],
+              owner_user_id: values[2],
+              status: 'active',
+            }],
+            rowCount: 1,
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      }
+      if (sql.includes('INSERT INTO content_provenance_artifacts')) {
+        const key = `ai_chat_messages:${values[2]}`;
+        savedArtifacts.set(key, values[0]);
+        return { rows: [{ id: values[0], target_kind: 'ai_chat_messages', target_id: values[2], owner_user_id: values[3], status: 'active' }], rowCount: 1 };
+      }
+      if (sql.includes('UPDATE ai_chat_messages') && sql.includes('provenance_artifact_id')) {
+        return { rows: [{ id: values[0] }], rowCount: 1 };
+      }
+      if (sql.includes('INSERT INTO content_items')) {
+        return { rows: [{ id: values[0] }], rowCount: 1 };
+      }
+      if (sql.includes('FROM content_revisions') && sql.includes('revision_no = 1')) {
+        return { rows: [], rowCount: 0 };
+      }
+      if (sql.includes('INSERT INTO content_revisions')) {
+        return { rows: [{ id: values[0], artifact_id: values[1], item_id: values[2] }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
     },
     release() {},
   };
@@ -56,7 +96,7 @@ test('legacy history import is idempotent and only stores messages once', async 
       { role: 'assistant', content: 'Ta chuyển vế rồi giải.' },
     ],
   }];
-  const auth = { userId: 'student-1', role: 'student' };
+  const auth = { userId: '50000000-0000-4000-8000-000000000001', role: 'student' };
 
   assert.deepEqual(await aiChatHistory.importLegacyConversations(auth, conversations), { imported: 1 });
   assert.deepEqual(await aiChatHistory.importLegacyConversations(auth, conversations), { imported: 0 });
@@ -129,7 +169,8 @@ test('a chat image is stored with its user message in the same transaction', asy
   const client = {
     query: async (sql, values = []) => {
       statements.push({ sql, values });
-      return { rows: [] };
+      if (sql.startsWith('INSERT INTO ai_chat_conversations')) return { rows: [], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
     },
     release() {},
   };
@@ -148,7 +189,7 @@ test('a chat image is stored with its user message in the same transaction', asy
   assert.ok(saved.conversationId);
   assert.ok(saved.userMessageId);
   assert.equal(userInsert.values[2], 'Giải giúp mình câu trong ảnh');
-  assert.deepEqual(userInsert.values.slice(3), [image.buffer, 'image/png', 'question.png']);
+  assert.deepEqual(userInsert.values.slice(3), [image.buffer, 'image/png', 'question.png', null]);
   assert.equal(statements[0].sql, 'BEGIN');
   assert.equal(statements.at(-1).sql, 'COMMIT');
 });

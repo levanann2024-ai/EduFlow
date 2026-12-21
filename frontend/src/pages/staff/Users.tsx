@@ -14,6 +14,7 @@ interface UserRecord {
   id: string;
   email: string;
   full_name: string;
+  student_number?: string | null;
   role: Role;
   admin_scope: 'system' | 'school' | null;
   status: 'active' | 'disabled';
@@ -63,7 +64,13 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
   const [passwordBusyId, setPasswordBusyId] = useState('');
   const [emailBusyId, setEmailBusyId] = useState('');
   const [editingEmail, setEditingEmail] = useState<{ id: string; fullName: string; email: string } | null>(null);
-  const [resetCredential, setResetCredential] = useState<{ fullName: string; email: string; password: string; status: UserRecord['status'] } | null>(null);
+  const [resetCredential, setResetCredential] = useState<{
+    fullName: string;
+    email: string;
+    password: string;
+    status: UserRecord['status'];
+    studentNumber?: string | null;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -122,6 +129,7 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
         id: string;
         email: string;
         full_name: string;
+        student_number?: string | null;
         temporaryPassword: string;
       }>('/api/auth/users', 'POST', { email, fullName, role, schoolId });
       if (!result.user?.temporaryPassword) throw new Error('Phản hồi tạo tài khoản thiếu mật khẩu tạm.');
@@ -130,6 +138,7 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
         email: result.user.email,
         password: result.user.temporaryPassword,
         status: 'active',
+        studentNumber: result.user.student_number,
       });
       setEmail('');
       setFullName('');
@@ -156,6 +165,7 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
         email: user.email,
         password: result.user.temporaryPassword,
         status: user.status,
+        studentNumber: user.student_number,
       });
     } catch (resetError) {
       setError(resetError instanceof Error ? resetError.message : 'Không thể cấp lại mật khẩu.');
@@ -288,7 +298,7 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
           {loading ? <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Đang tải…</td></tr> : filteredUsers.map((user) => {
             const canManageUser = user.id !== currentUser.id
               && (user.role !== 'admin' || (currentUser.isPrimaryAdmin && user.admin_scope === 'school'));
-            return <tr key={user.id}><td className="px-4 py-3"><p className="font-medium">{user.full_name}</p><p className="text-slate-500">{user.email}</p></td><td className="px-4 py-3">{user.role === 'lecturer' ? 'Giáo viên' : user.role === 'student' ? 'Học sinh' : user.admin_scope === 'system' ? 'Quản trị viên hệ thống' : 'Quản trị viên trường'}</td><td className="px-4 py-3">{user.status === 'active' ? 'Đang hoạt động' : 'Tạm khóa'}</td><td className="px-4 py-3 text-xs text-slate-500">{user.school_ids?.length ? user.school_ids.map((id) => schoolNames.get(id) ?? 'Trường không hoạt động').join(', ') : user.admin_scope === 'system' ? 'Toàn hệ thống' : 'Chưa gắn trường'}</td><td className="px-4 py-3">{!canManageUser ? <span className="text-xs text-slate-400">—</span> : <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><button type="button" disabled={emailBusyId === user.id || passwordBusyId === user.id || statusBusyId === user.id} onClick={() => setEditingEmail({ id: user.id, fullName: user.full_name, email: user.email })} className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-800 disabled:cursor-wait disabled:opacity-50"><AtSign className="h-3.5 w-3.5" />Đổi email</button><button type="button" disabled={passwordBusyId === user.id || statusBusyId === user.id || emailBusyId === user.id} onClick={() => void resetUserPassword(user)} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-900 disabled:cursor-wait disabled:opacity-50">{passwordBusyId === user.id ? <><span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700" />Đang cấp…</> : <><KeyRound className="h-3.5 w-3.5" />Cấp lại mật khẩu</>}</button><button type="button" disabled={statusBusyId === user.id || passwordBusyId === user.id || emailBusyId === user.id} onClick={() => void changeUserStatus(user)} className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-50">{statusBusyId === user.id ? 'Đang cập nhật…' : user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}</button></div>}</td></tr>;
+            return <tr key={user.id}><td className="px-4 py-3"><p className="font-medium">{user.full_name}</p><p className="text-slate-500">{user.email}</p>{user.student_number && <p className="text-xs text-slate-500">Mã học sinh: {user.student_number}</p>}</td><td className="px-4 py-3">{user.role === 'lecturer' ? 'Giáo viên' : user.role === 'student' ? 'Học sinh' : user.admin_scope === 'system' ? 'Quản trị viên hệ thống' : 'Quản trị viên trường'}</td><td className="px-4 py-3">{user.status === 'active' ? 'Đang hoạt động' : 'Tạm khóa'}</td><td className="px-4 py-3 text-xs text-slate-500">{user.school_ids?.length ? user.school_ids.map((id) => schoolNames.get(id) ?? 'Trường không hoạt động').join(', ') : user.admin_scope === 'system' ? 'Toàn hệ thống' : 'Chưa gắn trường'}</td><td className="px-4 py-3">{!canManageUser ? <span className="text-xs text-slate-400">—</span> : <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><button type="button" disabled={emailBusyId === user.id || passwordBusyId === user.id || statusBusyId === user.id} onClick={() => setEditingEmail({ id: user.id, fullName: user.full_name, email: user.email })} className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-blue-800 disabled:cursor-wait disabled:opacity-50"><AtSign className="h-3.5 w-3.5" />Đổi email</button><button type="button" disabled={passwordBusyId === user.id || statusBusyId === user.id || emailBusyId === user.id} onClick={() => void resetUserPassword(user)} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-900 disabled:cursor-wait disabled:opacity-50">{passwordBusyId === user.id ? <><span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700" />Đang cấp…</> : <><KeyRound className="h-3.5 w-3.5" />Cấp lại mật khẩu</>}</button><button type="button" disabled={statusBusyId === user.id || passwordBusyId === user.id || emailBusyId === user.id} onClick={() => void changeUserStatus(user)} className="text-xs font-medium text-blue-700 hover:text-blue-900 disabled:cursor-not-allowed disabled:opacity-50">{statusBusyId === user.id ? 'Đang cập nhật…' : user.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}</button></div>}</td></tr>;
           })}
           {!loading && filteredUsers.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Không tìm thấy người dùng.</td></tr>}
         </tbody></table></div>
@@ -300,6 +310,7 @@ export function Users({ currentUser }: { currentUser: AuthUser }) {
               <div>
                 <h2 id="temporary-password-title" className="text-lg font-semibold text-slate-900">Mật khẩu tạm đã được cấp</h2>
                 <p className="mt-1 text-sm text-slate-600">{resetCredential.fullName} · {resetCredential.email}</p>
+                {resetCredential.studentNumber && <p className="mt-1 text-sm font-semibold text-slate-700">Mã học sinh: {resetCredential.studentNumber}</p>}
               </div>
               <button type="button" onClick={() => setResetCredential(null)} aria-label="Đóng" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
             </div>

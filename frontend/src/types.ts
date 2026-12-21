@@ -80,6 +80,7 @@ export interface QuizQuestion {
   illustration?: {
     dataUrl: string;
     alt: string;
+    provenanceOutputId?: string;
   };
   correctIndex: number;
   type?: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay';

@@ -521,6 +521,7 @@ export function AssignmentGradingWorkspace() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          contentSource: 'user',
           subject: selectedAssignment.subject,
           message: [
             'Bạn là trợ lý hỗ trợ giáo viên chấm bài. Hãy đối chiếu câu trả lời với yêu cầu của câu hỏi, chỉ ra phần đúng, thiếu hoặc cần làm rõ dựa trên dữ liệu được cung cấp.',

@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { ArrowLeft, Camera, CircleHelp, Star, Maximize2, Minimize2, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Paperclip, Plus, RefreshCw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Camera, CircleHelp, Keyboard, Star, Maximize2, Minimize2, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Paperclip, Plus, Send, Sparkles, Trash2, X } from 'lucide-react';
+import type { MathfieldElement } from 'mathlive';
 import type { ChatMessage, Role } from '@/types';
+import { getPendingChatRequest, type PendingChatRequest } from './aiChatRequestState';
 import { useSavedItems } from '@/pages/student/savedItems';
 import { MathText } from '@/components/MathText';
 import { authenticatedFetch } from '@/auth/authApi';
@@ -12,6 +14,48 @@ import { useSpeechInput } from '@/hooks/useSpeechInput';
 import { useAppLanguage } from '@/i18n/AppLanguageContext';
 import { t } from '@/i18n/i18n';
 import 'katex/dist/katex.min.css';
+import 'mathlive/fonts.css';
+import './AIChat.css';
+
+const CHAT_TOPIC_OPTIONS = [
+  'Đại số & số học',
+  'Giải tích & lượng giác',
+  'Tổ hợp, Xác suất & Thống kê',
+  'Hình học',
+  'Vật Lý',
+  'Hóa học',
+] as const;
+
+type ChatTopic = (typeof CHAT_TOPIC_OPTIONS)[number];
+
+function toChatTopic(value: string): ChatTopic | '' {
+  return CHAT_TOPIC_OPTIONS.find((topic) => topic === value) ?? '';
+}
+
+function ChatTopicSelector({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: ChatTopic | '';
+  onChange: (topic: ChatTopic | '') => void;
+  disabled: boolean;
+}) {
+  return (
+    <select
+      data-guide-target="shared-ai-chat-topic"
+      aria-label="Chủ đề trò chuyện"
+      title="Chọn chủ đề trò chuyện"
+      value={value}
+      onChange={(event) => onChange(toChatTopic(event.target.value))}
+      disabled={disabled}
+      className="hidden h-10 w-[270px] max-w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-50 md:block"
+    >
+      <option value="">Tự động nhận diện</option>
+      {CHAT_TOPIC_OPTIONS.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
+    </select>
+  );
+}
 
 function SpeechButton({
   speech,
@@ -40,6 +84,503 @@ function SpeechButton({
       {speech.listening ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
     </button>
   );
+}
+
+const MATH_KEYBOARD_GROUPS = [
+  {
+    label: 'f(x)',
+    keys: [
+      '(', ')', '|', '[', ']', '√', 'nthRoot', '≥', 'π', 'e', 'i', '∞',
+      'x', '7', '8', '9', 'fraction', 'superscript', 'subscript', '≤', 'α', 'β', 'μ', 'σ',
+      'y', '4', '5', '6', '/', '^', '×', '>', 'θ', '∑', '∫', '!',
+      'z', '1', '2', '3', '−', '+', '÷', '<', '≠', '≈', 'x̄', 'σₓ',
+      'greek', ',', '0', '.', '%', 'space', '=', '←', '→', '⌫', '↵',
+    ],
+  },
+  {
+    label: 'x, y',
+    keys: [
+      '(', ')', '|', '[', ']', '√', 'nthRoot', '≥', 'a', 'b', 'n', 'm',
+      'x', '7', '8', '9', 'fraction', 'superscript', 'subscript', '≤', 'α', 'β', 'γ', '∞',
+      'y', '4', '5', '6', '/', '^', '×', '>', 'μ', 'σ', 'π', 'e',
+      'z', '1', '2', '3', '−', '+', '÷', '<', 'θ', 'x̄', 'σₓ', '!',
+      'greek', ',', '0', '.', '%', 'space', '=', '←', '→', '⌫', '↵',
+    ],
+  },
+  {
+    label: 'x²',
+    keys: [
+      '(', ')', '|', '[', ']', '√', 'nthRoot', '≥', 'x²', 'x³', 'xⁿ', '⁻¹',
+      'x', '7', '8', '9', 'fraction', 'superscript', 'subscript', '≤', '^', '²', '³', 'ⁿ',
+      'y', '4', '5', '6', '/', '^', '×', '>', 'π', 'e', '∞', 'θ',
+      'z', '1', '2', '3', '−', '+', '÷', '<', '≠', '≈', 'x̄', 'σₓ',
+      'greek', ',', '0', '.', '%', 'space', '=', '←', '→', '⌫', '↵',
+    ],
+  },
+] as const;
+
+const MATH_KEY_TEMPLATES: Record<string, string> = {
+  '√': '\\sqrt{#?}',
+  fraction: '\\frac{#?}{#?}',
+  nthRoot: '\\sqrt[#?]{#?}',
+};
+
+const MATH_KEY_ARIA_LABELS: Record<string, string> = {
+  '√': 'Chèn căn bậc hai',
+  fraction: 'Chèn phân số',
+  nthRoot: 'Chèn căn bậc n',
+  superscript: 'Chèn số mũ',
+  subscript: 'Chèn chỉ số dưới',
+  space: 'Dấu cách',
+  '⌫': 'Xóa ký tự',
+  '↵': 'Xuống dòng',
+  '←': 'Di chuyển con trỏ sang trái',
+  '→': 'Di chuyển con trỏ sang phải',
+};
+
+const MATH_KEY_LATEX: Record<string, string> = {
+  x: '\\mathit{x}',
+  y: '\\mathit{y}',
+  z: '\\mathit{z}',
+  '×': '\\times',
+  '÷': '\\div',
+  '≥': '\\geq',
+  '≤': '\\leq',
+  '≠': '\\neq',
+  '≈': '\\approx',
+  '∞': '\\infty',
+  '∑': '\\sum',
+  '∫': '\\int',
+  'x̄': '\\bar{x}',
+  'σₓ': '\\sigma_x',
+  'x²': 'x^{2}',
+  'x³': 'x^{3}',
+  'xⁿ': 'x^{n}',
+  '⁻¹': '^{-1}',
+  '²': '^{2}',
+  '³': '^{3}',
+  'ⁿ': '^{n}',
+  'α': '\\alpha',
+  'β': '\\beta',
+  'γ': '\\gamma',
+  'δ': '\\delta',
+  'ε': '\\epsilon',
+  'ζ': '\\zeta',
+  'η': '\\eta',
+  'θ': '\\theta',
+  'ι': '\\iota',
+  'κ': '\\kappa',
+  'λ': '\\lambda',
+  'μ': '\\mu',
+  'ν': '\\nu',
+  'ξ': '\\xi',
+  'ο': 'o',
+  'π': '\\pi',
+  'ρ': '\\rho',
+  'σ': '\\sigma',
+  'τ': '\\tau',
+  'υ': '\\upsilon',
+  'φ': '\\phi',
+  'χ': '\\chi',
+  'ψ': '\\psi',
+  'ω': '\\omega',
+  'Α': 'A',
+  'Β': 'B',
+  'Γ': '\\Gamma',
+  'Δ': '\\Delta',
+  'Ε': 'E',
+  'Ζ': 'Z',
+  'Η': 'H',
+  'Θ': '\\Theta',
+  'Ι': 'I',
+  'Κ': 'K',
+  'Λ': '\\Lambda',
+  'Μ': 'M',
+  'Ν': 'N',
+  'Ξ': '\\Xi',
+  'Ο': 'O',
+  'Π': '\\Pi',
+  'Ρ': 'P',
+  'Σ': '\\Sigma',
+  'Τ': 'T',
+  'Υ': '\\Upsilon',
+  'Φ': '\\Phi',
+  'Χ': 'X',
+  'Ψ': '\\Psi',
+  'Ω': '\\Omega',
+};
+
+function KeyboardButton({ onClick, open }: { onClick: () => void; open: boolean }) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      aria-label={open ? 'Đóng bàn phím toán học' : 'Mở bàn phím toán học'}
+      aria-pressed={open}
+      title={open ? 'Đóng bàn phím toán học' : 'Mở bàn phím toán học'}
+      className={`shrink-0 rounded-xl p-2.5 transition ${open ? 'bg-blue-100 text-blue-700' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
+    >
+      <Keyboard className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+}
+
+function LatexTypingButton({ enabled, onClick, compact = false, disabled = false }: { enabled: boolean; onClick: () => void; compact?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      aria-label={enabled ? 'Tắt chế độ nhập công thức LaTeX' : 'Bật chế độ nhập công thức LaTeX'}
+      aria-pressed={enabled}
+      title={enabled ? 'Tắt chế độ nhập công thức LaTeX' : 'Bật chế độ nhập công thức LaTeX'}
+      disabled={disabled}
+      className={`shrink-0 rounded-xl transition disabled:cursor-not-allowed disabled:opacity-50 ${enabled ? 'bg-blue-100 text-blue-700' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'} ${compact ? 'p-2' : 'p-2.5'}`}
+    >
+      <span className="font-serif text-lg font-semibold italic leading-none" aria-hidden="true">x</span>
+    </button>
+  );
+}
+
+const GREEK_LETTERS = [
+  'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ',
+  'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω',
+  'Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ', 'Η', 'Θ', 'Ι', 'Κ', 'Λ', 'Μ',
+  'Ν', 'Ξ', 'Ο', 'Π', 'Ρ', 'Σ', 'Τ', 'Υ', 'Φ', 'Χ', 'Ψ', 'Ω',
+];
+
+function MathKeyboardKeyLabel({ name }: { name: string }) {
+  if (name === 'fraction') {
+    return (
+      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
+        <path d="M5 16h22" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        <rect x="11" y="5" width="10" height="4" rx="1" fill="currentColor" />
+        <rect x="11" y="23" width="10" height="4" rx="1" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (name === '√') {
+    return (
+      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
+        <path d="M3 17h5l4 9 7-20h10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === 'nthRoot') {
+    return (
+      <svg viewBox="0 0 36 32" className="h-6 w-7" aria-hidden="true">
+        <text x="2" y="9" fontSize="8" fontWeight="700" fill="currentColor">?</text>
+        <path d="M8 17h4l4 9 6-21h12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="24" y="19" fontSize="9" fontWeight="700" fill="currentColor">?</text>
+      </svg>
+    );
+  }
+  if (name === 'superscript') {
+    return (
+      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
+        <rect x="4" y="14" width="15" height="13" rx="1" fill="currentColor" />
+        <rect x="22" y="4" width="7" height="7" rx="1" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (name === 'subscript') {
+    return (
+      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
+        <rect x="4" y="4" width="15" height="13" rx="1" fill="currentColor" />
+        <rect x="22" y="21" width="7" height="7" rx="1" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (name === 'space') return <span className="whitespace-nowrap text-xs font-medium text-slate-500">Dấu cách</span>;
+  if (name === 'greek') return <span className="whitespace-nowrap text-xs font-semibold text-white">αβγ</span>;
+  if (name === 'x' || name === 'y' || name === 'z') return <span className="font-serif italic">{name}</span>;
+  return name;
+}
+
+function MathKeyboardPanel({ onKeyPress }: { onKeyPress: (key: string) => void }) {
+  const [activeGroup, setActiveGroup] = useState(0);
+  const [greekSymbolsOpen, setGreekSymbolsOpen] = useState(false);
+  const group = MATH_KEYBOARD_GROUPS[activeGroup];
+
+  return (
+    <section aria-label="Bàn phím toán học" className="relative mt-3 w-full min-w-0 max-w-full rounded-2xl border border-blue-100 bg-blue-50/70 p-2.5 sm:p-3">
+      <div className="max-h-[50dvh] overflow-y-auto">
+      <div role="tablist" aria-label="Nhóm ký hiệu" className="mb-2 grid grid-cols-3 border-b border-blue-100">
+        {MATH_KEYBOARD_GROUPS.map((item, index) => (
+          <button
+            key={item.label}
+            type="button"
+            role="tab"
+            aria-selected={activeGroup === index}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => setActiveGroup(index)}
+            className={`min-h-10 border-b-2 px-3 text-sm font-semibold transition ${activeGroup === index ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:bg-blue-50 hover:text-blue-700'}`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" className="grid w-full min-w-0 grid-cols-6 gap-1 sm:grid-cols-8 lg:grid-cols-12">
+        {group.keys.map((key, index) => (
+          <button
+            key={`${group.label}-${key}-${index}`}
+            type="button"
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (key === 'greek') {
+                setGreekSymbolsOpen((open) => !open);
+                return;
+              }
+              onKeyPress(key);
+            }}
+            aria-label={key === 'greek' ? 'Bảng ký hiệu' : MATH_KEY_ARIA_LABELS[key] ?? key}
+            aria-expanded={key === 'greek' ? greekSymbolsOpen : undefined}
+            className={`inline-flex h-10 min-w-0 items-center justify-center rounded-md border border-slate-200 border-b-[3px] px-1 text-base font-semibold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 active:translate-y-px active:border-b-2 sm:h-11 sm:px-2 ${key === 'space' ? 'col-span-2' : ''} ${['⌫', '↵', '←', '→', 'greek'].includes(key) ? 'border-blue-600 border-b-blue-800 bg-blue-600 text-white hover:border-blue-700 hover:bg-blue-700 hover:text-white' : 'border-slate-200 border-b-blue-600 bg-white'}`}
+          >
+            <MathKeyboardKeyLabel name={key} />
+          </button>
+        ))}
+      </div>
+      </div>
+      {greekSymbolsOpen && (
+        <div className="absolute bottom-3 left-3 right-3 z-20 flex h-[min(22rem,45dvh)] flex-col rounded-2xl border border-blue-200 bg-blue-100 p-3 shadow-xl sm:left-auto sm:w-80">
+          <div className="mb-3 flex shrink-0 items-center justify-between">
+            <h3 className="text-base font-semibold text-slate-800">Bảng ký hiệu</h3>
+            <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => setGreekSymbolsOpen(false)} aria-label="Đóng bảng ký hiệu" className="rounded-lg p-1.5 text-slate-600 transition hover:bg-white hover:text-slate-900">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid min-h-0 flex-1 grid-cols-6 content-start gap-1.5 overflow-y-auto">
+            {GREEK_LETTERS.map((letter) => (
+              <button
+                key={letter}
+                type="button"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  onKeyPress(letter);
+                  setGreekSymbolsOpen(false);
+                }}
+                aria-label={letter}
+                className="flex h-10 items-center justify-center rounded-lg border-b-2 border-orange-500 bg-slate-100 text-lg font-semibold text-slate-800 transition hover:bg-white"
+              >
+                {letter}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function escapeLatexText(value: string) {
+  const escapedCharacters: Record<string, string> = {
+    '\\': '\\textbackslash{}',
+    '{': '\\{',
+    '}': '\\}',
+    '#': '\\#',
+    '$': '\\$',
+    '%': '\\%',
+    '&': '\\&',
+    '_': '\\_',
+    '~': '\\textasciitilde{}',
+    '^': '\\textasciicircum{}',
+  };
+  return value.replace(/[\\{}#$%&_~^]/g, (character) => escapedCharacters[character]);
+}
+
+function toMathFieldValue(value: string) {
+  const trimmedValue = value.trim();
+  if (!trimmedValue) return '';
+  if (trimmedValue.startsWith('\\(') && trimmedValue.endsWith('\\)')) {
+    return trimmedValue.slice(2, -2);
+  }
+  if (/\\[a-zA-Z]+|[{}_^]/.test(trimmedValue)) return trimmedValue;
+  return `\\text{${escapeLatexText(trimmedValue)}}`;
+}
+
+function serializeMathFieldValue(value: string) {
+  return value.replace(/\\placeholder\{\}/g, '?');
+}
+
+function ChatMathInput({
+  fieldRef,
+  value,
+  onChange,
+  onSend,
+  onPaste,
+  placeholder,
+  guideTarget,
+  disabled,
+  latexTypingEnabled,
+}: {
+  fieldRef: { current: MathfieldElement | null };
+  value: string;
+  onChange: (value: string) => void;
+  onSend: () => void;
+  onPaste: (event: ClipboardEvent) => void;
+  placeholder: string;
+  guideTarget: string;
+  disabled: boolean;
+  latexTypingEnabled: boolean;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const callbacksRef = useRef({ onChange, onSend, onPaste });
+  callbacksRef.current = { onChange, onSend, onPaste };
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const latexTypingEnabledRef = useRef(latexTypingEnabled);
+  latexTypingEnabledRef.current = latexTypingEnabled;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let field: MathfieldElement | null = null;
+    let placeholderObserver: MutationObserver | null = null;
+    let cancelled = false;
+
+    const mountField = async () => {
+      try {
+        await import('mathlive');
+        if (cancelled || !hostRef.current) return;
+
+        const mathField = document.createElement('math-field') as MathfieldElement;
+        const mathFieldShadowRoot = mathField.shadowRoot;
+        if (!mathFieldShadowRoot) throw new Error('MathLive shadow root is unavailable.');
+        mathField.classList.add('edu-chat-math-input');
+        mathField.smartMode = false;
+        const initialMode = latexTypingEnabledRef.current ? 'math' : 'text';
+        mathField.defaultMode = initialMode;
+        mathField.mode = initialMode;
+        mathField.placeholderSymbol = '?';
+        mathField.mathVirtualKeyboardPolicy = 'manual';
+        mathField.setAttribute('aria-label', placeholder);
+        mathField.setAttribute('data-guide-target', guideTarget);
+        mathField.style.display = 'block';
+        mathField.style.width = '100%';
+        mathField.style.minHeight = '40px';
+        mathField.style.maxHeight = '160px';
+        mathField.style.overflowY = 'auto';
+        mathField.style.padding = '8px 12px';
+        mathField.style.border = '0';
+        mathField.style.background = 'transparent';
+        mathField.style.outline = 'none';
+        mathField.style.fontSize = '18px';
+        mathField.style.color = '#1e293b';
+        mathField.style.setProperty('--primary', '#2563eb');
+        mathField.style.setProperty('--caret-color', '#2563eb');
+        mathField.style.setProperty('--selection-background-color', 'transparent', 'important');
+        mathField.style.setProperty('--selection-color', '#1e293b');
+        mathField.style.setProperty('--contains-highlight-background-color', 'transparent');
+        mathField.value = valueRef.current;
+
+        const handleInput = () => callbacksRef.current.onChange(mathField.value);
+        const handleKeyDown = (event: Event) => {
+          if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' || event.shiftKey) return;
+          event.preventDefault();
+          callbacksRef.current.onSend();
+        };
+        const handlePaste = (event: Event) => {
+          if (typeof ClipboardEvent !== 'undefined' && event instanceof ClipboardEvent) {
+            callbacksRef.current.onPaste(event);
+          }
+        };
+
+        mathField.addEventListener('input', handleInput);
+        mathField.addEventListener('keydown', handleKeyDown);
+        mathField.addEventListener('paste', handlePaste);
+        mathField.disabled = disabledRef.current;
+        hostRef.current.appendChild(mathField);
+        const radicalStyle = document.createElement('style');
+        radicalStyle.textContent = [
+          '.ML__sqrt-line::before { height: 2px !important; min-height: 2px !important; border-bottom-width: 2px !important; }',
+          '.ML__selection, .ML__selected, .ML__placeholder-selected, .ML__contains-highlight, :host(:focus) .ML__selection, .ML__focused .ML__contains-highlight { background: transparent !important; box-shadow: none !important; }',
+          '::selection { background: transparent !important; color: inherit !important; }',
+          '.ML__cmr.edu-chat-math-placeholder, .ML__cmr.edu-chat-math-placeholder.ML__placeholder-selected { position: relative; isolation: isolate; background: transparent !important; box-shadow: none !important; }',
+          '.ML__cmr.edu-chat-math-placeholder::before { content: ""; position: absolute; z-index: -1; top: 50%; left: -0.1em; right: -0.1em; height: 1em; transform: translateY(-50%); background: #e2e8f0 !important; border-radius: 2px; pointer-events: none; }',
+        ].join('\n');
+        mathFieldShadowRoot.appendChild(radicalStyle);
+        const contentRoot = mathFieldShadowRoot.querySelector('.ML__content');
+        if (contentRoot) {
+          // MathLive renders placeholder symbols as ordinary glyph spans.
+          const markPlaceholderSymbols = () => {
+            contentRoot.querySelectorAll<HTMLElement>('.ML__cmr').forEach((element) => {
+              const isPlaceholder = element.childElementCount === 0 && element.textContent?.trim() === '?';
+              element.classList.toggle('edu-chat-math-placeholder', isPlaceholder);
+            });
+          };
+          placeholderObserver = new MutationObserver(markPlaceholderSymbols);
+          placeholderObserver.observe(contentRoot, { childList: true, characterData: true, subtree: true });
+          markPlaceholderSymbols();
+        }
+        fieldRef.current = mathField;
+        mathField.position = mathField.lastOffset;
+        field = mathField;
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(error instanceof Error
+            ? `Không thể tải ô nhập công thức: ${error.message}`
+            : 'Không thể tải ô nhập công thức.');
+        }
+      }
+    };
+
+    void mountField();
+
+    return () => {
+      cancelled = true;
+      placeholderObserver?.disconnect();
+      if (field) {
+        field.remove();
+        if (fieldRef.current === field) fieldRef.current = null;
+      }
+    };
+  }, [fieldRef, guideTarget, placeholder]);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (field) {
+      const mode = latexTypingEnabled ? 'math' : 'text';
+      const currentSelection = field.selection;
+      const selection = {
+        ranges: currentSelection.ranges.map(([start, end]) => [start, end] as [number, number]),
+        direction: currentSelection.direction,
+      };
+      field.defaultMode = mode;
+      field.mode = mode;
+      field.selection = selection;
+    }
+  }, [fieldRef, latexTypingEnabled]);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (field && field.value !== value) {
+      field.value = value;
+      field.position = field.lastOffset;
+    }
+  }, [fieldRef, value]);
+
+  useEffect(() => {
+    if (fieldRef.current) fieldRef.current.disabled = disabled;
+  }, [disabled, fieldRef]);
+
+  return (
+    <div className="relative min-w-0 flex-1 rounded-xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+      {!value && <span className="pointer-events-none absolute left-3 top-2.5 z-10 text-sm text-slate-400">{placeholder}</span>}
+      {loadError && <p role="alert" className="px-3 py-2 text-sm text-rose-700">{loadError}</p>}
+      <div ref={hostRef} className="min-w-0" />
+    </div>
+  );
+}
+
+function ChatUserMessageText({ text }: { text: string }) {
+  if (!text.includes('\\(') && !text.includes('\\[')) return text;
+
+  return <MathText text={text} compact className="max-w-none break-words text-sm" />;
 }
 
 function SpeechStatus({ speech }: { speech: ReturnType<typeof useSpeechInput> }) {
@@ -478,7 +1019,7 @@ function ChatMessageList({
                   imageName={message.imageName}
                 />
               ) : null}
-              {message.role === 'user' ? message.content : (
+              {message.role === 'user' ? <ChatUserMessageText text={message.content} /> : (
                 <MathText text={message.content} compact className="max-w-none break-words text-sm" />
               )}
             </div>
@@ -629,15 +1170,19 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   const language = useAppLanguage();
   const userInitials = userName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toLocaleUpperCase('vi');
   const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages(role, gender, language));
-  const [input, setInput] = useState(initialPrompt ?? '');
+  const [input, setInput] = useState(() => toMathFieldValue(initialPrompt ?? ''));
   const speech = useSpeechInput((text) => {
-    setInput((current) => current && !/\s$/.test(current) ? `${current} ${text}` : `${current}${text}`);
+    setInput((current) => {
+      const spokenText = `\\text{${escapeLatexText(text)}}`;
+      return current ? `${current}\\text{ }${spokenText}` : spokenText;
+    });
   });
   const cancelSpeech = speech.cancel;
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
   const [explanationStyle, setExplanationStyle] = useState<ExplanationStyle>('concise');
   const [subject, setSubject] = useState(initialSubject ?? '');
+  const [chatTopic, setChatTopic] = useState<ChatTopic | ''>(() => toChatTopic(initialSubject ?? ''));
   const [conversations, setConversations] = useState<ChatConversationSummary[]>([]);
   const [historyError, setHistoryError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -647,18 +1192,90 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   );
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [mathKeyboardOpen, setMathKeyboardOpen] = useState(false);
+  const [latexTypingEnabled, setLatexTypingEnabled] = useState(false);
+  const latexTypingEnabledRef = useRef(latexTypingEnabled);
+  latexTypingEnabledRef.current = latexTypingEnabled;
   const [selectedImage, setSelectedImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const saved = useSavedItems();
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const savedAnswerIds = new Set(saved.items.filter((item) => item.type === 'answer').map((item) => item.id));
   const endRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const mathFieldRef = useRef<MathfieldElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const autoSendStartedRef = useRef(false);
-  const handleSendRef = useRef<((text?: string) => Promise<void>) | null>(null);
   const { composerStyle: mobileComposerStyle } = useMobileKeyboardInset();
   const isMobileChat = useIsMobileChat();
+  const toggleMathKeyboard = () => {
+    if (!mathKeyboardOpen && isMobileChat) mathFieldRef.current?.blur();
+    setMathKeyboardOpen((open) => !open);
+  };
+  const toggleLatexTyping = () => {
+    const enabled = !latexTypingEnabledRef.current;
+    latexTypingEnabledRef.current = enabled;
+    setLatexTypingEnabled(enabled);
+  };
+  const insertMathTemplate = (field: MathfieldElement, template: string) => {
+    field.insert(template, {
+      mode: 'math',
+      selectionMode: 'placeholder',
+      focus: false,
+    });
+    const [range] = field.selection.ranges;
+    if (range && range[0] !== range[1]) {
+      field.position = range[1];
+      field.focus();
+    }
+  };
+  const handleMathKeyPress = (key: string) => {
+    const field = mathFieldRef.current;
+    if (!field) return;
+
+    if (key === 'superscript' || key === 'subscript' || key === '^') {
+      const position = field.position;
+      const previousAtom = field.selectionIsCollapsed && position > 0
+        ? field.getValue(position - 1, position, 'latex-unstyled')
+        : '';
+      const hasPreviousBase = /(?:[\p{L}\p{N}]|\\text\{[^{}]*[\p{L}\p{N}]\})$/u.test(previousAtom);
+      const script = key === 'subscript' ? '_' : '^';
+      const template = hasPreviousBase ? `${script}{#?}` : `#?${script}{#?}`;
+      insertMathTemplate(field, template);
+      return;
+    }
+
+    if (key === '←' || key === '→') {
+      field.executeCommand(key === '←' ? 'moveToPreviousChar' : 'moveToNextChar');
+      return;
+    }
+
+    if (key === '⌫') {
+      field.executeCommand('deleteBackward');
+      return;
+    }
+
+    if (key === 'space') {
+      field.insert(' ', { mode: 'text', selectionMode: 'after', focus: false });
+      return;
+    }
+    if (key === '↵') {
+      field.insert('\\\\', { mode: 'math', selectionMode: 'after', focus: false });
+      return;
+    }
+
+    const template = MATH_KEY_TEMPLATES[key];
+    if (template) {
+      insertMathTemplate(field, template);
+    } else {
+      field.insert(MATH_KEY_LATEX[key] ?? key, {
+        mode: 'math',
+        selectionMode: 'after',
+        focus: false,
+      });
+    }
+  };
+  const autoSendStartedRef = useRef(false);
+  const handleSendRef = useRef<((text?: string) => Promise<void>) | null>(null);
+  const pendingRequestRef = useRef<PendingChatRequest | null>(null);
 
   useEffect(() => {
     const updateFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -681,15 +1298,6 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         : 'Không thể bật chế độ toàn màn hình.');
     }
   };
-
-  useEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    textarea.style.height = 'auto';
-    const maxHeight = 160;
-    textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
-    textarea.style.overflowY = textarea.scrollHeight > maxHeight ? 'auto' : 'hidden';
-  }, [input, role]);
 
   useEffect(() => {
     cancelSpeech();
@@ -741,11 +1349,13 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     onInitialImageConsumed?.();
   }, [handleImageSelection, initialImage, onInitialImageConsumed]);
 
-  const handlePasteImage = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const imageItem = Array.from(event.clipboardData.items)
+  const handlePasteImage = (event: ClipboardEvent) => {
+    const clipboardData = event.clipboardData;
+    if (!clipboardData) return;
+    const imageItem = Array.from(clipboardData.items)
       .find((item) => item.kind === 'file' && item.type.startsWith('image/'));
     const pastedImage = imageItem?.getAsFile()
-      ?? Array.from(event.clipboardData.files).find((file) => file.type.startsWith('image/'));
+      ?? Array.from(clipboardData.files).find((file) => file.type.startsWith('image/'));
     if (!pastedImage) return;
     event.preventDefault();
     if (pastedImage.name) {
@@ -768,7 +1378,10 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
 
   const startNewConversation = () => {
     speech.cancel();
+    pendingRequestRef.current = null;
+    setMathKeyboardOpen(false);
     setSubject(role === 'student' ? (initialSubject ?? '') : '');
+    setChatTopic(role === 'student' ? toChatTopic(initialSubject ?? '') : '');
     setActiveConversationId(null);
     setMessages(getInitialMessages(role, gender, language));
     setInput('');
@@ -792,8 +1405,11 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     try {
       const conversation = await requestConversation(conversationId);
       speech.cancel();
+      pendingRequestRef.current = null;
+      setMathKeyboardOpen(false);
       setActiveConversationId(conversation.id);
       setSubject(conversation.subject === 'Tổng hợp' ? '' : conversation.subject);
+      setChatTopic(toChatTopic(conversation.subject));
       setMessages(conversation.messages.map((message) => toChatMessage(message, conversation.id)));
       setInput('');
       removeSelectedImage();
@@ -851,7 +1467,10 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       setError('Hãy dừng nhập giọng nói trước khi gửi.');
       return;
     }
-    const content = (text || input).trim() || (selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : '');
+    const rawContent = serializeMathFieldValue((text !== undefined ? toMathFieldValue(text) : input).trim());
+    const content = rawContent
+      ? `\\(${rawContent}\\)`
+      : selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : '';
     if (!content || thinking) return;
     const imageToSend = selectedImage;
     let explanationStyle: ExplanationStyle = 'detailed';
@@ -876,27 +1495,59 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         }
       }
     }
-    const userMsg: ChatMessage = {
-      id: `u${Date.now()}`,
-      role: 'user',
+    const requestSignature = JSON.stringify({
       content,
-      time: 'Bây giờ',
-      timestamp: new Date().toISOString(),
-      ...(imageToSend ? { imagePreviewUrl: imageToSend.previewUrl, imageName: imageToSend.file.name } : {}),
-    };
-    setMessages((m) => [...m, userMsg]);
+      conversationId: activeConversationId,
+      subject,
+      chatTopic,
+      language,
+      explanationStyle,
+      weeklyPlanContext: role === 'student' ? weeklyPlanContext : null,
+      image: imageToSend
+        ? [imageToSend.file.name, imageToSend.file.size, imageToSend.file.lastModified]
+        : null,
+    });
+    const pendingRequest = getPendingChatRequest(pendingRequestRef.current, requestSignature);
+    const isRetry = pendingRequest === pendingRequestRef.current;
+    const userMsg: ChatMessage = isRetry
+      ? messages.find((messageItem) => messageItem.id === pendingRequest.optimisticMessageId) ?? {
+        id: pendingRequest.optimisticMessageId,
+        role: 'user',
+        content,
+        time: 'Bây giờ',
+        timestamp: new Date().toISOString(),
+      }
+      : {
+        id: pendingRequest.optimisticMessageId,
+        role: 'user',
+        content,
+        time: 'Bây giờ',
+        timestamp: new Date().toISOString(),
+        ...(imageToSend ? { imagePreviewUrl: imageToSend.previewUrl, imageName: imageToSend.file.name } : {}),
+      };
+    const idempotencyKey = pendingRequest.idempotencyKey;
+    if (!isRetry) {
+      pendingRequestRef.current = pendingRequest;
+      setMessages((m) => [...m, userMsg]);
+    }
     setInput('');
+    setMathKeyboardOpen(false);
     setThinking(true);
     setError('');
     try {
       const requestBody = new FormData();
       requestBody.append('message', content);
+      requestBody.append('contentSource', 'user');
+      requestBody.append('idempotencyKey', idempotencyKey);
       if (activeConversationId) requestBody.append('conversationId', activeConversationId);
       requestBody.append('explanationStyle', explanationStyle);
+      const requestSubject = chatTopic || subject;
       if (role === 'student') {
-        requestBody.append('subject', subject);
+        requestBody.append('subject', requestSubject);
         requestBody.append('language', language);
         if (weeklyPlanContext) requestBody.append('weeklyPlanContext', JSON.stringify(weeklyPlanContext));
+      } else if (requestSubject) {
+        requestBody.append('subject', requestSubject);
       }
       if (imageToSend) requestBody.append('image', imageToSend.file);
       const response = await authenticatedFetch('/api/ai/chat', {
@@ -906,32 +1557,45 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       const result: unknown = await response.json();
       const data = isRecord(result) && isRecord(result.data) ? result.data : null;
       const reply = data && typeof data.reply === 'string' ? data.reply : '';
+      const conversationId = data && typeof data.conversationId === 'string' ? data.conversationId : null;
+      const userMessageId = data && typeof data.userMessageId === 'string' ? data.userMessageId : null;
+      const assistantMessageId = data && typeof data.assistantMessageId === 'string'
+        ? data.assistantMessageId
+        : null;
       if (!response.ok || !isRecord(result) || result.success !== true || !reply
-        || !data || typeof data.conversationId !== 'string' || typeof data.userMessageId !== 'string'
-        || typeof data.assistantMessageId !== 'string') {
+        || !conversationId || !userMessageId || !assistantMessageId) {
         throw new Error(isRecord(result) && typeof result.message === 'string'
           ? result.message
           : 'Không thể kết nối tới AI server.');
       }
-      const detectedSubject = role === 'student' && typeof data.subject === 'string' ? data.subject : undefined;
-      const assistantMessageId = data.assistantMessageId;
-      setActiveConversationId(data.conversationId);
+      const detectedSubject = role === 'student' && data && typeof data.subject === 'string'
+        ? data.subject
+        : undefined;
+      setActiveConversationId(conversationId);
       if (detectedSubject) setSubject(detectedSubject === 'Chưa phân loại' ? '' : detectedSubject);
       const imagePath = imageToSend
-        ? `/api/ai/conversations/${encodeURIComponent(data.conversationId)}/messages/${encodeURIComponent(data.userMessageId)}/image`
+        ? `/api/ai/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(userMessageId)}/image`
         : undefined;
-      setMessages((currentMessages) => [...currentMessages.map((messageItem) => (
-        messageItem.id === userMsg.id && imagePath
-          ? { ...messageItem, imagePath, imagePreviewUrl: undefined }
-          : messageItem
-      )), {
+      pendingRequestRef.current = null;
+      setMessages((currentMessages) => [
+        ...currentMessages.map((messageItem) => (
+          messageItem.id === userMsg.id
+            ? {
+              ...messageItem,
+              id: userMessageId,
+              ...(imagePath ? { imagePath, imagePreviewUrl: undefined } : {}),
+            }
+            : messageItem
+        )),
+        ...(currentMessages.some((messageItem) => messageItem.id === assistantMessageId) ? [] : [{
         id: assistantMessageId,
         role: 'assistant',
         content: reply,
         time: 'Bây giờ',
         timestamp: new Date().toISOString(),
         ...(detectedSubject ? { subject: detectedSubject } : {}),
-      }]);
+        } as const]),
+      ]);
       if (role === 'student' && !isDemo) {
         void recordStudentLearningActivity('ai_chat').catch((activityError: unknown) => {
           console.error('Could not record student AI-study activity.', activityError);
@@ -956,7 +1620,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     if (!autoSendInitialPrompt || !prompt || autoSendStartedRef.current) return;
     autoSendStartedRef.current = true;
     onInitialPromptConsumed?.();
-    if (handleSendRef.current) void handleSendRef.current(prompt);
+    if (handleSendRef.current) void handleSendRef.current(toMathFieldValue(prompt));
   }, [autoSendInitialPrompt, initialPrompt, onInitialPromptConsumed]);
 
   const updateExplanationStyle = (style: ExplanationStyle) => {
@@ -1024,7 +1688,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   if (role === 'student') {
     return (
       <div
-        className="relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white md:h-[calc(100vh-140px)] md:min-h-[540px] md:flex-1 md:rounded-2xl md:border md:border-slate-200 md:shadow-sm"
+        className="relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200 md:shadow-sm"
       >
         {historyOpen && <button type="button" aria-label={t(language, "Đóng lịch sử chat")} onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
         {historyOpen && (
@@ -1097,9 +1761,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               >
                 {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
               </button>
-              <button type="button" disabled={thinking} onClick={startNewConversation} className="hidden items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex">
-                <Plus className="h-4 w-4" /> {t(language, "Cuộc trò chuyện mới")}
-              </button>
+              <ChatTopicSelector value={chatTopic} onChange={setChatTopic} disabled={thinking} />
             </div>
           </header>
 
@@ -1144,23 +1806,28 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   <button type="button" data-guide-target="student-ai-chat-attachment" disabled={thinking} onClick={() => imageInputRef.current?.click()} aria-label={t(language, "Đính kèm ảnh")} title={t(language, "Chọn ảnh hoặc dán ảnh")} className="shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Paperclip className="h-5 w-5" />
                   </button>
+                  <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} disabled={thinking} />
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Camera className="h-5 w-5" />
                   </button>
                 </div>
-                <textarea
-                  ref={textareaRef}
+                <div className="xl:hidden">
+                  <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking} />
+                </div>
+                <ChatMathInput
+                  fieldRef={mathFieldRef}
                   value={input}
-                  data-guide-target="student-ai-chat-input"
-                  onChange={(event) => setInput(event.target.value)}
+                  onChange={setInput}
+                  onSend={() => { void handleSend(); }}
                   onPaste={handlePasteImage}
-                  onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }}
                   placeholder={isMobileChat ? t(language, "Nhập câu hỏi...") : t(language, "Nhập câu hỏi hoặc dán ảnh...")}
-                  rows={1}
-                  className="min-h-10 max-h-40 min-w-0 flex-1 resize-none overflow-y-hidden rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-5 text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 xl:resize-y sm:px-4 sm:py-3"
+                  guideTarget="student-ai-chat-input"
+                  disabled={thinking}
+                  latexTypingEnabled={latexTypingEnabled}
                 />
                 <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
                   <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
+                  <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Camera className="h-5 w-5" />
                   </button>
@@ -1183,14 +1850,16 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   <option value="detailed">{t(language, "Chi tiết — giải đầy đủ")}</option>
                   <option value="thinking">{t(language, "Tư duy — hỏi gợi mở")}</option>
                 </select>
-                <div className="hidden xl:block">
+                <div className="hidden items-center gap-0.5 xl:flex">
                   <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
+                  <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
                 </div>
                 <button type="submit" data-guide-target="student-ai-chat-send" disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex">
                   {t(language, "Gửi")} <Send className="h-4 w-4" />
                 </button>
               </div>
             </div>
+            {mathKeyboardOpen && <MathKeyboardPanel onKeyPress={handleMathKeyPress} />}
           </form>
         </section>
       </div>
@@ -1199,7 +1868,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
 
   return (
     <div
-      className="relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white animate-fadeIn md:h-[calc(100vh-140px)] md:min-h-[540px] md:flex-1 md:rounded-2xl md:border md:border-slate-200 md:shadow-sm"
+      className="relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white animate-fadeIn md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200 md:shadow-sm"
     >
       {historyOpen && <button type="button" aria-label="Đóng lịch sử chat" onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
       {historyOpen && (
@@ -1267,9 +1936,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             >
               {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
             </button>
-            <button type="button" disabled={thinking} onClick={startNewConversation} className="btn-ghost hidden disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex">
-              <RefreshCw className="h-3.5 w-3.5" /> Cuộc trò chuyện mới
-            </button>
+            <ChatTopicSelector value={chatTopic} onChange={setChatTopic} disabled={thinking} />
           </div>
         </header>
 
@@ -1291,7 +1958,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   {msg.imagePath || msg.imagePreviewUrl ? (
                     <ChatImageAttachment imagePath={msg.imagePath} previewUrl={msg.imagePreviewUrl} imageName={msg.imageName} />
                   ) : null}
-                  {msg.role === 'user' ? msg.content : (
+                  {msg.role === 'user' ? <ChatUserMessageText text={msg.content} /> : (
                     <MathText text={msg.content} compact className="max-w-none break-words text-sm" />
                   )}
                 </div>
@@ -1358,33 +2025,41 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               <button type="button" disabled={thinking} onClick={() => imageInputRef.current?.click()} aria-label="Đính kèm ảnh" title="Chọn ảnh hoặc dán ảnh" className="shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Paperclip className="h-4 w-4" />
               </button>
+              <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking} />
               <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label="Chụp ảnh" title="Chụp ảnh bằng camera" className="chat-camera-control shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Camera className="h-4 w-4" />
               </button>
             </div>
-            <textarea
-              ref={textareaRef}
+            <div className="xl:hidden">
+              <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking} />
+            </div>
+            <ChatMathInput
+              fieldRef={mathFieldRef}
               value={input}
-              onChange={(event) => setInput(event.target.value)}
+              onChange={setInput}
+              onSend={() => { void handleSend(); }}
               onPaste={handlePasteImage}
-              onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }}
               placeholder={isMobileChat ? 'Nhập câu hỏi...' : 'Nhập câu hỏi hoặc dán ảnh...'}
-              rows={1}
-              className="min-h-10 max-h-40 min-w-0 flex-1 resize-none overflow-y-hidden rounded-xl border border-slate-200 px-3 py-2 text-sm leading-5 transition-colors focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 xl:resize-y"
+              guideTarget="shared-ai-chat-input"
+              disabled={thinking}
+              latexTypingEnabled={latexTypingEnabled}
             />
             <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
               <SpeechButton speech={speech} disabled={thinking} />
+              <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
               <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label="Chụp ảnh" title="Chụp ảnh bằng camera" className="chat-camera-control shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Camera className="h-4 w-4" />
               </button>
             </div>
-            <div className="hidden xl:block">
+            <div className="hidden items-center gap-0.5 xl:flex">
               <SpeechButton speech={speech} disabled={thinking} />
+              <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
             </div>
             <button type="submit" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="btn-primary h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
               <Send className="h-3.5 w-3.5" />
             </button>
           </div>
+          {mathKeyboardOpen && <MathKeyboardPanel onKeyPress={handleMathKeyPress} />}
         </form>
       </section>
     </div>

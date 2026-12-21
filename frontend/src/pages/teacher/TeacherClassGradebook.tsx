@@ -266,7 +266,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Tổng quan học sinh lớp {className}</h2>
-            <p className="mt-1 text-xs text-slate-500">File Excel dùng cột Mã học sinh hoặc Họ và tên, cùng các cột CC 1–4, Giữa kỳ, Cuối kỳ.</p>
+            <p className="mt-1 text-xs text-slate-500">Tiêu đề Excel không cần khớp nguyên văn: dùng Mã HS/Mã học sinh hoặc Họ và tên; cột điểm nhận CC 1–4/TX1–TX4, Giữa kỳ/GK, Cuối kỳ/CK.</p>
           </div>
           <div data-guide-target="teacher-classes-gradebook-actions" className="flex flex-wrap items-center gap-3">
             <input
@@ -349,8 +349,9 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
             <table className="w-full min-w-[1320px] border-collapse text-left">
               <thead>
                 <tr className="border-y border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                  <th rowSpan={2} className="sticky left-0 z-10 bg-slate-50 p-3">STT</th>
-                  <th rowSpan={2} className="sticky left-12 z-10 min-w-48 bg-slate-50 p-3">Họ và tên</th>
+                  <th rowSpan={2} className="sticky left-0 z-20 w-12 min-w-12 bg-slate-50 p-3">STT</th>
+                  <th rowSpan={2} className="sticky left-12 z-20 w-24 min-w-24 bg-slate-50 p-3">Mã HS</th>
+                  <th rowSpan={2} className="sticky left-36 z-20 min-w-48 bg-slate-50 p-3">Họ và tên</th>
                   <th colSpan={4} className="p-2 text-center">Điểm thường xuyên (×1)</th>
                   <th rowSpan={2} className="p-2 text-center">Giữa kỳ (×2)</th>
                   <th rowSpan={2} className="p-2 text-center">Cuối kỳ (×3)</th>
@@ -394,8 +395,9 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
                   const AssessmentIcon = assessment?.icon;
                   return (
                     <tr key={student.id} className="hover:bg-slate-50/70">
-                      <td className="sticky left-0 bg-white p-3 text-slate-500">{index + 1}</td>
-                      <td className="sticky left-12 bg-white p-3 font-semibold text-slate-900">{student.fullName}</td>
+                      <td className="sticky left-0 z-10 w-12 min-w-12 bg-white p-3 text-slate-500">{index + 1}</td>
+                      <td className="sticky left-12 z-10 w-24 min-w-24 bg-white p-3 font-mono text-xs text-slate-600">{student.studentNumber || '—'}</td>
+                      <td className="sticky left-36 z-10 min-w-48 bg-white p-3 font-semibold text-slate-900">{student.fullName}</td>
                       {inputs.map((value, scoreIndex) => (
                         <td key={scoreIndex} className="p-1.5 text-center">
                           <input

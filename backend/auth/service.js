@@ -32,6 +32,23 @@ function generateTemporaryPassword() {
   return password.join('');
 }
 
+async function allocateStudentNumber(client, schoolId) {
+  const result = await client.query(
+    `UPDATE schools
+        SET student_number_counter = student_number_counter + 1
+      WHERE id = $1 AND status = 'active' AND student_number_counter < 9999
+      RETURNING student_number_counter`,
+    [schoolId],
+  );
+  const sequence = result.rows[0]?.student_number_counter;
+  if (!sequence) {
+    const error = new Error('Không thể cấp mã học sinh: trường không hoạt động hoặc đã dùng hết dãy mã 91xxxx.');
+    error.status = 409;
+    throw error;
+  }
+  return `91${String(sequence).padStart(4, '0')}`;
+}
+
 function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
@@ -335,7 +352,7 @@ async function completeProfile(userId, fullName, roleProfile = {}) {
     throw error;
   }
 
-  const profileFields = ['grade', 'studentNumber', 'employeeNumber'];
+  const profileFields = ['grade', 'employeeNumber'];
   for (const field of profileFields) {
     const value = roleProfile[field];
     if (value !== undefined && (typeof value !== 'string' || value.trim().length > 80)) {
@@ -364,12 +381,23 @@ async function completeProfile(userId, fullName, roleProfile = {}) {
     }
 
     if (user.role === 'student') {
+      const currentProfile = await client.query(
+        'SELECT school_id, student_number FROM student_profiles WHERE user_id = $1 FOR UPDATE',
+        [userId],
+      );
+      if (!currentProfile.rowCount) {
+        const error = new Error('Hồ sơ học sinh chưa được khởi tạo.');
+        error.status = 409;
+        throw error;
+      }
+      const studentNumber = currentProfile.rows[0].student_number
+        ?? await allocateStudentNumber(client, currentProfile.rows[0].school_id);
       const profile = await client.query(
         `UPDATE student_profiles
             SET grade = COALESCE(NULLIF($2, ''), grade),
-                student_number = COALESCE(NULLIF($3, ''), student_number)
+                student_number = COALESCE(student_number, $3)
           WHERE user_id = $1`,
-        [userId, roleProfile.grade?.trim() ?? '', roleProfile.studentNumber?.trim() ?? ''],
+        [userId, roleProfile.grade?.trim() ?? '', studentNumber],
       );
       if (!profile.rowCount) {
         const error = new Error('Hồ sơ học sinh chưa được khởi tạo.');
@@ -528,6 +556,7 @@ async function createUserAccount({
   const client = await getPool().connect();
   const userId = randomUUID();
   const membershipId = randomUUID();
+  let studentNumber = null;
   try {
     await client.query('BEGIN');
     const school = await client.query(
@@ -539,6 +568,7 @@ async function createUserAccount({
       error.status = 400;
       throw error;
     }
+    if (role === 'student') studentNumber = await allocateStudentNumber(client, schoolId);
 
     const existingUser = await client.query('SELECT 1 FROM users WHERE lower(email) = $1', [normalizedEmail]);
     if (existingUser.rowCount) {
@@ -565,8 +595,8 @@ async function createUserAccount({
     );
     if (role === 'student') {
       await client.query(
-        'INSERT INTO student_profiles (user_id, membership_id, school_id) VALUES ($1, $2, $3)',
-        [userId, membershipId, schoolId],
+        'INSERT INTO student_profiles (user_id, membership_id, school_id, student_number) VALUES ($1, $2, $3, $4)',
+        [userId, membershipId, schoolId, studentNumber],
       );
     } else if (role === 'lecturer') {
       await client.query(
@@ -595,6 +625,7 @@ async function createUserAccount({
     admin_scope: role === 'admin' ? 'school' : null,
     status: 'active',
     school_ids: [schoolId],
+    student_number: studentNumber,
     temporaryPassword,
   };
 }
@@ -689,9 +720,10 @@ async function acceptInvitation({ token, fullName, password }) {
       [membershipId, userId, invitation.school_id, invitation.role],
     );
     if (invitation.role === 'student') {
+      const studentNumber = await allocateStudentNumber(client, invitation.school_id);
       await client.query(
-        'INSERT INTO student_profiles (user_id, membership_id, school_id) VALUES ($1, $2, $3)',
-        [userId, membershipId, invitation.school_id],
+        'INSERT INTO student_profiles (user_id, membership_id, school_id, student_number) VALUES ($1, $2, $3, $4)',
+        [userId, membershipId, invitation.school_id, studentNumber],
       );
     } else if (invitation.role === 'lecturer') {
       await client.query(
@@ -758,6 +790,7 @@ async function listUsers(allowedSchoolIds, systemAdmin) {
   const result = !systemAdmin
     ? await getPool().query(
       `SELECT u.id, u.email, u.full_name, u.role, u.admin_scope, u.status, u.created_at,
+              (SELECT sp.student_number FROM student_profiles sp WHERE sp.user_id = u.id) AS student_number,
               array_agg(DISTINCT sm.school_id) FILTER (WHERE sm.school_id IS NOT NULL) AS school_ids
          FROM users u
          JOIN school_memberships sm ON sm.user_id = u.id
@@ -769,6 +802,7 @@ async function listUsers(allowedSchoolIds, systemAdmin) {
     )
     : await getPool().query(
       `SELECT u.id, u.email, u.full_name, u.role, u.admin_scope, u.status, u.created_at,
+              (SELECT sp.student_number FROM student_profiles sp WHERE sp.user_id = u.id) AS student_number,
               COALESCE(array_agg(DISTINCT sm.school_id) FILTER (WHERE sm.school_id IS NOT NULL), '{}') AS school_ids
          FROM users u
          LEFT JOIN school_memberships sm ON sm.user_id = u.id

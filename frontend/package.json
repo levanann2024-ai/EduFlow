@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test:object-detection": "node --experimental-strip-types --test test/objectDetectionGeometry.test.mjs test/examObjectFrameStats.test.mjs test/examReviewCriteria.test.mjs test/examBehaviorLogSummary.test.mjs test/examSessionEventCounts.test.mjs test/speechActivityTracker.test.mjs test/phoneCropQuality.test.mjs test/objectCheckDelivery.test.mjs test/objectDetectionClientState.test.mjs test/mediapipeModuleIsolation.test.mjs test/objectDetectionLabShadow.test.mjs test/objectEpisodeManager.test.mjs test/objectDetectionLabEpisodeCache.test.mjs test/objectDetectionLabCrop.test.mjs test/objectDetectionLabGeminiProxy.test.mjs test/objectDetectionLabCandidates.test.mjs test/phoneReviewPause.test.mjs",
     "test:lesson-editor": "node --test test/lessonEditor.model.test.mjs",
+    "test:provenance": "node --experimental-strip-types --test test/provenancePresentation.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
@@ -37,6 +38,7 @@
     "@tiptap/starter-kit": "^3.33.0",
     "katex": "^0.18.7",
     "lucide-react": "^0.446.0",
+    "mathlive": "^0.111.4",
     "pptxgenjs": "^4.0.1",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",

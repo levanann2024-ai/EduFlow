@@ -15,7 +15,6 @@ export function FirstLoginSetup({ user, onComplete, onLogout }: FirstLoginSetupP
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState(user.fullName);
   const [grade, setGrade] = useState('');
-  const [studentNumber, setStudentNumber] = useState('');
   const [employeeNumber, setEmployeeNumber] = useState('');
   const [passwordChanged, setPasswordChanged] = useState(!user.mustChangePassword);
   const [busy, setBusy] = useState(false);
@@ -39,7 +38,7 @@ export function FirstLoginSetup({ user, onComplete, onLogout }: FirstLoginSetupP
         setConfirmPassword('');
         return;
       }
-      const updatedUser = await completeProfile(fullName, { grade, studentNumber, employeeNumber });
+      const updatedUser = await completeProfile(fullName, { grade, employeeNumber });
       onComplete(updatedUser);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Không thể lưu thiết lập tài khoản.');
@@ -107,10 +106,6 @@ export function FirstLoginSetup({ user, onComplete, onLogout }: FirstLoginSetupP
                 <label className="block text-sm font-medium text-slate-700">
                   Khối/lớp <span className="font-normal text-slate-500">(không bắt buộc)</span>
                   <input maxLength={80} value={grade} onChange={(event) => setGrade(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
-                </label>
-                <label className="block text-sm font-medium text-slate-700">
-                  Mã học sinh <span className="font-normal text-slate-500">(không bắt buộc)</span>
-                  <input maxLength={80} value={studentNumber} onChange={(event) => setStudentNumber(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
                 </label>
               </>
             )}

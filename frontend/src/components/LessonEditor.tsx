@@ -56,6 +56,9 @@ import {
   normalizeLessonEditorMathContent,
   type LessonEditorDocument,
 } from '@/types/lessonEditor';
+import type { LearningResourceRightsInput } from '@/api/schoolApi';
+import { ProvenancePanel } from '@/components/ProvenancePanel';
+import type { TeacherLessonDraftContentVersion } from '@/api/schoolApi';
 import { lessonEditorExtensions } from './LessonEditorExtensions';
 import './LessonEditorContent.css';
 
@@ -203,6 +206,10 @@ export function LessonEditor({
   onSave,
   onClose,
   onUploadImage,
+  sourceRights,
+  resourceId,
+  provenanceDraftId,
+  onRestoreDraft,
 }: {
   title: string;
   initialMarkdown: string;
@@ -216,6 +223,10 @@ export function LessonEditor({
   onSave: (document: LessonEditorDocument) => Promise<Record<string, string> | void>;
   onClose: () => void;
   onUploadImage: (file: File, document: LessonEditorDocument) => Promise<string>;
+  sourceRights?: LearningResourceRightsInput;
+  resourceId?: string;
+  provenanceDraftId?: string;
+  onRestoreDraft?: (version: TeacherLessonDraftContentVersion) => Promise<void>;
 }) {
   const onDocumentReadyRef = useRef(onDocumentReady);
   onDocumentReadyRef.current = onDocumentReady;
@@ -723,7 +734,7 @@ export function LessonEditor({
         context,
         ...(kind === 'formula' ? { display, canChangeDisplay } : {}),
         ...(kind === 'title' ? { bold, fontSize } : {}),
-      })));
+      })), sourceRights, resourceId);
       if (!editor.state.doc.eq(documentAtRequest)) {
         throw new Error('Bài giảng đã thay đổi trong lúc trợ lý xử lý. Hãy chạy lại thao tác.');
       }
@@ -823,7 +834,7 @@ export function LessonEditor({
         lessonMarkdownManager,
         { from: selectionRange.from, to: selectionRange.to, empty: false },
       );
-      const result = await runLessonDocumentAssistant(request.markdown);
+      const result = await runLessonDocumentAssistant(request.markdown, 45_000, sourceRights, resourceId);
       const transaction = createLessonSelectionAssistantTransaction(
         editor.state,
         request,
@@ -950,14 +961,16 @@ export function LessonEditor({
                   : null;
               }}
               onClick={runHoveredAssistant}
-              disabled={assistantBusy || saveState === 'saving'}
+              disabled={assistantBusy || saveState === 'saving' || !sourceRights?.aiProcessingAllowed}
               aria-label={hasTextSelection
                 ? 'Chuyển LaTeX trong vùng chọn sang KaTeX'
                 : 'Trình bày nâng cao các đoạn đã trỏ tới bằng AI'}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50/70 px-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60 sm:text-sm"
               title={hasTextSelection
                 ? 'Gửi toàn bộ vùng đang chọn cho AI chuyển công thức sang LaTeX; chỉ thay nội dung trong vùng chọn.'
-                : 'Di chuột lần lượt qua các đoạn cần sửa rồi bấm để AI chỉ trình bày các đoạn đó'}
+                : sourceRights?.aiProcessingAllowed
+                  ? 'Di chuột lần lượt qua các đoạn cần sửa rồi bấm để AI chỉ trình bày các đoạn đó'
+                  : 'Chỉ bật sau khi đã khai báo căn cứ quyền sử dụng và cho phép xử lý AI'}
             >
               {assistantBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}
               <span className="hidden sm:inline">
@@ -1143,6 +1156,14 @@ export function LessonEditor({
             <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
             {pendingImageUploads === 1 ? 'Đang tải ảnh lên...' : `Đang tải ${pendingImageUploads} ảnh lên...`}
             {' '}Bản xem trước đã hiển thị; có thể tiếp tục soạn trong lúc chờ.
+          </div>
+        )}
+        {provenanceDraftId && (
+          <div className="mx-auto mb-4 max-w-5xl">
+            <ProvenancePanel
+              target={{ type: 'draft', draftId: provenanceDraftId }}
+              onRestoreDraft={onRestoreDraft}
+            />
           </div>
         )}
         <div

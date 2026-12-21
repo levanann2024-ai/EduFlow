@@ -7,6 +7,7 @@ const {
   crlfMigrationChecksum,
   migrationChecksum,
   migrationNames,
+  preflightGenerationArtifactMapping,
   preflightSchoolManagement,
 } = require('./migrate');
 
@@ -64,6 +65,163 @@ test('migration 044 defaults existing and new resources to lesson and allows new
   assert.match(sql, /resource_type text NOT NULL DEFAULT 'lesson'/i);
   assert.match(sql, /ADD COLUMN resource_type text NOT NULL DEFAULT 'lesson'/i);
   assert.match(sql, /resource_type IN \('lesson', 'video', 'image', 'document', 'link', 'custom'\)/i);
+});
+
+test('migration 050 preserves existing class access while disabling AI for unverified resources', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '050_learning_resource_rights.sql'),
+    'utf8',
+  );
+  assert.match(sql, /source_type text NOT NULL DEFAULT 'unknown'/i);
+  assert.match(sql, /copyright_status text NOT NULL DEFAULT 'unknown'/i);
+  assert.match(sql, /access_scope text NOT NULL DEFAULT 'class'/i);
+  assert.match(sql, /ai_processing_allowed boolean NOT NULL DEFAULT false/i);
+  assert.doesNotMatch(sql, /DROP\s+COLUMN|DELETE\s+FROM/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '050_learning_resource_rights'));
+});
+
+test('migration 051 assigns school-scoped student numbers and starts the 11A2 roster with Lê Văn An', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '051_student_numbers.sql'),
+    'utf8',
+  );
+  assert.match(sql, /student_number_counter integer NOT NULL DEFAULT 0/i);
+  assert.match(sql, /student_profiles_school_student_number_unique/i);
+  assert.match(sql, /lower\(trim\(full_name\)\) = lower\('Lê Văn An'\)/i);
+  assert.match(sql, /student_number = '91' \|\| lpad\(roster\.roster_order::text, 4, '0'\)/i);
+  assert.match(sql, /SELECT school_id, student_user_id, roster_order\s+FROM ranked_students/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '051_student_numbers'));
+});
+
+test('migration 052 versions existing resources and files without deleting source data', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '052_learning_resource_versions.sql'),
+    'utf8',
+  );
+  assert.match(sql, /class_learning_resource_versions_resource_version_key/i);
+  assert.match(sql, /class_learning_resource_files_one_current_idx/i);
+  assert.match(sql, /replaces_file_id uuid/i);
+  assert.match(sql, /history_origin text NOT NULL DEFAULT 'migration_baseline'/i);
+  assert.match(sql, /ON CONFLICT \(resource_id, version_no\) DO NOTHING/i);
+  assert.doesNotMatch(sql, /\bDELETE\s+FROM\b|\bDROP\s+TABLE\b/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '052_learning_resource_versions'));
+});
+
+test('migration 059 stores textbook metadata against an exact resource file version', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '059_learning_resource_textbook_metadata.sql'),
+    'utf8',
+  );
+  assert.match(sql, /CREATE TABLE class_learning_resource_textbook_metadata/i);
+  assert.match(sql, /PRIMARY KEY \(resource_id, file_id\)/i);
+  assert.match(sql, /FOREIGN KEY \(resource_id, file_id\)\s+REFERENCES class_learning_resource_files \(resource_id, id\)/i);
+  assert.match(sql, /metadata jsonb NOT NULL/i);
+  assert.doesNotMatch(sql, /\bDELETE\s+FROM\b|\bDROP\s+TABLE\b/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '059_learning_resource_textbook_metadata'));
+});
+
+test('migration 060 stores bounded ready-state question revision snapshots', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '060_question_revision_history.sql'),
+    'utf8',
+  );
+  assert.match(sql, /CREATE TABLE content_question_revision_snapshots/i);
+  assert.match(sql, /ready_version_no integer NOT NULL CHECK \(ready_version_no > 0\)/i);
+  assert.match(sql, /UNIQUE \(item_id, ready_version_no\)/i);
+  assert.match(sql, /question_payload jsonb NOT NULL/i);
+  assert.match(sql, /REFERENCES content_revisions \(id, item_id, artifact_id, item_type\)/i);
+  assert.doesNotMatch(sql, /\bDELETE\s+FROM\b|\bDROP\s+TABLE\b/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '060_question_revision_history'));
+});
+
+test('migration 053 creates constrained provenance lineage and marks legacy data unknown', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '053_content_provenance.sql'),
+    'utf8',
+  );
+  for (const table of [
+    'content_provenance_artifacts',
+    'content_items',
+    'content_revisions',
+    'content_revision_members',
+    'content_revision_relations',
+    'content_revision_sources',
+    'content_generation_runs',
+    'content_generation_attempts',
+    'content_generation_outputs',
+    'provenance_source_claims',
+    'generation_source_resolutions',
+    'generation_attempt_inputs',
+  ]) {
+    assert.match(sql, new RegExp(`CREATE TABLE ${table}\\b`, 'i'));
+  }
+  assert.match(sql, /content_revisions_parent_same_item_fkey/i);
+  assert.match(sql, /content_revision_members_question_revision_fkey/i);
+  assert.match(sql, /generation_source_resolutions_attempt_run_fkey/i);
+  assert.match(sql, /generation_attempt_inputs_resolution_attempt_fkey/i);
+  assert.match(sql, /content_provenance_guard_lineage_relation/i);
+  assert.match(sql, /content_provenance_guard_generation_output/i);
+  assert.match(sql, /provider_request_started_at IS NULL OR manifest_hash IS NOT NULL/i);
+  assert.match(sql, /parent revision number must remain lower than its children/i);
+  assert.match(sql, /'unknown_legacy'/i);
+  assert.match(sql, /content_provenance_remap_assessment_payload/i);
+  assert.doesNotMatch(sql, /'content',\s*message\.content/i);
+  assert.doesNotMatch(sql, /INSERT INTO content_generation_(runs|attempts|outputs)/i);
+  assert.doesNotMatch(sql, /\bDELETE\s+FROM\b|\bDROP\s+TABLE\b|ON DELETE CASCADE/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '053_content_provenance'));
+});
+
+test('migration 054 protects only content revisions from direct update and delete', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '054_content_revision_immutability.sql'),
+    'utf8',
+  );
+  assert.match(sql, /CREATE OR REPLACE FUNCTION content_provenance_reject_revision_mutation/i);
+  assert.match(sql, /ERRCODE\s*=\s*'55000'/i);
+  assert.match(sql, /DROP TRIGGER IF EXISTS content_revisions_immutable_guard ON content_revisions/i);
+  assert.match(sql, /BEFORE UPDATE OR DELETE ON content_revisions/i);
+  assert.doesNotMatch(sql, /BEFORE INSERT|ON content_provenance_artifacts/i);
+  assert.doesNotMatch(sql, /\bDELETE\s+FROM\b|\bDROP\s+TABLE\b/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '054_content_revision_immutability'));
+});
+
+test('migration 055 binds generation outputs to run-owned artifacts without backfilling history', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '055_generation_run_artifacts.sql'),
+    'utf8',
+  );
+  assert.match(sql, /ADD COLUMN provenance_artifact_id uuid/i);
+  assert.match(sql, /FOREIGN KEY \(provenance_artifact_id, actor_user_id\)\s+REFERENCES content_provenance_artifacts \(id, owner_user_id\)/i);
+  assert.match(sql, /UNIQUE INDEX content_generation_runs_provenance_artifact_idx/i);
+  assert.match(sql, /FOREIGN KEY \(run_id, artifact_id\)\s+REFERENCES content_generation_runs \(id, provenance_artifact_id\)[\s\S]*NOT VALID/i);
+  assert.match(sql, /content_generation_runs_provenance_target_guard/i);
+  assert.match(sql, /content_generation_outputs_mapping_guard/i);
+  assert.match(sql, /DEFERRABLE INITIALLY DEFERRED/i);
+  assert.doesNotMatch(sql, /INSERT INTO content_generation_runs|UPDATE content_generation_runs\s+SET provenance_artifact_id/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '055_generation_run_artifacts'));
+});
+
+test('migration 056 stores replayable question payloads without changing legacy rows or adding TTL cleanup', () => {
+  const sql = fs.readFileSync(
+    path.join(migrationsDirectory, '056_question_generation_output_payload.sql'),
+    'utf8',
+  );
+  assert.match(sql, /ADD COLUMN output_payload jsonb/i);
+  assert.match(sql, /output_payload IS NULL\s+OR[\s\S]*jsonb_typeof\(output_payload\) = 'object'/i);
+  assert.match(sql, /ADD COLUMN response_metadata jsonb/i);
+  assert.match(sql, /ADD COLUMN request_hash text/i);
+  assert.doesNotMatch(sql, /UPDATE content_generation_outputs|DELETE FROM|DROP TABLE|expires_at|interval/i);
+  assert.doesNotThrow(() => assertMigrationStatements(sql, '056_question_generation_output_payload'));
+});
+
+test('migration 055 preflight stops on inconsistent historical generation outputs', async () => {
+  const client = {
+    query: async () => ({ rows: [{ id: 'legacy-output-id' }] }),
+  };
+  await assert.rejects(
+    preflightGenerationArtifactMapping(client),
+    /existing generation outputs violate provenance ownership or lineage constraints/,
+  );
 });
 
 test('migration 046 allows all detector labels and prevents persistent OTHER crops', () => {

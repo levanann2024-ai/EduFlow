@@ -15,6 +15,49 @@ const {
   mergeClassTimetableEvents,
 } = require('./classTimetableEvents');
 const { getExamPeriodSlot } = require('./examRoomTimetable');
+const {
+  canProcessLearningResourceWithAi,
+  normalizeLearningResourceRights,
+} = require('./learningResourceRights');
+const {
+  hashResourceBytes,
+  storeLearningResourceBlob,
+} = require('./learningResourceBlobStore');
+const {
+  createContentProvenanceService,
+  hashContent,
+} = require('./contentProvenance.service');
+const {
+  confirmTextbookMetadataFields,
+  extractTextbookPdfMetadata,
+} = require('./textbookPdfExtraction.service');
+
+const contentProvenance = createContentProvenanceService(() => getPool());
+
+async function ensureLearningResourceBlob(client, blobId, content, contentSha256 = null) {
+  if (blobId) {
+    const result = await client.query(
+      `SELECT id, content_sha256, size_bytes
+         FROM learning_resource_blobs
+        WHERE id = $1`,
+      [blobId],
+    );
+    const blob = result.rows[0];
+    if (!blob
+      || (contentSha256 && blob.content_sha256 !== contentSha256)
+      || (Buffer.isBuffer(content)
+        && (blob.content_sha256 !== hashResourceBytes(content)
+          || Number(blob.size_bytes) !== content.length))) {
+      throw new Error('Resource asset points to a missing or inconsistent shared blob.');
+    }
+    return {
+      id: blob.id,
+      contentSha256: blob.content_sha256,
+      sizeBytes: Number(blob.size_bytes),
+    };
+  }
+  return storeLearningResourceBlob(client, content);
+}
 
 const RESOURCE_FILE_TYPES = new Map([
   ['jpg', 'image/jpeg'],
@@ -315,20 +358,229 @@ async function listTeacherAssessments(auth, kind) {
   });
 }
 
-async function saveTeacherAssessment(auth, kind, assessment) {
-  const { clientId, title, serialized, sections } = validateTeacherAssessment(kind, assessment);
+async function getTeacherAssessmentProvenance(auth, kind, clientId, query = {}) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem nguồn gốc đề kiểm tra.');
+  }
   const schoolId = await getSingleActiveSchool(auth.userId, 'lecturer');
-  const result = await getPool().query(
-    `INSERT INTO teacher_assessments
-       (id, teacher_user_id, school_id, kind, client_id, title, payload, sections)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)
-     ON CONFLICT (teacher_user_id, kind, client_id)
-     DO UPDATE SET school_id = EXCLUDED.school_id, title = EXCLUDED.title,
-                   payload = EXCLUDED.payload, sections = EXCLUDED.sections, updated_at = now()
-     RETURNING client_id, payload, sections`,
-    [randomUUID(), auth.userId, schoolId, kind, clientId, title, serialized, JSON.stringify(sections)],
+  return contentProvenance.getTeacherAssessmentProvenance({
+    ownerUserId: auth.userId,
+    schoolId,
+    kind,
+    clientId,
+    questionsAfterPosition: query.questionsAfterPosition,
+    questionsLimit: query.questionsLimit,
+  });
+}
+
+async function persistTeacherAssessmentContentSnapshot(client, {
+  assessmentId,
+  artifactId,
+  itemId,
+  revisionId,
+  title,
+  payload,
+  sections,
+}) {
+  const revisionResult = await client.query(
+    `SELECT revision_no
+       FROM content_revisions
+      WHERE id = $1 AND item_id = $2 AND artifact_id = $3
+        AND item_type = 'assessment'`,
+    [revisionId, itemId, artifactId],
   );
-  return { ...result.rows[0].payload, id: result.rows[0].client_id, sections: result.rows[0].sections };
+  const revision = revisionResult.rows[0];
+  if (!revision) {
+    throw serviceError(409, 'SCHOOL_ASSESSMENT_SNAPSHOT_REVISION_MISSING', 'Không thể lưu phiên bản đề kiểm tra.');
+  }
+  const snapshotId = randomUUID();
+  await client.query(
+    `INSERT INTO teacher_assessment_content_snapshots
+       (id, assessment_id, artifact_id, item_id, item_type, revision_id,
+        revision_no, title, payload, sections)
+     VALUES ($1, $2, $3, $4, 'assessment', $5, $6, $7, $8::jsonb, $9::jsonb)
+     ON CONFLICT (assessment_id, revision_id) DO NOTHING`,
+    [
+      snapshotId, assessmentId, artifactId, itemId, revisionId, revision.revision_no,
+      title, JSON.stringify(payload), JSON.stringify(sections),
+    ],
+  );
+  await client.query(
+    `WITH ranked_snapshots AS (
+       SELECT id,
+              row_number() OVER (ORDER BY revision_no DESC, created_at DESC, id DESC) AS version_rank
+         FROM teacher_assessment_content_snapshots
+        WHERE assessment_id = $1
+     )
+     UPDATE teacher_assessment_content_snapshots snapshot
+        SET is_restorable = ranked.version_rank <= 3
+       FROM ranked_snapshots ranked
+      WHERE snapshot.id = ranked.id`,
+    [assessmentId],
+  );
+  await client.query(
+    `DELETE FROM teacher_assessment_content_snapshots snapshot
+      WHERE snapshot.assessment_id = $1
+        AND NOT snapshot.is_restorable
+        AND NOT EXISTS (
+          SELECT 1 FROM generation_source_resolutions resolution
+           WHERE resolution.source_revision_id = snapshot.revision_id
+        )`,
+    [assessmentId],
+  );
+}
+
+async function saveTeacherAssessment(auth, kind, assessment, { restoringContentVersion = false } = {}) {
+  const generation = assessment && typeof assessment === 'object' ? assessment.generation : undefined;
+  const assessmentContent = assessment && typeof assessment === 'object'
+    ? { ...assessment }
+    : assessment;
+  if (assessmentContent && typeof assessmentContent === 'object') delete assessmentContent.generation;
+  const { clientId, title, serialized, sections } = validateTeacherAssessment(kind, assessmentContent);
+  const schoolId = await getSingleActiveSchool(auth.userId, 'lecturer');
+  const pool = getPool();
+  if (!generation && !restoringContentVersion) {
+    const generatedQuestionIds = (assessmentContent?.questions ?? [])
+      .map((question) => question?.id)
+      .filter((id) => typeof id === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+    if (generatedQuestionIds.length) {
+      const generatedOutput = await pool.query(
+        `SELECT 1
+           FROM content_generation_outputs
+          WHERE item_id = ANY($1::uuid[])
+          LIMIT 1`,
+        [generatedQuestionIds],
+      );
+      if (generatedOutput.rowCount) {
+        throw serviceError(400, 'SCHOOL_PROVENANCE_REQUIRED', 'Câu hỏi được tạo bằng AI cần lưu cùng mã provenance do máy chủ cấp.');
+      }
+    }
+  }
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
+    const result = await client.query(
+      `INSERT INTO teacher_assessments
+         (id, teacher_user_id, school_id, kind, client_id, title, payload, sections)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)
+       ON CONFLICT (teacher_user_id, kind, client_id)
+       DO UPDATE SET school_id = EXCLUDED.school_id, title = EXCLUDED.title,
+                     payload = EXCLUDED.payload, sections = EXCLUDED.sections, updated_at = now()
+       RETURNING id, client_id, payload, sections`,
+      [randomUUID(), auth.userId, schoolId, kind, clientId, title, serialized, JSON.stringify(sections)],
+    );
+    const savedAssessment = result.rows[0];
+    const provenance = await contentProvenance.persistQuestionAssessment({
+      ownerUserId: auth.userId,
+      targetId: savedAssessment.id,
+      kind,
+      title,
+      assessment: JSON.parse(serialized),
+      generation,
+      recordReadyVersions: assessmentContent?.status === 'ready',
+      allowRestoredGeneratedQuestionIds: restoringContentVersion,
+      client,
+    });
+    const remapped = await client.query(
+      `UPDATE teacher_assessments
+          SET payload = content_provenance_remap_assessment_payload(payload, provenance_artifact_id),
+              sections = content_provenance_remap_assessment_sections(sections, provenance_artifact_id)
+        WHERE id = $1 AND teacher_user_id = $2
+        RETURNING client_id, payload, sections`,
+      [savedAssessment.id, auth.userId],
+    );
+    if (!remapped.rows[0]) {
+      throw serviceError(409, 'SCHOOL_ASSESSMENT_SAVE_CONFLICT', 'The assessment could not be linked to its provenance.');
+    }
+    await persistTeacherAssessmentContentSnapshot(client, {
+      assessmentId: savedAssessment.id,
+      artifactId: provenance.artifactId,
+      itemId: provenance.assessmentItemId,
+      revisionId: provenance.assessmentRevisionId,
+      title,
+      payload: remapped.rows[0].payload,
+      sections: remapped.rows[0].sections,
+    });
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return {
+      ...remapped.rows[0].payload,
+      id: remapped.rows[0].client_id,
+      sections: remapped.rows[0].sections,
+    };
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        error.rollbackError = rollbackError;
+      }
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function listTeacherAssessmentContentVersions(auth, kind, clientId) {
+  if (auth.role !== 'lecturer' || !['exam', 'assignment'].includes(kind)) {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem lịch sử nội dung.');
+  }
+  const schoolId = await getSingleActiveSchool(auth.userId, 'lecturer');
+  if (typeof clientId !== 'string' || clientId.trim().length === 0 || clientId.length > 160) {
+    throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Mã nội dung đã lưu không hợp lệ.');
+  }
+  const result = await getPool().query(
+    `SELECT snapshot.id, snapshot.revision_no, snapshot.title, snapshot.created_at
+       FROM teacher_assessment_content_snapshots snapshot
+       JOIN teacher_assessments assessment ON assessment.id = snapshot.assessment_id
+      WHERE assessment.teacher_user_id = $1 AND assessment.school_id = $2
+        AND assessment.kind = $3 AND assessment.client_id = $4
+        AND snapshot.is_restorable
+      ORDER BY snapshot.revision_no DESC
+      LIMIT 3`,
+    [auth.userId, schoolId, kind, clientId],
+  );
+  return result.rows.map((row) => ({
+    id: row.id,
+    revisionNo: row.revision_no,
+    title: row.title,
+    createdAt: row.created_at,
+  }));
+}
+
+async function restoreTeacherAssessmentContentVersion(auth, kind, clientId, snapshotId) {
+  if (auth.role !== 'lecturer' || !['exam', 'assignment'].includes(kind)) {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được khôi phục nội dung.');
+  }
+  const schoolId = await getSingleActiveSchool(auth.userId, 'lecturer');
+  if (typeof clientId !== 'string' || clientId.trim().length === 0 || clientId.length > 160) {
+    throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Mã nội dung đã lưu không hợp lệ.');
+  }
+  const snapshot = await getPool().query(
+    `SELECT snapshot.title, snapshot.payload, snapshot.sections
+       FROM teacher_assessment_content_snapshots snapshot
+       JOIN teacher_assessments assessment ON assessment.id = snapshot.assessment_id
+      WHERE snapshot.id = $1 AND snapshot.is_restorable
+        AND assessment.teacher_user_id = $2 AND assessment.school_id = $3
+        AND assessment.kind = $4 AND assessment.client_id = $5
+      LIMIT 1`,
+    [snapshotId, auth.userId, schoolId, kind, clientId],
+  );
+  if (!snapshot.rows[0]) {
+    throw serviceError(404, 'SCHOOL_ASSESSMENT_VERSION_NOT_FOUND', 'Không tìm thấy phiên bản có thể khôi phục.');
+  }
+  const version = snapshot.rows[0];
+  return saveTeacherAssessment(auth, kind, {
+    ...version.payload,
+    id: clientId,
+    title: version.title,
+    sections: version.sections,
+    status: version.payload.status === 'ready' ? 'ready' : 'draft',
+  }, { restoringContentVersion: true });
 }
 
 async function deleteTeacherAssessment(auth, kind, clientId) {
@@ -3996,7 +4248,8 @@ function validateLessonEditorDocument(document, { draftId, resourceId } = {}) {
         && source.startsWith(expectedAssetPrefix)
         && LESSON_EDITOR_UUID_PATTERN.test(source.slice(expectedAssetPrefix.length));
       const externalImage = typeof source === 'string' && /^https:\/\/[^/]/i.test(source);
-      if (!assetPathMatches && !externalImage) {
+      const pendingDraftImage = Boolean(draftId) && source === 'about:blank';
+      if (!assetPathMatches && !externalImage && !pendingDraftImage) {
         throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Ảnh trong bài giảng không hợp lệ.');
       }
       if (attrs.width !== null && attrs.width !== undefined
@@ -4030,19 +4283,222 @@ function validateTeacherLessonDraft(input, draftId) {
   return validateLessonEditorDocument(editorDocument, { draftId });
 }
 
+function validateTeacherLessonDraftGeneration(generation) {
+  if (generation === undefined || generation === null) return null;
+  if (!generation || typeof generation !== 'object' || Array.isArray(generation)
+    || ['runId', 'attemptId', 'outputId', 'revisionId'].some((key) => (
+      typeof generation[key] !== 'string'
+    ))) {
+    throw serviceError(400, 'SCHOOL_INVALID_LESSON_DRAFT', 'Metadata nguồn tạo giáo án không hợp lệ.');
+  }
+  return {
+    runId: generation.runId,
+    attemptId: generation.attemptId,
+    outputId: generation.outputId,
+    revisionId: generation.revisionId,
+  };
+}
+
+function lessonEditorDraftAssetIds(document, draftId) {
+  const ids = new Set();
+  const prefix = `/api/teacher/lesson-drafts/${draftId}/assets/`;
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'image' && typeof node.attrs?.src === 'string'
+      && node.attrs.src.startsWith(prefix)) {
+      const assetId = node.attrs.src.slice(prefix.length);
+      if (!LESSON_EDITOR_UUID_PATTERN.test(assetId)) {
+        throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Ảnh trong bản nháp không hợp lệ.');
+      }
+      ids.add(assetId);
+    }
+    if (Array.isArray(node.content)) node.content.forEach(visit);
+  };
+  visit(document);
+  return [...ids];
+}
+
+function hasPendingLessonEditorImage(document) {
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return false;
+    if (node.type === 'image' && node.attrs?.src === 'about:blank') return true;
+    return Array.isArray(node.content) && node.content.some(visit);
+  };
+  return visit(document);
+}
+
+async function retainTeacherLessonDraftSnapshots(client, draftId) {
+  await client.query(
+    `WITH ranked_snapshots AS (
+       SELECT id,
+              row_number() OVER (ORDER BY revision_no DESC, created_at DESC, id DESC) AS version_rank
+         FROM teacher_lesson_draft_content_snapshots
+        WHERE draft_id = $1
+     )
+     UPDATE teacher_lesson_draft_content_snapshots snapshot
+        SET is_restorable = ranked.version_rank <= 3
+       FROM ranked_snapshots ranked
+      WHERE snapshot.id = ranked.id`,
+    [draftId],
+  );
+  await client.query(
+    `DELETE FROM teacher_lesson_draft_content_snapshots snapshot
+      WHERE snapshot.draft_id = $1
+        AND NOT snapshot.is_restorable
+        AND NOT EXISTS (
+          SELECT 1 FROM generation_source_resolutions resolution
+           WHERE resolution.source_revision_id = snapshot.revision_id
+        )`,
+    [draftId],
+  );
+}
+
+async function persistTeacherLessonDraftContentSnapshot(
+  client,
+  ownerUserId,
+  draftId,
+  title,
+  editorDocument,
+  revisionId,
+) {
+  if (hasPendingLessonEditorImage(editorDocument)) return null;
+  const revisionResult = await client.query(
+    `SELECT revision.id, revision.item_id, revision.artifact_id, revision.item_type,
+            revision.revision_no
+       FROM content_revisions revision
+       JOIN teacher_lesson_drafts draft
+         ON draft.id = $1 AND draft.provenance_artifact_id = revision.artifact_id
+      WHERE revision.id = $2 AND draft.teacher_user_id = $3
+        AND revision.item_type = 'document'`,
+    [draftId, revisionId, ownerUserId],
+  );
+  const revision = revisionResult.rows[0];
+  if (!revision) {
+    throw serviceError(409, 'SCHOOL_LESSON_SNAPSHOT_REVISION_MISSING', 'Không thể lưu phiên bản bài giảng.');
+  }
+  const snapshotId = randomUUID();
+  const inserted = await client.query(
+    `INSERT INTO teacher_lesson_draft_content_snapshots
+       (id, draft_id, artifact_id, item_id, item_type, revision_id, revision_no,
+        title, editor_document)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+     ON CONFLICT (draft_id, revision_id) DO NOTHING
+     RETURNING id, editor_document`,
+    [
+      snapshotId, draftId, revision.artifact_id, revision.item_id, revision.item_type,
+      revision.id, revision.revision_no, title, JSON.stringify(editorDocument),
+    ],
+  );
+  const savedSnapshot = inserted.rows[0] ?? (await client.query(
+    `SELECT id, editor_document
+       FROM teacher_lesson_draft_content_snapshots
+      WHERE draft_id = $1 AND revision_id = $2`,
+    [draftId, revision.id],
+  )).rows[0];
+  if (!savedSnapshot) {
+    throw serviceError(409, 'SCHOOL_LESSON_SNAPSHOT_CONFLICT', 'Không thể xác nhận phiên bản bài giảng đã lưu.');
+  }
+  if (hashContent(savedSnapshot.editor_document) !== hashContent(editorDocument)) {
+    throw serviceError(409, 'SCHOOL_LESSON_SNAPSHOT_CONFLICT', 'Phiên bản bài giảng đã lưu có nội dung không nhất quán.');
+  }
+  const assetIds = lessonEditorDraftAssetIds(editorDocument, draftId);
+  if (assetIds.length) {
+    const assets = await client.query(
+      `SELECT id
+         FROM teacher_lesson_draft_assets
+        WHERE draft_id = $1 AND id = ANY($2::uuid[])`,
+      [draftId, assetIds],
+    );
+    if (assets.rowCount !== assetIds.length) {
+      throw serviceError(409, 'SCHOOL_LESSON_SNAPSHOT_ASSET_MISSING', 'Không thể lưu lịch sử vì ảnh bản nháp không còn khả dụng.');
+    }
+    for (const assetId of assetIds) {
+      await client.query(
+        `INSERT INTO teacher_lesson_draft_snapshot_assets
+           (draft_id, snapshot_id, asset_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (snapshot_id, asset_id) DO NOTHING`,
+        [draftId, savedSnapshot.id, assetId],
+      );
+    }
+  }
+  await retainTeacherLessonDraftSnapshots(client, draftId);
+  return savedSnapshot.id;
+}
+
 async function createTeacherLessonDraft(auth, input) {
   if (auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được lưu bản nháp bài giảng.');
   }
   const id = randomUUID();
   const editorDocument = validateTeacherLessonDraft(input, id);
-  const result = await getPool().query(
-    `INSERT INTO teacher_lesson_drafts (id, teacher_user_id, title, editor_document)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, title, editor_document, updated_at`,
-    [id, auth.userId, input.title.trim(), editorDocument],
-  );
-  return result.rows[0];
+  const generation = validateTeacherLessonDraftGeneration(input.generation);
+  if (generation) {
+    const client = await getPool().connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        `INSERT INTO teacher_lesson_drafts (id, teacher_user_id, title, editor_document)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, title, editor_document, updated_at`,
+        [id, auth.userId, input.title.trim(), editorDocument],
+      );
+      const provenance = await contentProvenance.persistGeneratedLessonDraftRevision({
+        ownerUserId: auth.userId,
+        targetId: id,
+        ...generation,
+        contentHash: hashContent(editorDocument),
+        client,
+      });
+      await persistTeacherLessonDraftContentSnapshot(
+        client,
+        auth.userId,
+        id,
+        input.title.trim(),
+        editorDocument,
+        provenance.revision.id,
+      );
+      await client.query('COMMIT');
+      return { ...result.rows[0], generation: provenance.generation };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO teacher_lesson_drafts (id, teacher_user_id, title, editor_document)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, title, editor_document, updated_at`,
+      [id, auth.userId, input.title.trim(), editorDocument],
+    );
+    const provenance = await contentProvenance.persistTeacherLessonDraftRevision({
+      ownerUserId: auth.userId,
+      targetId: id,
+      contentHash: hashContent(editorDocument),
+      targetIsNew: true,
+      client,
+    });
+    await persistTeacherLessonDraftContentSnapshot(
+      client,
+      auth.userId,
+      id,
+      input.title.trim(),
+      editorDocument,
+      provenance.revision.id,
+    );
+    await client.query('COMMIT');
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function getTeacherLessonDraft(auth, draftId) {
@@ -4058,7 +4514,70 @@ async function getTeacherLessonDraft(auth, draftId) {
   if (result.rowCount === 0) {
     throw serviceError(404, 'SCHOOL_LESSON_DRAFT_NOT_FOUND', 'Không tìm thấy bản nháp bài giảng.');
   }
-  return result.rows[0];
+  return {
+    ...result.rows[0],
+    generation: await contentProvenance.getTeacherLessonDraftGeneration({
+      ownerUserId: auth.userId,
+      targetId: draftId,
+    }),
+  };
+}
+
+async function getTeacherLessonDraftProvenance(auth, draftId) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem provenance bản nháp bài giảng.');
+  }
+  return contentProvenance.getTeacherLessonDraftProvenance({
+    ownerUserId: auth.userId,
+    targetId: draftId,
+  });
+}
+
+async function listTeacherLessonDraftRevisions(auth, draftId, query = {}) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem lịch sử bản nháp bài giảng.');
+  }
+  return contentProvenance.listTeacherLessonDraftRevisions({
+    ownerUserId: auth.userId,
+    targetId: draftId,
+    beforeRevisionNo: query.beforeRevisionNo,
+    limit: query.limit,
+  });
+}
+
+async function listTeacherLessonDraftContentVersions(auth, draftId) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem các phiên bản bài giảng.');
+  }
+  const result = await getPool().query(
+    `SELECT snapshot.revision_id, snapshot.revision_no, snapshot.title,
+            snapshot.editor_document, snapshot.created_at
+       FROM teacher_lesson_draft_content_snapshots snapshot
+       JOIN teacher_lesson_drafts draft ON draft.id = snapshot.draft_id
+      WHERE snapshot.draft_id = $1 AND draft.teacher_user_id = $2
+        AND snapshot.is_restorable
+      ORDER BY snapshot.revision_no DESC
+      LIMIT 3`,
+    [draftId, auth.userId],
+  );
+  if (!result.rows.length) {
+    const draft = await getPool().query(
+      'SELECT 1 FROM teacher_lesson_drafts WHERE id = $1 AND teacher_user_id = $2',
+      [draftId, auth.userId],
+    );
+    if (!draft.rowCount) {
+      throw serviceError(404, 'SCHOOL_LESSON_DRAFT_NOT_FOUND', 'Không tìm thấy bản nháp bài giảng.');
+    }
+  }
+  return {
+    versions: result.rows.map((row) => ({
+      revisionId: row.revision_id,
+      revisionNo: row.revision_no,
+      title: row.title,
+      editorDocument: row.editor_document,
+      createdAt: row.created_at,
+    })),
+  };
 }
 
 async function updateTeacherLessonDraft(auth, draftId, input) {
@@ -4066,17 +4585,66 @@ async function updateTeacherLessonDraft(auth, draftId, input) {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được lưu bản nháp bài giảng.');
   }
   const editorDocument = validateTeacherLessonDraft(input, draftId);
-  const result = await getPool().query(
-    `UPDATE teacher_lesson_drafts
-        SET title = $3, editor_document = $4, updated_at = now()
-      WHERE id = $1 AND teacher_user_id = $2
-      RETURNING id, title, editor_document, updated_at`,
-    [draftId, auth.userId, input.title.trim(), editorDocument],
-  );
-  if (result.rowCount === 0) {
-    throw serviceError(404, 'SCHOOL_LESSON_DRAFT_NOT_FOUND', 'Không tìm thấy bản nháp bài giảng.');
+  const suppliedGeneration = validateTeacherLessonDraftGeneration(input.generation);
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const generation = suppliedGeneration ?? await contentProvenance.getTeacherLessonDraftGeneration({
+      ownerUserId: auth.userId,
+      targetId: draftId,
+      client,
+    });
+    const result = await client.query(
+      `UPDATE teacher_lesson_drafts
+          SET title = $3, editor_document = $4, updated_at = now()
+        WHERE id = $1 AND teacher_user_id = $2
+        RETURNING id, title, editor_document, updated_at`,
+      [draftId, auth.userId, input.title.trim(), editorDocument],
+    );
+    if (result.rowCount === 0) {
+      throw serviceError(404, 'SCHOOL_LESSON_DRAFT_NOT_FOUND', 'Không tìm thấy bản nháp bài giảng.');
+    }
+    if (generation) {
+      const provenance = await contentProvenance.persistGeneratedLessonDraftRevision({
+        ownerUserId: auth.userId,
+        targetId: draftId,
+        ...generation,
+        contentHash: hashContent(editorDocument),
+        client,
+      });
+      await persistTeacherLessonDraftContentSnapshot(
+        client,
+        auth.userId,
+        draftId,
+        input.title.trim(),
+        editorDocument,
+        provenance.revision.id,
+      );
+      await client.query('COMMIT');
+      return { ...result.rows[0], generation: provenance.generation };
+    }
+    const provenance = await contentProvenance.persistTeacherLessonDraftRevision({
+      ownerUserId: auth.userId,
+      targetId: draftId,
+      contentHash: hashContent(editorDocument),
+      client,
+    });
+    await persistTeacherLessonDraftContentSnapshot(
+      client,
+      auth.userId,
+      draftId,
+      input.title.trim(),
+      editorDocument,
+      provenance.revision.id,
+    );
+    await client.query('COMMIT');
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
-  return result.rows[0];
 }
 
 async function createTeacherLessonDraftAsset(auth, draftId, file) {
@@ -4087,27 +4655,45 @@ async function createTeacherLessonDraftAsset(auth, draftId, file) {
   if (!mediaType.startsWith('image/') || file.buffer.length > 3 * 1024 * 1024) {
     throw serviceError(400, 'SCHOOL_INVALID_LESSON_IMAGE', 'Ảnh phải là JPEG, PNG, GIF hoặc WebP và không vượt quá 3 MB.');
   }
-  const result = await getPool().query(
-    `INSERT INTO teacher_lesson_draft_assets
-       (id, draft_id, original_name, media_type, size_bytes, content)
-     SELECT $1, d.id, $3, $4, $5, $6
-       FROM teacher_lesson_drafts d
-      WHERE d.id = $2 AND d.teacher_user_id = $7
-        AND (SELECT count(*) FROM teacher_lesson_draft_assets a WHERE a.draft_id = d.id) < 15
-     RETURNING id, original_name, media_type, size_bytes`,
-    [randomUUID(), draftId, originalName, mediaType, file.buffer.length, file.buffer, auth.userId],
-  );
-  if (result.rowCount === 0) {
-    const draft = await getPool().query(
-      'SELECT 1 FROM teacher_lesson_drafts WHERE id = $1 AND teacher_user_id = $2',
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const draft = await client.query(
+      `SELECT id
+         FROM teacher_lesson_drafts
+        WHERE id = $1 AND teacher_user_id = $2
+        FOR UPDATE`,
       [draftId, auth.userId],
     );
     if (draft.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_LESSON_DRAFT_NOT_FOUND', 'Không tìm thấy bản nháp bài giảng.');
     }
-    throw serviceError(400, 'SCHOOL_LESSON_IMAGE_LIMIT', 'Mỗi bản nháp hỗ trợ tối đa 15 ảnh.');
+    const countResult = await client.query(
+      'SELECT count(*)::int AS count FROM teacher_lesson_draft_assets WHERE draft_id = $1',
+      [draftId],
+    );
+    if (countResult.rows[0].count >= 15) {
+      throw serviceError(400, 'SCHOOL_LESSON_IMAGE_LIMIT', 'Mỗi bản nháp hỗ trợ tối đa 15 ảnh.');
+    }
+    const blob = await storeLearningResourceBlob(client, file.buffer);
+    const result = await client.query(
+      `INSERT INTO teacher_lesson_draft_assets
+         (id, draft_id, original_name, media_type, size_bytes, content, blob_id, content_sha256)
+       VALUES ($1, $2, $3, $4, $5, NULL, $6, $7)
+       RETURNING id, original_name, media_type, size_bytes`,
+      [
+        randomUUID(), draftId, originalName, mediaType, file.buffer.length,
+        blob.id, blob.contentSha256,
+      ],
+    );
+    await client.query('COMMIT');
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
-  return result.rows[0];
 }
 
 async function createClassLearningResourceAsset(auth, classId, resourceId, file) {
@@ -4125,7 +4711,7 @@ async function createClassLearningResourceAsset(auth, classId, resourceId, file)
     const resourceResult = await client.query(
       `SELECT id, school_id, subject, academic_year
          FROM class_learning_resources
-        WHERE id = $1 AND class_id = $2 AND teacher_user_id = $3
+        WHERE id = $1 AND class_id = $2 AND teacher_user_id = $3 AND deleted_at IS NULL
         FOR UPDATE`,
       [resourceId, classId, auth.userId],
     );
@@ -4146,12 +4732,16 @@ async function createClassLearningResourceAsset(auth, classId, resourceId, file)
     if (assetCount.rows[0].count >= 15) {
       throw serviceError(400, 'SCHOOL_LESSON_IMAGE_LIMIT', 'Mỗi bài giảng hỗ trợ tối đa 15 ảnh.');
     }
+    const blob = await storeLearningResourceBlob(client, file.buffer);
     const asset = await client.query(
       `INSERT INTO class_learning_resource_assets
-         (id, resource_id, original_name, media_type, size_bytes, content)
-       VALUES ($1, $2, $3, $4, $5, $6)
+         (id, resource_id, original_name, media_type, size_bytes, content, blob_id, content_sha256)
+       VALUES ($1, $2, $3, $4, $5, NULL, $6, $7)
        RETURNING id, original_name, media_type, size_bytes`,
-      [randomUUID(), resourceId, originalName, mediaType, file.buffer.length, file.buffer],
+      [
+        randomUUID(), resourceId, originalName, mediaType, file.buffer.length,
+        blob.id, blob.contentSha256,
+      ],
     );
     await client.query('COMMIT');
     return asset.rows[0];
@@ -4168,14 +4758,20 @@ async function getTeacherLessonDraftAsset(auth, draftId, assetId, { metadataOnly
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem ảnh trong bản nháp.');
   }
   const result = await getPool().query(
-    `SELECT ${metadataOnly ? 'a.media_type, a.size_bytes' : 'a.original_name, a.media_type, a.content'}
+    `SELECT ${metadataOnly
+      ? 'a.media_type, a.size_bytes'
+      : 'a.original_name, a.media_type, COALESCE(blob.content, a.content) AS content'}
        FROM teacher_lesson_draft_assets a
+       LEFT JOIN learning_resource_blobs blob ON blob.id = a.blob_id
        JOIN teacher_lesson_drafts d ON d.id = a.draft_id
       WHERE d.id = $1 AND a.id = $2 AND d.teacher_user_id = $3`,
     [draftId, assetId, auth.userId],
   );
   if (result.rowCount === 0) {
     throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Không tìm thấy ảnh trong bản nháp.');
+  }
+  if (!metadataOnly && !Buffer.isBuffer(result.rows[0].content)) {
+    throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Ảnh này không còn được sử dụng trong bản nháp.');
   }
   return result.rows[0];
 }
@@ -4211,9 +4807,10 @@ function validateLearningResource(input) {
 
 async function createClassLearningResource(auth, classId, input, { includeDetails = true } = {}) {
   const { resourceType, resourceTypeCustom, linkUrl } = validateLearningResource(input);
+  const rights = normalizeLearningResourceRights(input);
   const { academicYear, semester, subject, chapter, lesson, period, title, content, note = '' } = input;
   const returningColumns = includeDetails
-    ? 'id, class_id, subject, academic_year, semester, chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note, editor_document, created_at'
+    ? 'id, class_id, subject, academic_year, semester, chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note, editor_document, source_type, author, source_url, license_type, copyright_status, access_scope, ai_processing_allowed, rights_notes, created_at'
     : 'id';
   const classroom = await requireTeacherSubject(auth, classId, subject);
   validateClassAcademicYear(classroom, academicYear);
@@ -4238,8 +4835,10 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
       const created = await client.query(
         `INSERT INTO class_learning_resources
            (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
-            chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note, editor_document)
-         SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+            chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note, editor_document,
+            source_type, author, source_url, license_type, copyright_status, access_scope, ai_processing_allowed, rights_notes)
+         SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                $18, $19, $20, $21, $22, $23, $24, $25
            FROM classes c
           WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
             AND EXISTS (
@@ -4253,13 +4852,15 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
           resourceId, classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
           semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
           resourceTypeCustom, linkUrl, content.trim(), note.trim(), draftDocument,
+          rights.source_type, rights.author, rights.source_url, rights.license_type,
+          rights.copyright_status, rights.access_scope, rights.ai_processing_allowed, rights.rights_notes,
         ],
       );
       if (created.rowCount === 0) {
         throw serviceError(404, 'SCHOOL_SUBJECT_NOT_FOUND', 'Không tìm thấy môn học trong phạm vi phân công.');
       }
       const assets = await client.query(
-        `SELECT id, original_name, media_type, size_bytes, content
+        `SELECT id, original_name, media_type, size_bytes, content, blob_id, content_sha256
            FROM teacher_lesson_draft_assets
           WHERE draft_id = $1
           ORDER BY created_at, id`,
@@ -4268,11 +4869,20 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
       const assetUrls = new Map();
       for (const asset of assets.rows) {
         const newAssetId = randomUUID();
+        const blob = await ensureLearningResourceBlob(
+          client,
+          asset.blob_id,
+          asset.content,
+          asset.content_sha256,
+        );
         await client.query(
           `INSERT INTO class_learning_resource_assets
-             (id, resource_id, original_name, media_type, size_bytes, content)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [newAssetId, resourceId, asset.original_name, asset.media_type, asset.size_bytes, asset.content],
+             (id, resource_id, original_name, media_type, size_bytes, content, blob_id, content_sha256)
+           VALUES ($1, $2, $3, $4, $5, NULL, $6, $7)`,
+          [
+            newAssetId, resourceId, asset.original_name, asset.media_type, asset.size_bytes,
+            blob.id, blob.contentSha256,
+          ],
         );
         assetUrls.set(
           `/api/teacher/lesson-drafts/${input.editorDraftId}/assets/${asset.id}`,
@@ -4288,6 +4898,7 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
           RETURNING ${returningColumns}`,
         [resourceId, publishedDocument],
       );
+      await insertClassLearningResourceVersion(client, resourceId, auth.userId, 'created');
       await client.query('COMMIT');
       return updated.rows[0];
     } catch (error) {
@@ -4297,30 +4908,119 @@ async function createClassLearningResource(auth, classId, input, { includeDetail
       client.release();
     }
   }
-  const result = await getPool().query(
-    `INSERT INTO class_learning_resources
-       (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
-        chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note)
-     SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16
-       FROM classes c
-      WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
-        AND EXISTS (
-          SELECT 1 FROM teacher_class_assignments tca
-           WHERE tca.class_id = c.id AND tca.teacher_user_id = $4
-             AND tca.school_id = c.school_id AND lower(trim(tca.subject)) = lower(trim($5))
-             AND tca.revoked_at IS NULL
-        )
-     RETURNING ${returningColumns}`,
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO class_learning_resources
+         (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
+          chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note,
+          source_type, author, source_url, license_type, copyright_status, access_scope, ai_processing_allowed, rights_notes)
+       SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+              $17, $18, $19, $20, $21, $22, $23, $24
+         FROM classes c
+        WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
+          AND EXISTS (
+            SELECT 1 FROM teacher_class_assignments tca
+             WHERE tca.class_id = c.id AND tca.teacher_user_id = $4
+               AND tca.school_id = c.school_id AND lower(trim(tca.subject)) = lower(trim($5))
+               AND tca.revoked_at IS NULL
+          )
+       RETURNING ${returningColumns}`,
+      [
+        randomUUID(), classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
+        semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
+        resourceTypeCustom, linkUrl, content.trim(), note.trim(),
+        rights.source_type, rights.author, rights.source_url, rights.license_type,
+        rights.copyright_status, rights.access_scope, rights.ai_processing_allowed, rights.rights_notes,
+      ],
+    );
+    if (result.rowCount === 0) {
+      throw serviceError(404, 'SCHOOL_SUBJECT_NOT_FOUND', 'Không tìm thấy môn học trong phạm vi phân công.');
+    }
+    await insertClassLearningResourceVersion(client, result.rows[0].id, auth.userId, 'created');
+    await client.query('COMMIT');
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function insertClassLearningResourceVersion(client, resourceId, userId, changeKind) {
+  const result = await client.query(
+    `INSERT INTO class_learning_resource_versions (
+       id, resource_id, version_no, created_by, change_kind, history_origin, captured_at,
+       subject, academic_year, semester, chapter, lesson, period, title, resource_type,
+       resource_type_custom, link_url, content, note, editor_document,
+       source_type, author, source_url, license_type, copyright_status, access_scope,
+       ai_processing_allowed, rights_notes, file_id, file_name, file_media_type, file_size_bytes
+     )
+     SELECT $2, r.id,
+            COALESCE((SELECT MAX(version_no) + 1
+                        FROM class_learning_resource_versions
+                       WHERE resource_id = r.id), 1),
+            $3, $4, 'application', now(),
+            r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period, r.title, r.resource_type,
+            r.resource_type_custom, r.link_url, r.content, r.note, r.editor_document,
+            r.source_type, r.author, r.source_url, r.license_type, r.copyright_status, r.access_scope,
+            r.ai_processing_allowed, r.rights_notes, f.id, f.original_name, f.media_type, f.size_bytes
+       FROM class_learning_resources r
+       LEFT JOIN class_learning_resource_files f
+         ON f.resource_id = r.id AND f.is_current
+      WHERE r.id = $1 AND r.deleted_at IS NULL
+     RETURNING id, version_no, content, editor_document, file_id`,
+    [resourceId, randomUUID(), userId, changeKind],
+  );
+  if (result.rowCount !== 1) {
+    throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy tài liệu để tạo phiên bản.');
+  }
+  const version = result.rows[0];
+  const contentSha256 = hashContent({
+    content: version.content,
+    editorDocument: version.editor_document,
+  });
+  await client.query(
+    `UPDATE class_learning_resource_versions
+        SET content_sha256 = $2
+      WHERE id = $1`,
+    [version.id, contentSha256],
+  );
+  const snapshotId = randomUUID();
+  await client.query(
+    `INSERT INTO class_learning_resource_content_snapshots
+       (id, resource_id, version_id, version_no, content, editor_document,
+        file_id, content_sha256, is_restorable)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)`,
     [
-      randomUUID(), classroom.id, classroom.school_id, auth.userId, subject.trim(), academicYear,
-      semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
-      resourceTypeCustom, linkUrl, content.trim(), note.trim(),
+      snapshotId, resourceId, version.id, version.version_no, version.content,
+      version.editor_document, version.file_id, contentSha256,
     ],
   );
-  if (result.rowCount === 0) {
-    throw serviceError(404, 'SCHOOL_SUBJECT_NOT_FOUND', 'Không tìm thấy môn học trong phạm vi phân công.');
+  const assetIds = lessonEditorResourceAssetIds(version.editor_document, resourceId);
+  if (assetIds.length) {
+    const assets = await client.query(
+      `SELECT id
+         FROM class_learning_resource_assets
+        WHERE resource_id = $1 AND id = ANY($2::uuid[])`,
+      [resourceId, assetIds],
+    );
+    if (assets.rowCount !== assetIds.length) {
+      throw serviceError(409, 'SCHOOL_LESSON_SNAPSHOT_ASSET_MISSING', 'Không thể lưu lịch sử vì ảnh bài giảng không còn khả dụng.');
+    }
+    for (const assetId of assetIds) {
+      await client.query(
+        `INSERT INTO class_learning_resource_snapshot_assets
+           (resource_id, snapshot_id, asset_id)
+         VALUES ($1, $2, $3)`,
+        [resourceId, snapshotId, assetId],
+      );
+    }
   }
-  return result.rows[0];
+  await retainClassLearningResourceSnapshots(client, resourceId);
+  return { id: version.id, versionNo: version.version_no };
 }
 
 function rewriteLessonEditorAssetUrls(document, assetUrls) {
@@ -4351,6 +5051,43 @@ function lessonEditorResourceAssetIds(document, resourceId) {
   return [...ids];
 }
 
+async function retainClassLearningResourceSnapshots(client, resourceId) {
+  await client.query(
+    `WITH ranked_snapshots AS (
+       SELECT id,
+              row_number() OVER (ORDER BY version_no DESC, created_at DESC, id DESC) AS version_rank
+         FROM class_learning_resource_content_snapshots
+        WHERE resource_id = $1
+     )
+     UPDATE class_learning_resource_content_snapshots snapshot
+        SET is_restorable = ranked.version_rank <= 3
+       FROM ranked_snapshots ranked
+      WHERE snapshot.id = ranked.id`,
+    [resourceId],
+  );
+  await client.query(
+    `DELETE FROM class_learning_resource_content_snapshots snapshot
+      WHERE snapshot.resource_id = $1
+        AND NOT snapshot.is_restorable
+        AND NOT EXISTS (
+          SELECT 1 FROM generation_source_resolutions resolution
+           WHERE resolution.resource_version_id = snapshot.version_id
+        )`,
+    [resourceId],
+  );
+  await client.query(
+    `UPDATE class_learning_resource_versions version
+        SET content = NULL, editor_document = NULL
+      WHERE version.resource_id = $1
+        AND NOT EXISTS (
+          SELECT 1
+            FROM class_learning_resource_content_snapshots snapshot
+           WHERE snapshot.version_id = version.id
+        )`,
+    [resourceId],
+  );
+}
+
 async function updateClassLearningResource(auth, classId, resourceId, input, file, { includeDetails = true } = {}) {
   const {
     academicYear, semester, subject, chapter, lesson, period, title, content, note = '', fileName,
@@ -4363,7 +5100,7 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
     ? undefined
     : validateLessonEditorDocument(input.editorDocument, { resourceId });
   const returningColumns = includeDetails
-    ? 'r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url, r.content, r.note, r.editor_document, r.created_at'
+    ? 'r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url, r.content, r.note, r.editor_document, r.source_type, r.author, r.source_url, r.license_type, r.copyright_status, r.access_scope, r.ai_processing_allowed, r.rights_notes, r.created_at'
     : 'r.id';
   validatePeriod(academicYear, semester, subject);
   if (typeof chapter !== 'string' || chapter.trim().length === 0 || chapter.length > 160
@@ -4388,17 +5125,35 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
   try {
     await client.query('BEGIN');
     const current = await client.query(
-      `SELECT EXISTS (
-         SELECT 1 FROM class_learning_resource_files WHERE resource_id = r.id
+      `SELECT r.access_scope, r.source_type, r.author, r.source_url, r.license_type,
+              r.copyright_status, r.ai_processing_allowed, r.rights_notes, EXISTS (
+         SELECT 1 FROM class_learning_resource_files WHERE resource_id = r.id AND is_current
        ) AS has_file, r.editor_document IS NOT NULL AS has_editor_document
          FROM class_learning_resources r
         WHERE r.id = $1 AND r.class_id = $2 AND r.school_id = $3 AND r.teacher_user_id = $4
+          AND r.deleted_at IS NULL
         FOR UPDATE`,
       [resourceId, classroom.id, classroom.school_id, auth.userId],
     );
     if (current.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy bài giảng trong lớp hiện tại.');
     }
+    const rights = normalizeLearningResourceRights({
+      ...input,
+      accessScope: input.accessScope === undefined
+        ? current.rows[0].access_scope
+        : input.accessScope,
+    });
+    const rightsChanged = [
+      ['source_type', rights.source_type],
+      ['author', rights.author],
+      ['source_url', rights.source_url],
+      ['license_type', rights.license_type],
+      ['copyright_status', rights.copyright_status],
+      ['access_scope', rights.access_scope],
+      ['ai_processing_allowed', rights.ai_processing_allowed],
+      ['rights_notes', rights.rights_notes],
+    ].some(([field, value]) => current.rows[0][field] !== value);
     if (!content.trim() && resourceType !== 'link' && !current.rows[0].has_file && !uploadedFile
       && !current.rows[0].has_editor_document && !editorDocument) {
       throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Bài giảng cần có nội dung hoặc tệp đính kèm.');
@@ -4416,11 +5171,23 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
         }
       }
     }
+    const fileVersions = await client.query(
+      `SELECT id, version_no, is_current
+         FROM class_learning_resource_files
+        WHERE resource_id = $1
+        ORDER BY version_no DESC
+        FOR UPDATE`,
+      [resourceId],
+    );
+    const currentFile = fileVersions.rows.find((row) => row.is_current) ?? null;
+    const latestFile = fileVersions.rows[0] ?? null;
     const updated = await client.query(
       `UPDATE class_learning_resources r
           SET subject = $5, academic_year = $6, semester = $7, chapter = $8, lesson = $9,
               period = $10, title = $11, content = $12,
               resource_type = $15, resource_type_custom = $16, link_url = $17,
+              source_type = $18, author = $19, source_url = $20, license_type = $21,
+              copyright_status = $22, access_scope = $23, ai_processing_allowed = $24, rights_notes = $25,
               editor_document = CASE
                 WHEN $14::jsonb IS NOT NULL THEN $14::jsonb
                 WHEN length(trim($12)) > 0 THEN NULL
@@ -4428,6 +5195,7 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
               END,
               note = $13
         WHERE r.id = $1 AND r.class_id = $2 AND r.school_id = $3 AND r.teacher_user_id = $4
+          AND r.deleted_at IS NULL
           AND EXISTS (
             SELECT 1 FROM teacher_class_assignments tca
              WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4440,36 +5208,50 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
         semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), content.trim(), note.trim(),
         editorDocument ?? null, resourceType, resourceType === 'custom' ? resourceTypeCustom.trim() : '',
         resourceType === 'link' ? linkUrl.trim() : '',
+        rights.source_type, rights.author, rights.source_url, rights.license_type,
+        rights.copyright_status, rights.access_scope, rights.ai_processing_allowed, rights.rights_notes,
       ],
     );
     if (updated.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy bài giảng trong lớp hiện tại.');
     }
-    if (uploadedFile && current.rows[0].has_file) {
+    if (uploadedFile && currentFile) {
       await client.query(
         `UPDATE class_learning_resource_files
-            SET original_name = $2, media_type = $3, size_bytes = $4, content = $5
-          WHERE resource_id = $1`,
-        [
-          resourceId, fileName?.trim() || uploadedFile.originalName, uploadedFile.mediaType,
-          file.buffer.length, file.buffer,
-        ],
+            SET is_current = false
+          WHERE resource_id = $1 AND id = $2 AND is_current`,
+        [resourceId, currentFile.id],
       );
-    } else if (uploadedFile) {
+    }
+    if (uploadedFile) {
+      const blob = await storeLearningResourceBlob(client, file.buffer);
       await client.query(
         `INSERT INTO class_learning_resource_files
-           (id, resource_id, original_name, media_type, size_bytes, content)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+           (id, resource_id, original_name, media_type, size_bytes, content,
+            version_no, is_current, replaces_file_id, history_origin, blob_id, content_sha256)
+         VALUES ($1, $2, $3, $4, $5, NULL, $6, true, $7, 'uploaded', $8, $9)`,
         [
           randomUUID(), resourceId, fileName?.trim() || uploadedFile.originalName, uploadedFile.mediaType,
-          file.buffer.length, file.buffer,
+          file.buffer.length, (latestFile?.version_no ?? 0) + 1,
+          currentFile?.id ?? latestFile?.id ?? null, blob.id, blob.contentSha256,
         ],
       );
     } else if (fileName !== undefined) {
       await client.query(
-        'UPDATE class_learning_resource_files SET original_name = $2 WHERE resource_id = $1',
+        `UPDATE class_learning_resource_files
+            SET original_name = $2
+          WHERE resource_id = $1 AND is_current`,
         [resourceId, fileName.trim()],
       );
+    }
+    await insertClassLearningResourceVersion(
+      client,
+      resourceId,
+      auth.userId,
+      uploadedFile ? 'file_replaced' : fileName !== undefined ? 'metadata_updated' : 'updated',
+    );
+    if (rightsChanged) {
+      await contentProvenance.markResourceDerivativesReviewRequired(resourceId, { client });
     }
     await client.query('COMMIT');
     return updated.rows[0];
@@ -4561,6 +5343,7 @@ async function renameClassLearningResourceChapter(auth, classId, currentChapter,
         WHERE r.class_id = $1 AND r.school_id = $2 AND r.teacher_user_id = $3
           AND lower(trim(r.subject)) = lower(trim($4))
           AND r.academic_year = $5 AND r.semester = $6 AND r.chapter = $7
+          AND r.deleted_at IS NULL
           AND EXISTS (
             SELECT 1 FROM teacher_class_assignments tca
              WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4574,6 +5357,9 @@ async function renameClassLearningResourceChapter(auth, classId, currentChapter,
         scope.semester, scope.chapter, nextChapter.trim(),
       ],
     );
+    for (const row of result.rows) {
+      await insertClassLearningResourceVersion(client, row.id, auth.userId, 'metadata_updated');
+    }
     const deletedChapters = await client.query(
       `DELETE FROM class_learning_resource_chapters
         WHERE class_id = $1 AND school_id = $2 AND academic_year = $3 AND semester = $4
@@ -4614,10 +5400,12 @@ async function deleteClassLearningResourceChapter(auth, classId, chapter, input)
   try {
     await client.query('BEGIN');
     const result = await client.query(
-      `DELETE FROM class_learning_resources r
+      `UPDATE class_learning_resources r
+          SET deleted_at = now()
         WHERE r.class_id = $1 AND r.school_id = $2 AND r.teacher_user_id = $3
           AND lower(trim(r.subject)) = lower(trim($4))
           AND r.academic_year = $5 AND r.semester = $6 AND r.chapter = $7
+          AND r.deleted_at IS NULL
           AND EXISTS (
             SELECT 1 FROM teacher_class_assignments tca
              WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4665,29 +5453,43 @@ async function renameClassLearningResourceLesson(auth, classId, chapter, lesson,
   }
   const classroom = await requireTeacherSubject(auth, classId, scope.subject);
   validateClassAcademicYear(classroom, scope.academicYear);
-  const result = await getPool().query(
-    `UPDATE class_learning_resources r
-        SET lesson = $9
-      WHERE r.class_id = $1 AND r.school_id = $2 AND r.teacher_user_id = $3
-        AND lower(trim(r.subject)) = lower(trim($4))
-        AND r.academic_year = $5 AND r.semester = $6 AND r.chapter = $7 AND r.lesson = $8
-        AND EXISTS (
-          SELECT 1 FROM teacher_class_assignments tca
-           WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
-             AND tca.school_id = r.school_id
-             AND lower(trim(tca.subject)) = lower(trim(r.subject))
-             AND tca.revoked_at IS NULL
-        )
-     RETURNING r.id`,
-    [
-      classroom.id, classroom.school_id, auth.userId, scope.subject, scope.academicYear,
-      scope.semester, scope.chapter, lesson.trim(), nextLesson.trim(),
-    ],
-  );
-  if (result.rowCount === 0) {
-    throw serviceError(404, 'SCHOOL_RESOURCE_LESSON_NOT_FOUND', 'Không tìm thấy bài học trong phạm vi lớp học.');
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE class_learning_resources r
+          SET lesson = $9
+        WHERE r.class_id = $1 AND r.school_id = $2 AND r.teacher_user_id = $3
+          AND lower(trim(r.subject)) = lower(trim($4))
+          AND r.academic_year = $5 AND r.semester = $6 AND r.chapter = $7 AND r.lesson = $8
+          AND r.deleted_at IS NULL
+          AND EXISTS (
+            SELECT 1 FROM teacher_class_assignments tca
+             WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
+               AND tca.school_id = r.school_id
+               AND lower(trim(tca.subject)) = lower(trim(r.subject))
+               AND tca.revoked_at IS NULL
+          )
+       RETURNING r.id`,
+      [
+        classroom.id, classroom.school_id, auth.userId, scope.subject, scope.academicYear,
+        scope.semester, scope.chapter, lesson.trim(), nextLesson.trim(),
+      ],
+    );
+    if (result.rowCount === 0) {
+      throw serviceError(404, 'SCHOOL_RESOURCE_LESSON_NOT_FOUND', 'Không tìm thấy bài học trong phạm vi lớp học.');
+    }
+    for (const row of result.rows) {
+      await insertClassLearningResourceVersion(client, row.id, auth.userId, 'metadata_updated');
+    }
+    await client.query('COMMIT');
+    return { updatedCount: result.rowCount, lesson: nextLesson.trim() };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
-  return { updatedCount: result.rowCount, lesson: nextLesson.trim() };
 }
 
 async function deleteClassLearningResourceLesson(auth, classId, chapter, lesson, input) {
@@ -4698,10 +5500,12 @@ async function deleteClassLearningResourceLesson(auth, classId, chapter, lesson,
   const classroom = await requireTeacherSubject(auth, classId, scope.subject);
   validateClassAcademicYear(classroom, scope.academicYear);
   const result = await getPool().query(
-    `DELETE FROM class_learning_resources r
+    `UPDATE class_learning_resources r
+        SET deleted_at = now()
       WHERE r.class_id = $1 AND r.school_id = $2 AND r.teacher_user_id = $3
         AND lower(trim(r.subject)) = lower(trim($4))
         AND r.academic_year = $5 AND r.semester = $6 AND r.chapter = $7 AND r.lesson = $8
+        AND r.deleted_at IS NULL
         AND EXISTS (
           SELECT 1 FROM teacher_class_assignments tca
            WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4725,26 +5529,39 @@ async function deleteClassLearningResource(auth, classId, resourceId, input) {
   const scope = validateResourcePeriodScope(input);
   const classroom = await requireTeacherSubject(auth, classId, scope.subject);
   validateClassAcademicYear(classroom, scope.academicYear);
-  const result = await getPool().query(
-    `DELETE FROM class_learning_resources r
-      WHERE r.id = $1 AND r.class_id = $2 AND r.school_id = $3 AND r.teacher_user_id = $4
-        AND lower(trim(r.subject)) = lower(trim($5))
-        AND r.academic_year = $6 AND r.semester = $7
-        AND EXISTS (
-          SELECT 1 FROM teacher_class_assignments tca
-           WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
-             AND tca.school_id = r.school_id
-             AND lower(trim(tca.subject)) = lower(trim(r.subject))
-             AND tca.revoked_at IS NULL
-        )
-     RETURNING r.id`,
-    [
-      resourceId, classroom.id, classroom.school_id, auth.userId, scope.subject,
-      scope.academicYear, scope.semester,
-    ],
-  );
-  if (result.rowCount === 0) {
-    throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy bài giảng trong lớp hiện tại.');
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE class_learning_resources r
+          SET deleted_at = now()
+        WHERE r.id = $1 AND r.class_id = $2 AND r.school_id = $3 AND r.teacher_user_id = $4
+          AND lower(trim(r.subject)) = lower(trim($5))
+          AND r.academic_year = $6 AND r.semester = $7
+          AND r.deleted_at IS NULL
+          AND EXISTS (
+            SELECT 1 FROM teacher_class_assignments tca
+             WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
+               AND tca.school_id = r.school_id
+               AND lower(trim(tca.subject)) = lower(trim(r.subject))
+               AND tca.revoked_at IS NULL
+          )
+       RETURNING r.id`,
+      [
+        resourceId, classroom.id, classroom.school_id, auth.userId, scope.subject,
+        scope.academicYear, scope.semester,
+      ],
+    );
+    if (result.rowCount === 0) {
+      throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy bài giảng trong lớp hiện tại.');
+    }
+    await contentProvenance.markResourceDerivativesReviewRequired(resourceId, { client });
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
   return { deleted: true };
 }
@@ -4804,6 +5621,7 @@ function validateAssignmentSubmissionFiles(files) {
 
 async function createClassLearningResourceFile(auth, classId, input, file) {
   const { originalName, mediaType } = validateResourceFile(file);
+  const rights = normalizeLearningResourceRights(input);
   const { academicYear, semester, subject, chapter, lesson, period, title, note = '' } = input;
   const resourceType = input.resourceType ?? 'lesson';
   const resourceTypeCustom = input.resourceTypeCustom ?? '';
@@ -4821,6 +5639,40 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
     || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Thông tin bài giảng hoặc tệp đính kèm không hợp lệ.');
   }
+  const hasTextbookMetadata = input.textbookMetadata !== undefined;
+  const textbookSubmission = hasTextbookMetadata
+    ? parseTextbookMetadataSubmission(input.textbookMetadata)
+    : null;
+  let textbookMetadata = null;
+  if (hasTextbookMetadata) {
+    if (mediaType !== 'application/pdf' || file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw serviceError(400, 'SCHOOL_INVALID_TEXTBOOK_PDF', 'Sách giáo khoa phải là tệp PDF hợp lệ.');
+    }
+    if (resourceType !== 'document' || rights.access_scope !== 'class' || rights.ai_processing_allowed) {
+      throw serviceError(400, 'SCHOOL_INVALID_TEXTBOOK_METADATA', 'Quyền và loại tài liệu SGK không hợp lệ.');
+    }
+    let extraction;
+    try {
+      extraction = await extractTextbookPdfMetadata(file.buffer);
+      const confirmed = confirmTextbookMetadataFields(extraction.fields, textbookSubmission);
+      if (confirmed.values.subject.toLocaleLowerCase('vi') !== subject.trim().toLocaleLowerCase('vi')) {
+        throw new Error('Môn học sách giáo khoa phải khớp với môn học được phân công.');
+      }
+      if (confirmed.values.title !== title.trim()) {
+        throw new Error('Tên tài liệu phải khớp với tên sách đã xác nhận.');
+      }
+      textbookMetadata = {
+        ...extraction,
+        fields: confirmed.fields,
+      };
+    } catch (error) {
+      throw serviceError(
+        400,
+        'SCHOOL_INVALID_TEXTBOOK_METADATA',
+        error instanceof Error ? error.message : 'Metadata sách giáo khoa không hợp lệ.',
+      );
+    }
+  }
   const classroom = await requireTeacherSubject(auth, classId, subject);
   validateClassAcademicYear(classroom, academicYear);
   const client = await getPool().connect();
@@ -4830,8 +5682,10 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
     const insertedResource = await client.query(
       `INSERT INTO class_learning_resources
          (id, class_id, school_id, teacher_user_id, subject, academic_year, semester,
-          chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note)
-       SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, '', $15
+          chapter, lesson, period, title, resource_type, resource_type_custom, link_url, content, note,
+          source_type, author, source_url, license_type, copyright_status, access_scope, ai_processing_allowed, rights_notes)
+       SELECT $1, c.id, c.school_id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, '', $15,
+              $16, $17, $18, $19, $20, $21, $22, $23
          FROM classes c
         WHERE c.id = $2 AND c.school_id = $3 AND c.status = 'active'
           AND EXISTS (
@@ -4846,18 +5700,32 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
         semester, chapter.trim(), lesson.trim(), period?.trim() || null, title.trim(), resourceType,
         resourceType === 'custom' ? resourceTypeCustom.trim() : '',
         resourceType === 'link' ? linkUrl.trim() : '', note.trim(),
+        rights.source_type, rights.author, rights.source_url, rights.license_type,
+        rights.copyright_status, rights.access_scope, rights.ai_processing_allowed, rights.rights_notes,
       ],
     );
     if (insertedResource.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_SUBJECT_NOT_FOUND', 'Không tìm thấy môn học trong phạm vi phân công.');
     }
+    const blob = await storeLearningResourceBlob(client, file.buffer);
     const insertedFile = await client.query(
       `INSERT INTO class_learning_resource_files
-         (id, resource_id, original_name, media_type, size_bytes, content)
-       VALUES ($1, $2, $3, $4, $5, $6)
+         (id, resource_id, original_name, media_type, size_bytes, content, blob_id, content_sha256)
+       VALUES ($1, $2, $3, $4, $5, NULL, $6, $7)
        RETURNING id, original_name, media_type, size_bytes`,
-      [randomUUID(), resourceId, originalName, mediaType, file.buffer.length, file.buffer],
+      [
+        randomUUID(), resourceId, originalName, mediaType, file.buffer.length,
+        blob.id, blob.contentSha256,
+      ],
     );
+    if (textbookMetadata) {
+      await client.query(
+        `INSERT INTO class_learning_resource_textbook_metadata (resource_id, file_id, metadata)
+         VALUES ($1, $2, $3::jsonb)`,
+        [resourceId, insertedFile.rows[0].id, JSON.stringify(textbookMetadata)],
+      );
+    }
+    await insertClassLearningResourceVersion(client, resourceId, auth.userId, 'created');
     await client.query('COMMIT');
     return {
       id: resourceId,
@@ -4866,6 +5734,12 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
         ...insertedFile.rows[0],
         size_bytes: Number(insertedFile.rows[0].size_bytes),
       },
+      ...(textbookMetadata ? {
+        textbookMetadata: {
+          fileId: insertedFile.rows[0].id,
+          metadata: textbookMetadata,
+        },
+      } : {}),
     };
   } catch (error) {
     await client.query('ROLLBACK');
@@ -4873,6 +5747,58 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
   } finally {
     client.release();
   }
+}
+
+function parseTextbookMetadataSubmission(value) {
+  let submission = value;
+  if (typeof value === 'string') {
+    if (value.length > 16384) {
+      throw serviceError(400, 'SCHOOL_INVALID_TEXTBOOK_METADATA', 'Metadata sách giáo khoa vượt quá giới hạn.');
+    }
+    try {
+      submission = JSON.parse(value);
+    } catch {
+      throw serviceError(400, 'SCHOOL_INVALID_TEXTBOOK_METADATA', 'Cấu trúc metadata sách giáo khoa không hợp lệ.');
+    }
+  }
+  if (!submission || typeof submission !== 'object' || Array.isArray(submission)) {
+    throw serviceError(400, 'SCHOOL_INVALID_TEXTBOOK_METADATA', 'Cấu trúc metadata sách giáo khoa không hợp lệ.');
+  }
+  return submission;
+}
+
+async function extractTeacherTextbookPdfMetadata(auth, file) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được phân tích tài liệu SGK.');
+  }
+  const { mediaType } = validateResourceFile(file);
+  if (mediaType !== 'application/pdf' || file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    throw serviceError(400, 'SCHOOL_INVALID_TEXTBOOK_PDF', 'Chỉ hỗ trợ PDF hợp lệ để nhận diện sách giáo khoa.');
+  }
+  try {
+    return await extractTextbookPdfMetadata(file.buffer);
+  } catch (error) {
+    throw serviceError(
+      400,
+      'SCHOOL_INVALID_TEXTBOOK_PDF',
+      error instanceof Error ? error.message : 'Không thể phân tích tệp PDF.',
+    );
+  }
+}
+
+async function previewTeacherTextbookMetadata(auth, file) {
+  return extractTeacherTextbookPdfMetadata(auth, file);
+}
+
+async function previewClassLearningResourceTextbookMetadata(auth, classId, file) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được phân tích tài liệu SGK.');
+  }
+  const classroom = await findAccessibleClass(auth, classId);
+  if (!classroom) {
+    throw serviceError(404, 'SCHOOL_CLASS_NOT_FOUND', 'Không tìm thấy lớp trong phạm vi truy cập.');
+  }
+  return extractTeacherTextbookPdfMetadata(auth, file);
 }
 
 async function listClassLearningResources(auth, classId) {
@@ -4886,16 +5812,28 @@ async function listClassLearningResources(auth, classId) {
   const result = await getPool().query(
     `SELECT r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter,
             r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url,
-            r.content, r.note, r.editor_document, r.created_at,
+            r.content, r.note, r.editor_document, r.source_type, r.author, r.source_url,
+            r.license_type, r.copyright_status, r.access_scope, r.ai_processing_allowed,
+            r.rights_notes, r.created_at,
+            latest_resource_version.id AS provenance_version_id,
+            latest_resource_version.version_no AS provenance_version_no,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
               ))
                 FROM class_learning_resource_files f
-               WHERE f.resource_id = r.id
+               WHERE f.resource_id = r.id AND f.is_current
             ), '[]'::json) AS files
        FROM class_learning_resources r
+       LEFT JOIN LATERAL (
+         SELECT version.id, version.version_no
+           FROM class_learning_resource_versions version
+          WHERE version.resource_id = r.id
+          ORDER BY version.version_no DESC
+          LIMIT 1
+       ) latest_resource_version ON true
       WHERE r.class_id = $1 AND r.teacher_user_id = $2
+        AND r.deleted_at IS NULL
         AND EXISTS (
           SELECT 1 FROM teacher_class_assignments tca
            WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4906,7 +5844,16 @@ async function listClassLearningResources(auth, classId) {
       LIMIT 20`,
     [classroom.id, auth.userId],
   );
-  return result.rows;
+  return result.rows.map((row) => {
+    const resource = { ...row };
+    delete resource.provenance_version_id;
+    delete resource.provenance_version_no;
+    Object.defineProperties(resource, {
+      provenanceVersionId: { value: row.provenance_version_id, enumerable: false },
+      provenanceVersionNo: { value: row.provenance_version_no, enumerable: false },
+    });
+    return resource;
+  });
 }
 
 async function listClassLearningResourceSummaries(auth, classId, limit = 20) {
@@ -4922,16 +5869,19 @@ async function listClassLearningResourceSummaries(auth, classId, limit = 20) {
   }
   const result = await getPool().query(
     `SELECT r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter,
-            r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url, r.note, r.created_at,
+            r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url,
+            r.source_type, r.author, r.source_url, r.license_type, r.copyright_status,
+            r.access_scope, r.ai_processing_allowed, r.rights_notes, r.note, r.created_at,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
               ))
                 FROM class_learning_resource_files f
-               WHERE f.resource_id = r.id
+               WHERE f.resource_id = r.id AND f.is_current
             ), '[]'::json) AS files
        FROM class_learning_resources r
       WHERE r.class_id = $1 AND r.teacher_user_id = $2
+        AND r.deleted_at IS NULL
         AND EXISTS (
           SELECT 1 FROM teacher_class_assignments tca
            WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4945,6 +5895,235 @@ async function listClassLearningResourceSummaries(auth, classId, limit = 20) {
   return result.rows;
 }
 
+async function listClassLearningResourceFileVersions(auth, classId, resourceId) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem lịch sử phiên bản tài liệu.');
+  }
+  const classroom = await findAccessibleClass(auth, classId);
+  if (!classroom) {
+    throw serviceError(404, 'SCHOOL_CLASS_NOT_FOUND', 'Không tìm thấy lớp trong phạm vi truy cập.');
+  }
+  const resource = await getPool().query(
+    `SELECT r.id
+       FROM class_learning_resources r
+      WHERE r.id = $1 AND r.class_id = $2 AND r.school_id = $3
+        AND r.teacher_user_id = $4 AND r.deleted_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM teacher_class_assignments tca
+           WHERE tca.class_id = r.class_id
+             AND tca.teacher_user_id = r.teacher_user_id
+             AND tca.school_id = r.school_id
+             AND lower(trim(tca.subject)) = lower(trim(r.subject))
+             AND tca.revoked_at IS NULL
+        )
+      LIMIT 1`,
+    [resourceId, classroom.id, classroom.school_id, auth.userId],
+  );
+  if (resource.rowCount === 0) {
+    throw serviceError(404, 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND', 'Không tìm thấy tài liệu trong phạm vi hiện tại.');
+  }
+  const result = await getPool().query(
+    `SELECT v.version_no, v.change_kind, v.captured_at,
+            v.file_id, v.file_name, v.file_media_type, v.file_size_bytes,
+            f.is_current, f.replaces_file_id, f.history_origin
+       FROM class_learning_resource_versions v
+       LEFT JOIN class_learning_resource_files f
+         ON f.resource_id = v.resource_id AND f.id = v.file_id
+      WHERE v.resource_id = $1
+      ORDER BY v.version_no DESC`,
+    [resourceId],
+  );
+  return {
+    resourceId,
+    versions: result.rows.map((row) => ({
+      versionNo: row.version_no,
+      changeKind: row.change_kind,
+      capturedAt: row.captured_at,
+      fileId: row.file_id,
+      fileName: row.file_name,
+      mediaType: row.file_media_type,
+      sizeBytes: row.file_size_bytes === null ? null : Number(row.file_size_bytes),
+      isCurrent: row.is_current === true,
+      replacesFileId: row.replaces_file_id,
+      historyOrigin: row.history_origin,
+    })),
+  };
+}
+
+const CLASS_LEARNING_RESOURCE_CONTENT_VERSIONS_CTE = `
+  WITH candidate_content_versions AS (
+    SELECT snapshot.id AS restore_id, version.id AS version_id, version.resource_id,
+           snapshot.version_no, snapshot.content, snapshot.editor_document, snapshot.file_id,
+           snapshot.created_at, version.title, COALESCE(version.file_name, file.original_name) AS file_name,
+           COALESCE(version.file_media_type, file.media_type) AS file_media_type,
+           COALESCE(version.file_size_bytes, file.size_bytes) AS file_size_bytes,
+           version.change_kind, file.is_current
+      FROM class_learning_resource_content_snapshots snapshot
+      JOIN class_learning_resource_versions version
+        ON version.id = snapshot.version_id AND version.resource_id = snapshot.resource_id
+      LEFT JOIN class_learning_resource_files file
+        ON file.resource_id = version.resource_id AND file.id = snapshot.file_id
+     WHERE snapshot.resource_id = $1 AND snapshot.is_restorable
+    UNION ALL
+    SELECT version.id AS restore_id, version.id AS version_id, version.resource_id,
+           version.version_no, version.content, version.editor_document, version.file_id,
+           version.captured_at AS created_at, version.title,
+           COALESCE(version.file_name, file.original_name) AS file_name,
+           COALESCE(version.file_media_type, file.media_type) AS file_media_type,
+           COALESCE(version.file_size_bytes, file.size_bytes) AS file_size_bytes,
+           version.change_kind, file.is_current
+      FROM class_learning_resource_versions version
+      LEFT JOIN class_learning_resource_files file
+        ON file.resource_id = version.resource_id AND file.id = version.file_id
+     WHERE version.resource_id = $1
+       AND version.content IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM class_learning_resource_content_snapshots snapshot
+          WHERE snapshot.version_id = version.id
+       )
+  ),
+  ranked_content_versions AS (
+    SELECT candidate.*,
+           row_number() OVER (
+             ORDER BY candidate.version_no DESC, candidate.created_at DESC, candidate.restore_id DESC
+           ) AS version_rank
+      FROM candidate_content_versions candidate
+  )
+`;
+
+async function listClassLearningResourceContentVersions(auth, classId, resourceId) {
+  await listClassLearningResourceFileVersions(auth, classId, resourceId);
+  const result = await getPool().query(
+    `${CLASS_LEARNING_RESOURCE_CONTENT_VERSIONS_CTE}
+     SELECT restore_id AS id, version_no, content, editor_document, file_id, created_at,
+            title, file_name, file_media_type, file_size_bytes, change_kind, is_current
+       FROM ranked_content_versions
+      WHERE resource_id = $1 AND version_rank <= 3
+      ORDER BY version_no DESC`,
+    [resourceId],
+  );
+  return {
+    resourceId,
+    versions: result.rows.map((row) => ({
+      id: row.id,
+      versionNo: row.version_no,
+      title: row.title,
+      content: row.content,
+      editorDocument: row.editor_document,
+      fileId: row.file_id,
+      fileName: row.file_name,
+      fileMediaType: row.file_media_type,
+      fileSizeBytes: row.file_size_bytes === null ? null : Number(row.file_size_bytes),
+      createdAt: row.created_at,
+      changeKind: row.change_kind,
+      isCurrent: row.is_current === true,
+    })),
+  };
+}
+
+async function restoreClassLearningResourceContentVersion(auth, classId, resourceId, snapshotId) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được khôi phục phiên bản bài giảng.');
+  }
+  const classroom = await findAccessibleClass(auth, classId);
+  if (!classroom) {
+    throw serviceError(404, 'SCHOOL_CLASS_NOT_FOUND', 'Không tìm thấy lớp trong phạm vi truy cập.');
+  }
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const snapshotResult = await client.query(
+      `${CLASS_LEARNING_RESOURCE_CONTENT_VERSIONS_CTE}
+       SELECT ranked.restore_id AS id, ranked.version_id, ranked.content,
+              ranked.editor_document, ranked.file_id, ranked.title, ranked.file_name,
+              ranked.file_media_type, resource.subject
+         FROM ranked_content_versions ranked
+         JOIN class_learning_resources resource ON resource.id = ranked.resource_id
+        WHERE ranked.resource_id = $1 AND ranked.restore_id = $2
+          AND ranked.version_rank <= 3
+          AND resource.class_id = $3 AND resource.school_id = $4
+          AND resource.teacher_user_id = $5 AND resource.deleted_at IS NULL
+          AND EXISTS (
+            SELECT 1 FROM teacher_class_assignments assignment
+             WHERE assignment.class_id = resource.class_id
+               AND assignment.teacher_user_id = resource.teacher_user_id
+               AND assignment.school_id = resource.school_id
+               AND lower(trim(assignment.subject)) = lower(trim(resource.subject))
+               AND assignment.revoked_at IS NULL
+          )
+        FOR UPDATE OF resource`,
+      [resourceId, snapshotId, classroom.id, classroom.school_id, auth.userId],
+    );
+    const snapshot = snapshotResult.rows[0];
+    if (!snapshot) {
+      throw serviceError(404, 'SCHOOL_RESOURCE_VERSION_NOT_FOUND', 'Không tìm thấy phiên bản có thể khôi phục.');
+    }
+    if (snapshot.editor_document) {
+      const editorDocument = validateLessonEditorDocument(snapshot.editor_document, { resourceId });
+      const assetIds = lessonEditorResourceAssetIds(editorDocument, resourceId);
+      if (assetIds.length) {
+        const assets = await client.query(
+          `SELECT id
+             FROM class_learning_resource_assets
+            WHERE resource_id = $1 AND id = ANY($2::uuid[])`,
+          [resourceId, assetIds],
+        );
+        if (assets.rowCount !== assetIds.length) {
+          throw serviceError(409, 'SCHOOL_RESOURCE_VERSION_ASSET_MISSING', 'Một số ảnh của phiên bản này không còn khả dụng.');
+        }
+      }
+    }
+    let restoredFile = null;
+    if (snapshot.file_id) {
+      const fileResult = await client.query(
+        `SELECT file.id, COALESCE(blob.content, file.content) AS content
+           FROM class_learning_resource_files file
+           LEFT JOIN learning_resource_blobs blob ON blob.id = file.blob_id
+          WHERE file.resource_id = $1 AND file.id = $2
+          FOR UPDATE OF file`,
+        [resourceId, snapshot.file_id],
+      );
+      if (!fileResult.rows[0] || !Buffer.isBuffer(fileResult.rows[0].content)) {
+        throw serviceError(409, 'SCHOOL_RESOURCE_VERSION_FILE_MISSING', 'Tệp của phiên bản này không còn khả dụng.');
+      }
+      restoredFile = fileResult.rows[0];
+    }
+    await client.query(
+      `UPDATE class_learning_resources
+          SET title = $3, content = $4, editor_document = $5
+        WHERE id = $1 AND class_id = $2`,
+      [resourceId, classroom.id, snapshot.title, snapshot.content, snapshot.editor_document],
+    );
+    await client.query(
+      `UPDATE class_learning_resource_files
+          SET is_current = false
+        WHERE resource_id = $1 AND is_current`,
+      [resourceId],
+    );
+    if (restoredFile) {
+      await client.query(
+        `UPDATE class_learning_resource_files
+            SET is_current = true, original_name = $3, media_type = $4
+          WHERE resource_id = $1 AND id = $2`,
+        [resourceId, snapshot.file_id, snapshot.file_name, snapshot.file_media_type],
+      );
+    }
+    const version = await insertClassLearningResourceVersion(
+      client,
+      resourceId,
+      auth.userId,
+      'updated',
+    );
+    await client.query('COMMIT');
+    return { versionNo: version.versionNo };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function getClassLearningResource(auth, classId, resourceId) {
   if (auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xem tài liệu đã đăng của lớp.');
@@ -4956,16 +6135,34 @@ async function getClassLearningResource(auth, classId, resourceId) {
   const result = await getPool().query(
     `SELECT r.id, r.class_id, r.subject, r.academic_year, r.semester, r.chapter,
             r.lesson, r.period, r.title, r.resource_type, r.resource_type_custom, r.link_url,
-            r.content, r.note, r.editor_document, r.created_at,
+            r.content, r.note, r.editor_document, r.source_type, r.author, r.source_url,
+            r.license_type, r.copyright_status, r.access_scope, r.ai_processing_allowed,
+            r.rights_notes, r.created_at,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
               ))
                 FROM class_learning_resource_files f
-               WHERE f.resource_id = r.id
-            ), '[]'::json) AS files
+               WHERE f.resource_id = r.id AND f.is_current
+            ), '[]'::json) AS files,
+            CASE WHEN textbook_metadata.file_id IS NULL THEN NULL
+                 ELSE jsonb_build_object(
+                   'fileId', textbook_metadata.file_id,
+                   'metadata', textbook_metadata.metadata
+                 )
+            END AS textbook_metadata
        FROM class_learning_resources r
+       LEFT JOIN LATERAL (
+         SELECT metadata.file_id, metadata.metadata
+           FROM class_learning_resource_files current_file
+           JOIN class_learning_resource_textbook_metadata metadata
+             ON metadata.resource_id = current_file.resource_id
+            AND metadata.file_id = current_file.id
+          WHERE current_file.resource_id = r.id AND current_file.is_current
+          LIMIT 1
+       ) textbook_metadata ON true
       WHERE r.id = $1 AND r.class_id = $2 AND r.teacher_user_id = $3
+        AND r.deleted_at IS NULL
         AND EXISTS (
           SELECT 1 FROM teacher_class_assignments tca
            WHERE tca.class_id = r.class_id AND tca.teacher_user_id = r.teacher_user_id
@@ -4981,6 +6178,167 @@ async function getClassLearningResource(auth, classId, resourceId) {
   return result.rows[0];
 }
 
+async function getClassLearningResourceAiRights(auth, resourceId) {
+  if (auth.role !== 'lecturer') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ giáo viên được xử lý tài liệu này bằng AI.');
+  }
+  const schoolId = await getSingleActiveSchool(auth.userId, 'lecturer');
+  const result = await getPool().query(
+    `SELECT r.source_type, r.author, r.source_url, r.license_type,
+            r.copyright_status, r.access_scope, r.ai_processing_allowed, r.rights_notes
+       FROM class_learning_resources r
+       JOIN classes c ON c.id = r.class_id AND c.school_id = r.school_id
+       JOIN schools sc ON sc.id = c.school_id AND sc.status = 'active'
+       LEFT JOIN LATERAL (
+         SELECT version.id, version.version_no
+           FROM class_learning_resource_versions version
+          WHERE version.resource_id = r.id
+          ORDER BY version.version_no DESC
+          LIMIT 1
+       ) latest_resource_version ON true
+      WHERE r.id = $1 AND r.school_id = $2 AND r.teacher_user_id = $3
+        AND r.deleted_at IS NULL
+        AND c.status = 'active'
+        AND EXISTS (
+          SELECT 1 FROM teacher_class_assignments tca
+           WHERE tca.class_id = r.class_id AND tca.teacher_user_id = $3
+             AND tca.school_id = r.school_id
+             AND lower(trim(tca.subject)) = lower(trim(r.subject))
+             AND tca.revoked_at IS NULL
+        )
+      LIMIT 1`,
+    [resourceId, schoolId, auth.userId],
+  );
+  if (result.rowCount === 0) {
+    throw serviceError(404, 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND', 'Không tìm thấy tài liệu trong phạm vi hiện tại.');
+  }
+  const resource = result.rows[0];
+  if (!canProcessLearningResourceWithAi(resource)) {
+    throw serviceError(403, 'SCHOOL_RESOURCE_AI_FORBIDDEN', 'Tài liệu chưa có căn cứ quyền sử dụng được khai báo cho xử lý AI.');
+  }
+  return resource;
+}
+
+function extractLessonEditorText(document) {
+  let value = document;
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return '';
+    }
+  }
+  const text = [];
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (node.type === 'text' && typeof node.text === 'string') text.push(node.text);
+    if ((node.type === 'inlineMath' || node.type === 'blockMath')
+      && typeof node.attrs?.latex === 'string') text.push(node.attrs.latex);
+    if (Array.isArray(node.content)) node.content.forEach(visit);
+  };
+  visit(value);
+  return text.join(' ').trim();
+}
+
+async function getClassLearningResourceAiContent(auth, resourceId) {
+  if (auth.role !== 'lecturer' && auth.role !== 'student') {
+    throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xử lý tài liệu bằng AI.');
+  }
+  const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
+  const result = await getPool().query(
+    `SELECT r.id, r.title, r.content, r.editor_document, r.source_type, r.author, r.source_url,
+            r.license_type, r.copyright_status, r.access_scope, r.ai_processing_allowed,
+            r.rights_notes, version.id AS version_id, version.version_no,
+            version.title AS version_title, version.content AS version_content,
+            version.editor_document AS version_editor_document,
+            version.source_type AS version_source_type, version.author AS version_author,
+            version.source_url AS version_source_url, version.license_type AS version_license_type,
+            version.copyright_status AS version_copyright_status,
+            version.access_scope AS version_access_scope,
+            version.ai_processing_allowed AS version_ai_processing_allowed,
+            version.rights_notes AS version_rights_notes
+       FROM class_learning_resources r
+       JOIN classes c ON c.id = r.class_id AND c.school_id = r.school_id
+       JOIN schools sc ON sc.id = c.school_id AND sc.status = 'active'
+       LEFT JOIN LATERAL (
+         SELECT resource_version.id, resource_version.version_no,
+                resource_version.title, resource_version.content, resource_version.editor_document,
+                resource_version.source_type, resource_version.author, resource_version.source_url,
+                resource_version.license_type, resource_version.copyright_status,
+                resource_version.access_scope, resource_version.ai_processing_allowed,
+                resource_version.rights_notes
+           FROM class_learning_resource_versions resource_version
+          WHERE resource_version.resource_id = r.id
+          ORDER BY resource_version.version_no DESC
+          LIMIT 1
+       ) version ON true
+      WHERE r.id = $1 AND r.school_id = $2 AND c.status = 'active'
+        AND r.deleted_at IS NULL
+        AND (
+          ($3 = 'lecturer' AND r.teacher_user_id = $4 AND EXISTS (
+            SELECT 1 FROM teacher_class_assignments tca
+             WHERE tca.class_id = r.class_id AND tca.teacher_user_id = $4
+               AND tca.school_id = r.school_id
+               AND lower(trim(tca.subject)) = lower(trim(r.subject))
+               AND tca.revoked_at IS NULL
+          ))
+          OR
+          ($3 = 'student' AND r.access_scope = 'class' AND EXISTS (
+            SELECT 1 FROM class_memberships cm
+             WHERE cm.class_id = r.class_id AND cm.student_user_id = $4 AND cm.status = 'active'
+          ))
+        )
+      LIMIT 1`,
+    [resourceId, schoolId, auth.role, auth.userId],
+  );
+  if (result.rowCount === 0) {
+    throw serviceError(404, 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND', 'Không tìm thấy tài liệu trong phạm vi hiện tại.');
+  }
+  const resource = result.rows[0];
+  const versionRights = {
+    source_type: resource.version_source_type,
+    author: resource.version_author,
+    source_url: resource.version_source_url,
+    license_type: resource.version_license_type,
+    copyright_status: resource.version_copyright_status,
+    access_scope: resource.version_access_scope,
+    ai_processing_allowed: resource.version_ai_processing_allowed,
+    rights_notes: resource.version_rights_notes,
+  };
+  const rightsMatch = [
+    ['source_type', 'version_source_type'],
+    ['author', 'version_author'],
+    ['source_url', 'version_source_url'],
+    ['license_type', 'version_license_type'],
+    ['copyright_status', 'version_copyright_status'],
+    ['access_scope', 'version_access_scope'],
+    ['ai_processing_allowed', 'version_ai_processing_allowed'],
+    ['rights_notes', 'version_rights_notes'],
+  ].every(([resourceField, versionField]) => resource[resourceField] === resource[versionField]);
+  if (!resource.version_id || !rightsMatch
+    || !canProcessLearningResourceWithAi(resource)
+    || !canProcessLearningResourceWithAi(versionRights)) {
+    throw serviceError(403, 'SCHOOL_RESOURCE_AI_FORBIDDEN', 'Tài liệu chưa có căn cứ quyền sử dụng được khai báo cho xử lý AI.');
+  }
+  const content = typeof resource.version_content === 'string' && resource.version_content.trim()
+    ? resource.version_content.trim()
+    : extractLessonEditorText(resource.version_editor_document);
+  if (!content) {
+    throw serviceError(422, 'SCHOOL_RESOURCE_AI_CONTENT_UNAVAILABLE', 'Tài liệu chưa có nội dung văn bản có thể xử lý bằng AI.');
+  }
+  return {
+    resourceId: resource.id,
+    versionId: resource.version_id,
+    versionNo: resource.version_no,
+    title: resource.version_title,
+    content,
+  };
+}
+
 async function listStudentLearningResources(auth) {
   if (auth.role !== 'student') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ học sinh được xem tài liệu lớp học.');
@@ -4990,46 +6348,73 @@ async function listStudentLearningResources(auth) {
     `SELECT r.id, r.class_id, c.name AS class_name, c.code AS class_code,
             r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period,
             r.title, r.resource_type, r.resource_type_custom, r.link_url,
-            r.content, r.note, r.editor_document, r.created_at,
+            r.content, r.note, r.editor_document, r.source_type, r.author, r.source_url,
+            r.license_type, r.copyright_status, r.access_scope, r.ai_processing_allowed,
+            r.rights_notes, r.created_at,
+            latest_resource_version.id AS provenance_version_id,
+            latest_resource_version.version_no AS provenance_version_no,
             teacher.full_name AS teacher_name,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
               ))
                 FROM class_learning_resource_files f
-               WHERE f.resource_id = r.id
+               WHERE f.resource_id = r.id AND f.is_current
             ), '[]'::json) AS files
        FROM class_memberships cm
        JOIN classes c ON c.id = cm.class_id AND c.school_id = $2 AND c.status = 'active'
        JOIN schools sc ON sc.id = c.school_id AND sc.status = 'active'
        JOIN class_learning_resources r ON r.class_id = c.id
        JOIN users teacher ON teacher.id = r.teacher_user_id
+       LEFT JOIN LATERAL (
+         SELECT version.id, version.version_no
+           FROM class_learning_resource_versions version
+          WHERE version.resource_id = r.id
+          ORDER BY version.version_no DESC
+          LIMIT 1
+       ) latest_resource_version ON true
       WHERE cm.student_user_id = $1 AND cm.status = 'active'
+        AND r.access_scope = 'class' AND r.deleted_at IS NULL
       ORDER BY r.created_at DESC`,
     [auth.userId, schoolId],
   );
-  return result.rows.map((row) => ({
-    id: row.id,
-    classId: row.class_id,
-    className: row.class_name,
-    classCode: row.class_code,
-    subject: row.subject,
-    academicYear: row.academic_year,
-    semester: row.semester,
-    chapter: row.chapter,
-    lesson: row.lesson,
-    period: row.period,
-    title: row.title,
-    resourceType: row.resource_type,
-    resourceTypeCustom: row.resource_type_custom,
-    linkUrl: row.link_url,
-    content: row.content,
-    note: row.note,
-    editorDocument: row.editor_document,
-    createdAt: row.created_at.toISOString(),
-    teacherName: row.teacher_name,
-    files: row.files,
-  }));
+  return result.rows.map((row) => {
+    const resource = {
+      id: row.id,
+      classId: row.class_id,
+      className: row.class_name,
+      classCode: row.class_code,
+      subject: row.subject,
+      academicYear: row.academic_year,
+      semester: row.semester,
+      chapter: row.chapter,
+      lesson: row.lesson,
+      period: row.period,
+      title: row.title,
+      resourceType: row.resource_type,
+      resourceTypeCustom: row.resource_type_custom,
+      linkUrl: row.link_url,
+      content: row.content,
+      note: row.note,
+      editorDocument: row.editor_document,
+      sourceType: row.source_type,
+      author: row.author,
+      sourceUrl: row.source_url,
+      licenseType: row.license_type,
+      copyrightStatus: row.copyright_status,
+      accessScope: row.access_scope,
+      aiProcessingAllowed: row.ai_processing_allowed,
+      rightsNotes: row.rights_notes,
+      createdAt: row.created_at.toISOString(),
+      teacherName: row.teacher_name,
+      files: row.files,
+    };
+    Object.defineProperties(resource, {
+      provenanceVersionId: { value: row.provenance_version_id, enumerable: false },
+      provenanceVersionNo: { value: row.provenance_version_no, enumerable: false },
+    });
+    return resource;
+  });
 }
 
 async function listStudentLearningResourceSummaries(auth) {
@@ -5040,14 +6425,16 @@ async function listStudentLearningResourceSummaries(auth) {
   const result = await getPool().query(
     `SELECT r.id, r.class_id, c.name AS class_name, c.code AS class_code,
             r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period,
-            r.title, r.resource_type, r.resource_type_custom, r.link_url, r.note, r.created_at,
+            r.title, r.resource_type, r.resource_type_custom, r.link_url,
+            r.source_type, r.author, r.source_url, r.license_type, r.copyright_status,
+            r.access_scope, r.ai_processing_allowed, r.rights_notes, r.note, r.created_at,
             teacher.full_name AS teacher_name,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
               ))
                 FROM class_learning_resource_files f
-               WHERE f.resource_id = r.id
+               WHERE f.resource_id = r.id AND f.is_current
             ), '[]'::json) AS files
        FROM class_memberships cm
        JOIN classes c ON c.id = cm.class_id AND c.school_id = $2 AND c.status = 'active'
@@ -5055,6 +6442,7 @@ async function listStudentLearningResourceSummaries(auth) {
        JOIN class_learning_resources r ON r.class_id = c.id
        JOIN users teacher ON teacher.id = r.teacher_user_id
       WHERE cm.student_user_id = $1 AND cm.status = 'active'
+        AND r.access_scope = 'class' AND r.deleted_at IS NULL
       ORDER BY r.created_at DESC`,
     [auth.userId, schoolId],
   );
@@ -5074,6 +6462,14 @@ async function listStudentLearningResourceSummaries(auth) {
     resourceTypeCustom: row.resource_type_custom,
     linkUrl: row.link_url,
     note: row.note,
+    sourceType: row.source_type,
+    author: row.author,
+    sourceUrl: row.source_url,
+    licenseType: row.license_type,
+    copyrightStatus: row.copyright_status,
+    accessScope: row.access_scope,
+    aiProcessingAllowed: row.ai_processing_allowed,
+    rightsNotes: row.rights_notes,
     createdAt: row.created_at.toISOString(),
     teacherName: row.teacher_name,
     files: row.files,
@@ -5089,21 +6485,24 @@ async function getStudentLearningResource(auth, resourceId) {
     `SELECT r.id, r.class_id, c.name AS class_name, c.code AS class_code,
             r.subject, r.academic_year, r.semester, r.chapter, r.lesson, r.period,
             r.title, r.resource_type, r.resource_type_custom, r.link_url,
-            r.content, r.note, r.editor_document, r.created_at,
+            r.content, r.note, r.editor_document, r.source_type, r.author, r.source_url,
+            r.license_type, r.copyright_status, r.access_scope, r.ai_processing_allowed,
+            r.rights_notes, r.created_at,
             teacher.full_name AS teacher_name,
             COALESCE((
               SELECT json_agg(json_build_object(
                 'id', f.id, 'name', f.original_name, 'mediaType', f.media_type, 'sizeBytes', f.size_bytes
               ))
                 FROM class_learning_resource_files f
-               WHERE f.resource_id = r.id
+               WHERE f.resource_id = r.id AND f.is_current
             ), '[]'::json) AS files
        FROM class_memberships cm
        JOIN classes c ON c.id = cm.class_id AND c.school_id = $2 AND c.status = 'active'
        JOIN schools sc ON sc.id = c.school_id AND sc.status = 'active'
        JOIN class_learning_resources r ON r.class_id = c.id
        JOIN users teacher ON teacher.id = r.teacher_user_id
-      WHERE cm.student_user_id = $1 AND cm.status = 'active' AND r.id = $3
+      WHERE cm.student_user_id = $1 AND cm.status = 'active'
+        AND r.access_scope = 'class' AND r.id = $3 AND r.deleted_at IS NULL
       LIMIT 1`,
     [auth.userId, schoolId, resourceId],
   );
@@ -5129,6 +6528,14 @@ async function getStudentLearningResource(auth, resourceId) {
     content: row.content,
     note: row.note,
     editorDocument: row.editor_document,
+    sourceType: row.source_type,
+    author: row.author,
+    sourceUrl: row.source_url,
+    licenseType: row.license_type,
+    copyrightStatus: row.copyright_status,
+    accessScope: row.access_scope,
+    aiProcessingAllowed: row.ai_processing_allowed,
+    rightsNotes: row.rights_notes,
     createdAt: row.created_at.toISOString(),
     teacherName: row.teacher_name,
     files: row.files,
@@ -5141,12 +6548,16 @@ async function getClassLearningResourceAsset(auth, resourceId, assetId, { metada
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
   const result = await getPool().query(
-    `SELECT ${metadataOnly ? 'a.media_type, a.size_bytes' : 'a.original_name, a.media_type, a.content'}
+    `SELECT ${metadataOnly
+      ? 'a.media_type, a.size_bytes'
+      : 'a.original_name, a.media_type, COALESCE(blob.content, a.content) AS content'}
        FROM class_learning_resource_assets a
+       LEFT JOIN learning_resource_blobs blob ON blob.id = a.blob_id
        JOIN class_learning_resources r ON r.id = a.resource_id
        JOIN classes c ON c.id = r.class_id AND c.school_id = r.school_id
        JOIN schools sc ON sc.id = c.school_id AND sc.status = 'active'
       WHERE r.id = $1 AND a.id = $2 AND c.school_id = $3 AND c.status = 'active'
+        AND r.deleted_at IS NULL
         AND (
           ($4 = 'lecturer' AND r.teacher_user_id = $5 AND EXISTS (
             SELECT 1 FROM teacher_class_assignments tca
@@ -5156,7 +6567,7 @@ async function getClassLearningResourceAsset(auth, resourceId, assetId, { metada
                AND tca.revoked_at IS NULL
           ))
           OR
-          ($4 = 'student' AND EXISTS (
+          ($4 = 'student' AND r.access_scope = 'class' AND EXISTS (
             SELECT 1 FROM class_memberships cm
              WHERE cm.class_id = c.id AND cm.student_user_id = $5 AND cm.status = 'active'
           ))
@@ -5165,6 +6576,9 @@ async function getClassLearningResourceAsset(auth, resourceId, assetId, { metada
   );
   if (result.rowCount === 0) {
     throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Không tìm thấy ảnh trong bài giảng của lớp hiện tại.');
+  }
+  if (!metadataOnly && !Buffer.isBuffer(result.rows[0].content)) {
+    throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Ảnh này không còn được sử dụng trong bài giảng.');
   }
   return result.rows[0];
 }
@@ -5175,12 +6589,15 @@ async function getClassLearningResourceFile(auth, resourceId, fileId) {
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
   const result = await getPool().query(
-    `SELECT f.original_name, f.media_type, f.size_bytes, f.content
+    `SELECT f.original_name, f.media_type, f.size_bytes,
+            COALESCE(blob.content, f.content) AS content
        FROM class_learning_resource_files f
+       LEFT JOIN learning_resource_blobs blob ON blob.id = f.blob_id
        JOIN class_learning_resources r ON r.id = f.resource_id
        JOIN classes c ON c.id = r.class_id AND c.school_id = r.school_id
        JOIN schools sc ON sc.id = c.school_id AND sc.status = 'active'
       WHERE r.id = $1 AND f.id = $2 AND c.school_id = $3 AND c.status = 'active'
+        AND r.deleted_at IS NULL
         AND (
           ($4 = 'lecturer' AND r.teacher_user_id = $5 AND EXISTS (
             SELECT 1 FROM teacher_class_assignments tca
@@ -5190,7 +6607,7 @@ async function getClassLearningResourceFile(auth, resourceId, fileId) {
                AND tca.revoked_at IS NULL
           ))
           OR
-          ($4 = 'student' AND EXISTS (
+          ($4 = 'student' AND r.access_scope = 'class' AND EXISTS (
             SELECT 1 FROM class_memberships cm
              WHERE cm.class_id = c.id AND cm.student_user_id = $5 AND cm.status = 'active'
           ))
@@ -5201,6 +6618,9 @@ async function getClassLearningResourceFile(auth, resourceId, fileId) {
     throw serviceError(404, 'SCHOOL_RESOURCE_FILE_NOT_FOUND', 'Không tìm thấy tệp trong phạm vi lớp học hiện tại.');
   }
   const row = result.rows[0];
+  if (!Buffer.isBuffer(row.content)) {
+    throw serviceError(404, 'SCHOOL_RESOURCE_FILE_NOT_FOUND', 'Tệp này không còn thuộc phiên bản có thể khôi phục.');
+  }
   return {
     name: row.original_name,
     mediaType: row.media_type,
@@ -5351,6 +6771,8 @@ module.exports = {
   createTeacherLessonDraft,
   createClassLearningResourceChapter,
   createClassLearningResourceFile,
+  previewClassLearningResourceTextbookMetadata,
+  previewTeacherTextbookMetadata,
   deleteClassLearningResource,
   deleteClassLearningResourceLesson,
   deleteTeacherAssessment,
@@ -5365,8 +6787,13 @@ module.exports = {
   getClassAssignmentSubmissionFile,
   getClassLearningResourceFile,
   getClassLearningResource,
+  getClassLearningResourceAiRights,
+  getClassLearningResourceAiContent,
   getClassLearningResourceAsset,
   getTeacherLessonDraft,
+  getTeacherLessonDraftProvenance,
+  listTeacherLessonDraftContentVersions,
+  listTeacherLessonDraftRevisions,
   getTeacherLessonDraftAsset,
   getClassGradebook,
   getClassGradebookSummary,
@@ -5376,6 +6803,9 @@ module.exports = {
   listClassStudentAssignmentSummaries,
   listClassLearningResources,
   listClassLearningResourceSummaries,
+  listClassLearningResourceFileVersions,
+  listClassLearningResourceContentVersions,
+  restoreClassLearningResourceContentVersion,
   listClassLearningResourceChapters,
   updateTeacherLessonDraft,
   createTeacherLessonDraftAsset,
@@ -5398,6 +6828,9 @@ module.exports = {
   assignmentQuestionMaximums,
   listTeacherClassSubjects,
   listTeacherAssessments,
+  listTeacherAssessmentContentVersions,
+  restoreTeacherAssessmentContentVersion,
+  getTeacherAssessmentProvenance,
   listTeacherExamRooms,
   listTeacherExamRoomIds,
   getTeacherExamRoomGrading,

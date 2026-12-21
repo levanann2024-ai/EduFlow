@@ -299,7 +299,6 @@ router.post('/change-password', requireTrustedOrigin, loginLimiter, requireAuth,
 router.post('/complete-profile', requireTrustedOrigin, requireAuth, requirePersistentAccount, asyncRoute(async (req, res) => {
   await completeProfile(req.auth.userId, req.body?.fullName, {
     grade: req.body?.grade,
-    studentNumber: req.body?.studentNumber,
     employeeNumber: req.body?.employeeNumber,
   });
   const user = await loadUser(req.auth.userId);

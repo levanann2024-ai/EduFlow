@@ -1,4 +1,5 @@
 import { authenticatedFetch } from '@/auth/authApi';
+import type { LearningResourceRightsInput } from '@/api/schoolApi';
 
 export type LessonDocumentAssistantNode = {
   id: string;
@@ -37,6 +38,9 @@ async function requestAssistant(
   prompt: string,
   type = 'lesson-document',
   timeoutMs = 45_000,
+  sourceRights?: LearningResourceRightsInput,
+  resourceId?: string,
+  sourceSelection?: string,
 ): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -47,6 +51,7 @@ async function requestAssistant(
       body: JSON.stringify({
         type,
         prompt,
+        ...(resourceId ? { resourceId, sourceSelection } : { sourceRights }),
       }),
       signal: controller.signal,
     });
@@ -155,10 +160,15 @@ function getPlainTextMathReplacements(text: string) {
 export async function runLessonDocumentAssistant(
   content: string,
   timeoutMs = 45_000,
+  sourceRights?: LearningResourceRightsInput,
+  resourceId?: string,
 ): Promise<LessonDocumentAssistantResult> {
   if (!content.trim()) throw new Error('Chưa có nội dung để xử lý.');
+  if (!resourceId && !sourceRights?.aiProcessingAllowed) {
+    throw new Error('Tài liệu chưa được cho phép xử lý AI.');
+  }
 
-  const rawResult = await requestAssistant([
+  const instructions = [
     'Bạn là chuyên gia xử lý tài liệu toán học.',
     'Hãy chuyển đổi các biểu thức toán học trong văn bản đầu vào thành cú pháp LaTeX chuẩn, phù hợp để render bằng KaTeX.',
     'Nhận diện cả biểu thức viết bằng văn bản thông thường như lim(x -> x0+), căn(x^2), sqrt(x^2), phân số, tổng, tích và lũy thừa.',
@@ -168,8 +178,11 @@ export async function runLessonDocumentAssistant(
     'Giữ nguyên cấu trúc đoạn văn, danh sách, tiêu đề, xuống dòng và thứ tự.',
     'Nếu không chắc chắn một đoạn có phải biểu thức toán học hay không, giữ nguyên.',
     'Trả về duy nhất nội dung đã xử lý trong trường content của JSON theo định dạng API; không Markdown code fence, không lời dẫn.',
-    JSON.stringify({ content }),
-  ].join('\n\n'), 'lesson-document', timeoutMs);
+  ];
+  const rawResult = await requestAssistant([
+    ...instructions,
+    ...(!resourceId ? [JSON.stringify({ content })] : []),
+  ].join('\n\n'), 'lesson-document', timeoutMs, sourceRights, resourceId, content);
   const parsed = parseAssistantJson(rawResult);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Trợ lý AI trả về nội dung không hợp lệ; bài chưa được thay đổi.');
@@ -188,15 +201,20 @@ export async function runLessonDocumentAssistant(
 
 export async function runLessonDocumentAssistantOnNodes(
   nodes: LessonDocumentAssistantNode[],
+  sourceRights?: LearningResourceRightsInput,
+  resourceId?: string,
 ): Promise<LessonDocumentAssistantNodesResult> {
   if (nodes.length === 0) throw new Error('Chưa có nội dung phù hợp để xử lý.');
+  if (!resourceId && !sourceRights?.aiProcessingAllowed) {
+    throw new Error('Tài liệu chưa được cho phép xử lý AI.');
+  }
 
   const items: LessonDocumentAssistantNodeResult[] = [];
   let skippedCount = 0;
   const batchSize = 8;
   for (let offset = 0; offset < nodes.length; offset += batchSize) {
     const batch = nodes.slice(offset, offset + batchSize);
-    const prompt = [
+    const instructions = [
       'Chỉ định dạng tiêu đề và công thức; giữ nguyên toàn bộ chữ, ý nghĩa, văn xuôi, dữ liệu và thứ tự.',
       'text: chỉ trả replacements có from (đoạn công thức gốc chính xác), latex (không delimiter), display (true chỉ khi công thức đứng riêng). Không chọn biến đơn lẻ hoặc đoạn chồng lấn.',
       'Công thức đang viết dạng văn bản thường, như "lim (1 / n) = 0" hoặc "S = u1 / (1 - q)", vẫn phải chuyển sang LaTeX; không bỏ qua chỉ vì nội dung đã đọc được. from phải khớp nguyên văn đoạn công thức.',
@@ -204,9 +222,19 @@ export async function runLessonDocumentAssistantOnNodes(
       'formula: trả text LaTeX và display, không đổi ý nghĩa.',
       'title: giữ nguyên text, trả bold=true; chỉ trả fontSize (18px, 20px, 24px, 28px hoặc 32px) nếu tiêu đề cần phóng to so với cỡ hiện tại.',
       'Chỉ trả item cần đổi; có thể bỏ qua id không đổi. Trả duy nhất JSON {"items":[...]}.',
-      JSON.stringify(batch),
+    ];
+    const prompt = [
+      ...instructions,
+      ...(!resourceId ? [JSON.stringify(batch)] : []),
     ].join('\n\n');
-    const parsed = parseAssistantJson(await requestAssistant(prompt, 'lesson-document-nodes'));
+    const parsed = parseAssistantJson(await requestAssistant(
+      prompt,
+      'lesson-document-nodes',
+      45_000,
+      sourceRights,
+      resourceId,
+      JSON.stringify(batch),
+    ));
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('Trợ lý AI trả về danh sách không hợp lệ; nội dung bài chưa được thay đổi.');
     }

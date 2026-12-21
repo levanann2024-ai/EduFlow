@@ -1,5 +1,11 @@
 const { randomUUID } = require('node:crypto');
 const { getPool } = require('../db/pool');
+const {
+  createContentProvenanceService,
+  hashContent,
+} = require('./contentProvenance.service');
+
+const contentProvenance = createContentProvenanceService();
 
 const ROLES = new Set(['student', 'lecturer', 'admin']);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -81,7 +87,7 @@ async function listConversations(auth) {
           ORDER BY created_at DESC, id DESC
           LIMIT 1
        ) latest ON true
-      WHERE c.user_id = $1 AND c.user_role = $2
+      WHERE c.user_id = $1 AND c.user_role = $2 AND c.deleted_at IS NULL
       ORDER BY c.updated_at DESC, c.id DESC`,
     [auth.userId, auth.role],
   );
@@ -101,7 +107,7 @@ async function getConversation(auth, conversationId) {
   const conversationResult = await getPool().query(
     `SELECT id, title, subject, created_at, updated_at
        FROM ai_chat_conversations
-      WHERE id = $1 AND user_id = $2 AND user_role = $3`,
+      WHERE id = $1 AND user_id = $2 AND user_role = $3 AND deleted_at IS NULL`,
     [id, auth.userId, auth.role],
   );
   const conversation = conversationResult.rows[0];
@@ -126,6 +132,55 @@ async function getConversation(auth, conversationId) {
   };
 }
 
+async function getConversationForContext(auth, conversationId) {
+  assertRole(auth);
+  const id = validateConversationId(conversationId);
+  const conversationResult = await getPool().query(
+    `SELECT id, title, subject
+       FROM ai_chat_conversations
+      WHERE id = $1 AND user_id = $2 AND user_role = $3 AND deleted_at IS NULL`,
+    [id, auth.userId, auth.role],
+  );
+  if (!conversationResult.rows[0]) {
+    throw historyError(404, 'AI_CHAT_CONVERSATION_NOT_FOUND', 'Không tìm thấy cuộc trò chuyện trong tài khoản này.');
+  }
+  const messagesResult = await getPool().query(
+    `SELECT message.id, message.sender_role, message.content,
+            message.generation_run_id, message.generation_output_id,
+            latest.id AS revision_id, latest.provenance_status,
+            artifact.status AS artifact_status
+       FROM ai_chat_messages message
+       LEFT JOIN content_provenance_artifacts artifact
+         ON artifact.id = message.provenance_artifact_id
+       LEFT JOIN LATERAL (
+         SELECT revision.id, revision.provenance_status
+           FROM content_items item
+           JOIN content_revisions revision ON revision.item_id = item.id
+          WHERE item.artifact_id = artifact.id AND item.item_type = 'chat_message'
+          ORDER BY revision.revision_no DESC
+          LIMIT 1
+       ) latest ON true
+      WHERE message.conversation_id = $1
+      ORDER BY message.created_at, message.id`,
+    [id],
+  );
+  return {
+    id,
+    title: conversationResult.rows[0].title,
+    subject: conversationResult.rows[0].subject,
+    messages: messagesResult.rows.map((row) => ({
+      id: row.id,
+      role: row.sender_role,
+      content: row.content,
+      revisionId: row.revision_id,
+      provenanceStatus: row.provenance_status ?? 'unknown_legacy',
+      artifactStatus: row.artifact_status ?? 'active',
+      generationRunId: row.generation_run_id,
+      generationOutputId: row.generation_output_id,
+    })),
+  };
+}
+
 async function getConversationImage(auth, conversationId, messageId) {
   assertRole(auth);
   const id = validateConversationId(conversationId);
@@ -135,6 +190,7 @@ async function getConversationImage(auth, conversationId, messageId) {
        FROM ai_chat_messages m
        JOIN ai_chat_conversations c ON c.id = m.conversation_id
       WHERE c.id = $1 AND c.user_id = $2 AND c.user_role = $3
+        AND c.deleted_at IS NULL
         AND m.id = $4 AND m.sender_role = 'user' AND m.image_content IS NOT NULL`,
     [id, auth.userId, auth.role, message],
   );
@@ -152,18 +208,87 @@ async function getConversationImage(auth, conversationId, messageId) {
 async function deleteConversation(auth, conversationId) {
   assertRole(auth);
   const id = validateConversationId(conversationId);
-  const result = await getPool().query(
-    `DELETE FROM ai_chat_conversations
-      WHERE id = $1 AND user_id = $2 AND user_role = $3`,
-    [id, auth.userId, auth.role],
-  );
-  if (result.rowCount === 0) {
-    throw historyError(404, 'AI_CHAT_CONVERSATION_NOT_FOUND', 'Không tìm thấy cuộc trò chuyện trong tài khoản này.');
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const conversation = await client.query(
+      `SELECT id
+         FROM ai_chat_conversations
+        WHERE id = $1 AND user_id = $2 AND user_role = $3 AND deleted_at IS NULL
+        FOR UPDATE`,
+      [id, auth.userId, auth.role],
+    );
+    if (!conversation.rows[0]) {
+      throw historyError(404, 'AI_CHAT_CONVERSATION_NOT_FOUND', 'Không tìm thấy cuộc trò chuyện trong tài khoản này.');
+    }
+    const runs = await client.query(
+      `SELECT id, provenance_artifact_id
+         FROM content_generation_runs
+        WHERE chat_conversation_id = $1 AND actor_user_id = $2
+        FOR UPDATE`,
+      [id, auth.userId],
+    );
+    const runIds = runs.rows.map((row) => row.id);
+    if (runIds.length) {
+      await client.query(
+        `UPDATE content_generation_outputs
+            SET output_payload = NULL
+          WHERE run_id = ANY($1::uuid[]) AND actor_user_id = $2`,
+        [runIds, auth.userId],
+      );
+      await client.query(
+        `UPDATE content_provenance_artifacts
+            SET status = 'tombstoned', updated_at = now()
+          WHERE target_kind = 'content_generation_runs'
+            AND target_id = ANY($1::uuid[]) AND owner_user_id = $2`,
+        [runIds, auth.userId],
+      );
+    }
+    await client.query(
+      `UPDATE content_provenance_artifacts artifact
+          SET status = 'tombstoned', updated_at = now()
+         FROM ai_chat_messages message
+        WHERE message.conversation_id = $1
+          AND artifact.id = message.provenance_artifact_id
+          AND artifact.owner_user_id = $2`,
+      [id, auth.userId],
+    );
+    await client.query(
+      `UPDATE ai_chat_messages
+          SET content = '[redacted]', subject = '', image_content = NULL,
+              image_mime_type = NULL, image_name = NULL
+        WHERE conversation_id = $1`,
+      [id],
+    );
+    await client.query(
+      `UPDATE ai_chat_conversations
+          SET deleted_at = now(), title = '[redacted]', subject = '[redacted]', updated_at = now()
+        WHERE id = $1 AND user_id = $2 AND user_role = $3`,
+      [id, auth.userId, auth.role],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
   return { deleted: true };
 }
 
-async function saveConversationTurn(auth, { conversationId, message, reply, subject = '', image = null }) {
+async function saveConversationTurn(auth, {
+  conversationId,
+  createConversation = false,
+  message,
+  reply,
+  subject = '',
+  image = null,
+  userMessageId: requestedUserMessageId,
+  assistantMessageId: requestedAssistantMessageId,
+  generationRunId = null,
+  generationAttemptId = null,
+  generationOutputId = null,
+}) {
   assertRole(auth);
   const userMessage = validateContent(message, 12000);
   const assistantMessage = validateContent(reply);
@@ -172,8 +297,24 @@ async function saveConversationTurn(auth, { conversationId, message, reply, subj
   const id = conversationId === null || conversationId === undefined
     ? randomUUID()
     : validateConversationId(conversationId);
-  const userMessageId = randomUUID();
-  const assistantMessageId = randomUUID();
+  const userMessageId = requestedUserMessageId
+    ? validateConversationId(requestedUserMessageId)
+    : randomUUID();
+  const assistantMessageId = requestedAssistantMessageId
+    ? validateConversationId(requestedAssistantMessageId)
+    : randomUUID();
+  if (Boolean(generationRunId) !== Boolean(generationOutputId)) {
+    throw historyError(400, 'AI_CHAT_INVALID_PROVENANCE', 'Generation run and output must be provided together.');
+  }
+  if (generationRunId) {
+    validateConversationId(generationRunId);
+    validateConversationId(generationAttemptId);
+    validateConversationId(generationOutputId);
+  }
+  if (typeof createConversation !== 'boolean'
+    || (createConversation && !generationRunId)) {
+    throw historyError(400, 'AI_CHAT_INVALID_CONVERSATION', 'Chỉ có thể khởi tạo cuộc trò chuyện cùng một generation run.');
+  }
   const client = await getPool().connect();
 
   try {
@@ -183,41 +324,108 @@ async function saveConversationTurn(auth, { conversationId, message, reply, subj
       const result = await client.query(
         `SELECT id, title
            FROM ai_chat_conversations
-          WHERE id = $1 AND user_id = $2 AND user_role = $3
+          WHERE id = $1 AND user_id = $2 AND user_role = $3 AND deleted_at IS NULL
           FOR UPDATE`,
         [id, auth.userId, auth.role],
       );
       existing = result.rows[0];
       if (!existing) {
-        throw historyError(404, 'AI_CHAT_CONVERSATION_NOT_FOUND', 'Không tìm thấy cuộc trò chuyện trong tài khoản này.');
+        if (!createConversation) {
+          throw historyError(404, 'AI_CHAT_CONVERSATION_NOT_FOUND', 'Không tìm thấy cuộc trò chuyện trong tài khoản này.');
+        }
+        const run = await client.query(
+          `SELECT id
+             FROM content_generation_runs
+            WHERE id = $1 AND actor_user_id = $2 AND endpoint = 'chat'
+              AND status = 'completed'
+              AND (chat_conversation_id IS NULL OR chat_conversation_id = $3)
+            FOR UPDATE`,
+          [generationRunId, auth.userId, id],
+        );
+        if (!run.rows[0]) {
+          throw historyError(409, 'AI_CHAT_GENERATION_MISMATCH', 'Không thể tạo cuộc trò chuyện cho generation run này.');
+        }
+        const title = userMessage.replace(/\s+/g, ' ').slice(0, 120) || 'Cuộc trò chuyện mới';
+        await client.query(
+          `INSERT INTO ai_chat_conversations (id, user_id, user_role, title, subject)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, auth.userId, auth.role, title, conversationSubject],
+        );
+        existing = { id, title };
       }
     } else {
       const title = userMessage.replace(/\s+/g, ' ').slice(0, 120) || 'Cuộc trò chuyện mới';
-      await client.query(
+      const created = await client.query(
         `INSERT INTO ai_chat_conversations (id, user_id, user_role, title, subject)
          VALUES ($1, $2, $3, $4, $5)`,
         [id, auth.userId, auth.role, title, conversationSubject],
       );
+      existing = created.rows[0] ?? { id, title };
+      if (!created.rowCount) {
+        const found = await client.query(
+          `SELECT id, title FROM ai_chat_conversations
+            WHERE id = $1 AND user_id = $2 AND user_role = $3 AND deleted_at IS NULL
+            FOR UPDATE`,
+          [id, auth.userId, auth.role],
+        );
+        existing = found.rows[0];
+        if (!existing) {
+          throw historyError(404, 'AI_CHAT_CONVERSATION_NOT_FOUND', 'Không tìm thấy cuộc trò chuyện trong tài khoản này.');
+        }
+      }
     }
 
-    await client.query(
-      `INSERT INTO ai_chat_messages
-         (id, conversation_id, sender_role, content, subject, image_content, image_mime_type, image_name)
-       VALUES ($1, $2, 'user', $3, '', $4, $5, $6)`,
-      [
-        userMessageId,
-        id,
-        userMessage,
-        imageAttachment?.content ?? null,
-        imageAttachment?.mimeType ?? null,
-        imageAttachment?.fileName ?? null,
-      ],
+    const existingMessages = await client.query(
+      `SELECT id, conversation_id, sender_role, content, subject, image_content,
+              image_mime_type, image_name, generation_run_id, generation_output_id
+         FROM ai_chat_messages
+        WHERE id = ANY($1::uuid[])
+        FOR UPDATE`,
+      [[userMessageId, assistantMessageId]],
     );
-    await client.query(
-      `INSERT INTO ai_chat_messages (id, conversation_id, sender_role, content, subject)
-       VALUES ($1, $2, 'assistant', $3, $4)`,
-      [assistantMessageId, id, assistantMessage, conversationSubject],
-    );
+    if (existingMessages.rowCount) {
+      const rows = new Map(existingMessages.rows.map((row) => [row.id, row]));
+      const savedUser = rows.get(userMessageId);
+      const savedAssistant = rows.get(assistantMessageId);
+      if (rows.size !== 2 || !savedUser || !savedAssistant
+        || savedUser.conversation_id !== id || savedAssistant.conversation_id !== id
+        || savedUser.sender_role !== 'user' || savedAssistant.sender_role !== 'assistant'
+        || savedUser.content !== userMessage || savedAssistant.content !== assistantMessage
+        || savedAssistant.subject !== conversationSubject
+        || (imageAttachment
+          ? !Buffer.isBuffer(savedUser.image_content)
+            || !savedUser.image_content.equals(imageAttachment.content)
+            || savedUser.image_mime_type !== imageAttachment.mimeType
+            || savedUser.image_name !== imageAttachment.fileName
+          : savedUser.image_content !== null)
+        || (generationRunId && (savedUser.generation_run_id !== generationRunId
+          || savedAssistant.generation_run_id !== generationRunId
+          || savedAssistant.generation_output_id !== generationOutputId))) {
+        throw historyError(409, 'AI_CHAT_IDEMPOTENCY_CONFLICT', 'The message IDs already belong to different conversation content.');
+      }
+    } else {
+      await client.query(
+        `INSERT INTO ai_chat_messages
+           (id, conversation_id, sender_role, content, subject, image_content, image_mime_type,
+            image_name, generation_run_id)
+         VALUES ($1, $2, 'user', $3, '', $4, $5, $6, $7)`,
+        [
+          userMessageId,
+          id,
+          userMessage,
+          imageAttachment?.content ?? null,
+          imageAttachment?.mimeType ?? null,
+          imageAttachment?.fileName ?? null,
+          generationRunId,
+        ],
+      );
+      await client.query(
+        `INSERT INTO ai_chat_messages
+           (id, conversation_id, sender_role, content, subject, generation_run_id, generation_output_id)
+         VALUES ($1, $2, 'assistant', $3, $4, $5, $6)`,
+        [assistantMessageId, id, assistantMessage, conversationSubject, generationRunId, generationOutputId],
+      );
+    }
     await client.query(
       `UPDATE ai_chat_conversations
           SET subject = CASE WHEN $2 = '' THEN subject ELSE $2 END,
@@ -225,6 +433,18 @@ async function saveConversationTurn(auth, { conversationId, message, reply, subj
         WHERE id = $1`,
       [id, conversationSubject],
     );
+    if (generationRunId) {
+      await contentProvenance.persistChatTurnLineage({
+        actor: auth,
+        conversationId: id,
+        runId: generationRunId,
+        attemptId: generationAttemptId,
+        outputId: generationOutputId,
+        userMessageId,
+        assistantMessageId,
+        client,
+      });
+    }
     await client.query('COMMIT');
     return { conversationId: id, userMessageId, assistantMessageId };
   } catch (error) {
@@ -292,11 +512,26 @@ async function importLegacyConversations(auth, input) {
       if (!created.rows[0]) continue;
       imported += 1;
       for (const message of conversation.messages) {
+        const messageId = randomUUID();
         await client.query(
           `INSERT INTO ai_chat_messages (id, conversation_id, sender_role, content, subject)
            VALUES ($1, $2, $3, $4, $5)`,
-          [randomUUID(), id, message.role, message.content, message.subject],
+          [messageId, id, message.role, message.content, message.subject],
         );
+        await contentProvenance.createArtifactForTarget({
+          ownerUserId: auth.userId,
+          targetKind: 'ai_chat_messages',
+          targetId: messageId,
+          contentHash: hashContent(message.content),
+          contentSnapshot: {
+            format: 'chat-message-v1',
+            senderRole: message.role,
+            contentHash: hashContent(message.content),
+          },
+          initialChangeKind: 'copied',
+          initialProvenanceStatus: 'unknown_legacy',
+          client,
+        });
       }
     }
     await client.query('COMMIT');
@@ -312,6 +547,7 @@ async function importLegacyConversations(auth, input) {
 module.exports = {
   deleteConversation,
   getConversation,
+  getConversationForContext,
   getConversationImage,
   importLegacyConversations,
   listConversations,

@@ -78,10 +78,12 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
 
   const saveExam = async (updated: SavedExam, status: 'draft' | 'ready') => {
     const nextExam = { ...updated, status };
-    if (await persist(nextExam, status === 'ready' ? 'Đề đã sẵn sàng sử dụng.' : 'Đã lưu bản nháp.')) {
+    const saved = await persist(nextExam, status === 'ready' ? 'Đề đã sẵn sàng sử dụng.' : 'Đã lưu bản nháp.');
+    if (saved) {
       setSelectedExam(null);
       setStartWithStructureSetup(false);
     }
+    return saved;
   };
 
   const createExam = () => {
@@ -192,12 +194,17 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
         <ExamEditor
           key={selectedExam.id}
           exam={selectedExam}
+          showProvenance={exams.some((exam) => exam.id === selectedExam.id)}
           startWithStructureSetup={startWithStructureSetup}
           onClose={() => {
             setSelectedExam(null);
             setStartWithStructureSetup(false);
           }}
           onSave={saveExam}
+          onAssessmentRestored={(restored) => {
+            setExams((current) => [restored, ...current.filter((item) => item.id !== restored.id)]);
+            setSelectedExam(restored);
+          }}
         />
       )}
     </main>

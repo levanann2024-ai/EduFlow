@@ -19,7 +19,9 @@ const REQUIRED_MIGRATIONS = [
   '003_school_membership_invariant',
   '009_homeroom_class_subjects',
   '041_school_management',
+  '051_student_numbers',
 ];
+const vietnameseNameCollator = new Intl.Collator('vi');
 
 function assertEnabled() {
   if (process.env.NODE_ENV === 'production') {
@@ -39,7 +41,7 @@ function readRoster(rosterPath) {
 
   const emails = new Set();
   const names = new Set();
-  return parsed.map((entry) => {
+  const roster = parsed.map((entry) => {
     if (
       !entry
       || typeof entry.fullName !== 'string'
@@ -63,6 +65,30 @@ function readRoster(rosterPath) {
     names.add(normalizedName);
     return { fullName, email };
   });
+  if (!roster.some(({ fullName }) => fullName.toLocaleLowerCase('vi') === 'lê văn an')) {
+    throw new Error('Roster must include Lê Văn An as the first student-number assignment.');
+  }
+  const lastNameToken = (fullName) => fullName.trim().split(/\s+/).pop() ?? '';
+  return roster.sort((first, second) => {
+    const firstIsStartingStudent = first.fullName.toLocaleLowerCase('vi') === 'lê văn an';
+    const secondIsStartingStudent = second.fullName.toLocaleLowerCase('vi') === 'lê văn an';
+    if (firstIsStartingStudent !== secondIsStartingStudent) return firstIsStartingStudent ? -1 : 1;
+    return vietnameseNameCollator.compare(lastNameToken(first.fullName), lastNameToken(second.fullName))
+      || vietnameseNameCollator.compare(first.fullName, second.fullName);
+  });
+}
+
+async function allocateStudentNumber(client, schoolId) {
+  const result = await client.query(
+    `UPDATE schools
+        SET student_number_counter = student_number_counter + 1
+      WHERE id = $1 AND status = 'active' AND student_number_counter < 9999
+      RETURNING student_number_counter`,
+    [schoolId],
+  );
+  const sequence = result.rows[0]?.student_number_counter;
+  if (!sequence) throw new Error('The school has exhausted its 91xxxx student-number range.');
+  return `91${String(sequence).padStart(4, '0')}`;
 }
 
 function generateTemporaryPassword() {
@@ -79,8 +105,8 @@ function csvCell(value) {
 
 function writePrivateCredentials(filePath, rows) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-  const header = ['Họ và tên', 'Email', 'Mật khẩu tạm'];
-  const csv = `\uFEFF${[header, ...rows.map(({ fullName, email, password }) => [fullName, email, password])]
+  const header = ['Họ và tên', 'Mã học sinh', 'Email', 'Mật khẩu tạm'];
+  const csv = `\uFEFF${[header, ...rows.map(({ fullName, studentNumber, email, password }) => [fullName, studentNumber, email, password])]
     .map((row) => row.map(csvCell).join(','))
     .join('\r\n')}\r\n`;
   let created = false;
@@ -300,7 +326,7 @@ async function provision(roster, credentialsPath) {
         }
 
         const profile = await client.query(
-          `SELECT membership_id, school_id
+          `SELECT membership_id, school_id, student_number
              FROM student_profiles
             WHERE user_id = $1
             FOR UPDATE`,
@@ -311,11 +337,22 @@ async function provision(roster, credentialsPath) {
           throw new Error(`Student profile conflicts with the target school for ${student.email}; no data was changed.`);
         }
         if (!profile.rowCount) {
+          const studentNumber = await allocateStudentNumber(client, classroom.school_id);
           await client.query(
-            `INSERT INTO student_profiles (user_id, membership_id, school_id, grade)
-             VALUES ($1, $2, $3, $4)`,
-            [account.id, membership.id, classroom.school_id, classroom.grade],
+            `INSERT INTO student_profiles (user_id, membership_id, school_id, grade, student_number)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [account.id, membership.id, classroom.school_id, classroom.grade, studentNumber],
           );
+          student.studentNumber = studentNumber;
+        } else if (!profile.rows[0].student_number) {
+          const studentNumber = await allocateStudentNumber(client, classroom.school_id);
+          await client.query(
+            'UPDATE student_profiles SET student_number = $2 WHERE user_id = $1',
+            [account.id, studentNumber],
+          );
+          student.studentNumber = studentNumber;
+        } else {
+          student.studentNumber = profile.rows[0].student_number;
         }
 
         const classMembership = await client.query(
@@ -341,6 +378,10 @@ async function provision(roster, credentialsPath) {
       }
 
       if (newCredentials.length) {
+        const studentsByEmail = new Map(roster.map((student) => [student.email, student]));
+        newCredentials.forEach((credential) => {
+          credential.studentNumber = studentsByEmail.get(credential.email)?.studentNumber ?? '';
+        });
         writePrivateCredentials(credentialsPath, newCredentials);
         credentialsWritten = true;
       }

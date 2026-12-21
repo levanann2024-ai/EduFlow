@@ -5,6 +5,34 @@ const { Pool } = require('pg');
 
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
+async function preflightGenerationArtifactMapping(client) {
+  const conflicts = await client.query(
+    `SELECT output.id
+       FROM content_generation_outputs output
+       LEFT JOIN content_generation_runs run ON run.id = output.run_id
+       LEFT JOIN content_generation_attempts attempt
+         ON attempt.id = output.attempt_id AND attempt.run_id = output.run_id
+       LEFT JOIN content_provenance_artifacts artifact
+         ON artifact.id = output.artifact_id
+       LEFT JOIN content_revisions revision
+         ON revision.id = output.revision_id
+      WHERE run.id IS NULL
+         OR attempt.id IS NULL
+         OR artifact.id IS NULL
+         OR revision.id IS NULL
+         OR run.actor_user_id IS DISTINCT FROM output.actor_user_id
+         OR attempt.status IS DISTINCT FROM 'succeeded'
+         OR artifact.owner_user_id IS DISTINCT FROM output.actor_user_id
+         OR revision.item_id IS DISTINCT FROM output.item_id
+         OR revision.artifact_id IS DISTINCT FROM output.artifact_id
+         OR revision.created_by IS DISTINCT FROM output.actor_user_id
+      LIMIT 1`,
+  );
+  if (conflicts.rows[0]) {
+    throw new Error('Migration stopped: existing generation outputs violate provenance ownership or lineage constraints.');
+  }
+}
+
 async function preflightSchoolManagement(client) {
   const blankYearRows = await client.query(
     `SELECT count(*)::int AS count
@@ -107,6 +135,120 @@ async function preflightSchoolManagement(client) {
   };
   if (Object.values(conflicts).some((count) => count > 0)) {
     throw new Error(`Migration stopped: 039 school-management data conflicts require review: ${JSON.stringify(conflicts)}.`);
+  }
+  return conflicts;
+}
+
+async function preflightStudentNumbers(client) {
+  const duplicateNumbers = await client.query(
+    `SELECT count(*)::int AS count
+       FROM (
+         SELECT school_id, student_number
+           FROM student_profiles
+          WHERE student_number IS NOT NULL AND btrim(student_number) <> ''
+          GROUP BY school_id, student_number
+         HAVING count(*) > 1
+       ) duplicates`,
+  );
+  const conflictingRosterNumbers = await client.query(
+    `SELECT count(*)::int AS count
+       FROM student_profiles sp
+      WHERE sp.student_number IS NOT NULL
+        AND EXISTS (
+          SELECT 1
+            FROM classes c
+            JOIN academic_years ay
+              ON ay.id = c.academic_year_id AND ay.school_id = c.school_id
+            JOIN class_memberships cm
+              ON cm.class_id = c.id AND cm.school_id = c.school_id
+           WHERE cm.student_user_id = sp.user_id
+             AND cm.status = 'active'
+             AND upper(trim(c.code)) = '11A2'
+             AND ay.name = '2026-2027'
+             AND c.status = 'active'
+        )
+        AND NOT (
+          sp.student_number = '910001'
+          AND EXISTS (
+            SELECT 1
+              FROM users u
+              JOIN classes c
+                ON c.school_id = sp.school_id
+              JOIN academic_years ay
+                ON ay.id = c.academic_year_id AND ay.school_id = c.school_id
+              JOIN class_memberships cm
+                ON cm.class_id = c.id AND cm.school_id = c.school_id
+               AND cm.student_user_id = u.id
+             WHERE u.id = sp.user_id
+               AND lower(trim(u.full_name)) = lower('Lê Văn An')
+               AND cm.status = 'active'
+               AND upper(trim(c.code)) = '11A2'
+               AND ay.name = '2026-2027'
+               AND c.status = 'active'
+          )
+        )`,
+  );
+  const reservedNumberConflicts = await client.query(
+    `SELECT count(*)::int AS count
+       FROM student_profiles sp
+      WHERE sp.student_number ~ '^91[0-9]{4}$'
+        AND EXISTS (
+          SELECT 1
+            FROM classes c
+            JOIN academic_years ay
+              ON ay.id = c.academic_year_id AND ay.school_id = c.school_id
+           WHERE c.school_id = sp.school_id
+             AND upper(trim(c.code)) = '11A2'
+             AND ay.name = '2026-2027'
+             AND c.status = 'active'
+        )
+        AND NOT (
+          sp.student_number = '910001'
+          AND EXISTS (
+            SELECT 1
+              FROM users u
+              JOIN class_memberships cm
+                ON cm.student_user_id = u.id AND cm.school_id = sp.school_id
+              JOIN classes c
+                ON c.id = cm.class_id AND c.school_id = cm.school_id
+              JOIN academic_years ay
+                ON ay.id = c.academic_year_id AND ay.school_id = c.school_id
+             WHERE u.id = sp.user_id
+               AND lower(trim(u.full_name)) = lower('Lê Văn An')
+               AND cm.status = 'active'
+               AND upper(trim(c.code)) = '11A2'
+               AND ay.name = '2026-2027'
+               AND c.status = 'active'
+          )
+        )`,
+  );
+  const ambiguousFirstStudent = await client.query(
+    `SELECT count(*)::int AS count
+       FROM (
+         SELECT c.school_id
+           FROM classes c
+           JOIN academic_years ay
+             ON ay.id = c.academic_year_id AND ay.school_id = c.school_id
+           JOIN class_memberships cm
+             ON cm.class_id = c.id AND cm.school_id = c.school_id
+           JOIN users u ON u.id = cm.student_user_id
+          WHERE cm.status = 'active'
+            AND upper(trim(c.code)) = '11A2'
+            AND ay.name = '2026-2027'
+            AND c.status = 'active'
+            AND lower(trim(u.full_name)) = lower('Lê Văn An')
+          GROUP BY c.school_id
+         HAVING count(DISTINCT u.id) > 1
+       ) ambiguous`,
+  );
+  const conflicts = {
+    duplicateStudentNumbers: duplicateNumbers.rows[0].count,
+    prefilled11A2StudentNumbers: conflictingRosterNumbers.rows[0].count,
+    conflicting91SeriesNumbers: reservedNumberConflicts.rows[0].count,
+    duplicateLeVanAnRosterEntries: ambiguousFirstStudent.rows[0].count,
+  };
+  if (Object.values(conflicts).some((count) => count > 0)) {
+    throw new Error(`Migration stopped: student-number conflicts require review: ${JSON.stringify(conflicts)}.`);
   }
   return conflicts;
 }
@@ -447,6 +589,97 @@ const MIGRATIONS = [
     file: path.join(__dirname, '..', 'db', 'migrations', '049_user_onboarding_progress.sql'),
     preflight: null,
   },
+  {
+    name: '050_learning_resource_rights',
+    file: path.join(__dirname, '..', 'db', 'migrations', '050_learning_resource_rights.sql'),
+    preflight: null,
+  },
+  {
+    name: '051_student_numbers',
+    file: path.join(__dirname, '..', 'db', 'migrations', '051_student_numbers.sql'),
+    lockTables: ['schools', 'student_profiles', 'class_memberships'],
+    preflight: preflightStudentNumbers,
+  },
+  {
+    name: '052_learning_resource_versions',
+    file: path.join(__dirname, '..', 'db', 'migrations', '052_learning_resource_versions.sql'),
+    lockTables: ['class_learning_resources', 'class_learning_resource_files'],
+    preflight: null,
+  },
+  {
+    name: '053_content_provenance',
+    file: path.join(__dirname, '..', 'db', 'migrations', '053_content_provenance.sql'),
+    lockTables: [
+      'class_learning_resources',
+      'class_learning_resource_versions',
+      'teacher_lesson_drafts',
+      'teacher_assessments',
+      'ai_chat_messages',
+    ],
+    preflight: null,
+  },
+  {
+    name: '054_content_revision_immutability',
+    file: path.join(__dirname, '..', 'db', 'migrations', '054_content_revision_immutability.sql'),
+    lockTables: ['content_revisions'],
+    preflight: null,
+  },
+  {
+    name: '055_generation_run_artifacts',
+    file: path.join(__dirname, '..', 'db', 'migrations', '055_generation_run_artifacts.sql'),
+    lockTables: ['content_provenance_artifacts', 'content_generation_runs', 'content_generation_outputs'],
+    preflight: preflightGenerationArtifactMapping,
+  },
+  {
+    name: '056_question_generation_output_payload',
+    file: path.join(__dirname, '..', 'db', 'migrations', '056_question_generation_output_payload.sql'),
+    lockTables: ['content_generation_runs', 'content_generation_outputs'],
+    preflight: null,
+  },
+  {
+    name: '057_chat_application_context_provenance',
+    file: path.join(__dirname, '..', 'db', 'migrations', '057_chat_application_context_provenance.sql'),
+    lockTables: ['generation_source_resolutions', 'generation_attempt_inputs', 'content_generation_attempts'],
+    preflight: null,
+  },
+  {
+    name: '058_chat_conversation_lifecycle',
+    file: path.join(__dirname, '..', 'db', 'migrations', '058_chat_conversation_lifecycle.sql'),
+    lockTables: [
+      'ai_chat_conversations',
+      'ai_chat_messages',
+      'content_generation_runs',
+      'content_generation_outputs',
+      'content_revision_relations',
+    ],
+    preflight: null,
+  },
+  {
+    name: '059_learning_resource_textbook_metadata',
+    file: path.join(__dirname, '..', 'db', 'migrations', '059_learning_resource_textbook_metadata.sql'),
+    lockTables: ['class_learning_resource_files'],
+    preflight: null,
+  },
+  {
+    name: '060_question_revision_history',
+    file: path.join(__dirname, '..', 'db', 'migrations', '060_question_revision_history.sql'),
+    lockTables: ['content_revisions', 'content_revision_members'],
+    preflight: null,
+  },
+  {
+    name: '061_shared_learning_resource_blobs_and_snapshots',
+    file: path.join(__dirname, '..', 'db', 'migrations', '061_shared_learning_resource_blobs_and_snapshots.sql'),
+    lockTables: [
+      'class_learning_resource_files',
+      'class_learning_resource_assets',
+      'class_learning_resource_versions',
+      'teacher_lesson_draft_assets',
+      'teacher_lesson_drafts',
+      'teacher_assessments',
+      'content_question_revision_snapshots',
+    ],
+    preflight: null,
+  },
 ];
 
 const CORE_TABLES = [
@@ -474,13 +707,33 @@ const APPLICATION_TABLES = [
   'class_assignment_submission_files',
   'class_learning_resources',
   'class_learning_resource_files',
+  'class_learning_resource_versions',
+  'class_learning_resource_textbook_metadata',
+  'learning_resource_blobs',
+  'class_learning_resource_content_snapshots',
+  'class_learning_resource_snapshot_assets',
+  'content_provenance_artifacts',
+  'content_items',
+  'content_revisions',
+  'content_revision_members',
+  'content_revision_relations',
+  'content_revision_sources',
+  'content_generation_runs',
+  'content_generation_attempts',
+  'content_generation_outputs',
+  'provenance_source_claims',
+  'generation_source_resolutions',
+  'generation_attempt_inputs',
   'class_learning_resource_chapters',
   'class_learning_resource_assets',
   'teacher_lesson_drafts',
   'teacher_lesson_draft_assets',
+  'teacher_lesson_draft_content_snapshots',
+  'teacher_lesson_draft_snapshot_assets',
   'class_subjects',
   'class_homeroom_assignments',
   'teacher_assessments',
+  'teacher_assessment_content_snapshots',
   'teacher_exam_rooms',
   'teacher_exam_sessions',
   'teacher_exam_events',
@@ -505,8 +758,91 @@ const APPLICATION_TABLES = [
   'school_subjects',
 ];
 
+function splitMigrationStatements(sql) {
+  const statements = [];
+  let statement = '';
+  let quote = null;
+  let dollarTag = null;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < sql.length; index += 1) {
+    const character = sql[index];
+    const next = sql[index + 1];
+
+    if (lineComment) {
+      statement += character;
+      if (character === '\n') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      statement += character;
+      if (character === '*' && next === '/') {
+        statement += next;
+        index += 1;
+        blockComment = false;
+      }
+      continue;
+    }
+    if (dollarTag) {
+      if (sql.startsWith(dollarTag, index)) {
+        statement += dollarTag;
+        index += dollarTag.length - 1;
+        dollarTag = null;
+      } else {
+        statement += character;
+      }
+      continue;
+    }
+    if (quote) {
+      statement += character;
+      if (character === quote && next === quote) {
+        statement += next;
+        index += 1;
+      } else if (character === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (character === '-' && next === '-') {
+      statement += character + next;
+      index += 1;
+      lineComment = true;
+      continue;
+    }
+    if (character === '/' && next === '*') {
+      statement += character + next;
+      index += 1;
+      blockComment = true;
+      continue;
+    }
+    if (character === '\'' || character === '"') {
+      quote = character;
+      statement += character;
+      continue;
+    }
+    if (character === '$') {
+      const match = sql.slice(index).match(/^\$(?:[a-z_][a-z0-9_]*)?\$/i);
+      if (match) {
+        dollarTag = match[0];
+        statement += dollarTag;
+        index += dollarTag.length - 1;
+        continue;
+      }
+    }
+    if (character === ';') {
+      if (statement.trim()) statements.push(statement.trim());
+      statement = '';
+      continue;
+    }
+    statement += character;
+  }
+  if (statement.trim()) statements.push(statement.trim());
+  return statements;
+}
+
 function assertMigrationStatements(sql, migrationName) {
-  const statements = sql.split(';').map((statement) => statement.trim()).filter(Boolean);
+  const statements = splitMigrationStatements(sql);
   const allowed = [
     /^CREATE (TABLE|(?:UNIQUE )?INDEX)\b/i,
     /^ALTER TABLE [a-z0-9_.]+\s+(ADD|DROP|ALTER)\b/i,
@@ -526,6 +862,14 @@ function assertMigrationStatements(sql, migrationName) {
     /^INSERT INTO school_subjects \(id, school_id, name\)\s+SELECT DISTINCT ON \(/i,
     /^UPDATE class_subjects cs\s+SET school_subject_id = ss\.id\s+FROM school_subjects ss\b/i,
     /^UPDATE teacher_class_assignments tca\s+SET school_subject_id = ss\.id\s+FROM school_subjects ss\b/i,
+    /^UPDATE schools school\s+SET student_number_counter = GREATEST\(/i,
+    /^UPDATE student_profiles profile\s+SET student_number = '91' \|\| lpad\(roster\.roster_order::text, 4, '0'\)\s+FROM \(\s+WITH eligible_students AS \(/i,
+    /^INSERT INTO class_learning_resource_versions \([\s\S]*\)\s+SELECT gen_random_uuid\(\), r\.id, 1, r\.teacher_user_id,[\s\S]*ON CONFLICT \(resource_id, version_no\) DO NOTHING$/i,
+    /^CREATE (?:OR REPLACE )?FUNCTION (content_provenance_question_item_id|content_provenance_remap_question_array|content_provenance_remap_assessment_sections|content_provenance_remap_assessment_payload|content_provenance_guard_artifact_target|content_provenance_guard_revision_parent|content_provenance_guard_lineage_relation|content_provenance_guard_generation_output|content_provenance_reject_revision_mutation|content_provenance_guard_generation_run_artifact|content_provenance_guard_generation_output_mapping|content_provenance_assert_generation_run_artifact|content_provenance_guard_generation_run_delete)\([\s\S]*\)\s+RETURNS [a-z ]+[\s\S]*LANGUAGE (sql|plpgsql)[\s\S]*AS \$content_provenance\$[\s\S]*\$content_provenance\$$/i,
+    /^DROP TRIGGER IF EXISTS content_revisions_immutable_guard ON content_revisions$/i,
+    /^CREATE (?:CONSTRAINT )?TRIGGER (class_learning_resources_provenance_target_guard|teacher_lesson_drafts_provenance_target_guard|teacher_assessments_provenance_target_guard|ai_chat_messages_provenance_target_guard|content_revisions_parent_guard|content_revisions_immutable_guard|content_revision_relations_dag_guard|content_generation_outputs_attempt_guard|content_provenance_generation_run_artifact_guard|content_generation_runs_provenance_target_guard|content_generation_runs_provenance_delete_guard|content_generation_outputs_mapping_guard|content_generation_runs_artifact_consistency_guard|content_provenance_artifacts_generation_run_consistency_guard)\s+(?:BEFORE|AFTER) [\s\S]*ON (class_learning_resources|teacher_lesson_drafts|teacher_assessments|ai_chat_messages|content_revisions|content_revision_relations|content_generation_outputs|content_generation_runs|content_provenance_artifacts)\s+[\s\S]*FOR EACH ROW EXECUTE FUNCTION content_provenance_[a-z0-9_]+\(\)$/i,
+    /^INSERT INTO (content_provenance_artifacts|content_items|content_revisions|content_revision_members)\b/i,
+    /^UPDATE (class_learning_resources|teacher_lesson_drafts|teacher_assessments|ai_chat_messages)\b/i,
   ];
   if (
     statements.length === 0
@@ -726,5 +1070,6 @@ module.exports = {
   migrationChecksum,
   migrationNames: MIGRATIONS.map(({ name }) => name),
   migrate,
+  preflightGenerationArtifactMapping,
   preflightSchoolManagement,
 };

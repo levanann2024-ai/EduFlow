@@ -68,12 +68,19 @@ test('teacher chat context combines assigned classes and work without exposing s
       assignments: { overdueMissing: 1 },
     })),
     listClassLearningResources: async () => [{
+      id: 'teacher-resource-1',
+      provenanceVersionId: 'teacher-resource-version-1',
+      provenanceVersionNo: 7,
+      created_at: '2026-11-01T11:00:00.000Z',
       subject: 'Toán',
       academic_year: '2026-2027',
       semester: 'Kỳ 1',
       title: 'Tài liệu hàm số',
       content: 'Nội dung bài học',
       note: 'Đọc trước',
+      source_type: 'self_authored',
+      copyright_status: 'teacher_declared',
+      ai_processing_allowed: true,
     }],
     listTeacherAssessments: async (_requestAuth, kind) => kind === 'exam'
       ? [{ title: 'Đề giữa kỳ', subject: 'Toán', questions: [{ type: 'multiple-choice', question: '1 + 1?', correctAnswer: '2' }] }]
@@ -101,6 +108,42 @@ test('teacher chat context combines assigned classes and work without exposing s
   assert.equal(context.savedAssessments.length, 2);
   assert.equal(context.examRooms[0].title, 'Kiểm tra giữa kỳ');
   assert.equal(context.learningResources[0].content, 'Nội dung bài học');
+  assert.deepEqual(context.provenanceSources.learningResources, [{
+    resourceId: 'teacher-resource-1',
+    versionId: 'teacher-resource-version-1',
+    version: '7',
+    updatedAt: '2026-11-01T11:00:00.000Z',
+  }]);
+  assert.equal(Object.keys(context).includes('provenanceSources'), false);
+  assert.equal(JSON.stringify(context).includes('teacher-resource-version-1'), false);
   assert.equal('studentName' in context.classPerformance[0], false);
   assert.equal('email' in context.classPerformance[0], false);
+});
+
+test('teacher chat context excludes resources without current AI permission', async () => {
+  const getContext = createTeacherChatContextService({
+    listClasses: async () => [{
+      id: 'class-1',
+      name: 'Lớp 11A2',
+      code: '11A2',
+      grade: '11',
+      academic_year: '2026-2027',
+      is_homeroom: false,
+      homeroom_subject: null,
+    }],
+    listTeacherClassSubjects: async () => ['Toán'],
+    getTimetable: async () => ({ timetable: {}, entries: [], upcomingWork: [] }),
+    listClassAssignments: async () => [],
+    getGradebook: async () => [],
+    listClassLearningResources: async () => [
+      { title: 'Được phép', content: 'Dùng được', source_type: 'self_authored', copyright_status: 'teacher_declared', ai_processing_allowed: true },
+      { title: 'Chưa rõ quyền', content: 'Không gửi', source_type: 'unknown', copyright_status: 'unknown', ai_processing_allowed: false },
+    ],
+    listTeacherAssessments: async () => [],
+    listTeacherExamRooms: async () => [],
+  });
+
+  const context = await getContext({ userId: 'teacher-1', role: 'lecturer' });
+
+  assert.deepEqual(context.learningResources.map((resource) => resource.title), ['Được phép']);
 });

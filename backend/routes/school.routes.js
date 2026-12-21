@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const { getPool } = require('../db/pool');
+const { createPdfExport } = require('../services/pdfExport.service');
 const {
   requireAccountReady,
   requireAuthForSchoolReads,
@@ -17,6 +18,8 @@ const {
   createClassLearningResourceAsset,
   createClassLearningResourceChapter,
   createClassLearningResourceFile,
+  previewClassLearningResourceTextbookMetadata,
+  previewTeacherTextbookMetadata,
   createTeacherLessonDraft,
   createTeacherLessonDraftAsset,
   deleteClassLearningResource,
@@ -42,6 +45,9 @@ const {
   getClassLearningResource,
   getClassLearningResourceAsset,
   getTeacherLessonDraft,
+  getTeacherLessonDraftProvenance,
+  listTeacherLessonDraftContentVersions,
+  listTeacherLessonDraftRevisions,
   getTeacherLessonDraftAsset,
   getClassGradebook,
   getClassGradebookSummary,
@@ -51,6 +57,9 @@ const {
   listClassStudentAssignmentSummaries,
   listClassLearningResources,
   listClassLearningResourceSummaries,
+  listClassLearningResourceFileVersions,
+  listClassLearningResourceContentVersions,
+  restoreClassLearningResourceContentVersion,
   listClassLearningResourceChapters,
   listClassStudents,
   listStudentExamRooms,
@@ -68,6 +77,9 @@ const {
   listStudentSubjectAverages,
   listTeacherClassSubjects,
   listTeacherAssessments,
+  listTeacherAssessmentContentVersions,
+  restoreTeacherAssessmentContentVersion,
+  getTeacherAssessmentProvenance,
   listTeacherExamRooms,
   listTeacherExamRoomIds,
   publishTeacherExamRoomGrades,
@@ -127,7 +139,7 @@ const studentLearningActivity = createStudentLearningActivityService(getPool);
 const resourceFileUpload = multer({
   storage: multer.memoryStorage(),
   defParamCharset: 'utf8',
-  limits: { fileSize: 50 * 1024 * 1024, files: 1, fields: 12, parts: 13 },
+  limits: { fileSize: 50 * 1024 * 1024, files: 1, fields: 24, parts: 25 },
 });
 const lessonImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -180,6 +192,13 @@ const mobileExamCheckLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { success: false, message: 'Quá nhiều lần kiểm tra mã ảnh. Vui lòng thử lại sau.' },
+});
+const textbookPdfPreviewLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 6,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, code: 'SCHOOL_TEXTBOOK_PREVIEW_RATE_LIMITED', message: 'Quá nhiều lần phân tích PDF. Vui lòng thử lại sau.' },
 });
 
 function asyncRoute(handler) {
@@ -507,6 +526,36 @@ router.post('/notifications/read-state', asyncRoute(async (req, res) => {
 router.post('/notifications/read', asyncRoute(async (req, res) => {
   const readIds = await notifications.markNotificationsRead(req.auth, req.body?.ids);
   return res.json({ success: true, readIds });
+}));
+
+router.get('/teacher/assessments/:kind/:clientId/provenance', asyncRoute(async (req, res) => {
+  const provenance = await getTeacherAssessmentProvenance(
+    req.auth,
+    req.params.kind,
+    req.params.clientId,
+    req.query,
+  );
+  return res.json({ success: true, ...provenance });
+}));
+
+router.get('/teacher/assessments/:kind/:clientId/content-versions', asyncRoute(async (req, res) => {
+  const versions = await listTeacherAssessmentContentVersions(
+    req.auth,
+    req.params.kind,
+    req.params.clientId,
+  );
+  return res.json({ success: true, versions });
+}));
+
+router.post('/teacher/assessments/:kind/:clientId/content-versions/:snapshotId/restore', asyncRoute(async (req, res) => {
+  const snapshotId = requireUuid(req.params.snapshotId, 'snapshotId');
+  const assessment = await restoreTeacherAssessmentContentVersion(
+    req.auth,
+    req.params.kind,
+    req.params.clientId,
+    snapshotId,
+  );
+  return res.json({ success: true, assessment });
 }));
 
 router.get('/teacher/assessments/:kind', asyncRoute(async (req, res) => {
@@ -860,6 +909,48 @@ router.get('/classes/:classId/resource-summaries', asyncRoute(async (req, res) =
   return res.json({ success: true, resources });
 }));
 
+router.post('/exports/pdf',
+  requireAuthForSchoolReads,
+  requireAccountReady,
+  requirePersistentAccount,
+  requireRole('lecturer'),
+  asyncRoute(async (req, res) => {
+  const exported = await createPdfExport(req.body ?? {});
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Length', String(exported.bytes.length));
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(exported.fileName)}`);
+  return res.send(Buffer.from(exported.bytes));
+}));
+
+router.get('/classes/:classId/resources/:resourceId/versions', asyncRoute(async (req, res) => {
+  const classId = requireUuid(req.params.classId, 'classId');
+  const resourceId = requireUuid(req.params.resourceId, 'resourceId');
+  const history = await listClassLearningResourceFileVersions(req.auth, classId, resourceId);
+  return res.json({ success: true, ...history });
+}));
+
+router.get('/classes/:classId/resources/:resourceId/content-versions', asyncRoute(async (req, res) => {
+  const classId = requireUuid(req.params.classId, 'classId');
+  const resourceId = requireUuid(req.params.resourceId, 'resourceId');
+  const history = await listClassLearningResourceContentVersions(req.auth, classId, resourceId);
+  return res.json({ success: true, ...history });
+}));
+
+router.post('/classes/:classId/resources/:resourceId/content-versions/:snapshotId/restore', asyncRoute(async (req, res) => {
+  const classId = requireUuid(req.params.classId, 'classId');
+  const resourceId = requireUuid(req.params.resourceId, 'resourceId');
+  const snapshotId = requireUuid(req.params.snapshotId, 'snapshotId');
+  const restored = await restoreClassLearningResourceContentVersion(
+    req.auth,
+    classId,
+    resourceId,
+    snapshotId,
+  );
+  return res.json({ success: true, ...restored });
+}));
+
 router.get('/classes/:classId/resources/:resourceId', asyncRoute(async (req, res) => {
   const classId = requireUuid(req.params.classId, 'classId');
   const resourceId = requireUuid(req.params.resourceId, 'resourceId');
@@ -972,6 +1063,17 @@ router.delete('/classes/:classId/resources/:resourceId', asyncRoute(async (req, 
   return res.json({ success: true, ...result });
 }));
 
+router.post('/classes/:classId/resources/textbook-metadata-preview', textbookPdfPreviewLimiter, parseResourceFile, asyncRoute(async (req, res) => {
+  const classId = requireUuid(req.params.classId, 'classId');
+  const metadata = await previewClassLearningResourceTextbookMetadata(req.auth, classId, req.file);
+  return res.json({ success: true, metadata });
+}));
+
+router.post('/resources/textbook-metadata-preview', requireRole('lecturer'), textbookPdfPreviewLimiter, parseResourceFile, asyncRoute(async (req, res) => {
+  const metadata = await previewTeacherTextbookMetadata(req.auth, req.file);
+  return res.json({ success: true, metadata });
+}));
+
 router.post('/classes/:classId/resources/upload', parseResourceFile, asyncRoute(async (req, res) => {
   const classId = requireUuid(req.params.classId, 'classId');
   const resource = await createClassLearningResourceFile(req.auth, classId, req.body ?? {}, req.file);
@@ -987,6 +1089,24 @@ router.get('/teacher/lesson-drafts/:draftId', asyncRoute(async (req, res) => {
   const draftId = requireUuid(req.params.draftId, 'draftId');
   const draft = await getTeacherLessonDraft(req.auth, draftId);
   return res.json({ success: true, draft });
+}));
+
+router.get('/teacher/lesson-drafts/:draftId/provenance', asyncRoute(async (req, res) => {
+  const draftId = requireUuid(req.params.draftId, 'draftId');
+  const provenance = await getTeacherLessonDraftProvenance(req.auth, draftId);
+  return res.json({ success: true, ...provenance });
+}));
+
+router.get('/teacher/lesson-drafts/:draftId/provenance/revisions', asyncRoute(async (req, res) => {
+  const draftId = requireUuid(req.params.draftId, 'draftId');
+  const history = await listTeacherLessonDraftRevisions(req.auth, draftId, req.query);
+  return res.json({ success: true, ...history });
+}));
+
+router.get('/teacher/lesson-drafts/:draftId/versions', asyncRoute(async (req, res) => {
+  const draftId = requireUuid(req.params.draftId, 'draftId');
+  const versions = await listTeacherLessonDraftContentVersions(req.auth, draftId);
+  return res.json({ success: true, ...versions });
 }));
 
 router.put('/teacher/lesson-drafts/:draftId', asyncRoute(async (req, res) => {

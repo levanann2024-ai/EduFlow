@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { getPool } = require('../db/pool');
+const { createContentProvenanceService } = require('./contentProvenance.service');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const YEAR_STATUSES = new Set(['planned', 'active', 'closed', 'legacy']);
@@ -110,7 +111,35 @@ async function requireYear(queryable, schoolId, yearId, { allowClosed = false, l
   return year;
 }
 
-function createAdminSchoolService(poolProvider = getPool) {
+function createAdminSchoolService(
+  poolProvider = getPool,
+  contentProvenance = createContentProvenanceService(poolProvider),
+) {
+  async function markResourceDerivativesForOwner(client, {
+    classId,
+    ownerUserId,
+    teacherUserId = null,
+    subject = null,
+    studentAccessibleOnly = false,
+  }) {
+    const resources = await client.query(
+      `SELECT id
+         FROM class_learning_resources
+        WHERE class_id = $1 AND deleted_at IS NULL
+          AND ($2::uuid IS NULL OR teacher_user_id = $2)
+          AND ($3::text IS NULL OR lower(trim(subject)) = lower(trim($3)))
+          AND (NOT $4::boolean OR access_scope = 'class')
+        ORDER BY id`,
+      [classId, teacherUserId, subject, studentAccessibleOnly],
+    );
+    for (const resource of resources.rows) {
+      await contentProvenance.markResourceDerivativesReviewRequired(resource.id, {
+        client,
+        ownerUserId,
+      });
+    }
+  }
+
   async function listSchools(auth) {
     if (!auth || auth.role !== 'admin' || !['school', 'system'].includes(auth.adminScope)) {
       throw serviceError(403, 'ADMIN_FORBIDDEN', 'Bạn không có quyền quản lý dữ liệu trường học.');
@@ -599,11 +628,19 @@ function createAdminSchoolService(poolProvider = getPool) {
             WHERE id = $1`,
           [membership.id],
         );
+        await markResourceDerivativesForOwner(client, {
+          classId: classUuid,
+          ownerUserId: userId,
+          studentAccessibleOnly: true,
+        });
         return { ended: true, studentUserId: userId, classId: classUuid };
       }
       if (activeMembership.rows.some((row) => row.class_id === classUuid)) {
         throw serviceError(409, 'ADMIN_MEMBERSHIP_EXISTS', 'Học sinh đã thuộc lớp này trong năm học đang chọn.');
       }
+      const previousClassIds = [...new Set(activeMembership.rows
+        .map((row) => row.class_id)
+        .filter((activeClassId) => activeClassId !== classUuid))];
       await client.query(
         `UPDATE class_memberships
             SET status = 'ended', ended_at = now()
@@ -611,6 +648,13 @@ function createAdminSchoolService(poolProvider = getPool) {
             AND academic_year_id = $3 AND status = 'active'`,
         [userId, schoolId, classRow.academic_year_id],
       );
+      for (const previousClassId of previousClassIds) {
+        await markResourceDerivativesForOwner(client, {
+          classId: previousClassId,
+          ownerUserId: userId,
+          studentAccessibleOnly: true,
+        });
+      }
       const result = await client.query(
         `INSERT INTO class_memberships
            (id, class_id, student_user_id, school_id, academic_year_id, status, joined_at)
@@ -917,6 +961,12 @@ function createAdminSchoolService(poolProvider = getPool) {
           WHERE id = $1 AND revoked_at IS NULL`,
         [id],
       );
+      await markResourceDerivativesForOwner(client, {
+        classId: current.class_id,
+        ownerUserId: current.teacher_user_id,
+        teacherUserId: current.teacher_user_id,
+        subject: current.subject,
+      });
       const result = await client.query(
         `INSERT INTO teacher_class_assignments
            (id, class_id, teacher_user_id, school_id, subject, school_subject_id, assigned_by)
@@ -934,7 +984,7 @@ function createAdminSchoolService(poolProvider = getPool) {
     return transaction(pool, async (client) => {
       const schoolId = await resolveSchoolId(client, auth, requestedSchoolId);
       const active = await client.query(
-        `SELECT tca.id
+        `SELECT tca.id, tca.class_id, tca.teacher_user_id, tca.subject
            FROM teacher_class_assignments tca
            JOIN classes c ON c.id = tca.class_id AND c.school_id = tca.school_id
            JOIN academic_years ay ON ay.id = c.academic_year_id
@@ -954,6 +1004,12 @@ function createAdminSchoolService(poolProvider = getPool) {
         [id, schoolId],
       );
       if (!result.rows[0]) throw serviceError(404, 'ADMIN_ASSIGNMENT_NOT_FOUND', 'Không tìm thấy phân công đang hoạt động.');
+      await markResourceDerivativesForOwner(client, {
+        classId: active.rows[0].class_id,
+        ownerUserId: active.rows[0].teacher_user_id,
+        teacherUserId: active.rows[0].teacher_user_id,
+        subject: active.rows[0].subject,
+      });
       return result.rows[0];
     });
   }

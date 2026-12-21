@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ClipboardList,
   Clock3,
+  ExternalLink,
   FileImage,
   FileText,
   Link2,
@@ -34,7 +35,10 @@ import { authenticatedFetch } from '@/auth/authApi';
 import { useSpeechInput } from '@/hooks/useSpeechInput';
 import { useSavedItems } from './savedItems';
 import { getStudentSubjectSlug } from './studentSubjectRoutes';
-import { isChapterLevelResourceLesson } from '@/utils/classLearningResourceDisplay';
+import {
+  isChapterLevelResourceLesson,
+  isTextbookClassResource,
+} from '@/utils/classLearningResourceDisplay';
 import { getLearningResourceType } from '@/utils/learningResourceTypes';
 import {
   distributeAssignmentPoints,
@@ -733,9 +737,13 @@ export function MyClasses(props: MyClassesProps) {
     () => selectedGroup?.resources.filter((resource) => displaySemester(resource.semester) === semester) ?? [],
     [selectedGroup, semester],
   );
+  const textbookResources = useMemo(
+    () => visibleResources.filter(isTextbookClassResource),
+    [visibleResources],
+  );
   const chapterGroups = useMemo(() => {
     const chapters = new Map<string, Map<string, StudentLearningResourceSummary[]>>();
-    visibleResources.forEach((resource) => {
+    visibleResources.filter((resource) => !isTextbookClassResource(resource)).forEach((resource) => {
       const chapter = chapters.get(resource.chapter) ?? new Map<string, StudentLearningResourceSummary[]>();
       const lessonName = isChapterLevelResourceLesson(resource.lesson) ? '' : resource.lesson;
       const lessons = chapter.get(lessonName) ?? [];
@@ -789,6 +797,7 @@ export function MyClasses(props: MyClassesProps) {
     return groups;
   }, [visibleAssignments]);
   const selectedResource = visibleResources.find((resource) => resource.id === selectedResourceId) ?? visibleResources[0] ?? null;
+  const isSelectedTextbook = Boolean(selectedResource && isTextbookClassResource(selectedResource));
   const selectedResourceContent = resourceDetail?.id === selectedResource?.id ? resourceDetail : null;
   const selectedAssignmentSummary = visibleAssignments.find((assignment) => assignment.id === selectedAssignmentId)
     ?? visibleAssignments[0]
@@ -854,6 +863,15 @@ export function MyClasses(props: MyClassesProps) {
     speech.toggle();
   };
   const selectedResourceIdForDetail = activeTab === 'lesson' ? selectedResource?.id : undefined;
+  const selectStudentResource = (resource: StudentLearningResourceSummary) => {
+    setSelectedResourceId(resource.id);
+    setSelectedAssignmentId(null);
+    if (!isDemo) {
+      void recordStudentLearningActivity('resource_view').catch((activityError: unknown) => {
+        console.error('Could not record student learning-resource activity.', activityError);
+      });
+    }
+  };
 
   useEffect(() => {
     if (!selectedResourceIdForDetail) {
@@ -1380,8 +1398,27 @@ export function MyClasses(props: MyClassesProps) {
             </div>
             {activeTab === 'lesson' && (
               <div id="student-lessons-panel" role="tabpanel" aria-labelledby="student-lessons-tab">
-            {chapterGroups.length ? (
+            {textbookResources.length || chapterGroups.length ? (
               <nav aria-label="Danh sách bài giảng" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
+                {textbookResources.map((resource) => (
+                  <button
+                    key={resource.id}
+                    type="button"
+                    aria-label={`Sách giáo khoa ${resource.title}`}
+                    onClick={() => selectStudentResource(resource)}
+                    className={`flex min-h-12 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left ${
+                      selectedResource?.id === resource.id && !selectedAssignment
+                        ? 'border-blue-300 bg-blue-50 text-blue-900'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-blue-200 hover:bg-blue-50/60'
+                    }`}
+                  >
+                    <BookOpen className="h-5 w-5 shrink-0 text-blue-600" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold">{resource.title}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">Sách giáo khoa · PDF</span>
+                    </span>
+                  </button>
+                ))}
                 {chapterGroups.map(({ chapter, lessons }) => {
                   const chapterExpanded = expandedChapters.has(chapter);
                   return (
@@ -1423,15 +1460,7 @@ export function MyClasses(props: MyClassesProps) {
                                         <li key={resource.id} className="min-w-0">
                                           <button
                                             type="button"
-                                            onClick={() => {
-                                              setSelectedResourceId(resource.id);
-                                              setSelectedAssignmentId(null);
-                                              if (!isDemo) {
-                                                void recordStudentLearningActivity('resource_view').catch((activityError: unknown) => {
-                                                  console.error('Could not record student learning-resource activity.', activityError);
-                                                });
-                                              }
-                                            }}
+                                            onClick={() => selectStudentResource(resource)}
                                             className={`flex min-h-9 min-w-0 w-full items-start gap-2 rounded-md border-l-2 px-2 py-1.5 text-left text-xs ${
                                               selectedResource?.id === resource.id && !selectedAssignment
                                                 ? 'border-blue-600 bg-blue-50 text-blue-900'
@@ -1983,10 +2012,12 @@ export function MyClasses(props: MyClassesProps) {
               </div>
             ) : activeTab === 'lesson' && selectedResource ? (
               <article className="mx-auto max-w-4xl">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h1 className="mt-2 text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">{selectedResource.title}</h1>
-                  </div>
+                <div className={`flex flex-wrap items-start justify-between gap-3 ${isSelectedTextbook ? 'mb-2' : ''}`}>
+                  {!isSelectedTextbook && (
+                    <div>
+                      <h1 className="mt-2 text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">{selectedResource.title}</h1>
+                    </div>
+                  )}
                   <button type="button" onClick={() => void handleSaveResource(selectedResource)} disabled={saved.loading || Boolean(saved.error)} aria-pressed={savedResourceIds.has(selectedResource.id)} aria-label={savedResourceIds.has(selectedResource.id) ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
                     <Star className={`h-4 w-4 ${savedResourceIds.has(selectedResource.id) ? 'fill-amber-400 text-amber-500' : ''}`} />
                     {savedResourceIds.has(selectedResource.id) ? 'Đã lưu' : 'Lưu bài'}
@@ -1994,8 +2025,20 @@ export function MyClasses(props: MyClassesProps) {
                 </div>
                 {selectedResource.note && <p className="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">{selectedResource.note}</p>}
                 {selectedResource.files[0] && (
-                  <section className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <h2 className="break-all text-sm font-semibold text-slate-800">{selectedResource.files[0].name}</h2>
+                  <section className={`rounded-xl border border-slate-200 bg-slate-50 p-4 ${isSelectedTextbook ? 'mt-2' : 'mt-7'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="break-all text-sm font-semibold text-slate-800">{selectedResource.files[0].name}</h2>
+                      {resourceFileUrl && selectedResource.files[0].mediaType === 'application/pdf' && (
+                        <a
+                          href={resourceFileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                        >
+                          <ExternalLink className="h-4 w-4" /> Mở PDF trong tab mới
+                        </a>
+                      )}
+                    </div>
                     {resourceFileLoading && <p className="mt-3 text-sm text-slate-500">Đang tải tệp...</p>}
                     {resourceFileError && <p role="alert" className="mt-3 text-sm text-rose-700">{resourceFileError}</p>}
                     {resourceFileUrl && selectedResource.files[0].mediaType.startsWith('image/') && (
@@ -2003,6 +2046,15 @@ export function MyClasses(props: MyClassesProps) {
                     )}
                     {resourceFileUrl && selectedResource.files[0].mediaType === 'video/mp4' && (
                       <video controls src={resourceFileUrl} className="mt-3 max-h-[70vh] max-w-full rounded-lg" />
+                    )}
+                    {resourceFileUrl && selectedResource.files[0].mediaType === 'application/pdf' && (
+                      <iframe
+                        title={`Xem trước ${isSelectedTextbook ? 'sách giáo khoa' : 'tệp PDF'} ${selectedResource.title}`}
+                        src={resourceFileUrl}
+                        className={`mt-3 w-full rounded-lg border border-slate-200 bg-white ${
+                          isSelectedTextbook ? 'h-[55vh] min-h-[320px] max-h-[560px]' : 'h-[85vh]'
+                        }`}
+                      />
                     )}
                     {resourceFileUrl && (
                       <a href={resourceFileUrl} download={selectedResource.files[0].name} className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">

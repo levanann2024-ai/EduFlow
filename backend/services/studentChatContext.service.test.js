@@ -68,10 +68,17 @@ test('student chat context combines the authenticated student records and weekly
     listLearningResources: async (requestAuth) => {
       assert.equal(requestAuth, auth);
       return [{
+        id: 'student-resource-1',
+        provenanceVersionId: 'student-resource-version-1',
+        provenanceVersionNo: 4,
+        createdAt: '2026-11-01T10:00:00.000Z',
         subject: 'Toán',
         className: 'Lớp 10A1',
         title: 'Hàm số bậc nhất',
         content: 'Tài liệu bài học',
+        source_type: 'self_authored',
+        copyright_status: 'teacher_declared',
+        ai_processing_allowed: true,
       }];
     },
     listExamRooms: async (requestAuth) => {
@@ -91,10 +98,41 @@ test('student chat context combines the authenticated student records and weekly
   assert.equal(context.assignments[0].status, 'Chưa nộp');
   assert.equal(context.officialSubjectAverages[0].average, 8.5);
   assert.equal(context.learningMaterials[0].content, 'Tài liệu bài học');
+  assert.deepEqual(context.provenanceSources.learningMaterials, [{
+    resourceId: 'student-resource-1',
+    versionId: 'student-resource-version-1',
+    version: '4',
+    updatedAt: '2026-11-01T10:00:00.000Z',
+    index: 0,
+  }]);
+  assert.equal(Object.keys(context).includes('provenanceSources'), false);
+  assert.equal(JSON.stringify(context).includes('student-resource-version-1'), false);
   assert.equal(context.examRooms[0].title, 'Kiểm tra Toán');
   assert.equal(context.weeklyPlan.freeTime, 'Thứ 3 buổi tối');
   assert.deepEqual(timetableCalls, [
     { semester: 'Kỳ 1', weekStart: '2026-11-02' },
     { semester: 'Kỳ 2', weekStart: '2026-11-02' },
   ]);
+});
+
+test('student chat context excludes materials not allowed for AI processing', async () => {
+  const getContext = createStudentChatContextService({
+    getProgress: async () => ({
+      classes: [],
+      assignments: [],
+      officialAverages: [],
+      examResults: [],
+      academicCalendar: { available: false },
+    }),
+    getTimetable: async () => ({ timetable: { entries: [] }, classroom: null, weekNumber: null }),
+    listLearningResources: async () => [
+      { title: 'Được phép', content: 'Nội dung', source_type: 'self_authored', copyright_status: 'teacher_declared', ai_processing_allowed: true },
+      { title: 'Chưa rõ quyền', content: 'Không gửi', source_type: 'unknown', copyright_status: 'unknown', ai_processing_allowed: false },
+    ],
+    listExamRooms: async () => [],
+  });
+
+  const context = await getContext({ userId: 'student-1', role: 'student' });
+
+  assert.deepEqual(context.learningMaterials.map((resource) => resource.title), ['Được phép']);
 });

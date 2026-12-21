@@ -4,7 +4,7 @@ import { BookOpen, ChevronLeft, ChevronRight, Download, FileText, GraduationCap,
 import { authenticatedFetch } from '@/auth/authApi';
 import { showToast } from '@/components/toast';
 import { LessonFormatSelector, type LessonFormat } from '@/pages/teacher/LessonFormatSelector';
-import { textbookSeries } from './textbookOptions';
+import { textbookSeries, textbookVolumes } from './textbookOptions';
 import { getAISubjectExamples } from './aiSubjectExamples';
 
 interface Slide {
@@ -65,6 +65,7 @@ export function LessonSlides({
           content: content || 'Tự đề xuất nội dung phù hợp.',
           slideCount,
           style,
+          idempotencyKey: crypto.randomUUID(),
         }),
       });
       const result: { success: boolean; data?: Slide[]; message?: string } = await response.json();
@@ -204,7 +205,7 @@ export function LessonSlides({
                   className="input-field cursor-pointer"
                   aria-label="Tập sách"
                 >
-                  {['Tập 1', 'Tập 2'].map((item) => <option key={item}>{item}</option>)}
+                  {textbookVolumes.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </div>
             </div>

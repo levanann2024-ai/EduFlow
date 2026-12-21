@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const Module = require('node:module');
 const { after, before, beforeEach, test } = require('node:test');
 const express = require('express');
+const { PDFDocument } = require('pdf-lib');
 const { getExamPeriodSlot } = require('../services/examRoomTimetable');
 
 process.env.AUTH_JWT_SECRET = crypto.randomBytes(32).toString('base64');
@@ -22,6 +23,7 @@ const ids = {
   multiSchoolTeacher: '10000000-0000-4000-8000-000000000012',
   disabledStudent: '10000000-0000-4000-8000-000000000013',
   rosterStudent: '10000000-0000-4000-8000-000000000014',
+  incompleteTeacher: '10000000-0000-4000-8000-000000000015',
   schoolA: '20000000-0000-4000-8000-000000000001',
   schoolB: '20000000-0000-4000-8000-000000000002',
   suspendedSchool: '20000000-0000-4000-8000-000000000003',
@@ -31,6 +33,7 @@ const ids = {
   suspendedSchoolClass: '30000000-0000-4000-8000-000000000004',
   lessonResource: '30000000-0000-4000-8000-000000000005',
   lessonAsset: '40000000-0000-4000-8000-000000000001',
+  lessonFile: '40000000-0000-4000-8000-000000000003',
   lessonDraft: '50000000-0000-4000-8000-000000000001',
   lessonDraftAsset: '40000000-0000-4000-8000-000000000002',
   endedStudent: '10000000-0000-4000-8000-000000000011',
@@ -52,6 +55,14 @@ function makeFixture() {
     [ids.multiSchoolTeacher, { role: 'lecturer', admin_scope: null, status: 'active', full_name: 'Multi School Teacher', email: 'multi-teacher@example.invalid' }],
     [ids.disabledStudent, { role: 'student', admin_scope: null, status: 'disabled', full_name: 'Disabled Student', email: 'disabled-student@example.invalid' }],
     [ids.rosterStudent, { role: 'student', admin_scope: null, status: 'active', full_name: 'Roster Only Student', email: 'roster-only@example.invalid' }],
+    [ids.incompleteTeacher, {
+      role: 'lecturer',
+      admin_scope: null,
+      status: 'active',
+      full_name: 'Incomplete Teacher',
+      email: 'incomplete-teacher@example.invalid',
+      profile_completed_at: null,
+    }],
   ]);
   const schools = new Map([
     [ids.schoolA, { name: 'School A', status: 'active' }],
@@ -123,11 +134,18 @@ function makeFixture() {
     studentTermGrades,
     sessions,
     assessments: new Map(),
+    provenanceReads: new Map(),
     examRooms: new Map(),
     classAssignments: [],
     classAssignmentSubmissions: [],
     classLearningResources: [],
+    classLearningResourceVersions: [],
+    classLearningResourceContentSnapshots: new Map(),
     classLearningResourceAssets: new Map(),
+    classLearningResourceFiles: new Map(),
+    learningResourceBlobs: new Map(),
+    teacherAssessmentContentSnapshots: new Map(),
+    classLearningResourceTextbookMetadata: new Map(),
     teacherLessonDraftAssets: new Map(),
     assetQueries: [],
     classTimetableEvents: new Map(),
@@ -148,12 +166,100 @@ let fixture;
 let activeServer;
 let baseUrl;
 
+function findLearningResourceBlobById(blobId) {
+  return [...fixture.learningResourceBlobs.values()].find((blob) => blob.id === blobId);
+}
+
+function getLearningResourceContentHistory(resourceId) {
+  const rows = fixture.classLearningResourceVersions
+    .filter((version) => version.resource_id === resourceId)
+    .flatMap((version) => {
+      const snapshot = fixture.classLearningResourceContentSnapshots.get(version.id);
+      if (snapshot && !snapshot.is_restorable) return [];
+      if (!snapshot && version.content === null) return [];
+      const file = [...fixture.classLearningResourceFiles.values()]
+        .find((item) => item.id === (snapshot?.file_id ?? version.file_id));
+      return [{
+        id: snapshot?.id ?? version.id,
+        restore_id: snapshot?.id ?? version.id,
+        version_id: version.id,
+        resource_id: resourceId,
+        version_no: snapshot?.version_no ?? version.version_no,
+        content: snapshot?.content ?? version.content,
+        editor_document: snapshot?.editor_document ?? version.editor_document ?? null,
+        file_id: snapshot?.file_id ?? version.file_id ?? null,
+        created_at: snapshot?.created_at ?? version.captured_at ?? new Date(0),
+        title: version.title ?? '',
+        file_name: version.file_name ?? file?.originalName ?? null,
+        file_media_type: version.file_media_type ?? file?.mediaType ?? null,
+        file_size_bytes: version.file_size_bytes ?? file?.sizeBytes ?? null,
+        change_kind: version.change_kind ?? 'created',
+        is_current: file?.is_current === true,
+      }];
+    })
+    .sort((left, right) => right.version_no - left.version_no);
+  return rows.slice(0, 3);
+}
+
 const poolModulePath = require.resolve('../db/pool');
 const poolModule = new Module(poolModulePath);
 poolModule.filename = poolModulePath;
 poolModule.loaded = true;
 poolModule.exports = { getPool: () => fakePool };
 require.cache[poolModulePath] = poolModule;
+const provenanceModulePath = require.resolve('../services/contentProvenance.service');
+const provenanceModule = require(provenanceModulePath);
+const provenanceTestModule = new Module(provenanceModulePath);
+provenanceTestModule.filename = provenanceModulePath;
+provenanceTestModule.loaded = true;
+provenanceTestModule.exports = {
+  ...provenanceModule,
+  createContentProvenanceService: () => ({
+    persistQuestionAssessment: async ({ targetId }) => ({
+      artifactId: targetId,
+      assessmentItemId: ids.lessonResource,
+      assessmentRevisionId: ids.lessonDraft,
+    }),
+    persistGeneratedLessonDraftRevision: async () => ({
+      generation: null,
+      revision: { id: ids.lessonDraft },
+    }),
+    persistTeacherLessonDraftRevision: async () => ({ revision: { id: ids.lessonDraft } }),
+    getTeacherLessonDraftGeneration: async () => null,
+    getTeacherLessonDraftProvenance: async ({ ownerUserId, targetId }) => {
+      const result = fixture.provenanceReads.get(`draft:${ownerUserId}:${targetId}`);
+      if (!result) {
+        const error = new Error('Not found.');
+        error.status = 404;
+        throw error;
+      }
+      return result;
+    },
+    listTeacherLessonDraftRevisions: async ({ ownerUserId, targetId, beforeRevisionNo, limit }) => {
+      const result = fixture.provenanceReads.get(`draft-revisions:${ownerUserId}:${targetId}`);
+      if (!result) {
+        const error = new Error('Not found.');
+        error.status = 404;
+        throw error;
+      }
+      assert.equal(beforeRevisionNo, undefined);
+      assert.equal(limit, undefined);
+      return result;
+    },
+    getTeacherAssessmentProvenance: async ({ ownerUserId, schoolId, kind, clientId }) => {
+      const result = fixture.provenanceReads.get(`assessment:${ownerUserId}:${schoolId}:${kind}:${clientId}`);
+      if (!result) {
+        const error = new Error('Not found.');
+        error.status = 404;
+        throw error;
+      }
+      return result;
+    },
+    markResourceDerivativesReviewRequired: async () => ({ updatedArtifacts: 0 }),
+  }),
+};
+require.cache[provenanceModulePath] = provenanceTestModule;
+const schoolService = require('../services/school.service');
 
 function getActiveSchoolIds(userId) {
   return [...new Set(fixture.memberships
@@ -178,6 +284,238 @@ const fakePool = {
   },
   async query(sql, values = []) {
     const query = sql.replace(/\s+/g, ' ').trim();
+    if (query.startsWith('INSERT INTO learning_resource_blobs')) {
+      const [id, digest, sizeBytes, content] = values;
+      const existing = fixture.learningResourceBlobs.get(digest);
+      if (existing && (!existing.content.equals(content) || existing.sizeBytes !== sizeBytes)) {
+        return { rowCount: 0, rows: [] };
+      }
+      const blob = existing ?? { id, digest, sizeBytes, content: Buffer.from(content) };
+      fixture.learningResourceBlobs.set(digest, blob);
+      return {
+        rowCount: 1,
+        rows: [{ id: blob.id, content_sha256: digest, size_bytes: sizeBytes }],
+      };
+    }
+    if (query.startsWith('SELECT id, content_sha256, size_bytes FROM learning_resource_blobs')) {
+      const blob = [...fixture.learningResourceBlobs.values()].find((item) => item.id === values[0]);
+      return {
+        rowCount: blob ? 1 : 0,
+        rows: blob ? [{ id: blob.id, content_sha256: blob.digest, size_bytes: blob.sizeBytes }] : [],
+      };
+    }
+    if (query.includes('version_ai_processing_allowed')) {
+      const [resourceId, schoolId, role, userId] = values;
+      const resource = fixture.classLearningResources.find((item) => {
+        if (item.id !== resourceId || item.school_id !== schoolId) return false;
+        const classroom = fixture.classes.find((entry) => entry.id === item.class_id);
+        if (!classroom || classroom.status !== 'active'
+          || fixture.schools.get(classroom.school_id)?.status !== 'active') return false;
+        if (role === 'lecturer') {
+          return item.teacher_user_id === userId && fixture.teacherAssignments.some((assignment) => (
+            assignment.class_id === item.class_id
+            && assignment.teacher_user_id === userId
+            && assignment.school_id === item.school_id
+            && assignment.subject.trim().toLowerCase() === item.subject.trim().toLowerCase()
+            && assignment.revoked_at === null
+          ));
+        }
+        return role === 'student' && item.access_scope === 'class'
+          && fixture.classMemberships.some((membership) => (
+            membership.class_id === item.class_id
+            && membership.student_user_id === userId
+            && membership.status === 'active'
+          ));
+      });
+      if (!resource) return { rowCount: 0, rows: [] };
+      const version = fixture.classLearningResourceVersions
+        .filter((item) => item.resource_id === resourceId)
+        .sort((left, right) => right.version_no - left.version_no)[0];
+      return {
+        rowCount: 1,
+        rows: [{
+          ...resource,
+          version_id: version?.id ?? null,
+          version_no: version?.version_no ?? null,
+          version_title: version?.title ?? null,
+          version_content: version?.content ?? null,
+          version_editor_document: version?.editor_document ?? null,
+          version_source_type: version?.source_type ?? null,
+          version_author: version?.author ?? null,
+          version_source_url: version?.source_url ?? null,
+          version_license_type: version?.license_type ?? null,
+          version_copyright_status: version?.copyright_status ?? null,
+          version_access_scope: version?.access_scope ?? null,
+          version_ai_processing_allowed: version?.ai_processing_allowed ?? null,
+          version_rights_notes: version?.rights_notes ?? null,
+        }],
+      };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resource_versions')) {
+      const [resourceId, versionId, userId, changeKind] = values;
+      const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
+      if (!resource) return { rowCount: 0, rows: [] };
+      const file = [...fixture.classLearningResourceFiles.values()].find((item) => (
+        item.resourceId === resourceId && item.is_current
+      ));
+      const versionNo = fixture.classLearningResourceVersions
+        .filter((version) => version.resource_id === resourceId)
+        .reduce((latest, version) => Math.max(latest, version.version_no), 0) + 1;
+      const version = {
+        id: versionId,
+        resource_id: resourceId,
+        version_no: versionNo,
+        created_by: userId,
+        change_kind: changeKind,
+        file_id: file?.id ?? null,
+        content: resource.content ?? '',
+        editor_document: resource.editor_document ?? null,
+      };
+      fixture.classLearningResourceVersions.push(version);
+      return { rowCount: 1, rows: [version] };
+    }
+    if (query.startsWith('UPDATE class_learning_resource_versions SET content_sha256')) {
+      const version = fixture.classLearningResourceVersions.find((item) => item.id === values[0]);
+      if (version) version.content_sha256 = values[1];
+      return { rowCount: version ? 1 : 0, rows: [] };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resource_content_snapshots')) {
+      const [id, resourceId, versionId, versionNo, content, editorDocument, fileId, contentSha256] = values;
+      const snapshot = {
+        id,
+        resource_id: resourceId,
+        version_id: versionId,
+        version_no: versionNo,
+        content,
+        editor_document: editorDocument,
+        file_id: fileId,
+        content_sha256: contentSha256,
+        is_restorable: true,
+      };
+      fixture.classLearningResourceContentSnapshots.set(versionId, snapshot);
+      return { rowCount: 1, rows: [] };
+    }
+    if (query.startsWith('SELECT id FROM class_learning_resource_assets WHERE resource_id')) {
+      return { rowCount: 0, rows: [] };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resource_snapshot_assets')
+      || query.startsWith('WITH ranked_snapshots')
+      || query.startsWith('DELETE FROM class_learning_resource_content_snapshots')
+      || query.startsWith('UPDATE class_learning_resource_versions version SET content = NULL')) {
+      return { rowCount: 0, rows: [] };
+    }
+    if (query.startsWith('SELECT r.id FROM class_learning_resources r WHERE r.id = $1')) {
+      const [resourceId, classId, schoolId, teacherId] = values;
+      const resource = fixture.classLearningResources.find((item) => (
+        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
+          && item.teacher_user_id === teacherId && !item.deleted_at
+      ));
+      return { rowCount: resource ? 1 : 0, rows: resource ? [{ id: resourceId }] : [] };
+    }
+    if (query.startsWith('SELECT v.version_no, v.change_kind, v.captured_at')) {
+      const [resourceId] = values;
+      const rows = fixture.classLearningResourceVersions
+        .filter((version) => version.resource_id === resourceId)
+        .sort((left, right) => right.version_no - left.version_no)
+        .map((version) => {
+          const file = [...fixture.classLearningResourceFiles.values()]
+            .find((item) => item.id === version.file_id);
+          return {
+            version_no: version.version_no,
+            change_kind: version.change_kind ?? 'created',
+            captured_at: version.captured_at ?? new Date(0),
+            file_id: version.file_id ?? null,
+            file_name: version.file_name ?? file?.originalName ?? null,
+            file_media_type: version.file_media_type ?? file?.mediaType ?? null,
+            file_size_bytes: version.file_size_bytes ?? file?.sizeBytes ?? null,
+            is_current: file?.is_current ?? false,
+            replaces_file_id: file?.replaces_file_id ?? null,
+            history_origin: 'application',
+          };
+        });
+      return { rowCount: rows.length, rows };
+    }
+    if (query.startsWith('WITH candidate_content_versions AS')) {
+      const [resourceId, restoreId, classId, schoolId, teacherId] = values;
+      const rows = getLearningResourceContentHistory(resourceId);
+      if (!query.includes('JOIN class_learning_resources resource ON resource.id = ranked.resource_id')) {
+        return { rowCount: rows.length, rows };
+      }
+      const resource = fixture.classLearningResources.find((item) => (
+        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
+          && item.teacher_user_id === teacherId && !item.deleted_at
+          && fixture.teacherAssignments.some((assignment) => (
+            assignment.class_id === item.class_id && assignment.teacher_user_id === teacherId
+              && assignment.school_id === schoolId
+              && assignment.subject.trim().toLowerCase() === item.subject.trim().toLowerCase()
+              && assignment.revoked_at === null
+          ))
+      ));
+      const row = resource && rows.find((version) => version.restore_id === restoreId);
+      return {
+        rowCount: row ? 1 : 0,
+        rows: row ? [{ ...row, subject: resource.subject }] : [],
+      };
+    }
+    if (query.startsWith('SELECT id, version_no, is_current FROM class_learning_resource_files')) {
+      const [resourceId] = values;
+      const rows = [...fixture.classLearningResourceFiles.values()]
+        .filter((file) => file.resourceId === resourceId)
+        .sort((a, b) => b.version_no - a.version_no)
+        .map((file) => ({ id: file.id, version_no: file.version_no, is_current: file.is_current }));
+      return { rowCount: rows.length, rows };
+    }
+    if (query.startsWith('UPDATE class_learning_resource_files SET is_current = false')) {
+      const [, fileId] = values;
+      const file = [...fixture.classLearningResourceFiles.values()].find((item) => item.id === fileId);
+      if (file) file.is_current = false;
+      return { rowCount: file ? 1 : 0, rows: [] };
+    }
+    if (query.startsWith('UPDATE class_learning_resources r SET deleted_at = now()')) {
+      const [resourceId, classId, schoolId, teacherId, subject] = values;
+      const resource = fixture.classLearningResources.find((item) => (
+        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
+          && item.teacher_user_id === teacherId && item.subject === subject && !item.deleted_at
+      ));
+      if (!resource) return { rowCount: 0, rows: [] };
+      resource.deleted_at = new Date();
+      return { rowCount: 1, rows: [{ id: resourceId }] };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resource_files')) {
+      const [id, resourceId, originalName, mediaType, sizeBytes] = values;
+      const hasExplicitVersion = values.length === 9;
+      const versionNo = hasExplicitVersion ? values[5] : 1;
+      const replacesFileId = hasExplicitVersion ? values[6] : null;
+      const blobId = hasExplicitVersion ? values[7] : values[5];
+      const contentSha256 = hasExplicitVersion ? values[8] : values[6];
+      const file = {
+        id,
+        resourceId,
+        originalName,
+        mediaType,
+        sizeBytes,
+        content: null,
+        version_no: versionNo,
+        is_current: true,
+        replaces_file_id: replacesFileId,
+        blob_id: blobId ?? null,
+        content_sha256: contentSha256 ?? null,
+      };
+      fixture.classLearningResourceFiles.set(id, file);
+      return {
+        rowCount: 1,
+        rows: [{ id, original_name: originalName, media_type: mediaType, size_bytes: sizeBytes }],
+      };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resource_textbook_metadata')) {
+      const [resourceId, fileId, metadata] = values;
+      fixture.classLearningResourceTextbookMetadata.set(fileId, {
+        resource_id: resourceId,
+        file_id: fileId,
+        metadata: JSON.parse(metadata),
+      });
+      return { rowCount: 1, rows: [] };
+    }
     if (query.includes('FROM teacher_lesson_draft_assets a')) {
       fixture.assetQueries.push(query);
       const [draftId, assetId, teacherUserId] = values;
@@ -190,7 +528,9 @@ const fakePool = {
           ? {
             original_name: asset.originalName,
             media_type: asset.mediaType,
-            content: asset.content,
+            content: asset.blobId
+              ? findLearningResourceBlobById(asset.blobId)?.content ?? asset.content
+              : asset.content,
           }
           : { media_type: asset.mediaType, size_bytes: asset.sizeBytes }],
       };
@@ -203,16 +543,19 @@ const fakePool = {
       const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
       const school = classroom && fixture.schools.get(classroom.school_id);
       const authorizedTeacher = role === 'lecturer'
+        && !resource?.deleted_at
         && resource?.teacher_user_id === userId
         && fixture.teacherAssignments.some((assignment) => (
           assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
             && assignment.school_id === schoolId && assignment.subject === resource.subject
             && assignment.revoked_at === null
         ));
-      const authorizedStudent = role === 'student' && fixture.classMemberships.some((membership) => (
-        membership.class_id === resource?.class_id && membership.student_user_id === userId
-          && membership.status === 'active'
-      ));
+      const authorizedStudent = role === 'student' && resource?.access_scope === 'class'
+        && !resource?.deleted_at
+        && fixture.classMemberships.some((membership) => (
+          membership.class_id === resource?.class_id && membership.student_user_id === userId
+            && membership.status === 'active'
+        ));
       const authorized = asset?.resourceId === resourceId && classroom?.school_id === schoolId
         && classroom.status === 'active' && school?.status === 'active'
         && (authorizedTeacher || authorizedStudent);
@@ -223,10 +566,49 @@ const fakePool = {
           ? {
             original_name: asset.originalName,
             media_type: asset.mediaType,
-            content: asset.content,
+            content: asset.blobId
+              ? findLearningResourceBlobById(asset.blobId)?.content ?? asset.content
+              : asset.content,
           }
           : { media_type: asset.mediaType, size_bytes: asset.sizeBytes }],
       };
+    }
+    if (query.startsWith('SELECT f.original_name, f.media_type, f.size_bytes,')
+      && query.includes('FROM class_learning_resource_files f')) {
+      const [resourceId, fileId, schoolId, role, userId] = values;
+      const file = fixture.classLearningResourceFiles.get(fileId);
+      const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
+      const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
+      const school = classroom && fixture.schools.get(classroom.school_id);
+      const authorizedTeacher = role === 'lecturer'
+        && !resource?.deleted_at
+        && resource?.teacher_user_id === userId
+        && fixture.teacherAssignments.some((assignment) => (
+          assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
+            && assignment.school_id === schoolId && assignment.subject === resource.subject
+            && assignment.revoked_at === null
+        ));
+      const authorizedStudent = role === 'student' && !resource?.deleted_at && resource?.access_scope === 'class'
+        && fixture.classMemberships.some((membership) => (
+          membership.class_id === resource?.class_id && membership.student_user_id === userId
+            && membership.status === 'active'
+        ));
+      const authorized = file?.resourceId === resourceId && classroom?.school_id === schoolId
+        && classroom.status === 'active' && school?.status === 'active'
+        && (authorizedTeacher || authorizedStudent);
+      return authorized
+        ? {
+          rowCount: 1,
+          rows: [{
+            original_name: file.originalName,
+            media_type: file.mediaType,
+            size_bytes: file.sizeBytes,
+            content: file.blob_id
+              ? findLearningResourceBlobById(file.blob_id)?.content ?? file.content
+              : file.content,
+          }],
+        }
+        : { rowCount: 0, rows: [] };
     }
     if (query.startsWith('SELECT payload, sections FROM teacher_exam_rooms')) {
       throw new Error('teacher_exam_rooms has no sections column.');
@@ -469,7 +851,9 @@ const fakePool = {
           role: user.role,
           admin_scope: user.admin_scope,
           must_change_password: false,
-          profile_completed_at: new Date(),
+          profile_completed_at: user.profile_completed_at === undefined
+            ? new Date()
+            : user.profile_completed_at,
           school_ids: getActiveSchoolIds(userId),
         }],
       };
@@ -502,7 +886,41 @@ const fakePool = {
         sections: JSON.parse(sections),
       };
       fixture.assessments.set(key, row);
-      return { rows: [{ client_id: row.client_id, payload: row.payload, sections: row.sections }] };
+      return { rows: [{ id: row.id, client_id: row.client_id, payload: row.payload, sections: row.sections }] };
+    }
+    if (query.startsWith('SELECT revision_no FROM content_revisions')) {
+      return { rowCount: 1, rows: [{ revision_no: 1 }] };
+    }
+    if (query.startsWith('INSERT INTO teacher_assessment_content_snapshots')) {
+      const [id, assessmentId, artifactId, itemId, revisionId, revisionNo, title, payload, sections] = values;
+      fixture.teacherAssessmentContentSnapshots.set(assessmentId, {
+        id,
+        assessment_id: assessmentId,
+        artifact_id: artifactId,
+        item_id: itemId,
+        revision_id: revisionId,
+        revision_no: revisionNo,
+        title,
+        payload: JSON.parse(payload),
+        sections: JSON.parse(sections),
+        is_restorable: true,
+      });
+      return { rowCount: 1, rows: [] };
+    }
+    if (query.startsWith('WITH ranked_snapshots')
+      && query.includes('teacher_assessment_content_snapshots')
+      || query.startsWith('DELETE FROM teacher_assessment_content_snapshots')) {
+      return { rowCount: 0, rows: [] };
+    }
+    if (query.includes('UPDATE teacher_assessments')
+      && query.includes('content_provenance_remap_assessment_payload')) {
+      const [id, teacherUserId] = values;
+      const row = [...fixture.assessments.values()].find((assessment) => (
+        assessment.id === id && assessment.teacher_user_id === teacherUserId
+      ));
+      return row
+        ? { rows: [{ client_id: row.client_id, payload: row.payload, sections: row.sections }] }
+        : { rows: [] };
     }
     if (query.includes('DELETE FROM teacher_assessments')) {
       const [teacherUserId, schoolId, kind, clientId] = values;
@@ -1495,6 +1913,177 @@ const fakePool = {
         });
       return { rows };
     }
+    if (query.startsWith('SELECT r.access_scope, r.source_type,')) {
+      const [resourceId, classId, schoolId, teacherId] = values;
+      const resource = fixture.classLearningResources.find((item) => (
+        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
+          && item.teacher_user_id === teacherId
+      ));
+      return resource
+        ? {
+          rowCount: 1,
+          rows: [{
+            access_scope: resource.access_scope,
+            source_type: resource.source_type,
+            author: resource.author,
+            source_url: resource.source_url,
+            license_type: resource.license_type,
+            copyright_status: resource.copyright_status,
+            ai_processing_allowed: resource.ai_processing_allowed,
+            rights_notes: resource.rights_notes,
+            has_file: [...fixture.classLearningResourceFiles.values()].some((file) => (
+              file.resourceId === resourceId && file.is_current
+            )),
+            has_editor_document: Boolean(resource.editor_document),
+          }],
+        }
+        : { rowCount: 0, rows: [] };
+    }
+    if (query.startsWith('WITH RECURSIVE affected_revisions')) {
+      return { rowCount: 0, rows: [] };
+    }
+    if (query.startsWith('UPDATE class_learning_resources SET title = $3, content = $4, editor_document = $5')) {
+      const [resourceId, classId, title, content, editorDocument] = values;
+      const resource = fixture.classLearningResources.find((item) => (
+        item.id === resourceId && item.class_id === classId
+      ));
+      if (!resource) return { rowCount: 0, rows: [] };
+      Object.assign(resource, { title, content, editor_document: editorDocument });
+      return { rowCount: 1, rows: [] };
+    }
+    if (query.startsWith('UPDATE class_learning_resources r SET')) {
+      const [
+        resourceId, classId, schoolId, teacherId, subject, academicYear, semester,
+        chapter, lesson, period, title, content, note, editorDocument,
+        _resourceType, _resourceTypeCustom, _linkUrl, sourceType, author, sourceUrl,
+        licenseType, copyrightStatus, accessScope, aiProcessingAllowed, rightsNotes,
+      ] = values;
+      const resource = fixture.classLearningResources.find((item) => (
+        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
+          && item.teacher_user_id === teacherId && item.subject === subject
+      ));
+      if (!resource) return { rowCount: 0, rows: [] };
+      Object.assign(resource, {
+        subject,
+        academic_year: academicYear,
+        semester,
+        chapter,
+        lesson,
+        period,
+        title,
+        content,
+        note,
+        editor_document: editorDocument,
+        source_type: sourceType,
+        author,
+        source_url: sourceUrl,
+        license_type: licenseType,
+        copyright_status: copyrightStatus,
+        access_scope: accessScope,
+        ai_processing_allowed: aiProcessingAllowed,
+        rights_notes: rightsNotes,
+      });
+      return { rowCount: 1, rows: [{ id: resourceId }] };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resources') && values.length === 24) {
+      const [
+        resourceId, classId, schoolId, teacherId, subject, academicYear, semester,
+        chapter, lesson, period, title, resourceType, resourceTypeCustom, linkUrl,
+        content, note, sourceType, author, sourceUrl, licenseType, copyrightStatus,
+        accessScope, aiProcessingAllowed, rightsNotes,
+      ] = values;
+      fixture.classLearningResources.push({
+        id: resourceId,
+        class_id: classId,
+        school_id: schoolId,
+        teacher_user_id: teacherId,
+        subject,
+        academic_year: academicYear,
+        semester,
+        chapter,
+        lesson,
+        period,
+        title,
+        resource_type: resourceType,
+        resource_type_custom: resourceTypeCustom,
+        link_url: linkUrl,
+        content,
+        note,
+        source_type: sourceType,
+        author,
+        source_url: sourceUrl,
+        license_type: licenseType,
+        copyright_status: copyrightStatus,
+        access_scope: accessScope,
+        ai_processing_allowed: aiProcessingAllowed,
+        rights_notes: rightsNotes,
+        editor_document: null,
+        created_at: new Date(),
+      });
+      return { rowCount: 1, rows: [{ id: resourceId }] };
+    }
+    if (query.startsWith('INSERT INTO class_learning_resources') && values.length === 23) {
+      const [
+        resourceId, classId, schoolId, teacherId, subject, academicYear, semester,
+        chapter, lesson, period, title, resourceType, resourceTypeCustom, linkUrl,
+        note, sourceType, author, sourceUrl, licenseType, copyrightStatus,
+        accessScope, aiProcessingAllowed, rightsNotes,
+      ] = values;
+      fixture.classLearningResources.push({
+        id: resourceId,
+        class_id: classId,
+        school_id: schoolId,
+        teacher_user_id: teacherId,
+        subject,
+        academic_year: academicYear,
+        semester,
+        chapter,
+        lesson,
+        period,
+        title,
+        resource_type: resourceType,
+        resource_type_custom: resourceTypeCustom,
+        link_url: linkUrl,
+        content: '',
+        note,
+        source_type: sourceType,
+        author,
+        source_url: sourceUrl,
+        license_type: licenseType,
+        copyright_status: copyrightStatus,
+        access_scope: accessScope,
+        ai_processing_allowed: aiProcessingAllowed,
+        rights_notes: rightsNotes,
+        editor_document: null,
+        created_at: new Date(),
+      });
+      return { rowCount: 1, rows: [{ id: resourceId }] };
+    }
+    if (query.includes('r.ai_processing_allowed')
+      && query.includes('WHERE r.id = $1 AND r.school_id = $2')
+      && query.includes("($3 = 'lecturer'")) {
+      const [resourceId, schoolId, role, userId] = values;
+      const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
+      const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
+      const teacherAuthorized = role === 'lecturer'
+        && resource?.teacher_user_id === userId
+        && fixture.teacherAssignments.some((assignment) => (
+          assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
+            && assignment.school_id === schoolId && assignment.subject === resource.subject
+            && assignment.revoked_at === null
+        ));
+      const studentAuthorized = role === 'student' && resource?.access_scope === 'class'
+        && fixture.classMemberships.some((membership) => (
+          membership.class_id === resource.class_id && membership.student_user_id === userId
+            && membership.status === 'active'
+        ));
+      const authorized = classroom?.school_id === schoolId && classroom.status === 'active'
+        && fixture.schools.get(schoolId)?.status === 'active'
+        && (teacherAuthorized || studentAuthorized);
+      return authorized
+        ? { rowCount: 1, rows: [{ ...resource }] }
+        : { rowCount: 0, rows: [] };
+    }
     if (query.includes('class_learning_resources r')) {
       if (query.includes('cm.student_user_id = $1')) {
         const [studentId, schoolId, resourceId] = values;
@@ -1502,7 +2091,8 @@ const fakePool = {
           .filter((resource) => !resourceId || resource.id === resourceId)
           .filter((resource) => {
             const classroom = fixture.classes.find((item) => item.id === resource.class_id);
-            return classroom && classroom.school_id === schoolId && classroom.status === 'active'
+            return resource.access_scope === 'class'
+              && classroom && classroom.school_id === schoolId && classroom.status === 'active'
               && fixture.schools.get(classroom.school_id)?.status === 'active'
               && fixture.classMemberships.some((membership) => (
                 membership.class_id === classroom.id
@@ -1520,14 +2110,61 @@ const fakePool = {
               teacher_name: teacher.full_name,
             };
           });
-        return { rows };
+        return { rowCount: rows.length, rows };
       }
       if (query.includes('r.id = $1')) {
         const [resourceId, classId, teacherId] = values;
         const resource = fixture.classLearningResources.find((item) => (
           item.id === resourceId && item.class_id === classId && item.teacher_user_id === teacherId
         ));
-        return { rowCount: resource ? 1 : 0, rows: resource ? [resource] : [] };
+        if (!resource) return { rowCount: 0, rows: [] };
+        if (query.includes('textbook_metadata')) {
+          const currentFiles = [...fixture.classLearningResourceFiles.values()]
+            .filter((file) => file.resourceId === resourceId && file.is_current);
+          const metadata = currentFiles
+            .map((file) => fixture.classLearningResourceTextbookMetadata.get(file.id))
+            .find(Boolean);
+          return {
+            rowCount: 1,
+            rows: [{
+              ...resource,
+              files: currentFiles.map((file) => ({
+                id: file.id,
+                name: file.originalName,
+                mediaType: file.mediaType,
+                sizeBytes: file.sizeBytes,
+              })),
+              textbook_metadata: metadata
+                ? { fileId: metadata.file_id, metadata: metadata.metadata }
+                : null,
+            }],
+          };
+        }
+        if (query.includes('version.id AS version_id')) {
+          const version = fixture.classLearningResourceVersions
+            .filter((item) => item.resource_id === resourceId)
+            .sort((left, right) => right.version_no - left.version_no)[0];
+          return {
+            rowCount: 1,
+            rows: [{
+              ...resource,
+              version_id: version?.id ?? null,
+              version_no: version?.version_no ?? null,
+              version_title: version?.title ?? null,
+              version_content: version?.content ?? null,
+              version_editor_document: version?.editor_document ?? null,
+              version_source_type: version?.source_type ?? null,
+              version_author: version?.author ?? null,
+              version_source_url: version?.source_url ?? null,
+              version_license_type: version?.license_type ?? null,
+              version_copyright_status: version?.copyright_status ?? null,
+              version_access_scope: version?.access_scope ?? null,
+              version_ai_processing_allowed: version?.ai_processing_allowed ?? null,
+              version_rights_notes: version?.rights_notes ?? null,
+            }],
+          };
+        }
+        return { rowCount: 1, rows: [resource] };
       }
       const [classId, teacherId, limit = 20] = values;
       return {
@@ -1729,6 +2366,127 @@ test('lesson draft routes require a lecturer and validate draft IDs', async () =
   assert.equal(invalidDraftResponse.body.code, 'SCHOOL_INVALID_ID');
 });
 
+test('provenance read routes preserve their response contracts and reject non-owner access', async () => {
+  const draftId = ids.lessonDraft;
+  const draftProvenance = {
+    artifact: { status: 'active', updatedAt: '2026-12-12T08:00:00.000Z' },
+    currentRevision: {
+      id: '60000000-0000-4000-8000-000000000001',
+      revisionNo: 2,
+      createdAt: '2026-12-12T08:00:00.000Z',
+      createdBy: ids.teacherA,
+      changeKind: 'user_edited',
+      provenanceStatus: 'unverified',
+      contentHash: 'a'.repeat(64),
+      metadata: { format: 'lesson-editor-document-v1' },
+      parentRevisionId: '60000000-0000-4000-8000-000000000002',
+      relations: [],
+      generation: null,
+      sources: [],
+      reviewRequired: false,
+    },
+    generation: null,
+    sources: [],
+    rights: { reviewRequired: false },
+  };
+  const revisionHistory = {
+    currentRevisionId: draftProvenance.currentRevision.id,
+    revisions: [{
+      id: draftProvenance.currentRevision.id,
+      revisionNo: 2,
+      createdAt: '2026-12-12T08:00:00.000Z',
+      createdBy: ids.teacherA,
+      changeKind: 'user_edited',
+      provenanceStatus: 'unverified',
+      contentHash: 'a'.repeat(64),
+      contentSnapshot: { format: 'lesson-editor-document-v1' },
+      parentRevisionId: draftProvenance.currentRevision.parentRevisionId,
+      relations: [],
+      generation: null,
+      sources: [],
+      reviewRequired: false,
+    }],
+    nextBeforeRevisionNo: null,
+  };
+  fixture.provenanceReads.set(`draft:${ids.teacherA}:${draftId}`, draftProvenance);
+  fixture.provenanceReads.set(`draft-revisions:${ids.teacherA}:${draftId}`, revisionHistory);
+
+  const draftResponse = await request(`/teacher/lesson-drafts/${draftId}/provenance`, ids.teacherA);
+  assert.equal(draftResponse.status, 200);
+  assert.deepEqual(Object.keys(draftResponse.body), [
+    'success', 'artifact', 'currentRevision', 'generation', 'sources', 'rights',
+  ]);
+  assert.equal(draftResponse.body.generation, null);
+  assert.deepEqual(draftResponse.body.sources, []);
+  assert.deepEqual(draftResponse.body.currentRevision.metadata, {
+    format: 'lesson-editor-document-v1',
+  });
+
+  const historyResponse = await request(
+    `/teacher/lesson-drafts/${draftId}/provenance/revisions`,
+    ids.teacherA,
+  );
+  assert.equal(historyResponse.status, 200);
+  assert.deepEqual(Object.keys(historyResponse.body), [
+    'success', 'currentRevisionId', 'revisions', 'nextBeforeRevisionNo',
+  ]);
+  assert.deepEqual(historyResponse.body.revisions[0].contentSnapshot, {
+    format: 'lesson-editor-document-v1',
+  });
+
+  const assessmentId = 'assessment-provenance-fixture';
+  const assessmentProvenance = {
+    artifact: { status: 'unknown_legacy', updatedAt: '2026-12-12T08:00:00.000Z' },
+    assessment: {
+      itemId: '60000000-0000-4000-8000-000000000003',
+      currentRevisionId: '60000000-0000-4000-8000-000000000004',
+      revisionNo: 1,
+      provenanceStatus: 'unknown_legacy',
+      metadata: { format: 'teacher-assessment-v1' },
+    },
+    membership: {
+      total: 1,
+      questions: [{
+        position: 1,
+        itemId: '60000000-0000-4000-8000-000000000005',
+        revisionId: '60000000-0000-4000-8000-000000000006',
+        revisionNo: 2,
+        changeKind: 'copied',
+        provenanceStatus: 'unverified',
+        relations: [],
+        generation: null,
+        sources: [],
+      }],
+      nextAfterPosition: null,
+    },
+  };
+  fixture.provenanceReads.set(
+    `assessment:${ids.teacherA}:${ids.schoolA}:exam:${assessmentId}`,
+    assessmentProvenance,
+  );
+  const assessmentResponse = await request(
+    `/teacher/assessments/exam/${assessmentId}/provenance`,
+    ids.teacherA,
+  );
+  assert.equal(assessmentResponse.status, 200);
+  assert.deepEqual(Object.keys(assessmentResponse.body), [
+    'success', 'artifact', 'assessment', 'membership',
+  ]);
+  assert.equal(
+    assessmentResponse.body.membership.questions[0].revisionId,
+    assessmentProvenance.membership.questions[0].revisionId,
+  );
+
+  const otherTeacher = await request(`/teacher/lesson-drafts/${draftId}/provenance`, ids.teacherB);
+  const student = await request(`/teacher/lesson-drafts/${draftId}/provenance`, ids.studentA);
+  const admin = await request(`/teacher/assessments/exam/${assessmentId}/provenance`, ids.schoolAdmin);
+  const incomplete = await request(`/teacher/assessments/exam/${assessmentId}/provenance`, ids.incompleteTeacher);
+  assert.equal(otherTeacher.status, 404);
+  assert.equal(student.status, 403);
+  assert.equal(admin.status, 403);
+  assert.equal(incomplete.status, 403);
+});
+
 test('lesson image ETags revalidate only after current access is checked', async () => {
   const imageBytes = Buffer.from('lesson-image-bytes');
   fixture.classLearningResources.push({
@@ -1737,6 +2495,7 @@ test('lesson image ETags revalidate only after current access is checked', async
     school_id: ids.schoolA,
     teacher_user_id: ids.teacherA,
     subject: 'Ngữ văn',
+    access_scope: 'class',
   });
   fixture.classLearningResourceAssets.set(ids.lessonAsset, {
     resourceId: ids.lessonResource,
@@ -2137,6 +2896,456 @@ test('teacher assignment lists hide disabled students and their submissions', as
   assert.equal(submission.body.submission.responseText, 'Nội dung bài làm');
 });
 
+test('teacher A resource IDs and file URLs do not expose private resources to teacher B', async () => {
+  const fileBytes = Buffer.from('private-resource-file');
+  fixture.classLearningResources.push({
+    id: ids.lessonResource,
+    class_id: ids.classA,
+    school_id: ids.schoolA,
+    teacher_user_id: ids.teacherA,
+    subject: 'Ngữ văn',
+    access_scope: 'personal',
+    source_type: 'self_authored',
+    copyright_status: 'teacher_declared',
+    ai_processing_allowed: false,
+    content: 'Private lesson',
+    editor_document: null,
+  });
+  fixture.classLearningResourceFiles.set(ids.lessonFile, {
+    resourceId: ids.lessonResource,
+    originalName: 'private.pdf',
+    mediaType: 'application/pdf',
+    sizeBytes: fileBytes.length,
+    content: fileBytes,
+  });
+  fixture.classLearningResourceAssets.set(ids.lessonAsset, {
+    resourceId: ids.lessonResource,
+    originalName: 'private-preview.png',
+    mediaType: 'image/png',
+    sizeBytes: fileBytes.length,
+    content: fileBytes,
+  });
+
+  const ownDetail = await request(`/classes/${ids.classA}/resources/${ids.lessonResource}`, ids.teacherA);
+  assert.equal(ownDetail.status, 200);
+  const ownFile = await request(`/resources/${ids.lessonResource}/files/${ids.lessonFile}`, ids.teacherA);
+  assert.equal(ownFile.status, 200);
+  assert.deepEqual(Buffer.from(ownFile.body), fileBytes);
+
+  const changedClassAndResourceId = await request(
+    `/classes/${ids.classA}/resources/${ids.lessonResource}`,
+    ids.teacherB,
+  );
+  assert.equal(changedClassAndResourceId.status, 404);
+  const changedResourceAndFileId = await request(
+    `/resources/${ids.lessonResource}/files/${ids.lessonFile}`,
+    ids.teacherB,
+  );
+  assert.equal(changedResourceAndFileId.status, 404);
+  const privateAssetUrl = await request(
+    `/resources/${ids.lessonResource}/assets/${ids.lessonAsset}`,
+    ids.teacherB,
+  );
+  assert.equal(privateAssetUrl.status, 404);
+  const studentPrivateFile = await request(
+    `/resources/${ids.lessonResource}/files/${ids.lessonFile}`,
+    ids.studentA,
+  );
+  assert.equal(studentPrivateFile.status, 404);
+  const studentPrivateAsset = await request(
+    `/resources/${ids.lessonResource}/assets/${ids.lessonAsset}`,
+    ids.studentA,
+  );
+  assert.equal(studentPrivateAsset.status, 404);
+  const studentPrivateDetail = await request(
+    `/student/resources/${ids.lessonResource}`,
+    ids.studentA,
+  );
+  assert.equal(studentPrivateDetail.status, 404);
+});
+
+test('AI resource lookup rechecks owner, class membership, scope, and current rights', async () => {
+  fixture.classLearningResources.push({
+    id: ids.lessonResource,
+    class_id: ids.classA,
+    school_id: ids.schoolA,
+    teacher_user_id: ids.teacherA,
+    subject: 'Ngữ văn',
+    access_scope: 'personal',
+    source_type: 'self_authored',
+    author: '',
+    source_url: '',
+    license_type: '',
+    copyright_status: 'teacher_declared',
+    ai_processing_allowed: true,
+    rights_notes: '',
+    content: 'Authorized private content',
+    editor_document: null,
+    title: 'Private lesson',
+  });
+  fixture.classLearningResourceVersions.push({
+    id: '60000000-0000-4000-8000-000000000001',
+    resource_id: ids.lessonResource,
+    version_no: 1,
+    title: 'Private lesson',
+    content: 'Authorized private content',
+    editor_document: null,
+    source_type: 'self_authored',
+    author: '',
+    source_url: '',
+    license_type: '',
+    copyright_status: 'teacher_declared',
+    access_scope: 'personal',
+    ai_processing_allowed: true,
+    rights_notes: '',
+  });
+
+  const ownerContent = await schoolService.getClassLearningResourceAiContent(
+    { role: 'lecturer', userId: ids.teacherA },
+    ids.lessonResource,
+  );
+  assert.equal(ownerContent.content, 'Authorized private content');
+
+  await assert.rejects(
+    schoolService.getClassLearningResourceAiContent(
+      { role: 'lecturer', userId: ids.teacherB },
+      ids.lessonResource,
+    ),
+    (error) => error.status === 404 && error.code === 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND',
+  );
+  await assert.rejects(
+    schoolService.getClassLearningResourceAiContent(
+      { role: 'student', userId: ids.studentA },
+      ids.lessonResource,
+    ),
+    (error) => error.status === 404 && error.code === 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND',
+  );
+
+  fixture.classLearningResources[0].ai_processing_allowed = false;
+  await assert.rejects(
+    schoolService.getClassLearningResourceAiContent(
+      { role: 'lecturer', userId: ids.teacherA },
+      ids.lessonResource,
+    ),
+    (error) => error.status === 403 && error.code === 'SCHOOL_RESOURCE_AI_FORBIDDEN',
+  );
+});
+
+test('resource creation defaults to class access and updates preserve omitted accessScope', async () => {
+  const resourcePayload = (overrides = {}) => ({
+    academicYear: '2026-2027',
+    semester: 'Kỳ 1',
+    subject: 'Ngữ văn',
+    chapter: 'Chương 1',
+    lesson: 'Bài 1',
+    period: '1',
+    title: 'Tài liệu quyền truy cập',
+    content: 'Nội dung bài học',
+    note: '',
+    ...overrides,
+  });
+  const created = await request(`/classes/${ids.classA}/resources`, ids.teacherA, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(resourcePayload()),
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal(fixture.classLearningResources[0].access_scope, 'class');
+  assert.equal(fixture.classLearningResources[0].ai_processing_allowed, false);
+
+  const personalResource = {
+    ...fixture.classLearningResources[0],
+    id: ids.lessonResource,
+    title: 'Tài liệu riêng',
+    access_scope: 'personal',
+  };
+  fixture.classLearningResources.push(personalResource);
+
+  const omittedScopeUpdate = await request(
+    `/classes/${ids.classA}/resources/${ids.lessonResource}`,
+    ids.teacherA,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(resourcePayload({ title: 'Tài liệu riêng đã sửa' })),
+    },
+  );
+  assert.equal(omittedScopeUpdate.status, 200, JSON.stringify(omittedScopeUpdate.body));
+  assert.equal(personalResource.access_scope, 'personal');
+
+  const explicitScopeUpdate = await request(
+    `/classes/${ids.classA}/resources/${ids.lessonResource}`,
+    ids.teacherA,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(resourcePayload({
+        title: 'Tài liệu được chia sẻ với lớp',
+        accessScope: 'class',
+      })),
+    },
+  );
+  assert.equal(explicitScopeUpdate.status, 200, JSON.stringify(explicitScopeUpdate.body));
+  assert.equal(personalResource.access_scope, 'class');
+
+  const restorePersonalScope = await request(
+    `/classes/${ids.classA}/resources/${ids.lessonResource}`,
+    ids.teacherA,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(resourcePayload({ accessScope: 'personal' })),
+    },
+  );
+  assert.equal(restorePersonalScope.status, 200, JSON.stringify(restorePersonalScope.body));
+  assert.equal(personalResource.access_scope, 'personal');
+
+  const invalidScopeUpdate = await request(
+    `/classes/${ids.classA}/resources/${ids.lessonResource}`,
+    ids.teacherA,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(resourcePayload({ accessScope: null })),
+    },
+  );
+  assert.equal(invalidScopeUpdate.status, 400);
+  assert.equal(personalResource.access_scope, 'personal');
+});
+
+test('resource file uploads preserve prior bytes and version metadata-only edits without copying files', async () => {
+  const makeForm = (fileBytes, filename, title = 'Tài liệu phiên bản') => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      academicYear: '2026-2027',
+      semester: 'Kỳ 1',
+      subject: 'Ngữ văn',
+      chapter: 'Chương 1',
+      lesson: 'Bài 1',
+      period: '1',
+      title,
+      content: '',
+      note: '',
+    })) {
+      form.append(key, value);
+    }
+    form.append('file', new Blob([fileBytes], { type: 'application/pdf' }), filename);
+    return form;
+  };
+
+  const firstBytes = Buffer.from('original file bytes');
+  const created = await request(`/classes/${ids.classA}/resources/upload`, ids.teacherA, {
+    method: 'POST',
+    body: makeForm(firstBytes, 'original.pdf'),
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const resourceId = created.body.resource.id;
+  const firstFileId = created.body.resource.file.id;
+  const firstFile = fixture.classLearningResourceFiles.get(firstFileId);
+  assert.equal(firstFile.content, null);
+  assert.deepEqual(fixture.learningResourceBlobs.get(firstFile.content_sha256).content, firstBytes);
+  assert.equal(fixture.classLearningResourceFiles.get(firstFileId).is_current, true);
+  assert.deepEqual(
+    fixture.classLearningResourceVersions.map(({ version_no, file_id }) => ({ version_no, file_id })),
+    [{ version_no: 1, file_id: firstFileId }],
+  );
+
+  const secondBytes = Buffer.from('replacement file bytes');
+  const replaced = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA, {
+    method: 'PUT',
+    body: makeForm(secondBytes, 'replacement.pdf'),
+  });
+  assert.equal(replaced.status, 200, JSON.stringify(replaced.body));
+  const files = [...fixture.classLearningResourceFiles.values()]
+    .filter((file) => file.resourceId === resourceId);
+  assert.equal(files.length, 2);
+  assert.deepEqual(fixture.learningResourceBlobs.get(firstFile.content_sha256).content, firstBytes);
+  assert.equal(fixture.classLearningResourceFiles.get(firstFileId).is_current, false);
+  const currentFile = files.find((file) => file.is_current);
+  assert.equal(currentFile.content, null);
+  assert.deepEqual(fixture.learningResourceBlobs.get(currentFile.content_sha256).content, secondBytes);
+  assert.equal(currentFile.replaces_file_id, firstFileId);
+
+  const oldFileResponse = await request(`/resources/${resourceId}/files/${firstFileId}`, ids.teacherA);
+  const currentFileResponse = await request(`/resources/${resourceId}/files/${currentFile.id}`, ids.teacherA);
+  assert.equal(oldFileResponse.status, 200, JSON.stringify(oldFileResponse.body));
+  assert.deepEqual(oldFileResponse.body, firstBytes);
+  assert.equal(currentFileResponse.status, 200);
+  assert.deepEqual(currentFileResponse.body, secondBytes);
+  const anotherTeacherFileResponse = await request(
+    `/resources/${resourceId}/files/${firstFileId}`,
+    ids.teacherB,
+  );
+  assert.equal(anotherTeacherFileResponse.status, 404);
+
+  const metadataUpdate = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      academicYear: '2026-2027',
+      semester: 'Kỳ 1',
+      subject: 'Ngữ văn',
+      chapter: 'Chương 1',
+      lesson: 'Bài 1',
+      period: '1',
+      title: 'Tài liệu đã đổi tên',
+      content: '',
+      note: '',
+    }),
+  });
+  assert.equal(metadataUpdate.status, 200, JSON.stringify(metadataUpdate.body));
+  assert.equal(files.length, 2);
+  assert.deepEqual(fixture.learningResourceBlobs.get(firstFile.content_sha256).content, firstBytes);
+  assert.deepEqual(fixture.classLearningResourceVersions.map((row) => row.version_no), [1, 2, 3]);
+
+  const rightsMetadata = new FormData();
+  for (const [key, value] of Object.entries({
+    academicYear: '2026-2027',
+    semester: 'Kỳ 1',
+    subject: 'Ngữ văn',
+    chapter: 'Chương 1',
+    lesson: 'Bài 1',
+    period: '1',
+    title: 'Tài liệu metadata đã cập nhật',
+    resourceType: 'lesson',
+    resourceTypeCustom: '',
+    linkUrl: '',
+    content: '',
+    note: '',
+    sourceType: 'unknown',
+    author: '',
+    sourceUrl: '',
+    licenseType: '',
+    copyrightStatus: 'unknown',
+    accessScope: 'class',
+    aiProcessingAllowed: 'false',
+    rightsNotes: '',
+  })) {
+    rightsMetadata.append(key, value);
+  }
+  const multipartMetadataUpdate = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA, {
+    method: 'PUT',
+    body: rightsMetadata,
+  });
+  assert.equal(multipartMetadataUpdate.status, 200, JSON.stringify(multipartMetadataUpdate.body));
+  assert.equal(fixture.classLearningResources.find((item) => item.id === resourceId).title, 'Tài liệu metadata đã cập nhật');
+  assert.equal(fixture.classLearningResources.find((item) => item.id === resourceId).author, '');
+  assert.equal(fixture.classLearningResources.find((item) => item.id === resourceId).ai_processing_allowed, false);
+  assert.equal(fixture.classLearningResourceFiles.get(firstFileId).content, null);
+  assert.deepEqual(findLearningResourceBlobById(firstFile.blob_id).content, firstBytes);
+  assert.deepEqual(fixture.classLearningResourceVersions.map((row) => row.version_no), [1, 2, 3, 4]);
+
+  const sameBytesDifferentName = await request(`/classes/${ids.classA}/resources/upload`, ids.teacherA, {
+    method: 'POST',
+    body: makeForm(firstBytes, 'renamed-copy.pdf', 'Bản sao cùng nội dung'),
+  });
+  assert.equal(sameBytesDifferentName.status, 201, JSON.stringify(sameBytesDifferentName.body));
+  const renamedFile = sameBytesDifferentName.body.resource.file;
+  const storedRenamedFile = fixture.classLearningResourceFiles.get(renamedFile.id);
+  assert.notEqual(renamedFile.id, firstFileId);
+  assert.equal(storedRenamedFile.blob_id, firstFile.blob_id);
+  assert.equal(fixture.learningResourceBlobs.size, 2);
+
+  const deleted = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ academicYear: '2026-2027', semester: 'Kỳ 1', subject: 'Ngữ văn' }),
+  });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+  assert.equal(files.length, 2);
+  const tombstonedFile = await request(`/resources/${resourceId}/files/${firstFileId}`, ids.teacherA);
+  assert.equal(tombstonedFile.status, 404);
+});
+
+test('lesson content history merges legacy baseline versions and restores the first version', async () => {
+  const resourceId = crypto.randomUUID();
+  const versionIds = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+  const fileIds = [crypto.randomUUID(), crypto.randomUUID()];
+  fixture.classLearningResources.push({
+    id: resourceId,
+    class_id: ids.classA,
+    school_id: ids.schoolA,
+    teacher_user_id: ids.teacherA,
+    subject: 'Ngữ văn',
+    deleted_at: null,
+    title: 'Phiên bản mới nhất',
+    content: 'Nội dung hiện tại',
+    editor_document: null,
+    access_scope: 'class',
+  });
+  fixture.classLearningResourceVersions.push(
+    {
+      id: versionIds[0], resource_id: resourceId, version_no: 1,
+      title: 'Bản ghi nhận ban đầu', content: 'Nội dung bản đầu',
+      editor_document: null, file_id: null, change_kind: 'created',
+      captured_at: new Date('2026-12-19T05:00:00Z'),
+    },
+    {
+      id: versionIds[1], resource_id: resourceId, version_no: 2,
+      title: 'Phiên bản 2', content: 'Nội dung phiên bản 2',
+      editor_document: null, file_id: fileIds[0], file_name: 'tai-lieu-2.pdf',
+      change_kind: 'updated', captured_at: new Date('2026-12-19T06:00:00Z'),
+    },
+    {
+      id: versionIds[2], resource_id: resourceId, version_no: 3,
+      title: 'Phiên bản 3', content: 'Nội dung phiên bản 3',
+      editor_document: null, file_id: fileIds[1], file_name: 'tai-lieu-3.pdf',
+      change_kind: 'updated', captured_at: new Date('2026-12-19T07:00:00Z'),
+    },
+  );
+  fixture.classLearningResourceFiles.set(fileIds[0], {
+    id: fileIds[0], resourceId, originalName: 'tai-lieu-2.pdf', mediaType: 'application/pdf',
+    sizeBytes: 10, is_current: false, content: Buffer.from('file-v2'),
+  });
+  fixture.classLearningResourceFiles.set(fileIds[1], {
+    id: fileIds[1], resourceId, originalName: 'tai-lieu-3.pdf', mediaType: 'application/pdf',
+    sizeBytes: 10, is_current: true, content: Buffer.from('file-v3'),
+  });
+  fixture.classLearningResourceContentSnapshots.set(versionIds[1], {
+    id: crypto.randomUUID(),
+    resource_id: resourceId,
+    version_id: versionIds[1],
+    version_no: 2,
+    content: 'Nội dung phiên bản 2',
+    editor_document: null,
+    file_id: fileIds[0],
+    is_restorable: true,
+  });
+  fixture.classLearningResourceContentSnapshots.set(versionIds[2], {
+    id: crypto.randomUUID(),
+    resource_id: resourceId,
+    version_id: versionIds[2],
+    version_no: 3,
+    content: 'Nội dung phiên bản 3',
+    editor_document: null,
+    file_id: fileIds[1],
+    is_restorable: true,
+  });
+
+  const history = await request(
+    `/classes/${ids.classA}/resources/${resourceId}/content-versions`,
+    ids.teacherA,
+  );
+  assert.equal(history.status, 200, JSON.stringify(history.body));
+  assert.deepEqual(history.body.versions.map(({ versionNo }) => versionNo), [3, 2, 1]);
+  const initialVersion = history.body.versions.find(({ versionNo }) => versionNo === 1);
+  assert.equal(initialVersion.id, versionIds[0]);
+  assert.equal(initialVersion.fileName, null);
+  assert.equal(history.body.versions.find(({ versionNo }) => versionNo === 2).fileName, 'tai-lieu-2.pdf');
+
+  const restored = await request(
+    `/classes/${ids.classA}/resources/${resourceId}/content-versions/${initialVersion.id}/restore`,
+    ids.teacherA,
+    { method: 'POST' },
+  );
+  assert.equal(restored.status, 200, JSON.stringify(restored.body));
+  assert.equal(
+    fixture.classLearningResources.find((resource) => resource.id === resourceId).content,
+    'Nội dung bản đầu',
+  );
+  assert.equal(restored.body.versionNo, 4);
+});
+
 test('learning resource summaries omit lesson content until the detail endpoint is requested', async () => {
   const resourceId = '50000000-0000-4000-8000-000000000001';
   fixture.classLearningResources.push({
@@ -2152,6 +3361,7 @@ test('learning resource summaries omit lesson content until the detail endpoint 
     title: 'Tài liệu thử',
     content: 'Nội dung bài giảng dài',
     editor_document: null,
+    access_scope: 'class',
     note: '',
     created_at: new Date('2026-11-01T10:00:00.000Z'),
     files: [],
@@ -2191,6 +3401,152 @@ test('learning resource summaries omit lesson content until the detail endpoint 
   const studentDetail = await request(`/student/resources/${resourceId}`, ids.studentA);
   assert.equal(studentDetail.status, 200, JSON.stringify(studentDetail.body));
   assert.equal(studentDetail.body.resource.content, 'Nội dung bài giảng dài');
+});
+
+test('textbook metadata preview works without class assignment and persists evidence on the current file only', async () => {
+  const document = await PDFDocument.create();
+  document.setTitle('Book title');
+  document.setAuthor('Book author');
+  document.addPage().drawText('Copyright and publisher information');
+  const pdfBytes = Buffer.from(await document.save());
+  const makeForm = (
+    includeMetadata = false,
+    filename = 'textbook.pdf',
+    bytes = pdfBytes,
+    aiProcessingAllowed = 'false',
+  ) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      academicYear: '2026-2027',
+      semester: 'Kỳ 1',
+      subject: 'Ngữ văn',
+      chapter: 'Sách giáo khoa',
+      lesson: 'Bài học theo sách',
+      period: '',
+      title: 'Sách Ngữ văn lớp 10',
+      content: '',
+      note: '',
+      resourceType: 'document',
+      resourceTypeCustom: '',
+      linkUrl: '',
+      sourceType: 'unknown',
+      author: '',
+      sourceUrl: '',
+      licenseType: '',
+      copyrightStatus: 'unknown',
+      accessScope: 'class',
+      aiProcessingAllowed,
+      rightsNotes: '',
+    })) {
+      form.append(key, value);
+    }
+    if (includeMetadata) {
+      form.append('textbookMetadata', JSON.stringify({
+        series: 'Kết nối tri thức với cuộc sống',
+        subject: 'Ngữ văn',
+        grade: '10',
+        volume: '',
+        title: 'Sách Ngữ văn lớp 10',
+        author: 'Tác giả đã xác nhận',
+        publisher: 'Nhà xuất bản đã xác nhận',
+        confirmedFields: {
+          author: true,
+          publisher: true,
+        },
+      }));
+    }
+    form.append('file', new Blob([bytes], { type: 'application/pdf' }), filename);
+    return form;
+  };
+
+  const preview = await request(`/classes/${ids.classA}/resources/textbook-metadata-preview`, ids.teacherA, {
+    method: 'POST',
+    body: makeForm(),
+  });
+  assert.equal(preview.status, 200, JSON.stringify(preview.body));
+  assert.equal(preview.body.metadata.pageCount, 1);
+  assert.equal(preview.body.metadata.fields.title.extractedValue, 'Book title');
+
+  const originalTeacherAssignments = fixture.teacherAssignments;
+  fixture.teacherAssignments = originalTeacherAssignments.filter((assignment) => assignment.teacher_user_id !== ids.teacherB);
+  try {
+    const unassignedTeacherPreviewWithoutClass = await request(
+      '/resources/textbook-metadata-preview',
+      ids.teacherB,
+      { method: 'POST', body: makeForm() },
+    );
+    assert.equal(unassignedTeacherPreviewWithoutClass.status, 200, JSON.stringify(unassignedTeacherPreviewWithoutClass.body));
+    assert.equal(unassignedTeacherPreviewWithoutClass.body.metadata.fields.title.extractedValue, 'Book title');
+  } finally {
+    fixture.teacherAssignments = originalTeacherAssignments;
+  }
+
+  const studentPreviewWithoutClass = await request(
+    '/resources/textbook-metadata-preview',
+    ids.studentA,
+    { method: 'POST', body: makeForm() },
+  );
+  assert.equal(studentPreviewWithoutClass.status, 403);
+
+  const studentPreview = await request(`/classes/${ids.classA}/resources/textbook-metadata-preview`, ids.studentA, {
+    method: 'POST',
+    body: makeForm(),
+  });
+  assert.equal(studentPreview.status, 403);
+  const unassignedTeacherPreview = await request(
+    `/classes/${ids.classA}/resources/textbook-metadata-preview`,
+    ids.teacherB,
+    { method: 'POST', body: makeForm() },
+  );
+  assert.equal(unassignedTeacherPreview.status, 404);
+
+  const aiEnabledUpload = await request(`/classes/${ids.classA}/resources/upload`, ids.teacherA, {
+    method: 'POST',
+    body: makeForm(true, 'textbook.pdf', pdfBytes, 'true'),
+  });
+  assert.equal(aiEnabledUpload.status, 400);
+  assert.equal(fixture.classLearningResources.length, 0);
+
+  const created = await request(`/classes/${ids.classA}/resources/upload`, ids.teacherA, {
+    method: 'POST',
+    body: makeForm(true),
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const { id: resourceId, textbookMetadata } = created.body.resource;
+  const firstFileId = created.body.resource.file.id;
+  assert.equal(textbookMetadata.fileId, firstFileId);
+  assert.equal(
+    textbookMetadata.metadata.fields.author.finalValue,
+    'Tác giả đã xác nhận',
+  );
+  assert.equal(textbookMetadata.metadata.fields.series.confirmed, false);
+  assert.equal(
+    fixture.classLearningResourceTextbookMetadata.get(firstFileId).metadata.fields.author.finalValue,
+    'Tác giả đã xác nhận',
+  );
+  assert.equal(fixture.classLearningResources.find((resource) => resource.id === resourceId).ai_processing_allowed, false);
+  await assert.rejects(
+    schoolService.getClassLearningResourceAiContent(
+      { role: 'lecturer', userId: ids.teacherA },
+      resourceId,
+    ),
+    (error) => error.status === 403 && error.code === 'SCHOOL_RESOURCE_AI_FORBIDDEN',
+  );
+
+  const detail = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA);
+  assert.equal(detail.status, 200, JSON.stringify(detail.body));
+  assert.equal(detail.body.resource.textbook_metadata.fileId, firstFileId);
+  assert.equal(detail.body.resource.textbook_metadata.metadata.fields.publisher.finalValue, 'Nhà xuất bản đã xác nhận');
+
+  const replacement = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA, {
+    method: 'PUT',
+    body: makeForm(false, 'replacement.pdf', Buffer.from('new PDF version')),
+  });
+  assert.equal(replacement.status, 200, JSON.stringify(replacement.body));
+  assert.ok(fixture.classLearningResourceTextbookMetadata.has(firstFileId));
+  const updatedDetail = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA);
+  assert.equal(updatedDetail.status, 200, JSON.stringify(updatedDetail.body));
+  assert.equal(updatedDetail.body.resource.textbook_metadata, null);
 });
 
 test('unauthenticated and malformed class requests are rejected', async () => {

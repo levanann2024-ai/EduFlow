@@ -10,19 +10,37 @@ const modelName = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 const geminiLimit = pLimit(5);
 const AI_REQUEST_TIMEOUT_MS = 120_000;
 
-function extractGroundingSources(chunks) {
+function extractGroundingSources(chunks, groundingSupports = []) {
   const seenUrls = new Set();
+  const citationsByChunk = new Map();
+  for (const support of Array.isArray(groundingSupports) ? groundingSupports : []) {
+    const citation = support?.segment?.text;
+    if (typeof citation !== 'string' || !citation.trim()
+      || !Array.isArray(support.groundingChunkIndices)) continue;
+    for (const chunkIndex of support.groundingChunkIndices) {
+      if (!Number.isInteger(chunkIndex) || chunkIndex < 0) continue;
+      const citations = citationsByChunk.get(chunkIndex) ?? [];
+      const normalizedCitation = citation.trim().slice(0, 500);
+      if (!citations.includes(normalizedCitation) && citations.length < 3) {
+        citations.push(normalizedCitation);
+      }
+      citationsByChunk.set(chunkIndex, citations);
+    }
+  }
   return (Array.isArray(chunks) ? chunks : [])
-    .map((chunk) => chunk?.web)
-    .filter((web) => typeof web?.uri === 'string')
-    .flatMap((web) => {
+    .flatMap((chunk, index) => {
+      if (seenUrls.size >= 3) return [];
+      const web = chunk?.web;
+      if (typeof web?.uri !== 'string') return [];
       try {
         const url = new URL(web.uri);
         if (url.protocol !== 'https:' || seenUrls.has(url.href)) return [];
         seenUrls.add(url.href);
+        const citations = citationsByChunk.get(index) ?? [];
         return [{
           title: typeof web.title === 'string' && web.title.trim() ? web.title.trim() : url.hostname,
           url: url.href,
+          ...(citations.length ? { citation: citations.join('\n') } : {}),
         }];
       } catch {
         return [];
@@ -30,11 +48,19 @@ function extractGroundingSources(chunks) {
     });
 }
 
-async function retry(operation, { retries = 3, baseDelayMs = 800, onRetry } = {}) {
+async function retry(operation, {
+  retries = 3,
+  baseDelayMs = 800,
+  onRetry,
+  onAttemptStart,
+  onAttemptFailure,
+} = {}) {
   for (let attempt = 0; ; attempt += 1) {
+    await onAttemptStart?.({ attemptNumber: attempt + 1 });
     try {
       return await operation();
     } catch (error) {
+      await onAttemptFailure?.({ attemptNumber: attempt + 1, error });
       const retryable = /\b(429|500|502|503|504)\b/.test(error.message || '');
       if (!retryable || attempt >= retries) {
         throw error;
@@ -54,6 +80,8 @@ async function generateText({
   teacherGender,
   modelName: requestedModelName = modelName,
   performanceMetrics,
+  onProviderAttemptStart,
+  onProviderAttemptFailure,
 }) {
   const requestPreparationStartedAt = performance.now();
   if (!process.env.GEMINI_API_KEY) {
@@ -84,6 +112,8 @@ async function generateText({
           {
             retries: 3,
             baseDelayMs: 800,
+            onAttemptStart: onProviderAttemptStart,
+            onAttemptFailure: onProviderAttemptFailure,
             onRetry: () => {
               if (performanceMetrics) performanceMetrics.retryCount += 1;
             },
@@ -114,11 +144,24 @@ async function generateText({
   return text;
 }
 
-async function generateJson({ type, prompt, schema, teacherGender }) {
+function buildJsonPrompt(prompt) {
+  return `${prompt}\nChỉ trả về JSON hợp lệ, không có Markdown.`;
+}
+
+async function generateJson({
+  type,
+  prompt,
+  schema,
+  teacherGender,
+  onProviderAttemptStart,
+  onProviderAttemptFailure,
+}) {
   const text = await generateText({
     type,
-    prompt: `${prompt}\nChỉ trả về JSON hợp lệ, không có Markdown.`,
+    prompt: buildJsonPrompt(prompt),
     teacherGender,
+    onProviderAttemptStart,
+    onProviderAttemptFailure,
   });
   try {
     const jsonText = text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim();
@@ -128,7 +171,14 @@ async function generateJson({ type, prompt, schema, teacherGender }) {
   }
 }
 
-async function generateGroundedJson({ type, prompt, schema, teacherGender }) {
+async function requestGroundedContent({
+  type,
+  prompt,
+  teacherGender,
+  jsonOutput = false,
+  onProviderAttemptStart,
+  onProviderAttemptFailure,
+}) {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error('Thiếu GEMINI_API_KEY trong file backend/.env.');
   }
@@ -146,7 +196,11 @@ async function generateGroundedJson({ type, prompt, schema, teacherGender }) {
           parts: [{ text: getSystemInstruction(type, teacherGender) }],
         },
         contents: [{
-          parts: [{ text: `${prompt}\nChỉ trả về JSON hợp lệ, không có Markdown.` }],
+          parts: [{
+            text: jsonOutput
+              ? `${prompt}\nChỉ trả về JSON hợp lệ, không có Markdown.`
+              : prompt,
+          }],
         }],
         tools: [{ google_search: {} }],
       }),
@@ -155,28 +209,83 @@ async function generateGroundedJson({ type, prompt, schema, teacherGender }) {
       throw new Error(`Gemini grounded request failed with status ${result.status}.`);
     }
     return result.json();
-  }, { retries: 3, baseDelayMs: 800 }));
+  }, {
+    retries: 3,
+    baseDelayMs: 800,
+    onAttemptStart: onProviderAttemptStart,
+    onAttemptFailure: onProviderAttemptFailure,
+  }));
 
   const candidate = response.candidates?.[0];
   const text = candidate?.content?.parts
     ?.map((part) => typeof part.text === 'string' ? part.text : '')
     .join('')
     .trim();
+  const groundingMetadata = candidate?.groundingMetadata;
+  const sources = extractGroundingSources(
+    groundingMetadata?.groundingChunks,
+    groundingMetadata?.groundingSupports,
+  );
+  const searchQueries = Array.isArray(groundingMetadata?.webSearchQueries)
+    ? [...new Set(groundingMetadata.webSearchQueries.filter((query) => (
+      typeof query === 'string' && query.trim()
+    )).map((query) => query.trim()))]
+    : [];
+  return { text, sources, searchQueries };
+}
+
+async function generateGroundedText({
+  type,
+  prompt,
+  teacherGender,
+  onProviderAttemptStart,
+  onProviderAttemptFailure,
+}) {
+  const result = await requestGroundedContent({
+    type,
+    prompt,
+    teacherGender,
+    onProviderAttemptStart,
+    onProviderAttemptFailure,
+  });
+  if (!result.text) throw new Error('Gemini không trả về nội dung bài giảng.');
+  return {
+    ...result,
+    sources: result.sources.map((source) => ({ ...source, sourceType: 'web' })),
+  };
+}
+
+async function generateGroundedJson({ type, prompt, schema, teacherGender }) {
+  const result = await requestGroundedContent({
+    type,
+    prompt,
+    teacherGender,
+    jsonOutput: true,
+  });
+  const { text, sources, searchQueries } = result;
   if (!text) {
     throw new Error('Gemini không trả về nội dung đã kiểm chứng bằng tìm kiếm web.');
   }
-
-  const sources = extractGroundingSources(candidate.groundingMetadata?.groundingChunks);
   if (sources.length === 0) {
-    throw new Error('Không tìm thấy nguồn web có thể xác minh; không tạo câu hỏi để tránh thông tin sai.');
+    const querySummary = searchQueries
+      .slice(0, 3)
+      .map((query) => query.slice(0, 200))
+      .join('; ');
+    const error = new Error([
+      'Google Search không trả về đường dẫn nguồn có thể trích dẫn; hệ thống chưa tạo câu hỏi để tránh thông tin sai.',
+      querySummary ? `Truy vấn đã thử: ${querySummary}.` : 'Gemini không cung cấp thông tin truy vấn tìm kiếm.',
+      'Hãy bổ sung môn học, bộ sách hoặc tên bài cụ thể rồi thử lại.',
+    ].join(' '));
+    error.statusCode = 422;
+    error.code = 'AI_GROUNDING_SOURCES_NOT_FOUND';
+    throw error;
   }
-
   try {
     const jsonText = text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim();
     return {
       data: JSON.parse(jsonText),
       sources,
-      searchQueries: candidate.groundingMetadata?.webSearchQueries ?? [],
+      searchQueries,
     };
   } catch {
     throw new Error(`Gemini trả về dữ liệu không đúng JSON cho ${schema}.`);
@@ -452,6 +561,7 @@ function getSystemInstruction(type, teacherGender) {
       'Tạo bài giảng dạng tài liệu văn bản để học sinh tự đọc; tuyệt đối không viết theo dạng giáo án dành cho giáo viên.',
       'Trả lời bằng tiếng Việt, đúng kiến thức và phù hợp môn học, khối lớp được nêu trong yêu cầu.',
       'Khi có tên bộ sách và tập, bám sát phạm vi kiến thức của sách đó; không suy đoán nội dung ngoài chủ đề và khối lớp được cung cấp.',
+      'Chủ động dùng Google Search grounding để kiểm tra thông tin thực tế khi phù hợp; không tự tạo tên nguồn, URL hoặc trích dẫn trong nội dung bài giảng.',
       'Giữ nguyên thứ tự nội dung cốt lõi mà giáo viên cung cấp.',
       'Chia nội dung thành các phần lớn theo thứ tự, tiêu đề Markdown cấp 2 dùng số La Mã: ## I. ..., ## II. ..., ## III. ...; trong từng phần, các mục nhỏ là tiêu đề Markdown cấp 3 đánh số: ### 1. ..., ### 2. ..., ### 3. ...',
       'Giải thích rõ khái niệm, quy tắc, công thức và quan hệ giữa các kiến thức. Thêm ví dụ hoặc lời giải từng bước khi phù hợp với môn học.',
@@ -587,8 +697,10 @@ function getSystemInstruction(type, teacherGender) {
 module.exports = {
   generateText,
   generateJson,
+  generateGroundedText,
   generateGroundedJson,
   generateQuestionImage,
+  buildJsonPrompt,
   classifyExamObject,
   extractGroundingSources,
   getGenerationConfig,

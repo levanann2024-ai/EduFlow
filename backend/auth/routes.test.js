@@ -48,9 +48,10 @@ class FakeAuthPool {
       profile_completed_at: new Date(),
       school_ids: role === 'admin' ? [] : [SCHOOL_ID],
     };
-    this.profile = { grade: null, student_number: null, employee_number: null };
+    this.profile = { grade: null, student_number: null, employee_number: null, school_id: SCHOOL_ID };
     this.createdProfiles = [];
     this.onboardingPages = new Set();
+    this.schoolStudentNumberCounter = 0;
     this.targetUsers = new Map();
     this.sessions = new Map([[
       SESSION_ID,
@@ -145,6 +146,13 @@ class FakeAuthPool {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(normalized)) {
       return { rows: [] };
     }
+    if (normalized.startsWith('UPDATE schools SET student_number_counter = student_number_counter + 1')) {
+      this.schoolStudentNumberCounter += 1;
+      return {
+        rowCount: 1,
+        rows: [{ student_number_counter: this.schoolStudentNumberCounter }],
+      };
+    }
     if (normalized.startsWith('SELECT 1 FROM schools WHERE id = $1 AND status = $2')) {
       const exists = values[0] === DIRECT_SCHOOL_ID && values[1] === 'active';
       return { rowCount: exists ? 1 : 0, rows: exists ? [{}] : [] };
@@ -177,7 +185,13 @@ class FakeAuthPool {
       return { rowCount: target ? 1 : 0, rows: [] };
     }
     if (normalized.startsWith('INSERT INTO student_profiles')) {
-      this.createdProfiles.push({ role: 'student', user_id: values[0], membership_id: values[1], school_id: values[2] });
+      this.createdProfiles.push({
+        role: 'student',
+        user_id: values[0],
+        membership_id: values[1],
+        school_id: values[2],
+        student_number: values[3],
+      });
       return { rowCount: 1, rows: [] };
     }
     if (normalized.startsWith('INSERT INTO teacher_profiles')) {
@@ -272,9 +286,16 @@ class FakeAuthPool {
       }
       return { rows: [{ role: this.user.role }] };
     }
+    if (normalized.startsWith('SELECT school_id, student_number FROM student_profiles')) {
+      if (this.user.role !== 'student') return { rows: [] };
+      return {
+        rowCount: 1,
+        rows: [{ school_id: this.profile.school_id, student_number: this.profile.student_number }],
+      };
+    }
     if (normalized.startsWith('UPDATE student_profiles')) {
       this.profile.grade = values[1] || this.profile.grade;
-      this.profile.student_number = values[2] || this.profile.student_number;
+      this.profile.student_number = this.profile.student_number || values[2];
       return { rowCount: this.user.role === 'student' ? 1 : 0, rows: [] };
     }
     if (normalized.startsWith('UPDATE teacher_profiles')) {
@@ -852,7 +873,21 @@ test('admins directly create student and lecturer accounts with the required pro
   assert.equal(studentResponse.status, 201);
   const student = await studentResponse.json();
   assert.equal(student.user.role, 'student');
+  assert.equal(student.user.student_number, '910001');
   assert.equal(activePool.targetUsers.get(student.user.id).must_change_password, true);
+
+  const secondStudentResponse = await postWithAccessToken(
+    'users',
+    signAccessToken(USER_ID, SESSION_ID),
+    {
+      email: 'student-two@example.test',
+      fullName: 'Second Student',
+      role: 'student',
+      schoolId: DIRECT_SCHOOL_ID,
+    },
+  );
+  assert.equal(secondStudentResponse.status, 201);
+  assert.equal((await secondStudentResponse.json()).user.student_number, '910002');
 
   const lecturerResponse = await postWithAccessToken(
     'users',
@@ -867,7 +902,14 @@ test('admins directly create student and lecturer accounts with the required pro
   assert.equal(lecturerResponse.status, 201);
   const lecturer = await lecturerResponse.json();
   assert.equal(lecturer.user.role, 'lecturer');
-  assert.deepEqual(activePool.createdProfiles.map((profile) => profile.role), ['student', 'lecturer']);
+  assert.deepEqual(
+    activePool.createdProfiles.map((profile) => profile.role),
+    ['student', 'student', 'lecturer'],
+  );
+  assert.deepEqual(
+    activePool.createdProfiles.map((profile) => profile.student_number).filter(Boolean),
+    ['910001', '910002'],
+  );
 });
 
 test('role-specific profile completion stores optional student and lecturer details', async () => {
@@ -881,8 +923,9 @@ test('role-specific profile completion stores optional student and lecturer deta
   assert.equal(studentResponse.status, 200);
   assert.deepEqual(activePool.profile, {
     grade: '10A',
-    student_number: 'ST-001',
+    student_number: '910001',
     employee_number: null,
+    school_id: SCHOOL_ID,
   });
   assert.ok(activePool.user.profile_completed_at);
 
@@ -897,6 +940,7 @@ test('role-specific profile completion stores optional student and lecturer deta
     grade: null,
     student_number: null,
     employee_number: 'TC-001',
+    school_id: SCHOOL_ID,
   });
   assert.ok(activePool.user.profile_completed_at);
 });

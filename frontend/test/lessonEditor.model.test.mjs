@@ -229,6 +229,31 @@ after(async () => {
   await vite?.close();
 });
 
+const testSourceRights = {
+  sourceType: 'self_authored',
+  copyrightStatus: 'teacher_declared',
+  accessScope: 'personal',
+  aiProcessingAllowed: true,
+};
+
+test('lesson document AI does not submit content without permission', async () => {
+  const originalFetch = globalThis.fetch;
+  let submitted = false;
+  globalThis.fetch = async () => {
+    submitted = true;
+    throw new Error('A request should not be made.');
+  };
+  try {
+    await assert.rejects(
+      runLessonDocumentAssistant('Private lesson content'),
+      /chưa được cho phép xử lý AI/,
+    );
+    assert.equal(submitted, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('selected multi-line content is sent in one AI request and only that slice is replaced', async () => {
   const originalFetch = globalThis.fetch;
   const requests = [];
@@ -285,7 +310,7 @@ test('selected multi-line content is sent in one AI request and only that slice 
     assert.match(request.markdown, /sqrt\(x\^2\)/);
     assert.match(request.markdown, /sum\(k=1\.\.n\) k/);
 
-    const result = await runLessonDocumentAssistant(request.markdown);
+    const result = await runLessonDocumentAssistant(request.markdown, 45_000, testSourceRights);
     const transaction = createLessonSelectionAssistantTransaction(
       state,
       request,
@@ -653,7 +678,7 @@ test('lesson formatter chunks requests and accepts sparse unchanged results', as
       kind: 'text',
       text: `P${index} = a - b * Q`,
     }));
-    const result = await runLessonDocumentAssistantOnNodes(nodes);
+    const result = await runLessonDocumentAssistantOnNodes(nodes, testSourceRights);
 
     assert.deepEqual(result, { items: [], skippedCount: 0 });
     assert.deepEqual(requests.map(({ type }) => type), Array(3).fill('lesson-document-nodes'));
@@ -680,7 +705,7 @@ test('lesson formatter extracts valid JSON wrapped in prose and a code fence', a
       id: 'text-1',
       kind: 'text',
       text: 'P = a - b * Q',
-    }]);
+    }], testSourceRights);
 
     assert.deepEqual(result, { items: [], skippedCount: 0 });
   } finally {
@@ -702,7 +727,7 @@ test('lesson formatter rejects truncated JSON without returning partial results'
       id: 'text-1',
       kind: 'text',
       text: 'P = a - b * Q',
-    }]), /kết quả không đúng định dạng/);
+    }], testSourceRights), /kết quả không đúng định dạng/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -724,7 +749,7 @@ test('lesson formatter validates AI title styles without changing title text', a
       text: '1. Các hàm số kinh tế cơ bản',
       bold: false,
       fontSize: '16px',
-    }]);
+    }], testSourceRights);
 
     assert.deepEqual(result, {
       items: [{ id: 'title-1', bold: true, fontSize: '24px' }],
@@ -751,7 +776,7 @@ test('lesson formatter ignores invalid title edits without failing the batch', a
       text: '1. Các hàm số kinh tế cơ bản',
       bold: false,
       fontSize: '16px',
-    }]);
+    }], testSourceRights);
 
     assert.deepEqual(result, { items: [], skippedCount: 1 });
   } finally {
@@ -773,7 +798,7 @@ test('lesson formatter accepts two-character formula operators as replacements',
       id: 'text-1',
       kind: 'text',
       text: 'Nếu a => b thì ...',
-    }]);
+    }], testSourceRights);
 
     assert.deepEqual(result, {
       items: [{
@@ -825,7 +850,7 @@ test('lesson formatter sends all hovered formula nodes in one AI request and app
       id: `text-${index}`,
       kind: 'text',
       text,
-    })));
+    })), testSourceRights);
 
     assert.equal(requestCount, 1);
     assert.equal(requestedNodes.length, 6);
@@ -853,7 +878,7 @@ test('lesson formatter skips incorrect source matches instead of failing the who
       id: 'text-1',
       kind: 'text',
       text: 'Giới hạn bên phải (x -> x0+)',
-    }]);
+    }], testSourceRights);
 
     assert.deepEqual(result, {
       items: [{
@@ -881,7 +906,11 @@ test('lesson document prompt preserves Vietnamese prose and asks AI to convert p
     });
   };
   try {
-    const result = await runLessonDocumentAssistant('Giới hạn lim(x -> x0+) và phân số 1/2.\nCăn sqrt(x^2), tổng sum(k=1..n) k.');
+    const result = await runLessonDocumentAssistant(
+      'Giới hạn lim(x -> x0+) và phân số 1/2.\nCăn sqrt(x^2), tổng sum(k=1..n) k.',
+      45_000,
+      testSourceRights,
+    );
 
     assert.deepEqual(result, { content: '## **1. Tiêu đề**\n\nCông thức $x^2$' });
     assert.match(request.prompt, /chuyên gia xử lý tài liệu toán học/);
@@ -905,7 +934,7 @@ test('lesson document AI timeout returns an explicit error and does not produce 
   });
   try {
     await assert.rejects(
-      runLessonDocumentAssistant('lim(x -> x0+) = 1', 5),
+      runLessonDocumentAssistant('lim(x -> x0+) = 1', 5, testSourceRights),
       /quá thời gian chờ/,
     );
   } finally {

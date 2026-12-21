@@ -138,6 +138,7 @@ export function AIPractice({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          contentSource: 'user',
           subject: requestSubject,
           topic: requestTopic.trim(),
           quantity: requestQuantity,

@@ -9,6 +9,9 @@ const ids = {
   class: '40000000-0000-4000-8000-000000000001',
   student: '50000000-0000-4000-8000-000000000001',
   oldClass: '40000000-0000-4000-8000-000000000002',
+  teacher: '60000000-0000-4000-8000-000000000001',
+  assignment: '70000000-0000-4000-8000-000000000001',
+  resource: '80000000-0000-4000-8000-000000000001',
 };
 
 const schoolAdmin = {
@@ -58,6 +61,71 @@ test('school-scoped admins cannot query a school outside their authorization sco
 test('academic-year creation validates dates and records the admin in one transaction', async () => {
   const pool = createPool(async (sql, values) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
+
+    test("ending a student's class membership marks only that student's resource derivatives inside the transaction", async () => {
+      const pool = createPool(async (sql) => {
+        if (sql.includes('FROM schools')) return rows({ id: ids.school });
+        if (sql.includes('FROM classes c')) return rows({ id: ids.class, academic_year_id: ids.year });
+        if (sql.includes('FROM users u')) return rows({ id: ids.student });
+        if (sql.includes('FROM class_memberships')) return rows({ id: 'membership-1', class_id: ids.class });
+        if (sql.includes('FROM class_learning_resources')) return rows({ id: ids.resource });
+        return rows();
+      });
+      const provenanceCalls = [];
+      const service = createAdminSchoolService(() => pool, {
+        markResourceDerivativesReviewRequired: async (resourceId, options) => {
+          provenanceCalls.push({ resourceId, ...options });
+        },
+      });
+
+      const result = await service.changeStudentMembership(
+        schoolAdmin,
+        ids.school,
+        ids.class,
+        ids.student,
+        { end: true },
+      );
+
+      assert.equal(result.ended, true);
+      assert.equal(provenanceCalls.length, 1);
+      assert.equal(provenanceCalls[0].resourceId, ids.resource);
+      assert.equal(provenanceCalls[0].ownerUserId, ids.student);
+      assert.ok(provenanceCalls[0].client);
+      assert.equal(pool.calls.at(-1).sql, 'COMMIT');
+    });
+
+    test('revoking a teacher assignment marks that teacher’s resource derivatives in the same transaction', async () => {
+      const pool = createPool(async (sql) => {
+        if (sql.includes('FROM schools')) return rows({ id: ids.school });
+        if (sql.includes('FROM teacher_class_assignments tca')) {
+          return rows({
+            id: ids.assignment,
+            class_id: ids.class,
+            teacher_user_id: ids.teacher,
+            subject: 'Mathematics',
+          });
+        }
+        if (sql.includes('UPDATE teacher_class_assignments')) {
+          return rows({ id: ids.assignment, revoked_at: '2026-11-02T00:00:00.000Z' });
+        }
+        if (sql.includes('FROM class_learning_resources')) return rows({ id: ids.resource });
+        return rows();
+      });
+      const provenanceCalls = [];
+      const service = createAdminSchoolService(() => pool, {
+        markResourceDerivativesReviewRequired: async (resourceId, options) => {
+          provenanceCalls.push({ resourceId, ...options });
+        },
+      });
+
+      await service.revokeAssignment(schoolAdmin, ids.school, ids.assignment);
+
+      assert.equal(provenanceCalls.length, 1);
+      assert.equal(provenanceCalls[0].resourceId, ids.resource);
+      assert.equal(provenanceCalls[0].ownerUserId, ids.teacher);
+      assert.ok(provenanceCalls[0].client);
+      assert.equal(pool.calls.at(-1).sql, 'COMMIT');
+    });
     if (sql.includes('INSERT INTO academic_years')) {
       assert.equal(values[1], ids.school);
       assert.equal(values[2], '2027-2028');

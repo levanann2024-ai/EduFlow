@@ -3,6 +3,14 @@ import { lookupAmbiguousObjectCheck } from './objectCheckDelivery';
 import { isLessonEditorDocument, type LessonEditorDocument } from '@/types/lessonEditor';
 import { isLearningResourceType, type LearningResourceType } from '@/utils/learningResourceTypes';
 import { cacheLessonImagePreview, prepareLessonImageUpload } from '@/utils/lessonImage';
+import type {
+  TextbookMetadataEvidence,
+  TextbookMetadataField,
+  TextbookMetadataFields,
+  TextbookMetadataPreview,
+  TextbookMetadataRecord,
+  TextbookMetadataSubmission,
+} from '@/types/textbookMetadata';
 
 export interface SchoolClass {
   id: string;
@@ -28,6 +36,148 @@ export interface SchoolClass {
 export type TeacherAssessmentKind = 'exam' | 'assignment';
 export interface TeacherAssessmentRecord {
   id: string;
+}
+
+export interface TeacherAssessmentContentVersion {
+  id: string;
+  revisionNo: number;
+  title: string;
+  createdAt: string;
+}
+
+export interface ProvenanceGeneration {
+  runId: string;
+  attemptId: string;
+  attemptNo: number;
+  outputId: string;
+  outputKey: string;
+  endpoint: string;
+  runStatus: string;
+  attemptStatus: string;
+  manifestHash: string;
+  sourceStatus?: 'grounded' | 'no_grounded_sources' | 'not_requested' | null;
+  revisionId: string;
+  generatedAt?: string;
+}
+
+export interface ProvenanceRelation {
+  type: string;
+  sourceRevisionId: string;
+  revisionNo: number;
+  changeKind: string;
+  provenanceStatus: string;
+}
+
+export interface ProvenanceRightsState {
+  status?: string;
+  aiProcessingAllowed?: boolean;
+  copyrightStatus?: string;
+}
+
+export interface ProvenanceSource {
+  sourceKind: string;
+  sourceClaimId?: string;
+  sourceType?: string;
+  title?: string | null;
+  author?: string | null;
+  sourceUrl?: string | null;
+  citation?: string | null;
+  licenseType?: string | null;
+  verificationStatus?: string;
+  resolutionStatus?: string;
+  selectionStatus?: string;
+  checkedAt?: string;
+  resource?: Record<string, unknown>;
+  capturedRights?: ProvenanceRightsState;
+  currentRights?: ProvenanceRightsState;
+}
+
+export interface ProvenanceRevision {
+  id: string;
+  revisionNo: number;
+  createdAt: string;
+  createdBy: string | null;
+  changeKind: string;
+  provenanceStatus: string;
+  contentHash: string | null;
+  metadata?: Record<string, unknown>;
+  contentSnapshot?: Record<string, unknown>;
+  parentRevisionId: string | null;
+  relations: ProvenanceRelation[];
+  generation: ProvenanceGeneration | null;
+  sources?: ProvenanceSource[];
+  reviewRequired?: boolean;
+}
+
+export interface TeacherLessonDraftProvenance {
+  success: true;
+  artifact: { status: string; updatedAt: string };
+  currentRevision: ProvenanceRevision | null;
+  generation: ProvenanceGeneration | null;
+  sources: ProvenanceSource[];
+  rights: { reviewRequired: boolean };
+}
+
+export interface TeacherLessonDraftRevisionHistory {
+  success: true;
+  currentRevisionId: string | null;
+  revisions: ProvenanceRevision[];
+  nextBeforeRevisionNo: number | null;
+}
+
+export interface TeacherAssessmentProvenance {
+  success: true;
+  artifact: {
+    status: string;
+    updatedAt: string;
+    rights: { reviewRequired: boolean };
+  };
+  assessment: {
+    itemId: string;
+    currentRevisionId: string | null;
+    revisionNo: number | null;
+    changeKind: string | null;
+    provenanceStatus: string | null;
+    contentHash: string | null;
+    metadata: Record<string, unknown>;
+    relations: ProvenanceRelation[];
+    generation: ProvenanceGeneration | null;
+    sources: ProvenanceSource[];
+    versions?: Array<{
+      revisionId: string;
+      revisionNo: number;
+      title: string;
+      payload: Record<string, unknown>;
+      sections: unknown[];
+      createdAt: string;
+    }>;
+    rights: { reviewRequired: boolean };
+  };
+  membership: {
+    total: number;
+    questions: Array<{
+      position: number;
+      itemId: string;
+      revisionId: string;
+      revisionNo: number;
+      createdAt: string;
+      changeKind: string;
+      provenanceStatus: string;
+      relations: ProvenanceRelation[];
+      generation: ProvenanceGeneration | null;
+      sources: ProvenanceSource[];
+      readyVersions: Array<{
+        revisionId: string;
+        readyVersionNo: number | null;
+        revisionNo: number;
+        createdAt: string;
+        changeKind: string;
+        content: Record<string, unknown>;
+      }>;
+      pendingReady: boolean;
+    }>;
+    nextAfterPosition: number | null;
+  };
 }
 
 export interface ClassStudent {
@@ -297,17 +447,75 @@ export interface ClassLearningResource {
   content: string;
   editorDocument: LessonEditorDocument | null;
   note: string;
+  sourceType: LearningResourceSourceType;
+  author: string;
+  sourceUrl: string;
+  licenseType: string;
+  copyrightStatus: LearningResourceCopyrightStatus;
+  accessScope: LearningResourceAccessScope;
+  aiProcessingAllowed: boolean;
+  rightsNotes: string;
   createdAt: string;
   files: LearningResourceFile[];
+  textbookMetadata: TextbookMetadataRecord | null;
 }
 
 export type ClassLearningResourceSummary = Omit<ClassLearningResource, 'content' | 'editorDocument'>;
+
+export type LearningResourceSourceType =
+  | 'unknown'
+  | 'self_authored'
+  | 'open_license'
+  | 'licensed'
+  | 'third_party_basis'
+  | 'external_link';
+export type LearningResourceCopyrightStatus = 'unknown' | 'teacher_declared';
+export type LearningResourceAccessScope = 'personal' | 'class';
+
+export interface LearningResourceRightsInput {
+  sourceType: LearningResourceSourceType;
+  author: string;
+  sourceUrl: string;
+  licenseType: string;
+  copyrightStatus: LearningResourceCopyrightStatus;
+  accessScope: LearningResourceAccessScope;
+  aiProcessingAllowed: boolean;
+  rightsNotes: string;
+}
 
 export interface LearningResourceFile {
   id: string;
   name: string;
   mediaType: string;
   sizeBytes: number;
+}
+
+export interface LearningResourceFileVersion {
+  versionNo: number;
+  changeKind: 'migration_baseline' | 'created' | 'updated' | 'file_replaced' | 'metadata_updated';
+  capturedAt: string;
+  fileId: string | null;
+  fileName: string | null;
+  mediaType: string | null;
+  sizeBytes: number | null;
+  isCurrent: boolean;
+  replacesFileId: string | null;
+  historyOrigin: 'migration_baseline' | 'application';
+}
+
+export interface LearningResourceContentVersion {
+  id: string;
+  versionNo: number;
+  title: string;
+  content: string;
+  editorDocument: LessonEditorDocument | null;
+  changeKind: string;
+  isCurrent: boolean;
+  fileId: string | null;
+  fileName: string | null;
+  fileMediaType: string | null;
+  fileSizeBytes: number | null;
+  createdAt: string;
 }
 
 export interface StudentLearningResource extends ClassLearningResource {
@@ -529,6 +737,138 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isProvenanceGeneration(value: unknown): value is ProvenanceGeneration | null {
+  return value === null || (isRecord(value)
+    && typeof value.runId === 'string'
+    && typeof value.attemptId === 'string'
+    && typeof value.attemptNo === 'number'
+    && typeof value.outputId === 'string'
+    && typeof value.outputKey === 'string'
+    && typeof value.endpoint === 'string'
+    && typeof value.runStatus === 'string'
+    && typeof value.attemptStatus === 'string'
+    && typeof value.manifestHash === 'string'
+    && (value.sourceStatus === undefined || value.sourceStatus === null
+      || value.sourceStatus === 'grounded'
+      || value.sourceStatus === 'no_grounded_sources'
+      || value.sourceStatus === 'not_requested')
+    && typeof value.revisionId === 'string'
+    && (value.generatedAt === undefined || typeof value.generatedAt === 'string'));
+}
+
+function isProvenanceRelation(value: unknown): value is ProvenanceRelation {
+  return isRecord(value)
+    && typeof value.type === 'string'
+    && typeof value.sourceRevisionId === 'string'
+    && typeof value.revisionNo === 'number'
+    && typeof value.changeKind === 'string'
+    && typeof value.provenanceStatus === 'string';
+}
+
+function isProvenanceSource(value: unknown): value is ProvenanceSource {
+  return isRecord(value) && typeof value.sourceKind === 'string';
+}
+
+function isProvenanceRevision(value: unknown): value is ProvenanceRevision {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.revisionNo === 'number'
+    && typeof value.createdAt === 'string'
+    && isNullableString(value.createdBy)
+    && typeof value.changeKind === 'string'
+    && typeof value.provenanceStatus === 'string'
+    && isNullableString(value.contentHash)
+    && (value.metadata === undefined || isRecord(value.metadata))
+    && (value.contentSnapshot === undefined || isRecord(value.contentSnapshot))
+    && isNullableString(value.parentRevisionId)
+    && Array.isArray(value.relations) && value.relations.every(isProvenanceRelation)
+    && isProvenanceGeneration(value.generation)
+    && (value.sources === undefined || (Array.isArray(value.sources) && value.sources.every(isProvenanceSource)));
+}
+
+function isTeacherLessonDraftProvenance(value: unknown): value is TeacherLessonDraftProvenance {
+  return isRecord(value)
+    && value.success === true
+    && isRecord(value.artifact)
+    && typeof value.artifact.status === 'string'
+    && typeof value.artifact.updatedAt === 'string'
+    && (value.currentRevision === null || isProvenanceRevision(value.currentRevision))
+    && isProvenanceGeneration(value.generation)
+    && Array.isArray(value.sources) && value.sources.every(isProvenanceSource)
+    && isRecord(value.rights) && typeof value.rights.reviewRequired === 'boolean';
+}
+
+function isTeacherLessonDraftRevisionHistory(value: unknown): value is TeacherLessonDraftRevisionHistory {
+  return isRecord(value)
+    && value.success === true
+    && isNullableString(value.currentRevisionId)
+    && Array.isArray(value.revisions) && value.revisions.every(isProvenanceRevision)
+    && (typeof value.nextBeforeRevisionNo === 'number' || value.nextBeforeRevisionNo === null);
+}
+
+function isTeacherAssessmentProvenance(value: unknown): value is TeacherAssessmentProvenance {
+  return isRecord(value)
+    && value.success === true
+    && isRecord(value.artifact)
+    && typeof value.artifact.status === 'string'
+    && typeof value.artifact.updatedAt === 'string'
+    && isRecord(value.artifact.rights)
+    && typeof value.artifact.rights.reviewRequired === 'boolean'
+    && isRecord(value.assessment)
+    && typeof value.assessment.itemId === 'string'
+    && isNullableString(value.assessment.currentRevisionId)
+    && (typeof value.assessment.revisionNo === 'number' || value.assessment.revisionNo === null)
+    && isNullableString(value.assessment.changeKind)
+    && isNullableString(value.assessment.provenanceStatus)
+    && isNullableString(value.assessment.contentHash)
+    && isRecord(value.assessment.metadata)
+    && Array.isArray(value.assessment.relations) && value.assessment.relations.every(isProvenanceRelation)
+    && isProvenanceGeneration(value.assessment.generation)
+    && Array.isArray(value.assessment.sources) && value.assessment.sources.every(isProvenanceSource)
+    && (value.assessment.versions === undefined
+      || (Array.isArray(value.assessment.versions) && value.assessment.versions.every((version) => (
+        isRecord(version)
+        && typeof version.revisionId === 'string'
+        && typeof version.revisionNo === 'number'
+        && typeof version.title === 'string'
+        && isRecord(version.payload)
+        && Array.isArray(version.sections)
+        && typeof version.createdAt === 'string'
+      ))))
+    && isRecord(value.assessment.rights)
+    && typeof value.assessment.rights.reviewRequired === 'boolean'
+    && isRecord(value.membership)
+    && typeof value.membership.total === 'number'
+    && Array.isArray(value.membership.questions)
+    && value.membership.questions.every((question) => isRecord(question)
+      && typeof question.position === 'number'
+      && typeof question.itemId === 'string'
+      && typeof question.revisionId === 'string'
+      && typeof question.revisionNo === 'number'
+      && typeof question.createdAt === 'string'
+      && typeof question.changeKind === 'string'
+      && typeof question.provenanceStatus === 'string'
+      && Array.isArray(question.relations) && question.relations.every(isProvenanceRelation)
+      && isProvenanceGeneration(question.generation)
+      && Array.isArray(question.sources) && question.sources.every(isProvenanceSource)
+      && Array.isArray(question.readyVersions) && question.readyVersions.every((version) => (
+        isRecord(version)
+        && typeof version.revisionId === 'string'
+        && (typeof version.readyVersionNo === 'number' || version.readyVersionNo === null)
+        && typeof version.revisionNo === 'number'
+        && typeof version.createdAt === 'string'
+        && typeof version.changeKind === 'string'
+        && isRecord(version.content)
+        && typeof version.content.question === 'string'
+      ))
+      && typeof question.pendingReady === 'boolean')
+    && (typeof value.membership.nextAfterPosition === 'number' || value.membership.nextAfterPosition === null);
+}
+
 function isQuestionIllustration(value: unknown): value is { dataUrl: string; alt: string } {
   return isRecord(value)
     && typeof value.dataUrl === 'string'
@@ -696,6 +1036,105 @@ export async function deleteTeacherAssessment(
     { method: 'DELETE' },
   );
   await readResponse(response);
+}
+
+export async function getTeacherLessonDraftProvenance(
+  draftId: string,
+): Promise<TeacherLessonDraftProvenance> {
+  const response = await authenticatedFetch(
+    `/api/teacher/lesson-drafts/${encodeURIComponent(draftId)}/provenance`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isTeacherLessonDraftProvenance(body)) {
+    throw new Error('Phản hồi nguồn gốc bản nháp bài giảng không đúng định dạng.');
+  }
+  return body;
+}
+
+export async function listTeacherLessonDraftProvenanceRevisions(
+  draftId: string,
+  options: { beforeRevisionNo?: number; limit?: number } = {},
+): Promise<TeacherLessonDraftRevisionHistory> {
+  const params = new URLSearchParams();
+  if (options.beforeRevisionNo !== undefined) params.set('beforeRevisionNo', String(options.beforeRevisionNo));
+  if (options.limit !== undefined) params.set('limit', String(options.limit));
+  const query = params.toString();
+  const response = await authenticatedFetch(
+    `/api/teacher/lesson-drafts/${encodeURIComponent(draftId)}/provenance/revisions${query ? `?${query}` : ''}`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isTeacherLessonDraftRevisionHistory(body)) {
+    throw new Error('Phản hồi lịch sử phiên bản bài giảng không đúng định dạng.');
+  }
+  return body;
+}
+
+export async function getTeacherAssessmentProvenance(
+  kind: TeacherAssessmentKind,
+  clientId: string,
+  options: { questionsAfterPosition?: number; questionsLimit?: number } = {},
+): Promise<TeacherAssessmentProvenance> {
+  const params = new URLSearchParams();
+  if (options.questionsAfterPosition !== undefined) {
+    params.set('questionsAfterPosition', String(options.questionsAfterPosition));
+  }
+  if (options.questionsLimit !== undefined) params.set('questionsLimit', String(options.questionsLimit));
+  const query = params.toString();
+  const response = await authenticatedFetch(
+    `/api/teacher/assessments/${kind}/${encodeURIComponent(clientId)}/provenance${query ? `?${query}` : ''}`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isTeacherAssessmentProvenance(body)) {
+    throw new Error('Phản hồi nguồn gốc nội dung đã lưu không đúng định dạng.');
+  }
+  return body;
+}
+
+export async function listTeacherAssessmentContentVersions(
+  kind: TeacherAssessmentKind,
+  clientId: string,
+): Promise<TeacherAssessmentContentVersion[]> {
+  const response = await authenticatedFetch(
+    `/api/teacher/assessments/${kind}/${encodeURIComponent(clientId)}/content-versions`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isRecord(body) || !Array.isArray(body.versions)) {
+    throw new Error('Phản hồi lịch sử nội dung không hợp lệ.');
+  }
+  return body.versions.flatMap((version): TeacherAssessmentContentVersion[] => (
+    isRecord(version)
+      && typeof version.id === 'string'
+      && typeof version.revisionNo === 'number'
+      && typeof version.title === 'string'
+      && typeof version.createdAt === 'string'
+      ? [{
+        id: version.id,
+        revisionNo: version.revisionNo,
+        title: version.title,
+        createdAt: version.createdAt,
+      }]
+      : []
+  ));
+}
+
+export async function restoreTeacherAssessmentContentVersion<T extends TeacherAssessmentRecord>(
+  kind: TeacherAssessmentKind,
+  clientId: string,
+  snapshotId: string,
+): Promise<T> {
+  const response = await authenticatedFetch(
+    `/api/teacher/assessments/${kind}/${encodeURIComponent(clientId)}/content-versions/${encodeURIComponent(snapshotId)}/restore`,
+    { method: 'POST' },
+  );
+  const body = await readResponse(response);
+  if (!isRecord(body.assessment) || typeof body.assessment.id !== 'string') {
+    throw new Error('Phản hồi khôi phục nội dung không đúng định dạng.');
+  }
+  return body.assessment as T;
 }
 
 export async function listTeacherExamRooms<T extends { id: string }>(): Promise<T[]> {
@@ -2564,8 +3003,17 @@ interface RawClassLearningResource {
   content: string;
   editor_document: LessonEditorDocument | null;
   note: string;
+  source_type: LearningResourceSourceType;
+  author: string;
+  source_url: string;
+  license_type: string;
+  copyright_status: LearningResourceCopyrightStatus;
+  access_scope: LearningResourceAccessScope;
+  ai_processing_allowed: boolean;
+  rights_notes: string;
   created_at: string;
   files: LearningResourceFile[];
+  textbook_metadata?: TextbookMetadataRecord | null;
 }
 
 type RawClassLearningResourceSummary = Omit<RawClassLearningResource, 'content' | 'editor_document'>;
@@ -2595,9 +3043,13 @@ function isClassLearningResource(value: unknown): value is RawClassLearningResou
     && typeof value.content === 'string'
     && (value.editor_document === null || isLessonEditorDocument(value.editor_document))
     && typeof value.note === 'string'
+    && isLearningResourceRights(value)
     && typeof value.created_at === 'string'
     && Array.isArray(value.files)
-    && value.files.every(isLearningResourceFile);
+    && value.files.every(isLearningResourceFile)
+    && (value.textbook_metadata === undefined
+      || value.textbook_metadata === null
+      || isTextbookMetadataRecord(value.textbook_metadata));
 }
 
 function isClassLearningResourceSummary(value: unknown): value is RawClassLearningResourceSummary {
@@ -2615,9 +3067,76 @@ function isClassLearningResourceSummary(value: unknown): value is RawClassLearni
     && typeof value.resource_type_custom === 'string'
     && typeof value.link_url === 'string'
     && typeof value.note === 'string'
+    && isLearningResourceRights(value)
     && typeof value.created_at === 'string'
     && Array.isArray(value.files)
-    && value.files.every(isLearningResourceFile);
+    && value.files.every(isLearningResourceFile)
+    && (value.textbook_metadata === undefined
+      || value.textbook_metadata === null
+      || isTextbookMetadataRecord(value.textbook_metadata));
+}
+
+const textbookFields: TextbookMetadataField[] = [
+  'series', 'subject', 'grade', 'volume', 'title', 'author', 'publisher',
+];
+
+function isTextbookMetadataEvidence(value: unknown): value is TextbookMetadataEvidence {
+  return isRecord(value)
+    && (value.extractedValue === null || typeof value.extractedValue === 'string')
+    && typeof value.finalValue === 'string'
+    && ['pdf_metadata', 'pdf_text', 'ocr', 'teacher', 'none'].includes(String(value.source))
+    && typeof value.method === 'string'
+    && (value.page === null || (Number.isInteger(value.page) && Number(value.page) > 0))
+    && ['system_found', 'teacher_edited', 'teacher_confirmed', 'unverified'].includes(String(value.status))
+    && (value.extractedAt === null || typeof value.extractedAt === 'string')
+    && typeof value.extractorVersion === 'string'
+    && (value.finalSource === null || typeof value.finalSource === 'string')
+    && typeof value.confirmed === 'boolean';
+}
+
+function isTextbookMetadataFields(value: unknown): value is TextbookMetadataFields {
+  return isRecord(value) && textbookFields.every((field) => isTextbookMetadataEvidence(value[field]));
+}
+
+function isTextbookMetadataPreview(value: unknown): value is TextbookMetadataPreview {
+  if (!isRecord(value)
+    || !isTextbookMetadataFields(value.fields)
+    || !isRecord(value.pdfInfo)
+    || typeof value.pageCount !== 'number'
+    || !Number.isInteger(value.pageCount)
+    || !Array.isArray(value.ocrPages)
+    || !value.ocrPages.every((page) => Number.isInteger(page) && page > 0)
+    || typeof value.extractorVersion !== 'string') {
+    return false;
+  }
+  const pdfInfo = value.pdfInfo;
+  return ['Title', 'Author', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Subject', 'Keywords']
+    .every((field) => pdfInfo[field] === null || typeof pdfInfo[field] === 'string');
+}
+
+function isTextbookMetadataRecord(value: unknown): value is TextbookMetadataRecord {
+  return isRecord(value)
+    && typeof value.fileId === 'string'
+    && isTextbookMetadataPreview(value.metadata);
+}
+
+function isLearningResourceRights(value: Record<string, unknown>): boolean {
+  const sourceType = value.source_type ?? value.sourceType;
+  const sourceUrl = value.source_url ?? value.sourceUrl;
+  const licenseType = value.license_type ?? value.licenseType;
+  const copyrightStatus = value.copyright_status ?? value.copyrightStatus;
+  const accessScope = value.access_scope ?? value.accessScope;
+  const aiProcessingAllowed = value.ai_processing_allowed ?? value.aiProcessingAllowed;
+  const rightsNotes = value.rights_notes ?? value.rightsNotes;
+  return ['unknown', 'self_authored', 'open_license', 'licensed', 'third_party_basis', 'external_link']
+    .includes(String(sourceType))
+    && typeof value.author === 'string'
+    && typeof sourceUrl === 'string'
+    && typeof licenseType === 'string'
+    && ['unknown', 'teacher_declared'].includes(String(copyrightStatus))
+    && ['personal', 'class'].includes(String(accessScope))
+    && typeof aiProcessingAllowed === 'boolean'
+    && typeof rightsNotes === 'string';
 }
 
 function mapClassLearningResource(value: RawClassLearningResource): ClassLearningResource {
@@ -2637,8 +3156,17 @@ function mapClassLearningResource(value: RawClassLearningResource): ClassLearnin
     content: value.content,
     editorDocument: value.editor_document,
     note: value.note,
+    sourceType: value.source_type,
+    author: value.author,
+    sourceUrl: value.source_url,
+    licenseType: value.license_type,
+    copyrightStatus: value.copyright_status,
+    accessScope: value.access_scope,
+    aiProcessingAllowed: value.ai_processing_allowed,
+    rightsNotes: value.rights_notes,
     createdAt: value.created_at,
     files: value.files,
+    textbookMetadata: value.textbook_metadata ?? null,
   };
 }
 
@@ -2657,8 +3185,17 @@ function mapClassLearningResourceSummary(value: RawClassLearningResourceSummary)
     resourceTypeCustom: value.resource_type_custom,
     linkUrl: value.link_url,
     note: value.note,
+    sourceType: value.source_type,
+    author: value.author,
+    sourceUrl: value.source_url,
+    licenseType: value.license_type,
+    copyrightStatus: value.copyright_status,
+    accessScope: value.access_scope,
+    aiProcessingAllowed: value.ai_processing_allowed,
+    rightsNotes: value.rights_notes,
     createdAt: value.created_at,
     files: value.files,
+    textbookMetadata: value.textbook_metadata ?? null,
   };
 }
 
@@ -2697,6 +3234,20 @@ export async function getClassLearningResource(classId: string, resourceId: stri
     throw new Error('Phản hồi tài liệu lớp không đúng định dạng.');
   }
   return mapClassLearningResource(body.resource);
+}
+
+export async function previewTextbookMetadata(file: File): Promise<TextbookMetadataPreview> {
+  const formData = new FormData();
+  formData.set('file', file, file.name);
+  const response = await authenticatedFetch(
+    '/api/resources/textbook-metadata-preview',
+    { method: 'POST', body: formData },
+  );
+  const body = await readResponse(response);
+  if (!isTextbookMetadataPreview(body.metadata)) {
+    throw new Error('Phản hồi nhận diện metadata sách giáo khoa không đúng định dạng.');
+  }
+  return body.metadata;
 }
 
 export async function listClassLearningResourceChapters(
@@ -2835,7 +3386,7 @@ export async function createClassLearningResource(
     content: string;
     note: string;
     editorDraftId?: string;
-  },
+  } & Partial<LearningResourceRightsInput>,
 ): Promise<void> {
   const response = await authenticatedFetch(`/api/classes/${encodeURIComponent(classId)}/resources`, {
     method: 'POST',
@@ -2850,6 +3401,28 @@ export interface TeacherLessonDraft {
   title: string;
   editor_document: LessonEditorDocument;
   updated_at: string;
+  generation?: {
+    runId: string;
+    attemptId: string;
+    outputId: string;
+    revisionId: string;
+    manifestHash: string;
+  } | null;
+}
+
+export interface TeacherLessonDraftGeneration {
+  runId: string;
+  attemptId: string;
+  outputId: string;
+  revisionId: string;
+}
+
+export interface TeacherLessonDraftContentVersion {
+  revisionId: string;
+  revisionNo: number;
+  title: string;
+  editorDocument: LessonEditorDocument;
+  createdAt: string;
 }
 
 function isTeacherLessonDraft(value: unknown): value is TeacherLessonDraft {
@@ -2857,7 +3430,14 @@ function isTeacherLessonDraft(value: unknown): value is TeacherLessonDraft {
     && typeof value.id === 'string'
     && typeof value.title === 'string'
     && isLessonEditorDocument(value.editor_document)
-    && typeof value.updated_at === 'string';
+    && typeof value.updated_at === 'string'
+    && (value.generation === undefined || value.generation === null
+      || (isRecord(value.generation)
+        && typeof value.generation.runId === 'string'
+        && typeof value.generation.attemptId === 'string'
+        && typeof value.generation.outputId === 'string'
+        && typeof value.generation.revisionId === 'string'
+        && typeof value.generation.manifestHash === 'string'));
 }
 
 export async function getTeacherLessonDraft(draftId: string): Promise<TeacherLessonDraft> {
@@ -2869,9 +3449,44 @@ export async function getTeacherLessonDraft(draftId: string): Promise<TeacherLes
   return body.draft;
 }
 
+export async function listTeacherLessonDraftContentVersions(
+  draftId: string,
+): Promise<TeacherLessonDraftContentVersion[]> {
+  const response = await authenticatedFetch(
+    `/api/teacher/lesson-drafts/${encodeURIComponent(draftId)}/versions`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isRecord(body) || !Array.isArray(body.versions)) {
+    throw new Error('Phản hồi lịch sử phiên bản bài giảng không hợp lệ.');
+  }
+  const versions: TeacherLessonDraftContentVersion[] = [];
+  for (const version of body.versions) {
+    if (!(
+      isRecord(version)
+      && typeof version.revisionId === 'string'
+      && typeof version.revisionNo === 'number'
+      && typeof version.title === 'string'
+      && isLessonEditorDocument(version.editorDocument)
+      && typeof version.createdAt === 'string'
+    )) {
+      throw new Error('Phản hồi lịch sử phiên bản bài giảng không hợp lệ.');
+    }
+    versions.push({
+      revisionId: version.revisionId,
+      revisionNo: version.revisionNo,
+      title: version.title,
+      editorDocument: version.editorDocument,
+      createdAt: version.createdAt,
+    });
+  }
+  return versions;
+}
+
 export async function createTeacherLessonDraft(input: {
   title: string;
   editorDocument: LessonEditorDocument;
+  generation?: TeacherLessonDraftGeneration;
 }): Promise<TeacherLessonDraft> {
   const response = await authenticatedFetch('/api/teacher/lesson-drafts', {
     method: 'POST',
@@ -2885,7 +3500,7 @@ export async function createTeacherLessonDraft(input: {
 
 export async function updateTeacherLessonDraft(
   draftId: string,
-  input: { title: string; editorDocument: LessonEditorDocument },
+  input: { title: string; editorDocument: LessonEditorDocument; generation?: TeacherLessonDraftGeneration },
 ): Promise<TeacherLessonDraft> {
   const response = await authenticatedFetch(`/api/teacher/lesson-drafts/${encodeURIComponent(draftId)}`, {
     method: 'PUT',
@@ -2947,7 +3562,7 @@ export async function updateClassLearningResource(
     fileName?: string;
     file?: File;
     editorDocument?: LessonEditorDocument;
-  },
+  } & Partial<LearningResourceRightsInput>,
 ): Promise<void> {
   const formData = new FormData();
   formData.set('academicYear', input.academicYear);
@@ -2962,6 +3577,14 @@ export async function updateClassLearningResource(
   formData.set('linkUrl', input.linkUrl ?? '');
   formData.set('content', input.content);
   formData.set('note', input.note);
+  formData.set('sourceType', input.sourceType ?? 'unknown');
+  formData.set('author', input.author ?? '');
+  formData.set('sourceUrl', input.sourceUrl ?? '');
+  formData.set('licenseType', input.licenseType ?? '');
+  formData.set('copyrightStatus', input.copyrightStatus ?? 'unknown');
+  formData.set('accessScope', input.accessScope ?? 'class');
+  formData.set('aiProcessingAllowed', String(input.aiProcessingAllowed ?? false));
+  formData.set('rightsNotes', input.rightsNotes ?? '');
   if (input.editorDocument) formData.set('editorDocument', JSON.stringify(input.editorDocument));
   if (input.fileName !== undefined) formData.set('fileName', input.fileName);
   if (input.file) formData.set('file', input.file, input.file.name);
@@ -3022,7 +3645,8 @@ export async function uploadClassLearningResource(
     linkUrl?: string;
     note: string;
     file: File;
-  },
+    textbookMetadata?: TextbookMetadataSubmission;
+  } & Partial<LearningResourceRightsInput>,
 ): Promise<void> {
   const formData = new FormData();
   formData.set('academicYear', input.academicYear);
@@ -3036,12 +3660,132 @@ export async function uploadClassLearningResource(
   formData.set('resourceTypeCustom', input.resourceTypeCustom ?? '');
   formData.set('linkUrl', input.linkUrl ?? '');
   formData.set('note', input.note);
+  formData.set('sourceType', input.sourceType ?? 'unknown');
+  formData.set('author', input.author ?? '');
+  formData.set('sourceUrl', input.sourceUrl ?? '');
+  formData.set('licenseType', input.licenseType ?? '');
+  formData.set('copyrightStatus', input.copyrightStatus ?? 'unknown');
+  formData.set('accessScope', input.accessScope ?? 'class');
+  formData.set('aiProcessingAllowed', String(input.aiProcessingAllowed ?? false));
+  formData.set('rightsNotes', input.rightsNotes ?? '');
+  if (input.textbookMetadata) formData.set('textbookMetadata', JSON.stringify(input.textbookMetadata));
   formData.set('file', input.file, input.file.name);
   const response = await authenticatedFetch(`/api/classes/${encodeURIComponent(classId)}/resources/upload`, {
     method: 'POST',
     body: formData,
   });
+  const body = await readResponse(response);
+  if (input.textbookMetadata
+    && (!isRecord(body.resource) || !isTextbookMetadataRecord(body.resource.textbookMetadata))) {
+    throw new Error('Phản hồi tải sách giáo khoa thiếu metadata đã lưu.');
+  }
+}
+
+export async function listClassLearningResourceFileVersions(
+  classId: string,
+  resourceId: string,
+): Promise<LearningResourceFileVersion[]> {
+  const response = await authenticatedFetch(
+    `/api/classes/${encodeURIComponent(classId)}/resources/${encodeURIComponent(resourceId)}/versions`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isRecord(body) || !Array.isArray(body.versions)) {
+    throw new Error('Phản hồi lịch sử phiên bản tài liệu không hợp lệ.');
+  }
+  return body.versions.filter((version): version is LearningResourceFileVersion => (
+    isRecord(version)
+    && typeof version.versionNo === 'number'
+    && typeof version.changeKind === 'string'
+    && typeof version.capturedAt === 'string'
+  )) as LearningResourceFileVersion[];
+}
+
+export async function listClassLearningResourceContentVersions(
+  classId: string,
+  resourceId: string,
+): Promise<LearningResourceContentVersion[]> {
+  const response = await authenticatedFetch(
+    `/api/classes/${encodeURIComponent(classId)}/resources/${encodeURIComponent(resourceId)}/content-versions`,
+    { method: 'GET' },
+  );
+  const body = await readResponse(response);
+  if (!isRecord(body) || !Array.isArray(body.versions)) {
+    throw new Error('Phản hồi lịch sử nội dung tài liệu không hợp lệ.');
+  }
+  return body.versions.flatMap((version): LearningResourceContentVersion[] => {
+    if (!isRecord(version)
+      || typeof version.id !== 'string'
+      || typeof version.versionNo !== 'number'
+      || typeof version.title !== 'string'
+      || typeof version.content !== 'string'
+      || typeof version.createdAt !== 'string'
+      || (version.editorDocument !== null && !isLessonEditorDocument(version.editorDocument))) {
+      return [];
+    }
+    return [{
+      id: version.id,
+      versionNo: version.versionNo,
+      title: version.title,
+      content: version.content,
+      editorDocument: version.editorDocument,
+      changeKind: typeof version.changeKind === 'string' ? version.changeKind : 'updated',
+      isCurrent: version.isCurrent === true,
+      fileId: typeof version.fileId === 'string' ? version.fileId : null,
+      fileName: typeof version.fileName === 'string' ? version.fileName : null,
+      fileMediaType: typeof version.fileMediaType === 'string' ? version.fileMediaType : null,
+      fileSizeBytes: typeof version.fileSizeBytes === 'number' ? version.fileSizeBytes : null,
+      createdAt: version.createdAt,
+    }];
+  });
+}
+
+export async function restoreClassLearningResourceContentVersion(
+  classId: string,
+  resourceId: string,
+  snapshotId: string,
+): Promise<void> {
+  const response = await authenticatedFetch(
+    `/api/classes/${encodeURIComponent(classId)}/resources/${encodeURIComponent(resourceId)}/content-versions/${encodeURIComponent(snapshotId)}/restore`,
+    { method: 'POST' },
+  );
   await readResponse(response);
+}
+
+export async function downloadEduFlowPdf(input: {
+  kind: 'lesson' | 'quiz' | 'exam';
+  title: string;
+  sections?: Array<{ title: string; text: string }>;
+  questions?: Array<{
+    question: string;
+    options: string[];
+    answer: string;
+    explanation: string;
+    imageDataUrl?: string;
+  }>;
+}): Promise<{ blob: Blob; fileName: string }> {
+  const response = await authenticatedFetch('/api/exports/pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    let message = 'Không thể tạo tệp PDF.';
+    try {
+      const body: unknown = await response.json();
+      if (isRecord(body) && typeof body.message === 'string') message = body.message;
+    } catch {
+      // Keep the default export error.
+    }
+    throw new Error(message);
+  }
+  const disposition = response.headers.get('content-disposition') || '';
+  const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  const asciiMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const fileName = utf8Match?.[1]
+    ? decodeURIComponent(utf8Match[1])
+    : asciiMatch?.[1] || 'eduflow.pdf';
+  return { blob: await response.blob(), fileName };
 }
 
 export async function downloadClassLearningResourceFile(resourceId: string, fileId: string): Promise<Blob> {
@@ -3135,6 +3879,7 @@ function isStudentLearningResource(value: unknown): value is StudentLearningReso
     && typeof value.content === 'string'
     && (value.editorDocument === null || isLessonEditorDocument(value.editorDocument))
     && typeof value.note === 'string'
+    && isLearningResourceRights(value)
     && typeof value.createdAt === 'string'
     && typeof value.teacherName === 'string'
     && Array.isArray(value.files)
@@ -3158,6 +3903,7 @@ function isStudentLearningResourceSummary(value: unknown): value is StudentLearn
     && typeof value.resourceTypeCustom === 'string'
     && typeof value.linkUrl === 'string'
     && typeof value.note === 'string'
+    && isLearningResourceRights(value)
     && typeof value.createdAt === 'string'
     && typeof value.teacherName === 'string'
     && Array.isArray(value.files)

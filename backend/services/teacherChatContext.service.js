@@ -1,5 +1,6 @@
 const schoolService = require('./school.service');
 const timetableService = require('./timetable.service');
+const { canProcessLearningResourceWithAi } = require('./learningResourceRights');
 
 const SEMESTERS = ['Kỳ 1', 'Kỳ 2'];
 const MAX_DESCRIPTION_LENGTH = 1800;
@@ -236,9 +237,19 @@ function createTeacherChatContextService({
       summarizeGradebook(classroom, subject, semester, rows)
     ));
     const learningResources = resources.flatMap(({ classroom, resources: items }) => (
-      items.map((item) => mapResource(item, classroom))
+      items.filter(canProcessLearningResourceWithAi).map((item) => mapResource(item, classroom))
     ));
-    return {
+    const learningResourceSources = resources.flatMap(({ resources: items }) => (
+      items.filter(canProcessLearningResourceWithAi).map((item) => ({
+        resourceId: item.id,
+        versionId: item.provenanceVersionId ?? null,
+        version: typeof item.provenanceVersionNo === 'number'
+          ? String(item.provenanceVersionNo)
+          : null,
+        updatedAt: item.created_at ?? null,
+      }))
+    ));
+    const context = {
       currentWeek: weekStart,
       classes: classes.map((classroom) => ({
         name: classroom.name,
@@ -259,6 +270,11 @@ function createTeacherChatContextService({
       examRooms: examRooms.map(mapExamRoom),
       learningResources,
     };
+    Object.defineProperty(context, 'provenanceSources', {
+      enumerable: false,
+      value: { learningResources: learningResourceSources },
+    });
+    return context;
   };
 }
 

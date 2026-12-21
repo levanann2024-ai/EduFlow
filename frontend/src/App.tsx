@@ -777,7 +777,7 @@ function App() {
   return (
     <AppLanguageProvider language={userSettings.language}>
       <div
-        className={`flex min-h-screen bg-slate-50 ${activePage === 'ai-chat' ? 'h-dvh min-h-0 overflow-hidden md:h-auto md:min-h-screen md:overflow-visible' : ''} ${!userSettings.animationsEnabled ? 'reduce-motion' : ''} ${role === 'student' ? 'student-interface' : role === 'lecturer' && activePage === 'dashboard' ? 'teacher-dashboard-interface' : role === 'lecturer' && activePage === 'lessons' ? 'teacher-library-interface md:h-dvh md:overflow-hidden' : ''}`}
+        className={`flex min-h-screen bg-slate-50 ${activePage === 'ai-chat' ? 'h-dvh min-h-0 overflow-hidden' : ''} ${!userSettings.animationsEnabled ? 'reduce-motion' : ''} ${role === 'student' ? 'student-interface' : role === 'lecturer' && activePage === 'dashboard' ? 'teacher-dashboard-interface' : role === 'lecturer' && activePage === 'lessons' ? 'teacher-library-interface md:h-dvh md:overflow-hidden' : ''}`}
         style={backgroundStyle(userSettings)}
       >
       <ToastViewport />

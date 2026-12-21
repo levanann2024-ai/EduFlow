@@ -18,6 +18,21 @@ test('parses Vietnamese grade headers, decimal commas, and skips blank rows', ()
   }]);
 });
 
+test('accepts the visible student-number label and common score-header aliases', () => {
+  const result = parseGradebookSpreadsheet([
+    ['Mã HS', 'Họ và tên', 'TX1', 'TX2', 'TX3', 'TX4', 'GK', 'CK'],
+    ['910001', 'Lê Văn An', 8, 8.5, 9, 9.5, 8, 9],
+  ]);
+
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.records[0], {
+    rowNumber: 2,
+    studentNumber: '910001',
+    fullName: 'Lê Văn An',
+    scores: [8, 8.5, 9, 9.5, 8, 9],
+  });
+});
+
 test('reports out-of-range scores and repeated students so the caller can reject the import', () => {
   const result = parseGradebookSpreadsheet([
     ['Họ và tên', 'Điểm thường xuyên 1'],

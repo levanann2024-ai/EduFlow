@@ -104,9 +104,11 @@ export function AssignmentManagement({
 
   const saveAssignment = async (updated: SavedAssignment, status: 'draft' | 'ready') => {
     const nextAssignment = { ...updated, status };
-    if (await persist(nextAssignment, status === 'ready' ? 'Bài tập đã sẵn sàng để giao.' : 'Đã lưu bài tập nháp.')) {
+    const saved = await persist(nextAssignment, status === 'ready' ? 'Bài tập đã sẵn sàng để giao.' : 'Đã lưu bài tập nháp.');
+    if (saved) {
       setSelectedAssignment(null);
     }
+    return saved;
   };
 
   const createAssignment = useCallback((seed?: AssignmentEditorSeed) => {
@@ -240,8 +242,13 @@ export function AssignmentManagement({
         <ExamEditor
           exam={selectedAssignment}
           kind="assignment"
+          showProvenance={assignments.some((assignment) => assignment.id === selectedAssignment.id)}
           onClose={() => setSelectedAssignment(null)}
           onSave={saveAssignment}
+          onAssessmentRestored={(restored) => {
+            setAssignments((current) => [restored, ...current.filter((item) => item.id !== restored.id)]);
+            setSelectedAssignment(restored);
+          }}
         />
       )}
     </main>

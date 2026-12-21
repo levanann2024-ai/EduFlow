@@ -10,7 +10,13 @@ import { authenticatedFetch } from '@/auth/authApi';
 import { MathText } from '@/components/MathText';
 import { LessonEditor } from '@/components/LessonEditor';
 import { RichLessonContent } from '@/components/LessonEditorContent';
-import { createTeacherLessonDraft, updateTeacherLessonDraft, uploadTeacherLessonDraftImage } from '@/api/schoolApi';
+import {
+  createTeacherLessonDraft,
+  updateTeacherLessonDraft,
+  uploadTeacherLessonDraftImage,
+  type TeacherLessonDraftGeneration,
+  downloadEduFlowPdf,
+} from '@/api/schoolApi';
 import { isLessonEditorDocument, type LessonEditorDocument } from '@/types/lessonEditor';
 import { LessonFormatSelector, type LessonFormat } from '@/pages/teacher/LessonFormatSelector';
 import { normalizeLessonMaterialMarkdown } from '@/utils/lessonMaterialMarkdown';
@@ -20,8 +26,13 @@ import {
   mapLessonEditorImageSources,
   readLessonImageAsDataUrl,
 } from '@/utils/lessonEditorImages';
-import { textbookSeries } from './textbookOptions';
+import { textbookSeries, textbookVolumes } from './textbookOptions';
 import { getAISubjectExamples } from './aiSubjectExamples';
+import {
+  buildLessonDraftSaveInput,
+  getLessonDraftGeneration,
+  type LessonGenerationMetadata,
+} from './lessonGenerationProvenance';
 const methods = ['Thuyết trình', 'Thảo luận nhóm', 'Khám phá', 'Dự án', 'Luyện tập'];
 
 interface LessonSection {
@@ -52,6 +63,7 @@ export function LessonPlan({
     grade: string;
     content: string;
     editorDraftId?: string;
+    generation?: TeacherLessonDraftGeneration;
   }) => void;
 } = {}) {
   const [textbook, setTextbook] = useState('');
@@ -79,6 +91,7 @@ export function LessonPlan({
   const saveSequenceRef = useRef(0);
   const pendingGeneratedSaveRef = useRef(false);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const generationProvenanceRef = useRef<TeacherLessonDraftGeneration | null>(null);
   const subjectExamples = getAISubjectExamples(subject);
 
   useEffect(() => {
@@ -98,9 +111,14 @@ export function LessonPlan({
     }
     const request = saveQueueRef.current.then(async () => {
       if (generation !== draftGenerationRef.current) throw new Error('Bản nháp đã được thay thế bằng nội dung mới.');
+      const input = buildLessonDraftSaveInput(
+        title,
+        document,
+        generationProvenanceRef.current ?? undefined,
+      );
       const saved = draftIdRef.current
-        ? await updateTeacherLessonDraft(draftIdRef.current, { title, editorDocument: document })
-        : await createTeacherLessonDraft({ title, editorDocument: document });
+        ? await updateTeacherLessonDraft(draftIdRef.current, input)
+        : await createTeacherLessonDraft(input);
       if (generation === draftGenerationRef.current) {
         draftIdRef.current = saved.id;
         if (updateSaveState && sequence === saveSequenceRef.current) {
@@ -121,7 +139,9 @@ export function LessonPlan({
   }, []);
 
   const handleEditorDocumentChange = (document: LessonEditorDocument) => {
+    const unchanged = JSON.stringify(editorDocumentRef.current) === JSON.stringify(document);
     editorDocumentRef.current = document;
+    if (unchanged) return;
     setDraftSaveState((current) => current === 'unsaved' ? current : 'unsaved');
     setDraftSaveError((current) => current ? '' : current);
   };
@@ -183,6 +203,7 @@ export function LessonPlan({
     pendingGeneratedSaveRef.current = false;
     draftIdRef.current = null;
     editorDocumentRef.current = null;
+    generationProvenanceRef.current = null;
     setEditorDocument(null);
     setEditorOpen(false);
     setDraftSaveState('idle');
@@ -194,7 +215,9 @@ export function LessonPlan({
     try {
       const requestBody = format
         ? {
+          contentSource: 'user',
           type: 'lesson-material',
+          idempotencyKey: crypto.randomUUID(),
           prompt: [
             'Hãy biên soạn một BÀI GIẢNG DẠNG TÀI LIỆU VĂN BẢN CHI TIẾT để học sinh tự đọc và học.',
             'Đây không phải giáo án dành cho giáo viên: không viết mục tiêu sư phạm, kế hoạch hoạt động trên lớp, phương pháp đánh giá hay tài liệu tham khảo.',
@@ -202,11 +225,11 @@ export function LessonPlan({
             'Thông tin bài giảng:',
             `- Môn học: ${subject.trim() || 'giáo viên chưa chọn'}`,
             `- Bộ sách: ${textbook.trim()}`,
-            `- Tập: ${volume}`,
+            ...(volume ? [`- Tập: ${volume}`] : []),
             `- Khối lớp: ${grade}`,
             `- Chủ đề: ${topic.trim()}`,
             '',
-            'Bám sát môn học đã chọn, bộ sách, tập, khối lớp và chủ đề; không tự suy đoán hoặc đưa nội dung thuộc môn khác.',
+            'Bám sát môn học, bộ sách, tập nếu được chọn, khối lớp và chủ đề; nếu không chọn tập thì không giả định tập sách.',
             'Các nội dung cốt lõi giáo viên muốn triển khai theo thứ tự:',
             lectureOutline.flow.trim(),
             '',
@@ -221,17 +244,35 @@ export function LessonPlan({
             '8. Chỉ trả về nội dung bài giảng, không thêm lời dẫn hoặc kết luận chung ngoài các phần kiến thức.',
           ].join('\n'),
         }
-        : { grade, subject, topic, duration, method, textbook: textbook.trim(), volume };
+        : {
+          contentSource: 'user',
+          grade,
+          subject,
+          topic,
+          duration,
+          method,
+          textbook: textbook.trim(),
+          volume,
+          idempotencyKey: crypto.randomUUID(),
+          attemptIdempotencyKey: crypto.randomUUID(),
+        };
       const response = await authenticatedFetch(format ? '/api/ai' : '/api/ai/lesson-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
       });
-      const result: { success: boolean; data?: string; message?: string } = await response.json();
+      const result: {
+        success: boolean;
+        data?: string;
+        message?: string;
+        generation?: LessonGenerationMetadata;
+      } = await response.json();
 
       if (!response.ok || !result.success || !result.data) {
         throw new Error(result.message || 'Không thể tạo giáo án.');
       }
+      const outputKey = format ? 'lesson-material' : 'lesson-plan';
+      generationProvenanceRef.current = getLessonDraftGeneration(result.generation, outputKey);
 
       setPlan(format
         ? [{ title: 'Nội dung bài giảng', content: normalizeLessonMaterialMarkdown(result.data) }]
@@ -260,14 +301,48 @@ export function LessonPlan({
         await saveCurrentEditorDocument(currentDocument, topic.trim());
         const savedDraftId = draftIdRef.current;
         if (!savedDraftId) throw new Error('Không thể xác nhận mã bản nháp đã lưu.');
-        onAssignToStudents({ title: topic.trim(), subject, grade, content: '', editorDraftId: savedDraftId });
+        onAssignToStudents({
+          title: topic.trim(),
+          subject,
+          grade,
+          content: '',
+          editorDraftId: savedDraftId,
+          ...(generationProvenanceRef.current ? { generation: generationProvenanceRef.current } : {}),
+        });
       } catch (saveError) {
         console.error('Không thể lưu bài giảng trước khi giao cho học sinh.', saveError);
         setDraftSaveError(saveError instanceof Error ? saveError.message : 'Không thể lưu bài giảng trước khi giao.');
       }
       return;
     }
-    onAssignToStudents({ title: topic.trim(), subject, grade, content });
+    onAssignToStudents({
+      title: topic.trim(),
+      subject,
+      grade,
+      content,
+      ...(generationProvenanceRef.current ? { generation: generationProvenanceRef.current } : {}),
+    });
+  };
+
+  const exportLessonPdf = async () => {
+    if (!plan) return;
+    try {
+      const exported = await downloadEduFlowPdf({
+        kind: 'lesson',
+        title: topic.trim() || 'Giáo án EduFlow',
+        sections: plan.map((section) => ({ title: section.title, text: section.content })),
+      });
+      const url = URL.createObjectURL(exported.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = exported.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (exportError) {
+      setError(exportError instanceof Error ? exportError.message : 'Không thể xuất PDF.');
+    }
   };
 
   const saveGeneratedDraft = () => {
@@ -345,7 +420,7 @@ export function LessonPlan({
                     className="input-field cursor-pointer"
                     aria-label="Tập sách"
                   >
-                    {['Tập 1', 'Tập 2'].map((item) => <option key={item}>{item}</option>)}
+                    {textbookVolumes.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </div>
               </div>
@@ -429,14 +504,14 @@ export function LessonPlan({
               <p className="text-sm text-slate-500 mt-1 max-w-md">{error}</p>
             </div>
           ) : plan ? (
-            <div className="space-y-3">
+            <div id="lesson-plan-pdf" className="lesson-plan-pdf space-y-3">
               <div className="card px-4 py-3 flex items-center justify-between">
                 <div>
                   <p className="font-semibold text-slate-800 text-sm">{format ? 'Bài giảng' : 'Giáo án'}: {topic}</p>
                   <p className="text-sm text-slate-400">
                     {format
-                      ? `${textbook} • ${volume} • ${grade}`
-                      : `${textbook} • ${volume} • ${grade} • ${duration} phút • ${method}`}
+                      ? [textbook, volume, grade].filter(Boolean).join(' • ')
+                      : [textbook, volume, grade, `${duration} phút`, method].filter(Boolean).join(' • ')}
                   </p>
                 </div>
                 {format && onAssignToStudents ? (
@@ -466,8 +541,15 @@ export function LessonPlan({
                     </button>
                   </div>
                 ) : (
-                  <div data-guide-target="teacher-lesson-builder-output-actions" className="flex gap-1.5">
-                    <button className="btn-outline"><Download className="w-3.5 h-3.5" /> Xuất PDF</button>
+                  <div data-guide-target="teacher-lesson-builder-output-actions" className="lesson-plan-pdf-actions flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void exportLessonPdf()}
+                      title="Mở hộp thoại in để lưu giáo án thành PDF"
+                      className="btn-outline"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Xuất PDF
+                    </button>
                     <button
                       type="button"
                       onClick={saveGeneratedDraft}
@@ -483,14 +565,14 @@ export function LessonPlan({
               </div>
 
               {plan.map((section, idx) => (
-                <div key={idx} className="card p-4">
+                <div key={idx} className="lesson-plan-pdf-section card p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
                       <span className="w-5 h-5 rounded-md bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500">{idx + 1}</span>
                       {section.title}
                     </h4>
                     {!format && (
-                      <button onClick={() => handleEdit(idx)} className="p-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-blue-600 transition-colors">
+                      <button onClick={() => handleEdit(idx)} className="lesson-plan-pdf-edit-action p-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-blue-600 transition-colors">
                         {editingSection === idx ? <Save className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
                       </button>
                     )}
@@ -556,6 +638,7 @@ export function LessonPlan({
       )}
       {editorOpen && plan && (
         <LessonEditor
+          provenanceDraftId={draftIdRef.current ?? undefined}
           title={topic}
           initialMarkdown={plan.map((section) => section.content).join('\n\n')}
           document={editorDocument}
