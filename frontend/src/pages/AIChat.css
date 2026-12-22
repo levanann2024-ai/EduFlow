@@ -6,3 +6,18 @@
 .edu-chat-math-input::part(container) {
   padding: 0;
 }
+
+.edu-ai-chat-scope,
+.edu-ai-chat-scope * {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.edu-ai-chat-scope .katex .sqrt > .root > .vlist-t > .vlist-r > .vlist > span:first-child {
+  top: -3.3em !important;
+  left: 0.5em !important;
+}
+
+.edu-ai-chat-scope .katex .sqrt > .root > .vlist-t > .vlist-r > .vlist > span:first-child > .sizing {
+  font-size: 0.65em !important;
+}

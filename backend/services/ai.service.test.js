@@ -455,6 +455,7 @@ test('AI question generation instructions stay within the provided grade curricu
   assert.match(instruction, /bám sát chương trình phổ thông đến khối đó/);
   assert.match(instruction, /không tạo câu hỏi cần kiến thức vượt cấp/);
   assert.match(instruction, /Không bao giờ xuất các chỗ trống hoặc giá trị lập trình như undefined/);
+  assert.match(instruction, /bọc riêng đoạn mã bằng Markdown fenced code block có nhãn ngôn ngữ tương ứng/);
   assert.match(instruction, /Bảng số liệu phải là Markdown table có dấu \| và hàng phân cách/);
   assert.match(instruction, /Không xếp giá trị bảng bằng dấu cách/);
   assert.match(instruction, /không xuất dòng dữ liệu bảng bằng lệnh \\text trần/);

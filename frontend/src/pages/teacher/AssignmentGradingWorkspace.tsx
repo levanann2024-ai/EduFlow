@@ -21,6 +21,7 @@ import {
 import { sortByVietnameseName } from './studentSorting';
 import { AssignmentSubmissionFiles } from '@/components/AssignmentSubmissionFiles';
 import { MathText } from '@/components/MathText';
+import { MathAnswerEditor } from '@/components/MathAnswerEditor';
 import {
   distributeAssignmentPoints,
   parseAssignmentAnswers,
@@ -64,11 +65,6 @@ function getAiGradingAdvice(reply: string, maximum: number) {
   };
 }
 
-function resizeFeedbackTextarea(textarea: HTMLTextAreaElement) {
-  textarea.style.height = 'auto';
-  textarea.style.height = `${Math.max(textarea.scrollHeight, 64)}px`;
-}
-
 export function AssignmentGradingWorkspace() {
   const [activeTab, setActiveTab] = useState<'assignments' | 'exams'>('assignments');
   const [classes, setClasses] = useState<SchoolClass[]>([]);
@@ -84,8 +80,6 @@ export function AssignmentGradingWorkspace() {
   const [feedback, setFeedback] = useState('');
   const [questionScoreInputs, setQuestionScoreInputs] = useState<Record<string, string>>({});
   const [questionFeedbackInputs, setQuestionFeedbackInputs] = useState<Record<string, string>>({});
-  const questionFeedbackTextareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
-  const feedbackTextarea = useRef<HTMLTextAreaElement | null>(null);
   const [questionAiHelp, setQuestionAiHelp] = useState<Record<string, string>>({});
   const [questionAiLoading, setQuestionAiLoading] = useState<string | null>(null);
   const [loadingClasses, setLoadingClasses] = useState(true);
@@ -415,13 +409,6 @@ export function AssignmentGradingWorkspace() {
     setQuestionAiLoading(null);
   }, [parsedAssignment, selectedSubmission]);
 
-  useEffect(() => {
-    Object.values(questionFeedbackTextareas.current).forEach((textarea) => {
-      if (textarea) resizeFeedbackTextarea(textarea);
-    });
-    if (feedbackTextarea.current) resizeFeedbackTextarea(feedbackTextarea.current);
-  }, [feedback, questionFeedbackInputs]);
-
   const saveGrade = async () => {
     if (!selectedClassId || !selectedAssignmentId || !selectedSubmission
       || (!parsedAssignment && score.trim() === '')) return;
@@ -701,17 +688,15 @@ export function AssignmentGradingWorkspace() {
                           </div>
                           <label className="min-w-0 flex-1 text-sm font-semibold text-slate-700">
                             Lời phê giáo viên:
-                            <textarea
-                              ref={feedbackTextarea}
-                              rows={2}
-                              maxLength={5000}
+                            <MathAnswerEditor
                               value={feedback}
-                              onChange={(event) => {
-                                resizeFeedbackTextarea(event.currentTarget);
-                                setFeedback(event.target.value);
-                              }}
-                              placeholder="Ghi nhận xét cụ thể về bài làm..."
-                              className="input-field mt-1 w-full resize-none overflow-hidden p-2.5 text-sm font-normal"
+                              onChange={(value) => setFeedback(value.slice(0, 5000))}
+                              onBlur={() => undefined}
+                              editable
+                              compact
+                              focusOnCreate={false}
+                              keyboardSubject={selectedAssignment.subject}
+                              ariaLabel="Lời phê giáo viên"
                             />
                           </label>
                         </section>
@@ -742,33 +727,29 @@ export function AssignmentGradingWorkspace() {
                                   </label>
                                 </div>
                                 <div className="text-sm leading-6 text-slate-700">
-                                  <MathText text={withAssignmentQuestionPoints(question.content, questionMaximums[index])} />
+                                  <MathText text={withAssignmentQuestionPoints(question.content, questionMaximums[index])} enableGfm />
                                 </div>
                                 <div className="mt-3 border-t border-slate-100 pt-3 text-sm leading-6 text-slate-900">
                                   <span className="font-semibold">Bài làm:</span>
                                   {submittedAnswers[index]
-                                    ? <div className="mt-1"><MathText text={submittedAnswers[index]} /></div>
+                                    ? <div className="mt-1"><MathText text={submittedAnswers[index]} enableGfm /></div>
                                     : ' Chưa trả lời'}
                                 </div>
                                 <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3">
                                   <label className="block text-xs font-semibold text-amber-900">
                                     Lời phê câu {question.number}
-                                    <textarea
-                                      ref={(textarea) => {
-                                        questionFeedbackTextareas.current[String(index)] = textarea;
-                                      }}
-                                      rows={2}
-                                      maxLength={5000}
+                                    <MathAnswerEditor
                                       value={questionFeedbackInputs[String(index)] ?? ''}
-                                      onChange={(event) => {
-                                        resizeFeedbackTextarea(event.currentTarget);
-                                        setQuestionFeedbackInputs((current) => ({
-                                          ...current,
-                                          [String(index)]: event.target.value,
-                                        }));
-                                      }}
-                                      placeholder="Nhận xét riêng cho câu này..."
-                                      className="input-field mt-1.5 w-full resize-none overflow-hidden bg-white p-2.5 text-sm font-normal"
+                                      onChange={(value) => setQuestionFeedbackInputs((current) => ({
+                                        ...current,
+                                        [String(index)]: value.slice(0, 5000),
+                                      }))}
+                                      onBlur={() => undefined}
+                                      editable
+                                      compact
+                                      focusOnCreate={false}
+                                      keyboardSubject={selectedAssignment.subject}
+                                      ariaLabel={`Lời phê câu ${question.number}`}
                                     />
                                   </label>
                                 </div>
@@ -800,6 +781,7 @@ export function AssignmentGradingWorkspace() {
                                           <MathText
                                             text={advice.explanation}
                                             compact
+                                            enableGfm
                                             className="[&_.katex-display]:my-1 [&_.katex-display]:overflow-x-auto"
                                           />
                                         )}
@@ -812,7 +794,7 @@ export function AssignmentGradingWorkspace() {
                           </div>
                         ) : (
                           <div className="min-h-48 whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-800">
-                            {selectedSubmission.responseText && <MathText text={selectedSubmission.responseText} />}
+                            {selectedSubmission.responseText && <MathText text={selectedSubmission.responseText} enableGfm />}
                           </div>
                         )}
                         <AssignmentSubmissionFiles

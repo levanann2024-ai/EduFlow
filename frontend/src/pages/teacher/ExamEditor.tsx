@@ -8,6 +8,7 @@ import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
 import { MathAnswerEditor } from '@/components/MathAnswerEditor';
+import { MathText as SharedMathText } from '@/components/MathText';
 import { ProvenancePanel } from '@/components/ProvenancePanel';
 import { authenticatedFetch } from '@/auth/authApi';
 import { ExamAnswerTourDemo } from './ExamAnswerTourDemo';
@@ -978,7 +979,7 @@ export function ExamEditor({
                     {section.questions.map((question) => (
                   <article key={question.id} className="border-b border-slate-100 pb-5 last:border-0">
                     <div className="font-medium leading-6 text-slate-900">
-                      <MathText text={`Câu ${questionNumber(question)}. ${question.question || 'Chưa nhập nội dung câu hỏi'}`} />
+                      <MathText text={`Câu ${questionNumber(question)}. ${question.question || 'Chưa nhập nội dung câu hỏi'}`} enableGfm />
                       <span className="ml-2 whitespace-nowrap text-xs font-normal text-slate-500">({question.points} điểm)</span>
                     </div>
                     {question.illustration && (
@@ -993,7 +994,8 @@ export function ExamEditor({
                         {question.options.map((option, optionIndex) => (
                           <div key={optionIndex} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
                             <input type="radio" name={`preview-${question.id}`} className="accent-blue-700" />
-                            <MathText text={`${String.fromCharCode(65 + optionIndex)}. ${option || '...'}`} />
+                            <span>{String.fromCharCode(65 + optionIndex)}.</span>
+                            <MathText text={option || '...'} enableGfm />
                           </div>
                         ))}
                       </div>
@@ -1002,7 +1004,10 @@ export function ExamEditor({
                       <div className="mt-3 space-y-2">
                         {question.options.map((option, optionIndex) => (
                           <div key={optionIndex} className="grid grid-cols-[1fr_100px] items-center gap-2 text-sm text-slate-700">
-                            <MathText text={`${String.fromCharCode(97 + optionIndex)}) ${option}`} />
+                            <div className="flex items-start gap-1">
+                              <span>{String.fromCharCode(97 + optionIndex)})</span>
+                              <MathText text={option} enableGfm />
+                            </div>
                             <select defaultValue="" className="input-field h-9"><option value="" disabled>Chọn</option><option>Đúng</option><option>Sai</option></select>
                           </div>
                         ))}
@@ -1236,6 +1241,7 @@ export function ExamEditor({
                   <div className="block text-sm font-medium text-slate-700">
                     <p>Nội dung câu hỏi</p>
                     <MathAnswerEditor
+                      keyboardSubject={workingExam.subject}
                       value={selectedQuestion.question}
                       onChange={(value) => updateQuestion(selectedQuestion.id, { question: value })}
                       onBlur={() => undefined}
@@ -1272,6 +1278,7 @@ export function ExamEditor({
                           <span className="w-5 text-sm text-slate-500">{String.fromCharCode(65 + index)}.</span>
                           <div className="min-w-0 flex-1">
                             <MathAnswerEditor
+                              keyboardSubject={workingExam.subject}
                               value={option}
                               onChange={(value) => {
                                 const options = [...selectedQuestion.options];
@@ -1315,6 +1322,7 @@ export function ExamEditor({
                           <span className="w-5 text-sm text-slate-500">{String.fromCharCode(97 + index)}.</span>
                           <div className="min-w-0 flex-1">
                             <MathAnswerEditor
+                              keyboardSubject={workingExam.subject}
                               value={option}
                               onChange={(value) => {
                                 const options = [...selectedQuestion.options];
@@ -1339,6 +1347,7 @@ export function ExamEditor({
                     <div data-guide-target={kind === 'assignment' ? 'teacher-assignment-editor-answers' : 'teacher-exams-editor-answers'} className="block text-sm font-medium text-slate-700">
                       <p>Đáp án / hướng dẫn chấm</p>
                       <MathAnswerEditor
+                        keyboardSubject={workingExam.subject}
                         value={selectedQuestion.correctAnswer}
                         onChange={(value) => updateQuestion(selectedQuestion.id, { correctAnswer: value })}
                         onBlur={() => undefined}
@@ -1357,6 +1366,7 @@ export function ExamEditor({
                   <div className="block text-sm font-medium text-slate-700">
                     <p>Lời giải / ghi chú chấm</p>
                     <MathAnswerEditor
+                      keyboardSubject={workingExam.subject}
                       value={selectedQuestion.explanation}
                       onChange={(value) => updateQuestion(selectedQuestion.id, { explanation: value })}
                       onBlur={() => undefined}
@@ -1436,7 +1446,16 @@ export function ExamEditor({
   ), document.body);
 }
 
-function MathText({ text, className = '' }: { text: string; className?: string }) {
+function MathText({
+  text,
+  className = '',
+  enableGfm = false,
+}: {
+  text: string;
+  className?: string;
+  enableGfm?: boolean;
+}) {
+  if (enableGfm) return <SharedMathText text={text} className={className} enableGfm />;
   return (
     <div className={className}>
       <ReactMarkdown

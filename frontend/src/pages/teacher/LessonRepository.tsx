@@ -2501,6 +2501,7 @@ export function LessonRepository({
                           <MathText
                             text={documentContent}
                             variant={contentType === 'lesson' ? 'lesson' : 'default'}
+                            enableGfm={contentType === 'lesson'}
                           />
                         </div>
                       )}
@@ -3022,7 +3023,7 @@ export function LessonRepository({
                     className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1 text-left transition-colors ${selected ? 'border-blue-100 bg-blue-50/60' : 'border-slate-100 hover:bg-slate-50'}`}
                   >
                     <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${selected ? 'border-blue-500 bg-blue-500 text-white' : 'border-slate-300 bg-white'}`}>{selected && <Check className="h-2.5 w-2.5" />}</span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">{classroom.code} - {classroom.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">{classroom.name || classroom.code}</span>
                   </button>
                 );
               })}
@@ -4095,7 +4096,7 @@ export function LessonRepository({
                               <Pencil className="h-4 w-4" /> Sửa nội dung
                             </button>
                           </div>
-                          <MathText text={reviewDraft.content || 'Chưa có nội dung dạng văn bản.'} className="whitespace-pre-wrap text-sm leading-6 text-slate-700" variant="lesson" />
+                          <MathText text={reviewDraft.content || 'Chưa có nội dung dạng văn bản.'} className="whitespace-pre-wrap text-sm leading-6 text-slate-700" variant="lesson" enableGfm />
                           <p className="mt-3 text-xs text-slate-500">Chỉnh sửa trong trình soạn thảo rồi nhấn “Đăng lại” để gửi bản mới cho học sinh.</p>
                         </section>
                       )}
@@ -4170,6 +4171,7 @@ export function LessonRepository({
                           text={selectedReviewResource.content}
                           className="text-base leading-7 text-slate-700"
                           variant="lesson"
+                          enableGfm
                           />
                           : !selectedReviewResource.files.length && <p className="text-sm text-slate-500">Bài giảng chưa có nội dung.</p>}
                     </>
@@ -4189,6 +4191,7 @@ export function LessonRepository({
       {editorOpen && contentType === 'lesson' && entryMode === 'write' && (
         <LessonEditor
           key={editorMountKey}
+          subject={selectedSubject}
           provenanceDraftId={editorDraftIdRef.current ?? undefined}
           onRestoreDraft={async (version: TeacherLessonDraftContentVersion) => {
             await editorSaveQueueRef.current;
@@ -4242,6 +4245,7 @@ export function LessonRepository({
         && selectedReviewResource
         && selectedClass && (
           <LessonEditor
+            subject={selectedReviewResource.subject}
             sourceRights={reviewDraft}
             resourceId={selectedReviewResource.id}
             title={reviewDraft.title}

@@ -9,6 +9,7 @@ import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
 import type { QuizQuestion } from '@/types';
 import { authenticatedFetch } from '@/auth/authApi';
 import { MathAnswerEditor } from '@/components/MathAnswerEditor';
+import { MathText as SharedMathText } from '@/components/MathText';
 import { getAISubjectExamples } from './aiSubjectExamples';
 import { containsUndefinedPlaceholder, normalizeGeneratedQuestionText } from '@/utils/generatedQuestionText';
 import { getGenerateImagesSetting } from './assessmentDraftSettings';
@@ -1823,6 +1824,7 @@ export function AIQuizGenerator({
                                 <div className="mt-2">
                                   <p className="text-sm font-medium text-slate-700">Nội dung câu hỏi</p>
                                   <MathAnswerEditor
+                                    keyboardSubject={subject}
                                     value={q.question}
                                     onChange={(value) => updateQuestion(q.id, { question: value })}
                                     onBlur={() => undefined}
@@ -1832,7 +1834,7 @@ export function AIQuizGenerator({
                                   />
                                 </div>
                               ) : (
-                                <MathText text={q.question} className="font-medium text-slate-800 text-sm leading-relaxed" />
+                                <MathText text={q.question} enableGfm className="font-medium text-slate-800 text-sm leading-relaxed" />
                               )}
                             </div>
                           </div>
@@ -1875,6 +1877,7 @@ export function AIQuizGenerator({
                                   </label>
                                   <div className="min-w-0 flex-1">
                                     <MathAnswerEditor
+                                      keyboardSubject={subject}
                                       value={opt}
                                       onChange={(value) => {
                                         const options = q.options.map((option, index) => index === j ? value : option);
@@ -1906,6 +1909,7 @@ export function AIQuizGenerator({
                                 </span>
                                 <MathText
                                   text={opt}
+                                  enableGfm
                                   className={`min-w-0 flex-1 ${expanded && j === q.correctIndex ? 'text-green-800 font-medium' : 'text-slate-600'}`}
                                 />
                                 {expanded && j === q.correctIndex && <Check className="w-3.5 h-3.5 text-green-600 ml-auto" />}
@@ -1919,6 +1923,7 @@ export function AIQuizGenerator({
                                 <span className="shrink-0 text-sm font-semibold text-slate-500">{String.fromCharCode(97 + statementIndex)}.</span>
                                 <div className="min-w-0 flex-1">
                                   <MathAnswerEditor
+                                    keyboardSubject={subject}
                                     value={statement}
                                     onChange={(value) => {
                                       const options = q.options.map((option, index) => index === statementIndex ? value : option);
@@ -1957,7 +1962,7 @@ export function AIQuizGenerator({
                                 expanded ? q.correctAnswers?.[statementIndex] ? 'border-green-200 bg-green-50' : 'border-rose-100 bg-rose-50' : 'border-transparent bg-slate-50'
                               }`}>
                                 <span className="shrink-0 font-semibold text-slate-500">{String.fromCharCode(97 + statementIndex)}.</span>
-                                <MathText text={statement} className="min-w-0 flex-1 text-slate-700" />
+                                <MathText text={statement} enableGfm className="min-w-0 flex-1 text-slate-700" />
                                 {expanded && <span className="shrink-0 text-xs font-semibold">{q.correctAnswers?.[statementIndex] ? 'Đúng' : 'Sai'}</span>}
                               </div>
                             ))}
@@ -1971,6 +1976,7 @@ export function AIQuizGenerator({
                                     <label className="block space-y-1.5 text-sm font-semibold text-amber-800">
                                       Đáp án tham khảo
                                       <MathAnswerEditor
+                                        keyboardSubject={subject}
                                         value={q.correctAnswer ?? ''}
                                         onChange={(value) => updateQuestion(q.id, { correctAnswer: value })}
                                         onBlur={() => undefined}
@@ -1982,6 +1988,7 @@ export function AIQuizGenerator({
                                   <label className="block space-y-1.5 text-sm font-semibold text-amber-800">
                                     Giải thích
                                     <MathAnswerEditor
+                                      keyboardSubject={subject}
                                       value={q.explanation}
                                       onChange={(value) => updateQuestion(q.id, { explanation: value })}
                                       onBlur={() => undefined}
@@ -1998,11 +2005,11 @@ export function AIQuizGenerator({
                                     {q.type !== 'multiple-choice' && q.type !== 'true-false' && (
                                       <>
                                         <p className="text-sm font-semibold text-amber-700 mb-0.5">Đáp án tham khảo</p>
-                                        <MathText text={q.correctAnswer ?? ''} className="mb-2 text-sm text-amber-900/80 leading-relaxed" />
+                                        <MathText text={q.correctAnswer ?? ''} enableGfm className="mb-2 text-sm text-amber-900/80 leading-relaxed" />
                                       </>
                                     )}
                                     <p className="text-sm font-semibold text-amber-700 mb-0.5">Giải thích</p>
-                                    <MathText text={q.explanation} className="text-sm text-amber-900/80 leading-relaxed" />
+                                    <MathText text={q.explanation} enableGfm className="text-sm text-amber-900/80 leading-relaxed" />
                                   </div>
                                 </div>
                               )}
@@ -2084,7 +2091,7 @@ export function AIQuizGenerator({
                           {examMode && ` · ${Number(displayedQuestion?.points?.toFixed(2) ?? 0)} điểm`}
                         </p>
                         <div className="mt-1 text-sm leading-6">
-                          <MathText text={question.question} />
+                          <MathText text={question.question} enableGfm />
                         </div>
                         {question.illustration && (
                           <img
@@ -2096,14 +2103,14 @@ export function AIQuizGenerator({
                         {question.type === 'multiple-choice' && (
                           <ol className="mt-2 list-[upper-alpha] space-y-1 pl-6 text-sm">
                             {question.options.map((option, optionIndex) => (
-                              <li key={optionIndex}><MathText text={option} /></li>
+                              <li key={optionIndex}><MathText text={option} enableGfm /></li>
                             ))}
                           </ol>
                         )}
                         {question.type === 'true-false' && (
                           <ol className="mt-2 list-[lower-alpha] space-y-1 pl-6 text-sm">
                             {question.options.map((statement, statementIndex) => (
-                              <li key={statementIndex}><MathText text={statement} /></li>
+                              <li key={statementIndex}><MathText text={statement} enableGfm /></li>
                             ))}
                           </ol>
                         )}
@@ -2120,27 +2127,27 @@ export function AIQuizGenerator({
                         <p className="mt-1 text-sm">
                           Đáp án: {String.fromCharCode(65 + question.correctIndex)}
                           {question.options[question.correctIndex] && (
-                            <> · <MathText text={question.options[question.correctIndex]} /></>
+                            <> · <MathText text={question.options[question.correctIndex]} enableGfm /></>
                           )}
                         </p>
                       ) : question.type === 'true-false' ? (
                         <ol className="mt-1 list-[lower-alpha] pl-6 text-sm">
                           {question.options.map((statement, statementIndex) => (
                             <li key={statementIndex}>
-                              <MathText text={statement} /> — {question.correctAnswers?.[statementIndex] ? 'Đúng' : 'Sai'}
+                              <MathText text={statement} enableGfm /> — {question.correctAnswers?.[statementIndex] ? 'Đúng' : 'Sai'}
                             </li>
                           ))}
                         </ol>
                       ) : (
                         <div className="mt-1 text-sm">
                           <p className="font-medium">Đáp án tham khảo</p>
-                          <MathText text={question.correctAnswer ?? ''} />
+                          <MathText text={question.correctAnswer ?? ''} enableGfm />
                         </div>
                       )}
                       {question.explanation && (
                         <div className="mt-2 text-sm">
                           <p className="font-medium">Giải thích</p>
-                          <MathText text={question.explanation} />
+                          <MathText text={question.explanation} enableGfm />
                         </div>
                       )}
                     </article>
@@ -2242,7 +2249,16 @@ function EmptyState({ assessmentType }: { assessmentType?: 'practice' | 'officia
   );
 }
 
-function MathText({ text, className = '' }: { text: string; className?: string }) {
+function MathText({
+  text,
+  className = '',
+  enableGfm = false,
+}: {
+  text: string;
+  className?: string;
+  enableGfm?: boolean;
+}) {
+  if (enableGfm) return <SharedMathText text={text} className={className} enableGfm />;
   return (
     <div className={className}>
       <ReactMarkdown

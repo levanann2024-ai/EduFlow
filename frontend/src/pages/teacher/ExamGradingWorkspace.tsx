@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, Clock3, FileImage, FileText, X } from 'lucide-react';
 import { MathText } from '@/components/MathText';
+import { MathAnswerEditor } from '@/components/MathAnswerEditor';
 import { showToast } from '@/components/toast';
 import { TeacherExamSubmissionFiles } from '@/components/TeacherExamSubmissionFiles';
 import { sortByVietnameseName } from './studentSorting';
@@ -540,12 +541,15 @@ export function ExamGradingWorkspace() {
                     </div>
                     <label className="min-w-0 flex-1 text-sm font-semibold text-slate-700">
                       Lời phê giáo viên:
-                      <textarea
-                        rows={2}
+                      <MathAnswerEditor
                         value={feedback}
-                        onChange={(event) => setFeedback(event.target.value)}
-                        placeholder="Ghi nhận xét về bài làm..."
-                        className="input-field mt-1 w-full resize-y p-3 text-sm font-normal"
+                        onChange={(value) => setFeedback(value.slice(0, 5000))}
+                        onBlur={() => undefined}
+                        editable
+                        compact
+                        focusOnCreate={false}
+                        keyboardSubject={selectedExam?.room.examSnapshot.subject ?? ''}
+                        ariaLabel="Lời phê giáo viên"
                       />
                     </label>
                   </section>
@@ -567,13 +571,13 @@ export function ExamGradingWorkspace() {
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold text-blue-700">Câu {index + 1} - {formatPoints(question.points)} điểm</p>
                           <div className="mt-1 font-semibold leading-6 text-slate-900">
-                            <MathText text={question.question} />
+                            <MathText text={question.question} enableGfm />
                           </div>
                           <div className={`mt-3 flex items-start gap-2 rounded-lg p-3 text-sm leading-6 ${
                             answerIsWrong ? 'bg-rose-50 text-rose-800' : 'bg-slate-50 text-slate-700'
                           }`}>
                             <div className="min-w-0 flex-1">
-                              <MathText text={formatAnswer(question, index)} />
+                              <MathText text={formatAnswer(question, index)} enableGfm />
                             </div>
                             {answerIsWrong && (
                               <span className="shrink-0 font-extrabold text-rose-800">SAI</span>
@@ -582,7 +586,7 @@ export function ExamGradingWorkspace() {
                           {answerIsWrong && (
                             <div className="mt-2 rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">
                               <span className="font-bold">Đáp án đúng: </span>
-                              <MathText text={formatCorrectAnswer(question)} />
+                              <MathText text={formatCorrectAnswer(question)} enableGfm />
                             </div>
                           )}
                           {selectedStudent.sessionId && selectedExam && (
@@ -596,16 +600,18 @@ export function ExamGradingWorkspace() {
                             <div className="mt-4 space-y-3 rounded-xl border border-amber-100 bg-amber-50/50 p-3">
                               <label className="block text-xs font-semibold text-slate-700">
                                 Lời phê câu {index + 1}
-                                <textarea
-                                  rows={2}
-                                  maxLength={5000}
+                                <MathAnswerEditor
                                   value={questionFeedbackInputs[getQuestionId(question, index)] ?? ''}
-                                  onChange={(event) => setQuestionFeedbackInputs((current) => ({
+                                  onChange={(value) => setQuestionFeedbackInputs((current) => ({
                                     ...current,
-                                    [getQuestionId(question, index)]: event.target.value,
+                                    [getQuestionId(question, index)]: value.slice(0, 5000),
                                   }))}
-                                  placeholder="Nhận xét riêng cho câu tự luận này..."
-                                  className="input-field mt-1.5 w-full resize-y p-3 font-normal"
+                                  onBlur={() => undefined}
+                                  editable
+                                  compact
+                                  focusOnCreate={false}
+                                  keyboardSubject={selectedExam?.room.examSnapshot.subject ?? ''}
+                                  ariaLabel={`Lời phê câu ${index + 1}`}
                                 />
                               </label>
                               {selectedStudent.sessionId && selectedExam && (

@@ -306,6 +306,7 @@ function TourAssignmentExample() {
       <label data-guide-target="student-assignment-answer" className="mt-4 block text-sm font-semibold text-slate-700">
         Câu trả lời
         <MathAnswerEditor
+          keyboardSubject="Toán"
           value={answer}
           editable={!formatting}
           onChange={(value) => {
@@ -1696,7 +1697,7 @@ export function MyClasses(props: MyClassesProps) {
                     {selectedAssignment.teacherFeedback && (
                       <div className="min-w-0 flex-1">
                         <p className="mb-1 text-sm font-semibold text-slate-700">Lời phê giáo viên:</p>
-                        <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedAssignment.teacherFeedback}</p>
+                        <MathText text={selectedAssignment.teacherFeedback} enableGfm className="text-sm leading-6 text-slate-700" />
                       </div>
                     )}
                   </section>
@@ -1765,7 +1766,7 @@ export function MyClasses(props: MyClassesProps) {
                     <div className="space-y-4">
                       {assignmentIntroduction && (
                         <div className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-base leading-7 text-slate-700">
-                          <MathText text={assignmentIntroduction} />
+                          <MathText text={assignmentIntroduction} enableGfm />
                         </div>
                       )}
                       {legacyAssignmentResponse && (
@@ -1780,7 +1781,7 @@ export function MyClasses(props: MyClassesProps) {
                       {selectedAssignmentContent.questions.map((question, index) => (
                         <article key={`${question.number}-${index}`} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
                           <div className="text-base leading-7 text-slate-800">
-                            <MathText text={withAssignmentQuestionPoints(question.content, assignmentQuestionMaximums[index])} />
+                            <MathText text={withAssignmentQuestionPoints(question.content, assignmentQuestionMaximums[index])} enableGfm />
                           </div>
                           <label data-guide-target="student-assignment-answer" className="mt-4 block text-sm font-semibold text-slate-700">
                             Câu trả lời
@@ -1793,15 +1794,16 @@ export function MyClasses(props: MyClassesProps) {
                                   className="mt-2 block min-h-20 w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-base font-normal leading-7 text-slate-800 hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                   title="Bấm để sửa văn bản và LaTeX"
                                 >
-                                  <MathText text={assignmentAnswerValues[index] ?? ''} />
+                                  <MathText text={assignmentAnswerValues[index] ?? ''} enableGfm />
                                 </button>
                               ) : (
                                 <div className="mt-2 min-h-20 rounded-xl border border-slate-200 bg-slate-50 p-4 text-base font-normal leading-7 text-slate-800">
-                                  <MathText text={assignmentAnswerValues[index] ?? ''} />
+                                  <MathText text={assignmentAnswerValues[index] ?? ''} enableGfm />
                                 </div>
                               )
                             ) : (
                               <MathAnswerEditor
+                                keyboardSubject={selectedAssignment.subject}
                                 value={assignmentAnswerValues[index] ?? ''}
                                 editable={canEditAssignment(selectedAssignment, currentTime)
                                   && formattingAnswerIndex !== index
@@ -1883,9 +1885,10 @@ export function MyClasses(props: MyClassesProps) {
                                 )}
                               </div>
                               {selectedAssignment.questionFeedback[String(index)] && (
-                                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                                  <strong>Lời phê giáo viên: </strong>{selectedAssignment.questionFeedback[String(index)]}
-                                </p>
+                                <div className="mt-2 text-sm leading-6 text-slate-700">
+                                  <strong>Lời phê giáo viên: </strong>
+                                  <MathText text={selectedAssignment.questionFeedback[String(index)]} enableGfm />
+                                </div>
                               )}
                             </section>
                           )}
@@ -1912,15 +1915,16 @@ export function MyClasses(props: MyClassesProps) {
                               className="mt-2 block min-h-32 w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-base font-normal leading-7 text-slate-800 hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                               title="Bấm để sửa văn bản và LaTeX"
                             >
-                              <MathText text={responseText} />
+                              <MathText text={responseText} enableGfm />
                             </button>
                           ) : (
                             <div className="mt-2 min-h-32 rounded-xl border border-slate-200 bg-slate-50 p-4 text-base font-normal leading-7 text-slate-800">
-                              <MathText text={responseText} />
+                              <MathText text={responseText} enableGfm />
                             </div>
                           )
                         ) : (
                           <MathAnswerEditor
+                            keyboardSubject={selectedAssignment.subject}
                             value={responseText}
                             editable={canEditAssignment(selectedAssignment, currentTime)
                               && formattingAnswerIndex !== -1
@@ -2080,7 +2084,7 @@ export function MyClasses(props: MyClassesProps) {
                   <section className="mt-7 text-base leading-7 text-slate-700">
                     {selectedResourceContent.editorDocument
                       ? <RichLessonContent document={selectedResourceContent.editorDocument} />
-                      : <MathText text={selectedResourceContent.content} variant="lesson" />}
+                      : <MathText text={selectedResourceContent.content} variant="lesson" enableGfm />}
                   </section>
                 )}
                 {selectedResourceContent

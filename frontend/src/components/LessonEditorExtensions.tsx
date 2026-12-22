@@ -9,6 +9,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { LessonImageView } from './LessonEditorNodeViews';
+import { LessonCodeBlock } from './LessonCodeBlock';
 import { BlockMath, InlineMath } from './LessonMathExtensions';
 import './LessonEditorContent.css';
 
@@ -71,7 +72,7 @@ const lessonParagraphLayoutExtension = Extension.create({
 });
 
 export const lessonEditorExtensions = [
-  StarterKit.configure({ link: false, underline: false }),
+  StarterKit.configure({ link: false, underline: false, codeBlock: false }),
   TextStyle,
   Color,
   BackgroundColor,
@@ -86,5 +87,6 @@ export const lessonEditorExtensions = [
   lessonImageExtension,
   InlineMath,
   BlockMath,
+  LessonCodeBlock,
   Markdown,
 ];

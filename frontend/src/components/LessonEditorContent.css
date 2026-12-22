@@ -184,10 +184,59 @@
 
 .lesson-rich-document pre,
 .lesson-editor-page-content pre {
+  position: relative;
   overflow-x: auto;
+  border: 1px solid #1e1f22;
   border-radius: 0.5rem;
-  background: #f1f5f9;
-  padding: 1rem;
+  background: #2b2d31;
+  color: #dbdee1;
+  padding: 2.25rem 1rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  line-height: 1.6;
+}
+
+.lesson-rich-document pre::before,
+.lesson-editor-page-content pre::before {
+  content: 'CODE';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1.75rem;
+  border-bottom: 1px solid #1e1f22;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: #1e1f22;
+  color: #949ba4;
+  padding: 0.45rem 0.75rem 0.35rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.lesson-rich-document pre:has(> code.language-python)::before,
+.lesson-editor-page-content pre:has(> code.language-python)::before {
+  content: 'PYTHON';
+}
+
+.lesson-rich-document pre:has(> code.language-mysql)::before,
+.lesson-editor-page-content pre:has(> code.language-mysql)::before {
+  content: 'MYSQL';
+}
+
+.lesson-rich-document pre:has(> code.language-html)::before,
+.lesson-editor-page-content pre:has(> code.language-html)::before {
+  content: 'HTML';
+}
+
+.lesson-rich-document pre:has(> code.language-css)::before,
+.lesson-editor-page-content pre:has(> code.language-css)::before {
+  content: 'CSS';
+}
+
+.lesson-rich-document [data-language] > pre::before {
+  display: none;
 }
 
 .lesson-rich-document table,

@@ -6,6 +6,7 @@ import {
   Bold,
   Check,
   Highlighter,
+  Keyboard,
   ImagePlus,
   IndentDecrease,
   IndentIncrease,
@@ -16,7 +17,6 @@ import {
   LoaderCircle,
   Redo2,
   Save,
-  Sigma,
   Strikethrough,
   Table2,
   Underline as UnderlineIcon,
@@ -31,7 +31,7 @@ import type { Editor } from '@tiptap/react';
 import { MarkdownManager } from '@tiptap/markdown';
 import { Slice } from '@tiptap/pm/model';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import {
   runLessonDocumentAssistant,
@@ -60,12 +60,13 @@ import type { LearningResourceRightsInput } from '@/api/schoolApi';
 import { ProvenancePanel } from '@/components/ProvenancePanel';
 import type { TeacherLessonDraftContentVersion } from '@/api/schoolApi';
 import { lessonEditorExtensions } from './LessonEditorExtensions';
+import { LatexTypingButton, MathKeyboardPanel, insertSubjectKeyboardKey, toChatTopic, type ChatTopic } from './SubjectKeyboard';
 import './LessonEditorContent.css';
 
 const lessonMarkdownManager = new MarkdownManager({ extensions: lessonEditorExtensions });
 
 type SaveState = 'idle' | 'unsaved' | 'saving' | 'saved' | 'local' | 'error';
-type EditorDialog = 'link' | 'formula' | null;
+type EditorDialog = 'link' | null;
 type LocalSaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 function ToolbarButton({
@@ -195,6 +196,7 @@ function clearAssistantHoverHighlights(
 
 export function LessonEditor({
   title,
+  subject,
   initialMarkdown,
   document,
   saveState,
@@ -212,6 +214,7 @@ export function LessonEditor({
   onRestoreDraft,
 }: {
   title: string;
+  subject?: string;
   initialMarkdown: string;
   document: LessonEditorDocument | null;
   saveState: SaveState;
@@ -239,13 +242,14 @@ export function LessonEditor({
   const [dialog, setDialog] = useState<EditorDialog>(null);
   const [dialogValue, setDialogValue] = useState('');
   const [dialogLabel, setDialogLabel] = useState('');
-  const [formulaBlock, setFormulaBlock] = useState(false);
-  const [editingFormula, setEditingFormula] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [pendingImageUploads, setPendingImageUploads] = useState(0);
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [assistantFeedback, setAssistantFeedback] = useState<{ message: string; isError: boolean } | null>(null);
   const [hasTextSelection, setHasTextSelection] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [keyboardTopic, setKeyboardTopic] = useState<ChatTopic | ''>(() => toChatTopic(subject ?? ''));
+  const [latexTypingEnabled, setLatexTypingEnabled] = useState(false);
   const normalizedDocument = document ? normalizeLessonEditorMath(document) : null;
   const pendingImageUploadsRef = useRef(0);
   const temporaryImageUrlsRef = useRef(new Set<string>());
@@ -259,6 +263,17 @@ export function LessonEditor({
   const assistantHoverListenerRef = useRef<((event: PointerEvent) => void) | null>(null);
   const componentActiveRef = useRef(true);
   const isApplyingSavedImageSourcesRef = useRef(false);
+
+  useEffect(() => {
+    const nextTopic = toChatTopic(subject ?? '');
+    setKeyboardTopic(nextTopic);
+    if (nextTopic === 'Tin học'
+      || nextTopic === 'Tiếng Anh'
+      || nextTopic === 'Lịch sử'
+      || nextTopic === 'Ngữ văn') {
+      setLatexTypingEnabled(false);
+    }
+  }, [subject]);
 
   useEffect(() => {
     const temporaryImageUrls = temporaryImageUrlsRef.current;
@@ -496,32 +511,20 @@ export function LessonEditor({
     setDialogValue(editor.getAttributes('link').href ?? '');
     setDialogLabel(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to));
   };
-  const openFormulaDialog = () => {
-    if (!editor) return;
-    const inline = editor.isActive('inlineMath');
-    const block = editor.isActive('blockMath');
-    setEditingFormula(inline || block);
-    setFormulaBlock(block);
-    setDialog('formula');
-    setDialogValue(
-      inline ? editor.getAttributes('inlineMath').latex ?? ''
-        : block ? editor.getAttributes('blockMath').latex ?? '' : '',
-    );
+  const toggleLatexTyping = () => {
+    if (keyboardTopic === 'Tin học'
+      || keyboardTopic === 'Tiếng Anh'
+      || keyboardTopic === 'Lịch sử'
+      || keyboardTopic === 'Ngữ văn') return;
+    const enabled = !latexTypingEnabled;
+    setLatexTypingEnabled(enabled);
+    setKeyboardOpen(enabled);
   };
-
   useEffect(() => {
     if (!editor) return undefined;
     const handleSelectionUpdate = () => {
       const { selection } = editor.state;
       setHasTextSelection(selection instanceof TextSelection && !selection.empty);
-      if (!(selection instanceof NodeSelection)) return;
-      const selectedNode = editor.state.doc.nodeAt(editor.state.selection.from);
-      if (!selectedNode || !['inlineMath', 'blockMath'].includes(selectedNode.type.name)) return;
-      setEditingFormula(true);
-      setFormulaBlock(selectedNode.type.name === 'blockMath' || selectedNode.attrs.display === true);
-      setDialogValue(typeof selectedNode.attrs.latex === 'string' ? selectedNode.attrs.latex : '');
-      setUploadError('');
-      setDialog('formula');
     };
     editor.on('selectionUpdate', handleSelectionUpdate);
     return () => { editor.off('selectionUpdate', handleSelectionUpdate); };
@@ -544,18 +547,6 @@ export function LessonEditor({
           type: 'text',
           text: dialogLabel.trim() || href,
           marks: [{ type: 'link', attrs: { href } }],
-        }).run();
-      }
-    } else if (dialog === 'formula' && dialogValue.trim()) {
-      const latex = dialogValue.trim();
-      if (editor.isActive('inlineMath')) {
-        editor.chain().focus().updateAttributes('inlineMath', { latex }).run();
-      } else if (editor.isActive('blockMath')) {
-        editor.chain().focus().updateAttributes('blockMath', { latex }).run();
-      } else {
-        editor.chain().focus().insertContent({
-          type: formulaBlock ? 'blockMath' : 'inlineMath',
-          attrs: { latex },
         }).run();
       }
     }
@@ -583,12 +574,12 @@ export function LessonEditor({
       return;
     }
     setUploadError('');
-    editor.setEditable(false);
     try {
       const documentAtSave = editor.getJSON();
       if (!isLessonEditorDocument(documentAtSave)) {
         throw new Error('Nội dung bài giảng chưa sẵn sàng. Vui lòng thử lại.');
       }
+      editor.setEditable(false);
       const uploadedSources = await onSave(documentAtSave);
       if (uploadedSources && Object.keys(uploadedSources).length > 0) {
         const sourceEntries = Object.entries(uploadedSources);
@@ -1132,7 +1123,16 @@ export function LessonEditor({
             </>
           )}
           <ToolbarButton label="Chèn liên kết" active={editor.isActive('link')} onClick={openLinkDialog}><LinkIcon className="h-4 w-4" /></ToolbarButton>
-          <ToolbarButton label="Chèn công thức LaTeX" active={editor.isActive('inlineMath') || editor.isActive('blockMath')} onClick={openFormulaDialog}><Sigma className="h-4 w-4" /></ToolbarButton>
+          <LatexTypingButton
+            enabled={latexTypingEnabled}
+            onClick={toggleLatexTyping}
+            compact
+            disabled={keyboardTopic === 'Tin học'
+              || keyboardTopic === 'Tiếng Anh'
+              || keyboardTopic === 'Lịch sử'
+              || keyboardTopic === 'Ngữ văn'}
+          />
+          <ToolbarButton label={keyboardOpen ? 'Đóng bàn phím môn học' : 'Mở bàn phím môn học'} active={keyboardOpen} onClick={() => setKeyboardOpen((open) => !open)}><Keyboard className="h-4 w-4" /></ToolbarButton>
           <ToolbarButton label="Chèn ảnh từ thiết bị hoặc dán bằng Ctrl+V" onClick={() => imageInputRef.current?.click()}><ImagePlus className="h-4 w-4" /></ToolbarButton>
           {editor.isActive('image') && (
             <select
@@ -1174,6 +1174,17 @@ export function LessonEditor({
         </div>
       </main>
 
+      {keyboardOpen && (
+        <div className="border-t border-slate-200 px-4 sm:px-6">
+          <MathKeyboardPanel
+            chatTopic={keyboardTopic}
+            allowTopicChange
+            onTopicChange={setKeyboardTopic}
+            onKeyPress={(key) => insertSubjectKeyboardKey(editor, keyboardTopic, key)}
+          />
+        </div>
+      )}
+
       <input
         ref={imageInputRef}
         type="file"
@@ -1207,7 +1218,7 @@ export function LessonEditor({
           <form onSubmit={submitDialog} className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-semibold text-slate-900">
-                {dialog === 'link' ? 'Chèn liên kết' : editingFormula ? 'Chỉnh sửa công thức' : 'Chèn công thức'}
+                Chèn liên kết
               </h2>
               <button type="button" onClick={() => setDialog(null)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="h-4 w-4" /></button>
             </div>
@@ -1223,22 +1234,12 @@ export function LessonEditor({
                   </label>
                 )}
               </>
-            ) : (
-              <>
-                <label className="mb-3 block text-sm font-medium text-slate-700">Biểu thức LaTeX
-                  <textarea autoFocus value={dialogValue} onChange={(event) => setDialogValue(event.target.value)} className="input-field mt-1.5 min-h-24 font-mono" placeholder="Ví dụ: \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}" />
-                </label>
-                <label className="mb-3 flex items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" checked={formulaBlock} onChange={(event) => setFormulaBlock(event.target.checked)} />
-                  Công thức nằm riêng một dòng
-                </label>
-              </>
-            )}
+            ) : null}
             {uploadError && <p role="alert" className="mb-3 text-sm text-rose-700">{uploadError}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDialog(null)} className="btn-outline">Hủy</button>
               <button type="submit" className="btn-primary">
-                <Check className="h-4 w-4" /> {dialog === 'formula' && editingFormula ? 'Lưu công thức' : 'Chèn'}
+                <Check className="h-4 w-4" /> Chèn
               </button>
             </div>
           </form>

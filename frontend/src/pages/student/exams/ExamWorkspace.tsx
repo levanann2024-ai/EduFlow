@@ -21,6 +21,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
+import { MathText as SharedMathText } from '@/components/MathText';
 import type { ExamQuestion } from './examQuestions';
 import { authenticatedFetch } from '@/auth/authApi';
 import type { AppLanguage } from '@/settings/userSettings';
@@ -198,7 +199,16 @@ async function readImageUrlAsDataUrl(imageUrl: string, name: string) {
   return readImageAsDataUrl(new File([blob], name, { type: blob.type }));
 }
 
-function MathText({ text, className = '' }: { text: string; className?: string }) {
+function MathText({
+  text,
+  className = '',
+  enableGfm = false,
+}: {
+  text: string;
+  className?: string;
+  enableGfm?: boolean;
+}) {
+  if (enableGfm) return <SharedMathText text={text} className={className} enableGfm />;
   return (
     <span className={className}>
       <ReactMarkdown
@@ -217,6 +227,7 @@ function AnswerPreview({ text }: { text: string }) {
     <MathText
       className="block w-full whitespace-pre-wrap leading-6"
       text={text.replace(/\r\n?/g, '\n').replace(/\n/g, '  \n')}
+      enableGfm
     />
   );
 }
@@ -1658,7 +1669,7 @@ export function ExamWorkspace({
                   <span className="text-sm font-medium text-slate-800">({formatPoints(item.points)} {t(language, 'examWorkspace.points')})</span>
                 </div>
 
-                <h3 className="mb-5 text-lg font-semibold leading-8 text-slate-900 sm:text-xl"><MathText text={item.prompt} /></h3>
+                <h3 className="mb-5 text-lg font-semibold leading-8 text-slate-900 sm:text-xl"><MathText text={item.prompt} enableGfm /></h3>
                 {item.illustration && (
                   <img
                     src={item.illustration.dataUrl}
@@ -1674,7 +1685,7 @@ export function ExamWorkspace({
                       return (
                         <button key={option} type="button" onClick={() => setAnswer(item.id, String(index))} className={`flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition ${selected ? 'border-blue-400 bg-blue-50 text-blue-900 ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'}`}>
                           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${selected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-slate-600'}`}>{String.fromCharCode(65 + index)}</span>
-                          <MathText text={option} className="flex-1" />
+                          <MathText text={option} className="flex-1" enableGfm />
                           {selected && <Check className="h-5 w-5 text-blue-700" />}
                         </button>
                       );
@@ -1686,7 +1697,7 @@ export function ExamWorkspace({
                   <div className="space-y-3">
                     {item.statements?.map((statement, index) => (
                       <div key={statement} className="grid gap-3 rounded-xl border border-slate-100 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                        <p className="text-base leading-7 text-slate-700"><strong className="mr-2 text-slate-900">{String.fromCharCode(97 + index)}.</strong><MathText text={statement} /></p>
+                        <p className="text-base leading-7 text-slate-700"><strong className="mr-2 text-slate-900">{String.fromCharCode(97 + index)}.</strong><MathText text={statement} enableGfm /></p>
                         <div className="flex gap-2">
                           {(['Đúng', 'Sai'] as const).map((value) => (
                             <button key={value} type="button" onClick={() => setTrueFalse(item.id, index, value)} aria-pressed={answerState[index] === value} className={`min-w-20 rounded-lg border px-4 py-2 text-sm font-semibold transition ${answerState[index] === value ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>{t(language, value === 'Đúng' ? 'examWorkspace.true' : 'examWorkspace.false')}</button>

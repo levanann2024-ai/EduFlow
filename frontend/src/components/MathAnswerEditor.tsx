@@ -1,30 +1,17 @@
 import { type Editor } from '@tiptap/core';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
-import { Sigma, Table2 } from 'lucide-react';
+import { Table2 } from 'lucide-react';
 import { isLessonEditorDocument, normalizeLessonEditorMath } from '@/types/lessonEditor';
 import { BlockMath, InlineMath } from './LessonMathExtensions';
+import { LessonCodeBlock } from './LessonCodeBlock';
+import { KeyboardButton, LatexTypingButton, MathKeyboardPanel, insertSubjectKeyboardKey, toChatTopic, type ChatTopic } from './SubjectKeyboard';
 import './LessonEditorContent.css';
 
 const maxAnswerTableColumns = 8;
-
-type FormulaDialogState =
-  | {
-    mode: 'edit';
-    nodeType: 'inlineMath' | 'blockMath';
-    display: boolean;
-    value: string;
-  }
-  | {
-    mode: 'insert';
-    from: number;
-    to: number;
-    display: false;
-    value: string;
-  };
 
 function activeTableDimensions(editor: Editor) {
   const { $from } = editor.state.selection;
@@ -50,21 +37,6 @@ function normalizeAnswerMath(editor: NonNullable<ReturnType<typeof useEditor>>, 
   }
 }
 
-function formulaSource(latex: string, display: boolean) {
-  return display ? `$$\n${latex}\n$$` : `$${latex}$`;
-}
-
-function parseFormulaSource(source: string, display: boolean) {
-  const value = source.trim();
-  if (display && value.startsWith('$$') && value.endsWith('$$')) {
-    return value.slice(2, -2).trim();
-  }
-  if (!display && value.startsWith('$') && value.endsWith('$')) {
-    return value.slice(1, -1).trim();
-  }
-  return value;
-}
-
 export function MathAnswerEditor({
   value,
   onChange,
@@ -72,8 +44,8 @@ export function MathAnswerEditor({
   editable,
   compact = false,
   allowTables = false,
-  allowFormulaInsert = false,
   focusOnCreate = true,
+  keyboardSubject,
   ariaLabel = 'Chỉnh sửa câu trả lời',
 }: {
   value: string;
@@ -84,12 +56,13 @@ export function MathAnswerEditor({
   allowTables?: boolean;
   allowFormulaInsert?: boolean;
   focusOnCreate?: boolean;
+  keyboardSubject?: string;
   ariaLabel?: string;
 }) {
-  const formulaFieldId = `math-answer-latex-${useId()}`;
-  const [formula, setFormula] = useState<FormulaDialogState | null>(null);
-  const [formulaSelectionError, setFormulaSelectionError] = useState('');
   const [activeTable, setActiveTable] = useState<ReturnType<typeof activeTableDimensions>>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [keyboardTopic, setKeyboardTopic] = useState<ChatTopic | ''>(() => toChatTopic(keyboardSubject ?? ''));
+  const [latexTypingEnabled, setLatexTypingEnabled] = useState(false);
   const syncActiveTable = (currentEditor: Editor) => {
     const dimensions = activeTableDimensions(currentEditor);
     setActiveTable((current) => (
@@ -100,10 +73,11 @@ export function MathAnswerEditor({
   };
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ codeBlock: false }),
       TableKit.configure({ table: { resizable: true }, tableCell: {}, tableHeader: {}, tableRow: {} }),
       InlineMath,
       BlockMath,
+      LessonCodeBlock,
       Markdown,
     ],
     content: value,
@@ -134,44 +108,24 @@ export function MathAnswerEditor({
   }, [editor, value]);
 
   useEffect(() => {
-    if (!editor) return undefined;
-    const handleSelectionUpdate = () => {
-      if (!editor.isEditable) return;
-      setFormulaSelectionError('');
-      const { selection, doc } = editor.state;
-      if (selection.toJSON().type !== 'node') return;
-      const node = doc.nodeAt(selection.from);
-      if (!node || !['inlineMath', 'blockMath'].includes(node.type.name)) return;
-      const display = node.type.name === 'blockMath' || node.attrs.display === true;
-      const latex = typeof node.attrs.latex === 'string' ? node.attrs.latex : '';
-      setFormula({
-        mode: 'edit',
-        nodeType: node.type.name === 'blockMath' ? 'blockMath' : 'inlineMath',
-        display,
-        value: formulaSource(latex, display),
-      });
-    };
-    editor.on('selectionUpdate', handleSelectionUpdate);
-    return () => {
-      editor.off('selectionUpdate', handleSelectionUpdate);
-    };
-  }, [editor]);
-
-  const saveFormula = () => {
-    if (!editor || !formula) return;
-    const latex = parseFormulaSource(formula.value, formula.display);
-    if (!latex) return;
-    if (formula.mode === 'insert') {
-      const inserted = editor.chain().focus().insertContentAt(
-        { from: formula.from, to: formula.to },
-        { type: 'inlineMath', attrs: { latex, display: false } },
-      ).run();
-      if (!inserted) return;
-    } else {
-      editor.chain().focus().updateAttributes(formula.nodeType, { latex }).run();
+    const nextTopic = toChatTopic(keyboardSubject ?? '');
+    setKeyboardTopic(nextTopic);
+    if (nextTopic === 'Tin học'
+      || nextTopic === 'Tiếng Anh'
+      || nextTopic === 'Lịch sử'
+      || nextTopic === 'Ngữ văn') {
+      setLatexTypingEnabled(false);
     }
-    setFormula(null);
-    setFormulaSelectionError('');
+  }, [keyboardSubject]);
+
+  const toggleLatexTyping = () => {
+    if (keyboardTopic === 'Tin học'
+      || keyboardTopic === 'Tiếng Anh'
+      || keyboardTopic === 'Lịch sử'
+      || keyboardTopic === 'Ngữ văn') return;
+    const enabled = !latexTypingEnabled;
+    setLatexTypingEnabled(enabled);
+    setKeyboardOpen(enabled);
   };
 
   return (
@@ -183,37 +137,8 @@ export function MathAnswerEditor({
     >
       {editor ? (
         <>
-          {editable && (allowTables || allowFormulaInsert) && (
+          {editable && (allowTables || keyboardSubject !== undefined) && (
             <div className="mb-2 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-2">
-              {allowFormulaInsert && (
-                <button
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    const { selection } = editor.state;
-                    if (!selection.empty && (
-                      !selection.$from.sameParent(selection.$to)
-                      || editor.state.doc.textBetween(selection.from, selection.to).includes('\n')
-                    )) {
-                      setFormulaSelectionError('Hãy bôi đen công thức trong cùng một dòng rồi chọn LaTeX.');
-                      return;
-                    }
-                    const selectedText = editor.state.doc.textBetween(selection.from, selection.to);
-                    setFormulaSelectionError('');
-                    setFormula({
-                      mode: 'insert',
-                      from: selection.from,
-                      to: selection.to,
-                      display: false,
-                      value: formulaSource(selectedText, false),
-                    });
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                  aria-label="Chuyển vùng chọn thành công thức LaTeX"
-                >
-                  <Sigma className="h-3.5 w-3.5" /> LaTeX
-                </button>
-              )}
               {allowTables && (
                 <button
                   type="button"
@@ -224,6 +149,23 @@ export function MathAnswerEditor({
                 >
                   <Table2 className="h-3.5 w-3.5" /> Bảng
                 </button>
+              )}
+              {keyboardSubject !== undefined && (
+                <KeyboardButton
+                  open={keyboardOpen}
+                  onClick={() => setKeyboardOpen((open) => !open)}
+                />
+              )}
+              {keyboardSubject !== undefined && (
+                <LatexTypingButton
+                  enabled={latexTypingEnabled}
+                  onClick={toggleLatexTyping}
+                  compact
+                  disabled={keyboardTopic === 'Tin học'
+                    || keyboardTopic === 'Tiếng Anh'
+                    || keyboardTopic === 'Lịch sử'
+                    || keyboardTopic === 'Ngữ văn'}
+                />
               )}
               {allowTables && activeTable && (
                 <>
@@ -269,49 +211,20 @@ export function MathAnswerEditor({
                   <span className="text-[0.6875rem] text-slate-400">{activeTable.columns}/{maxAnswerTableColumns} cột</span>
                 </>
               )}
-              {formulaSelectionError && <p role="alert" className="basis-full text-xs text-rose-700">{formulaSelectionError}</p>}
             </div>
           )}
           <EditorContent editor={editor} />
+          {keyboardOpen && keyboardSubject !== undefined && (
+            <MathKeyboardPanel
+              chatTopic={keyboardTopic}
+              allowTopicChange
+              onTopicChange={setKeyboardTopic}
+              onKeyPress={(key) => insertSubjectKeyboardKey(editor, keyboardTopic, key)}
+            />
+          )}
         </>
       ) : (
         <p role="status" className="text-sm text-slate-500">Đang mở trình chỉnh sửa câu trả lời...</p>
-      )}
-      {editable && !compact && (
-        <p className="mt-2 text-[0.6875rem] text-slate-400">
-          Công thức được hiển thị đã định dạng; nhấn vào công thức để sửa LaTeX.
-        </p>
-      )}
-      {formula && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-slate-950/30 p-3">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={formula.mode === 'insert' ? 'Chèn công thức LaTeX' : 'Chỉnh sửa công thức LaTeX'}
-            className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
-          >
-            <label htmlFor={formulaFieldId} className="mb-2 block text-sm font-semibold text-slate-800">
-              Công thức LaTeX
-            </label>
-            <textarea
-              id={formulaFieldId}
-              autoFocus
-              value={formula.value}
-              onChange={(event) => setFormula({ ...formula, value: event.target.value })}
-              rows={formula.display ? 5 : 2}
-              className="input-field w-full font-mono text-sm"
-              spellCheck={false}
-            />
-            <div className="mt-3 flex justify-end gap-2">
-              <button type="button" onClick={() => setFormula(null)} className="btn-outline">
-                Hủy
-              </button>
-              <button type="button" onClick={saveFormula} className="btn-primary">
-                {formula.mode === 'insert' ? 'Chèn công thức' : 'Áp dụng'}
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

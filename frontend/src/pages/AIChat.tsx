@@ -1,5 +1,7 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { ArrowLeft, Camera, CircleHelp, Keyboard, Star, Maximize2, Minimize2, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Paperclip, Plus, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { lazy, Suspense, useState, useRef, useEffect, useCallback } from 'react';
+import { ArrowLeft, ArrowUpDown, Camera, CircleHelp, Star, Maximize2, Minimize2, Mic, MicOff, PanelLeftClose, PanelLeftOpen, Paperclip, Plus, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { CHAT_TOPIC_OPTIONS, KeyboardButton, LatexTypingButton, MathKeyboardPanel, MATH_KEY_LATEX, MATH_KEY_TEMPLATES, toChatTopic, type ChatTopic } from '@/components/SubjectKeyboard';
+import type { EditorView } from '@codemirror/view';
 import type { MathfieldElement } from 'mathlive';
 import type { ChatMessage, Role } from '@/types';
 import { getPendingChatRequest, type PendingChatRequest } from './aiChatRequestState';
@@ -13,24 +15,38 @@ import { readExplanationStyle, readUserSettings, saveUserSettings, type Explanat
 import { useSpeechInput } from '@/hooks/useSpeechInput';
 import { useAppLanguage } from '@/i18n/AppLanguageContext';
 import { t } from '@/i18n/i18n';
+import { transformMarkdownProseOutsideCodeFences } from '@/utils/markdownCodeFences';
+import { serializeComposerParts, type CodeEditorLanguage, type ComposerPart } from '@/utils/chatComposer';
 import 'katex/dist/katex.min.css';
 import 'mathlive/fonts.css';
 import './AIChat.css';
 
-const CHAT_TOPIC_OPTIONS = [
-  'Đại số & số học',
-  'Giải tích & lượng giác',
-  'Tổ hợp, Xác suất & Thống kê',
-  'Hình học',
-  'Vật Lý',
-  'Hóa học',
-] as const;
+const ChatCodeEditor = lazy(() => import('@/components/ChatCodeEditor').then((module) => ({
+  default: module.ChatCodeEditor,
+})));
 
-type ChatTopic = (typeof CHAT_TOPIC_OPTIONS)[number];
+type ActiveComposerPart = { id: string; type: ComposerPart['type'] };
 
-function toChatTopic(value: string): ChatTopic | '' {
-  return CHAT_TOPIC_OPTIONS.find((topic) => topic === value) ?? '';
+function isPlainTextTopic(topic: ChatTopic | '') {
+  return topic === 'Tiếng Anh' || topic === 'Lịch sử' || topic === 'Ngữ văn';
 }
+
+let composerPartSequence = 0;
+
+function createTextPart(value = ''): ComposerPart {
+  return { id: `composer-text-${++composerPartSequence}`, type: 'text', value };
+}
+
+function createCodePart(language: CodeEditorLanguage): ComposerPart {
+  return { id: `composer-code-${++composerPartSequence}`, type: 'code', language, value: '' };
+}
+
+const CODE_EDITOR_LANGUAGES: { value: CodeEditorLanguage; label: string; iconSrc: string }[] = [
+  { value: 'python', label: 'Python', iconSrc: '/icons/code/python.png' },
+  { value: 'mysql', label: 'MySQL', iconSrc: '/icons/code/mysql.png' },
+  { value: 'html', label: 'HTML', iconSrc: '/icons/code/html5.png' },
+  { value: 'css', label: 'CSS', iconSrc: '/icons/code/css3.png' },
+];
 
 function ChatTopicSelector({
   value,
@@ -86,294 +102,6 @@ function SpeechButton({
   );
 }
 
-const MATH_KEYBOARD_GROUPS = [
-  {
-    label: 'f(x)',
-    keys: [
-      '(', ')', '|', '[', ']', '√', 'nthRoot', '≥', 'π', 'e', 'i', '∞',
-      'x', '7', '8', '9', 'fraction', 'superscript', 'subscript', '≤', 'α', 'β', 'μ', 'σ',
-      'y', '4', '5', '6', '/', '^', '×', '>', 'θ', '∑', '∫', '!',
-      'z', '1', '2', '3', '−', '+', '÷', '<', '≠', '≈', 'x̄', 'σₓ',
-      'greek', ',', '0', '.', '%', 'space', '=', '←', '→', '⌫', '↵',
-    ],
-  },
-  {
-    label: 'x, y',
-    keys: [
-      '(', ')', '|', '[', ']', '√', 'nthRoot', '≥', 'a', 'b', 'n', 'm',
-      'x', '7', '8', '9', 'fraction', 'superscript', 'subscript', '≤', 'α', 'β', 'γ', '∞',
-      'y', '4', '5', '6', '/', '^', '×', '>', 'μ', 'σ', 'π', 'e',
-      'z', '1', '2', '3', '−', '+', '÷', '<', 'θ', 'x̄', 'σₓ', '!',
-      'greek', ',', '0', '.', '%', 'space', '=', '←', '→', '⌫', '↵',
-    ],
-  },
-  {
-    label: 'x²',
-    keys: [
-      '(', ')', '|', '[', ']', '√', 'nthRoot', '≥', 'x²', 'x³', 'xⁿ', '⁻¹',
-      'x', '7', '8', '9', 'fraction', 'superscript', 'subscript', '≤', '^', '²', '³', 'ⁿ',
-      'y', '4', '5', '6', '/', '^', '×', '>', 'π', 'e', '∞', 'θ',
-      'z', '1', '2', '3', '−', '+', '÷', '<', '≠', '≈', 'x̄', 'σₓ',
-      'greek', ',', '0', '.', '%', 'space', '=', '←', '→', '⌫', '↵',
-    ],
-  },
-] as const;
-
-const MATH_KEY_TEMPLATES: Record<string, string> = {
-  '√': '\\sqrt{#?}',
-  fraction: '\\frac{#?}{#?}',
-  nthRoot: '\\sqrt[#?]{#?}',
-};
-
-const MATH_KEY_ARIA_LABELS: Record<string, string> = {
-  '√': 'Chèn căn bậc hai',
-  fraction: 'Chèn phân số',
-  nthRoot: 'Chèn căn bậc n',
-  superscript: 'Chèn số mũ',
-  subscript: 'Chèn chỉ số dưới',
-  space: 'Dấu cách',
-  '⌫': 'Xóa ký tự',
-  '↵': 'Xuống dòng',
-  '←': 'Di chuyển con trỏ sang trái',
-  '→': 'Di chuyển con trỏ sang phải',
-};
-
-const MATH_KEY_LATEX: Record<string, string> = {
-  x: '\\mathit{x}',
-  y: '\\mathit{y}',
-  z: '\\mathit{z}',
-  '×': '\\times',
-  '÷': '\\div',
-  '≥': '\\geq',
-  '≤': '\\leq',
-  '≠': '\\neq',
-  '≈': '\\approx',
-  '∞': '\\infty',
-  '∑': '\\sum',
-  '∫': '\\int',
-  'x̄': '\\bar{x}',
-  'σₓ': '\\sigma_x',
-  'x²': 'x^{2}',
-  'x³': 'x^{3}',
-  'xⁿ': 'x^{n}',
-  '⁻¹': '^{-1}',
-  '²': '^{2}',
-  '³': '^{3}',
-  'ⁿ': '^{n}',
-  'α': '\\alpha',
-  'β': '\\beta',
-  'γ': '\\gamma',
-  'δ': '\\delta',
-  'ε': '\\epsilon',
-  'ζ': '\\zeta',
-  'η': '\\eta',
-  'θ': '\\theta',
-  'ι': '\\iota',
-  'κ': '\\kappa',
-  'λ': '\\lambda',
-  'μ': '\\mu',
-  'ν': '\\nu',
-  'ξ': '\\xi',
-  'ο': 'o',
-  'π': '\\pi',
-  'ρ': '\\rho',
-  'σ': '\\sigma',
-  'τ': '\\tau',
-  'υ': '\\upsilon',
-  'φ': '\\phi',
-  'χ': '\\chi',
-  'ψ': '\\psi',
-  'ω': '\\omega',
-  'Α': 'A',
-  'Β': 'B',
-  'Γ': '\\Gamma',
-  'Δ': '\\Delta',
-  'Ε': 'E',
-  'Ζ': 'Z',
-  'Η': 'H',
-  'Θ': '\\Theta',
-  'Ι': 'I',
-  'Κ': 'K',
-  'Λ': '\\Lambda',
-  'Μ': 'M',
-  'Ν': 'N',
-  'Ξ': '\\Xi',
-  'Ο': 'O',
-  'Π': '\\Pi',
-  'Ρ': 'P',
-  'Σ': '\\Sigma',
-  'Τ': 'T',
-  'Υ': '\\Upsilon',
-  'Φ': '\\Phi',
-  'Χ': 'X',
-  'Ψ': '\\Psi',
-  'Ω': '\\Omega',
-};
-
-function KeyboardButton({ onClick, open }: { onClick: () => void; open: boolean }) {
-  return (
-    <button
-      type="button"
-      onPointerDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      aria-label={open ? 'Đóng bàn phím toán học' : 'Mở bàn phím toán học'}
-      aria-pressed={open}
-      title={open ? 'Đóng bàn phím toán học' : 'Mở bàn phím toán học'}
-      className={`shrink-0 rounded-xl p-2.5 transition ${open ? 'bg-blue-100 text-blue-700' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'}`}
-    >
-      <Keyboard className="h-5 w-5" aria-hidden="true" />
-    </button>
-  );
-}
-
-function LatexTypingButton({ enabled, onClick, compact = false, disabled = false }: { enabled: boolean; onClick: () => void; compact?: boolean; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      onPointerDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      aria-label={enabled ? 'Tắt chế độ nhập công thức LaTeX' : 'Bật chế độ nhập công thức LaTeX'}
-      aria-pressed={enabled}
-      title={enabled ? 'Tắt chế độ nhập công thức LaTeX' : 'Bật chế độ nhập công thức LaTeX'}
-      disabled={disabled}
-      className={`shrink-0 rounded-xl transition disabled:cursor-not-allowed disabled:opacity-50 ${enabled ? 'bg-blue-100 text-blue-700' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'} ${compact ? 'p-2' : 'p-2.5'}`}
-    >
-      <span className="font-serif text-lg font-semibold italic leading-none" aria-hidden="true">x</span>
-    </button>
-  );
-}
-
-const GREEK_LETTERS = [
-  'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ',
-  'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω',
-  'Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ', 'Η', 'Θ', 'Ι', 'Κ', 'Λ', 'Μ',
-  'Ν', 'Ξ', 'Ο', 'Π', 'Ρ', 'Σ', 'Τ', 'Υ', 'Φ', 'Χ', 'Ψ', 'Ω',
-];
-
-function MathKeyboardKeyLabel({ name }: { name: string }) {
-  if (name === 'fraction') {
-    return (
-      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
-        <path d="M5 16h22" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        <rect x="11" y="5" width="10" height="4" rx="1" fill="currentColor" />
-        <rect x="11" y="23" width="10" height="4" rx="1" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (name === '√') {
-    return (
-      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
-        <path d="M3 17h5l4 9 7-20h10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (name === 'nthRoot') {
-    return (
-      <svg viewBox="0 0 36 32" className="h-6 w-7" aria-hidden="true">
-        <text x="2" y="9" fontSize="8" fontWeight="700" fill="currentColor">?</text>
-        <path d="M8 17h4l4 9 6-21h12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        <text x="24" y="19" fontSize="9" fontWeight="700" fill="currentColor">?</text>
-      </svg>
-    );
-  }
-  if (name === 'superscript') {
-    return (
-      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
-        <rect x="4" y="14" width="15" height="13" rx="1" fill="currentColor" />
-        <rect x="22" y="4" width="7" height="7" rx="1" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (name === 'subscript') {
-    return (
-      <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
-        <rect x="4" y="4" width="15" height="13" rx="1" fill="currentColor" />
-        <rect x="22" y="21" width="7" height="7" rx="1" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (name === 'space') return <span className="whitespace-nowrap text-xs font-medium text-slate-500">Dấu cách</span>;
-  if (name === 'greek') return <span className="whitespace-nowrap text-xs font-semibold text-white">αβγ</span>;
-  if (name === 'x' || name === 'y' || name === 'z') return <span className="font-serif italic">{name}</span>;
-  return name;
-}
-
-function MathKeyboardPanel({ onKeyPress }: { onKeyPress: (key: string) => void }) {
-  const [activeGroup, setActiveGroup] = useState(0);
-  const [greekSymbolsOpen, setGreekSymbolsOpen] = useState(false);
-  const group = MATH_KEYBOARD_GROUPS[activeGroup];
-
-  return (
-    <section aria-label="Bàn phím toán học" className="relative mt-3 w-full min-w-0 max-w-full rounded-2xl border border-blue-100 bg-blue-50/70 p-2.5 sm:p-3">
-      <div className="max-h-[50dvh] overflow-y-auto">
-      <div role="tablist" aria-label="Nhóm ký hiệu" className="mb-2 grid grid-cols-3 border-b border-blue-100">
-        {MATH_KEYBOARD_GROUPS.map((item, index) => (
-          <button
-            key={item.label}
-            type="button"
-            role="tab"
-            aria-selected={activeGroup === index}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => setActiveGroup(index)}
-            className={`min-h-10 border-b-2 px-3 text-sm font-semibold transition ${activeGroup === index ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:bg-blue-50 hover:text-blue-700'}`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" className="grid w-full min-w-0 grid-cols-6 gap-1 sm:grid-cols-8 lg:grid-cols-12">
-        {group.keys.map((key, index) => (
-          <button
-            key={`${group.label}-${key}-${index}`}
-            type="button"
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
-              if (key === 'greek') {
-                setGreekSymbolsOpen((open) => !open);
-                return;
-              }
-              onKeyPress(key);
-            }}
-            aria-label={key === 'greek' ? 'Bảng ký hiệu' : MATH_KEY_ARIA_LABELS[key] ?? key}
-            aria-expanded={key === 'greek' ? greekSymbolsOpen : undefined}
-            className={`inline-flex h-10 min-w-0 items-center justify-center rounded-md border border-slate-200 border-b-[3px] px-1 text-base font-semibold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 active:translate-y-px active:border-b-2 sm:h-11 sm:px-2 ${key === 'space' ? 'col-span-2' : ''} ${['⌫', '↵', '←', '→', 'greek'].includes(key) ? 'border-blue-600 border-b-blue-800 bg-blue-600 text-white hover:border-blue-700 hover:bg-blue-700 hover:text-white' : 'border-slate-200 border-b-blue-600 bg-white'}`}
-          >
-            <MathKeyboardKeyLabel name={key} />
-          </button>
-        ))}
-      </div>
-      </div>
-      {greekSymbolsOpen && (
-        <div className="absolute bottom-3 left-3 right-3 z-20 flex h-[min(22rem,45dvh)] flex-col rounded-2xl border border-blue-200 bg-blue-100 p-3 shadow-xl sm:left-auto sm:w-80">
-          <div className="mb-3 flex shrink-0 items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-800">Bảng ký hiệu</h3>
-            <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => setGreekSymbolsOpen(false)} aria-label="Đóng bảng ký hiệu" className="rounded-lg p-1.5 text-slate-600 transition hover:bg-white hover:text-slate-900">
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="grid min-h-0 flex-1 grid-cols-6 content-start gap-1.5 overflow-y-auto">
-            {GREEK_LETTERS.map((letter) => (
-              <button
-                key={letter}
-                type="button"
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  onKeyPress(letter);
-                  setGreekSymbolsOpen(false);
-                }}
-                aria-label={letter}
-                className="flex h-10 items-center justify-center rounded-lg border-b-2 border-orange-500 bg-slate-100 text-lg font-semibold text-slate-800 transition hover:bg-white"
-              >
-                {letter}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function escapeLatexText(value: string) {
   const escapedCharacters: Record<string, string> = {
     '\\': '\\textbackslash{}',
@@ -401,11 +129,488 @@ function toMathFieldValue(value: string) {
 }
 
 function serializeMathFieldValue(value: string) {
-  return value.replace(/\\placeholder\{\}/g, '?');
+  const trimmedValue = value.trim();
+  const textModeValue = trimmedValue.match(/^\$\s*(\\text\{[\s\S]*\})\s*\$$/)?.[1] ?? trimmedValue;
+  return textModeValue.replace(/\\placeholder\{\}/g, '?');
+}
+
+function mathFieldValueToPlainText(value: string) {
+  const serializedValue = serializeMathFieldValue(value);
+  if (serializedValue.startsWith('\\text{')) {
+    const textEnd = findLatexGroupEnd(serializedValue, '\\text{'.length);
+    if (textEnd === serializedValue.length - 1) {
+      return unescapeLatexText(serializedValue.slice('\\text{'.length, textEnd));
+    }
+  }
+  return unescapeLatexText(serializedValue);
+}
+
+function deleteEmptyOxidationStateAtStart(field: MathfieldElement) {
+  const value = field.getValue('latex-unstyled').trim();
+  const isEmptyOxidationState = /^\\overset\{(?:\\placeholder\{\})?\}\{(?:x|\\mathit\{x\})\}$/.test(value);
+  if (
+    !field.selectionIsCollapsed
+    || field.position < field.lastOffset - 1
+    || !isEmptyOxidationState
+  ) return false;
+
+  field.select();
+  field.executeCommand('deleteBackward');
+  return true;
+}
+
+function moveToNextIsotopePart(field: MathfieldElement) {
+  const isotopeStart = Number(field.dataset.isotopeStart);
+  if (!Number.isInteger(isotopeStart)) return false;
+
+  const isotopeValue = field.getValue(isotopeStart, field.lastOffset, 'latex-unstyled');
+  const isotopeMatch = isotopeValue.match(/^\{\}_\{(\\placeholder\{\}|\d*)\}\^\{(\\placeholder\{\}|\d*)\}/);
+  if (!isotopeMatch) return false;
+
+  const getScriptLength = (value: string) => value === '\\placeholder{}' || !value
+    ? 1
+    : Array.from(value).length;
+  const atomicNumberLength = getScriptLength(isotopeMatch[1]);
+  const massNumberLength = getScriptLength(isotopeMatch[2]);
+  const position = field.position - isotopeStart;
+  const atomicNumberStart = 3;
+  const atomicNumberEnd = atomicNumberStart + atomicNumberLength;
+  const massNumberStart = atomicNumberEnd + 1;
+  const massNumberEnd = massNumberStart + massNumberLength;
+  const isInMassNumber = position >= massNumberStart && position <= massNumberEnd;
+  const isInAtomicNumber = position >= atomicNumberStart && position <= atomicNumberEnd;
+  if (isInMassNumber) {
+    field.executeCommand('moveToPreviousPlaceholder');
+  } else if (isInAtomicNumber) {
+    field.executeCommand('moveToNextPlaceholder');
+  } else {
+    return false;
+  }
+
+  const [range] = field.selection.ranges;
+  if (range && range[0] !== range[1]) field.position = range[1];
+  return true;
+}
+
+function isEmptyMathFieldValue(value: string) {
+  const trimmedValue = value.trim();
+  return !trimmedValue
+    || trimmedValue === '\\text{}'
+    || /^\$\s*\\text\{\s*\}\s*\$$/.test(trimmedValue);
+}
+
+function stripMathBoundaryDelimiters(value: string) {
+  return value
+    .trim()
+    .replace(/^(?:(?:\\\$|\$)\s*)+/, '')
+    .replace(/(?:\s*(?:\\\$|\$))+$/, '')
+    .trim();
+}
+
+function unescapeLatexText(value: string) {
+  return value
+    .replace(/\\textbackslash\{\}/g, '\\')
+    .replace(/\\textasciitilde\{\}/g, '~')
+    .replace(/\\textasciicircum\{\}/g, '^')
+    .replace(/\\([{}#$%&_])/g, '$1');
+}
+
+function findLatexGroupEnd(value: string, startIndex: number) {
+  let depth = 1;
+  for (let index = startIndex; index < value.length; index += 1) {
+    if (value[index] === '\\') {
+      index += 1;
+    } else if (value[index] === '{') {
+      depth += 1;
+    } else if (value[index] === '}' && --depth === 0) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function formatLatexTextGroup(value: string) {
+  const normalizedValue = stripMathBoundaryDelimiters(value);
+  const segments: string[] = [];
+  let textStart = 0;
+  let mathStart = -1;
+  let hasDelimitedMath = false;
+  for (let index = 0; index < normalizedValue.length; index += 1) {
+    if (normalizedValue[index] === '\\') {
+      index += 1;
+    } else if (normalizedValue[index] === '$') {
+      if (mathStart < 0) {
+        const plainText = unescapeLatexText(normalizedValue.slice(textStart, index));
+        if (plainText) segments.push(plainText);
+        mathStart = index + 1;
+      } else {
+        const formula = normalizedValue.slice(mathStart, index).trim();
+        if (formula) segments.push(`\\(${formula}\\)`);
+        textStart = index + 1;
+        mathStart = -1;
+        hasDelimitedMath = true;
+      }
+    }
+  }
+  if (mathStart < 0) {
+    const remainingText = normalizedValue.slice(textStart);
+    if (!hasDelimitedMath) {
+      const mathCommand = /\\(?:sqrt|[dt]?frac|sum|prod|int|lim|sin|cos|tan|log|ln|cdot|times|div|alpha|beta|gamma|pi|theta|leq|geq|neq|approx|infty|left|right)\b/.exec(remainingText);
+      const equation = /[A-Za-z](?:_\{[^}]+\}|\^[^=]+)?\s*(?:=|\\(?:leq|geq|neq)|[<>])\s*[-+]?\d/.exec(remainingText);
+      const formulaStart = Math.min(
+        mathCommand?.index ?? Number.POSITIVE_INFINITY,
+        equation?.index ?? Number.POSITIVE_INFINITY,
+      );
+      if (Number.isFinite(formulaStart)) {
+        const prose = unescapeLatexText(
+          remainingText.slice(0, formulaStart).replace(/\\(?:displaystyle|textstyle)\s*$/, ''),
+        ).trim();
+        const formula = remainingText.slice(formulaStart).trim();
+        if (formula && (!prose || /[\p{L}\p{M}]{2,}/u.test(prose))) {
+          if (prose) segments.push(`${prose} `);
+          segments.push(`\\(${formula}\\)`);
+          return segments.join('');
+        }
+      }
+    }
+    const plainText = unescapeLatexText(remainingText);
+    if (plainText) segments.push(plainText);
+  } else {
+    const unmatchedText = unescapeLatexText(`$${normalizedValue.slice(mathStart)}`);
+    if (unmatchedText) segments.push(unmatchedText);
+  }
+  return segments.join('');
+}
+
+function formatChatMessageContent(value: string, renderAsMath: boolean) {
+  if (!renderAsMath || value.includes('```')) return value;
+  return transformMarkdownProseOutsideCodeFences(value, formatChatMessageText);
+}
+
+function formatChatMessageText(value: string) {
+  const normalizedValue = stripMathBoundaryDelimiters(value);
+  if (!normalizedValue) return '';
+  const segments: string[] = [];
+  let lastIndex = 0;
+  let searchIndex = 0;
+  while (searchIndex < normalizedValue.length) {
+    const textStart = normalizedValue.indexOf('\\text{', searchIndex);
+    if (textStart < 0) break;
+    const contentStart = textStart + '\\text{'.length;
+    const textEnd = findLatexGroupEnd(normalizedValue, contentStart);
+    if (textEnd < 0) break;
+    const mathBeforeText = normalizedValue.slice(lastIndex, textStart);
+    if (mathBeforeText) segments.push(`\\(${mathBeforeText}\\)`);
+    const plainText = formatLatexTextGroup(normalizedValue.slice(contentStart, textEnd));
+    if (plainText) segments.push(plainText);
+    lastIndex = textEnd + 1;
+    searchIndex = lastIndex;
+  }
+  const mathAfterText = normalizedValue.slice(lastIndex);
+  if (mathAfterText) segments.push(`\\(${mathAfterText}\\)`);
+  if (segments.length) return segments.join('');
+
+  const mathCommand = /\\(?:sqrt|[dt]?frac|sum|prod|int|lim|sin|cos|tan|log|ln|cdot|times|div|alpha|beta|gamma|pi|theta|leq|geq|neq|approx|infty|left|right)\b/.exec(normalizedValue);
+  const equation = /[A-Za-z](?:_\{[^}]+\}|\^[^=]+)?\s*(?:=|\\(?:leq|geq|neq)|[<>])\s*[-+]?\d/.exec(normalizedValue);
+  const formulaStart = Math.min(
+    mathCommand?.index ?? Number.POSITIVE_INFINITY,
+    equation?.index ?? Number.POSITIVE_INFINITY,
+  );
+  const prosePrefix = normalizedValue.slice(0, formulaStart);
+  const trimmedProsePrefix = prosePrefix.trim();
+  const looksLikeProse = (
+    /\s/.test(prosePrefix) && /[\p{L}\p{M}]{2,}/u.test(trimmedProsePrefix)
+  ) || /^[\p{L}\p{M}]{3,}$/u.test(trimmedProsePrefix);
+  if (
+    Number.isFinite(formulaStart)
+    && looksLikeProse
+  ) {
+    return `${trimmedProsePrefix} \\(${normalizedValue.slice(formulaStart).trim()}\\)`;
+  }
+  return segments.length ? segments.join('') : `\\(${normalizedValue}\\)`;
+}
+
+function splitChatMessageProseAndMath(value: string) {
+  let normalizedValue = value.trim()
+    .replace(/^\s*\\\(([\s\S]*)\\\)\s*$/, '$1')
+    .replace(/^\s*\\\[([\s\S]*)\\\]\s*$/, '$1');
+  if (normalizedValue.startsWith('\\text{')) {
+    const textEnd = findLatexGroupEnd(normalizedValue, '\\text{'.length);
+    if (textEnd >= 0) {
+      normalizedValue = `${normalizedValue.slice('\\text{'.length, textEnd)}${normalizedValue.slice(textEnd + 1)}`;
+    }
+  }
+  normalizedValue = stripMathBoundaryDelimiters(normalizedValue);
+  const mathCommand = /\\(?:sqrt|[dt]?frac|sum|prod|int|lim|sin|cos|tan|log|ln|cdot|times|div|alpha|beta|gamma|pi|theta|leq|geq|neq|approx|infty|left|right)\b/.exec(normalizedValue);
+  const equation = /[A-Za-z](?:_\{[^}]+\}|\^[^=]+)?\s*(?:=|\\(?:leq|geq|neq)|[<>])\s*[-+]?\d/.exec(normalizedValue);
+  const formulaStart = Math.min(
+    mathCommand?.index ?? Number.POSITIVE_INFINITY,
+    equation?.index ?? Number.POSITIVE_INFINITY,
+  );
+  if (!Number.isFinite(formulaStart)) return null;
+
+  const prose = unescapeLatexText(
+    normalizedValue.slice(0, formulaStart).replace(/\\(?:displaystyle|textstyle)\s*$/, ''),
+  ).replace(/(?:\\\$|\$)+$/, '').trim();
+  const formula = stripMathBoundaryDelimiters(normalizedValue.slice(formulaStart));
+  if (!formula || (prose && !/[\p{L}\p{M}]{2,}/u.test(prose))) return null;
+  return { prose, formula };
+}
+
+function TinHocComposer({
+  parts,
+  onPartChange,
+  onInsertCodeBlock,
+  onRemoveCodeBlock,
+  onPaste,
+  placeholder,
+  guideTarget,
+  disabled,
+  codeInputRef,
+  codeEditorRef,
+  textareasRef,
+  editorsRef,
+  activePartRef,
+  autoFocusPartId,
+  onAutoFocusHandled,
+}: {
+  parts: ComposerPart[];
+  onPartChange: (partId: string, value: string) => void;
+  onInsertCodeBlock: (language: CodeEditorLanguage) => void;
+  onRemoveCodeBlock: (partId: string) => void;
+  onPaste: (event: ClipboardEvent) => void;
+  placeholder: string;
+  guideTarget: string;
+  disabled: boolean;
+  codeInputRef: { current: HTMLTextAreaElement | null };
+  codeEditorRef: { current: EditorView | null };
+  textareasRef: { current: Map<string, HTMLTextAreaElement> };
+  editorsRef: { current: Map<string, EditorView> };
+  activePartRef: { current: ActiveComposerPart | null };
+  autoFocusPartId: string | null;
+  onAutoFocusHandled: (partId: string) => void;
+}) {
+  const resizeDragRef = useRef<{ pointerId: number; startY: number; startHeight: number; partId: string } | null>(null);
+  const manuallyResizedPartsRef = useRef(new Set<string>());
+
+  const focusTextPart = useCallback((partId: string, element: HTMLTextAreaElement) => {
+    activePartRef.current = { id: partId, type: 'text' };
+    codeInputRef.current = element;
+    codeEditorRef.current = null;
+  }, [activePartRef, codeEditorRef, codeInputRef]);
+
+  const focusCodePart = useCallback((partId: string) => {
+    activePartRef.current = { id: partId, type: 'code' };
+    codeInputRef.current = null;
+    codeEditorRef.current = editorsRef.current.get(partId) ?? null;
+  }, [activePartRef, codeEditorRef, codeInputRef, editorsRef]);
+
+  const getActiveResizableInput = () => {
+    const activePart = activePartRef.current;
+    if (!activePart) return null;
+    return activePart.type === 'text'
+      ? textareasRef.current.get(activePart.id) ?? null
+      : editorsRef.current.get(activePart.id)?.dom ?? null;
+  };
+
+  useEffect(() => {
+    const partIds = new Set(parts.map((part) => part.id));
+    for (const partId of textareasRef.current.keys()) {
+      if (!partIds.has(partId)) textareasRef.current.delete(partId);
+    }
+    for (const partId of editorsRef.current.keys()) {
+      if (!partIds.has(partId)) editorsRef.current.delete(partId);
+    }
+  }, [editorsRef, parts, textareasRef]);
+
+  useEffect(() => {
+    if (!autoFocusPartId) return;
+    const textarea = textareasRef.current.get(autoFocusPartId);
+    if (textarea) {
+      focusTextPart(autoFocusPartId, textarea);
+      textarea.focus();
+      onAutoFocusHandled(autoFocusPartId);
+      return;
+    }
+    const editor = editorsRef.current.get(autoFocusPartId);
+    if (editor) {
+      focusCodePart(autoFocusPartId);
+      editor.focus();
+      onAutoFocusHandled(autoFocusPartId);
+    }
+  }, [autoFocusPartId, editorsRef, focusCodePart, focusTextPart, onAutoFocusHandled, textareasRef]);
+
+  return (
+    <div className="relative min-w-0 max-h-[70vh] flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+      <div className="sticky top-0 z-10 flex min-h-10 items-center gap-1 overflow-x-auto border-b border-slate-100 bg-white px-2 py-1.5 pr-14">
+        {CODE_EDITOR_LANGUAGES.map((language) => (
+          <button
+            key={language.value}
+            type="button"
+            aria-label={`Chèn khung code ${language.label}`}
+            title={`Chèn khung code ${language.label} tại vị trí con trỏ`}
+            disabled={disabled}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => onInsertCodeBlock(language.value)}
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+          >
+            <img src={language.iconSrc} alt="" aria-hidden="true" className="h-5 w-5 shrink-0 object-contain" />
+            {language.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label="Kéo lên hoặc xuống để chỉnh chiều cao khung đang nhập"
+          title="Kéo lên hoặc xuống để chỉnh chiều cao khung đang nhập"
+          onPointerDown={(event) => {
+            const activePart = activePartRef.current;
+            const field = getActiveResizableInput();
+            if (!activePart || !field) return;
+            event.preventDefault();
+            resizeDragRef.current = {
+              pointerId: event.pointerId,
+              startY: event.clientY,
+              startHeight: field.getBoundingClientRect().height,
+              partId: activePart.id,
+            };
+            manuallyResizedPartsRef.current.add(activePart.id);
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const drag = resizeDragRef.current;
+            const field = getActiveResizableInput();
+            if (!drag || drag.pointerId !== event.pointerId || !field) return;
+            const maxHeight = Math.max(40, window.innerHeight * 0.7);
+            const height = Math.max(40, Math.min(maxHeight, drag.startHeight + drag.startY - event.clientY));
+            field.style.height = `${height}px`;
+          }}
+          onPointerUp={(event) => {
+            if (resizeDragRef.current?.pointerId !== event.pointerId) return;
+            resizeDragRef.current = null;
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+          }}
+          onPointerCancel={() => { resizeDragRef.current = null; }}
+          className="absolute right-2 top-2 inline-flex h-6 w-9 touch-none items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-blue-300 hover:text-blue-600 active:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="flex flex-col">
+        {parts.map((part, index) => {
+          if (part.type === 'text') {
+            return (
+              <textarea
+                key={part.id}
+                ref={(element) => {
+                  if (element) textareasRef.current.set(part.id, element);
+                  else {
+                    const previousElement = textareasRef.current.get(part.id);
+                    textareasRef.current.delete(part.id);
+                    if (codeInputRef.current === previousElement) codeInputRef.current = null;
+                  }
+                }}
+                value={part.value}
+                onChange={(event) => {
+                  const textarea = event.currentTarget;
+                  if (!manuallyResizedPartsRef.current.has(part.id)) {
+                    textarea.style.height = 'auto';
+                    const maxHeight = Math.min(window.innerHeight * 0.7, 7 * 24 + 16);
+                    textarea.style.height = `${Math.max(40, Math.min(textarea.scrollHeight, maxHeight))}px`;
+                  }
+                  onPartChange(part.id, textarea.value);
+                }}
+                autoFocus={autoFocusPartId === part.id}
+                onFocus={(event) => {
+                  focusTextPart(part.id, event.currentTarget);
+                  if (autoFocusPartId === part.id) onAutoFocusHandled(part.id);
+                }}
+                onPaste={(event) => onPaste(event.nativeEvent)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Tab') return;
+                  event.preventDefault();
+                  const textarea = event.currentTarget;
+                  const start = textarea.selectionStart;
+                  const end = textarea.selectionEnd;
+                  textarea.setRangeText('    ', start, end, 'end');
+                  if (!manuallyResizedPartsRef.current.has(part.id)) {
+                    textarea.style.height = 'auto';
+                    textarea.style.height = `${Math.max(40, textarea.scrollHeight)}px`;
+                  }
+                  onPartChange(part.id, textarea.value);
+                }}
+                aria-label={placeholder}
+                placeholder={index === 0 ? placeholder : 'Nhập nội dung bên ngoài khung code...'}
+                data-guide-target={index === 0 ? guideTarget : undefined}
+                disabled={disabled}
+                rows={1}
+                spellCheck={false}
+                className="block min-h-10 max-h-[70vh] w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3 py-2 font-sans text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-70"
+              />
+            );
+          }
+
+          return (
+            <div key={part.id} className="mx-2 my-1 overflow-hidden rounded-lg border border-[#1e1f22] bg-[#2b2d31]">
+              <div className="flex h-8 items-center justify-between bg-[#1e1f22] px-3 text-[10px] font-semibold uppercase tracking-wide text-[#949ba4]">
+                <span>{CODE_EDITOR_LANGUAGES.find((language) => language.value === part.language)?.label ?? part.language}</span>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`Xóa khung code ${part.language}`}
+                  title="Xóa khung code"
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => onRemoveCodeBlock(part.id)}
+                  className="rounded p-0.5 transition hover:bg-white/10 hover:text-[#dbdee1] disabled:opacity-50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div onFocusCapture={() => focusCodePart(part.id)}>
+                <Suspense fallback={<div className="min-h-10 px-3 py-2 text-sm text-[#949ba4]">Đang tải trình soạn thảo...</div>}>
+                  <ChatCodeEditor
+                    value={part.value}
+                    language={part.language}
+                    onChange={(value) => onPartChange(part.id, value)}
+                    onPaste={onPaste}
+                    onCreateEditor={(view) => {
+                      editorsRef.current.set(part.id, view);
+                      if (autoFocusPartId === part.id) {
+                        focusCodePart(part.id);
+                        view.focus();
+                        onAutoFocusHandled(part.id);
+                      }
+                    }}
+                    placeholder={`Nhập code ${part.language}...`}
+                    guideTarget={guideTarget}
+                    disabled={disabled}
+                    autoFocus={autoFocusPartId === part.id}
+                  />
+                </Suspense>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function ChatMathInput({
   fieldRef,
+  codeInputRef,
+  codeEditorRef,
+  composerParts,
+  onComposerPartChange,
+  onInsertCodeBlock,
+  onRemoveCodeBlock,
+  composerTextareasRef,
+  composerEditorsRef,
+  activeComposerPartRef,
+  autoFocusPartId,
+  onAutoFocusHandled,
   value,
   onChange,
   onSend,
@@ -414,8 +619,21 @@ function ChatMathInput({
   guideTarget,
   disabled,
   latexTypingEnabled,
+  codeMode,
+  plainTextMode,
 }: {
   fieldRef: { current: MathfieldElement | null };
+  codeInputRef: { current: HTMLTextAreaElement | null };
+  codeEditorRef: { current: EditorView | null };
+  composerParts: ComposerPart[];
+  onComposerPartChange: (partId: string, value: string) => void;
+  onInsertCodeBlock: (language: CodeEditorLanguage) => void;
+  onRemoveCodeBlock: (partId: string) => void;
+  composerTextareasRef: { current: Map<string, HTMLTextAreaElement> };
+  composerEditorsRef: { current: Map<string, EditorView> };
+  activeComposerPartRef: { current: ActiveComposerPart | null };
+  autoFocusPartId: string | null;
+  onAutoFocusHandled: (partId: string) => void;
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
@@ -424,23 +642,51 @@ function ChatMathInput({
   guideTarget: string;
   disabled: boolean;
   latexTypingEnabled: boolean;
+  codeMode: boolean;
+  plainTextMode: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const callbacksRef = useRef({ onChange, onSend, onPaste });
   callbacksRef.current = { onChange, onSend, onPaste };
+  const textInputManuallyResizedRef = useRef(false);
+  const resizeTextFieldRef = useRef<(resetExpected?: boolean) => void>(() => {});
+  const markTextFieldManuallyResizedRef = useRef<() => void>(() => {});
+  const resizeDragRef = useRef<{ pointerId: number; startY: number; startHeight: number } | null>(null);
+  const manuallyResizedPlainTextRef = useRef(false);
   const valueRef = useRef(value);
   valueRef.current = value;
   const latexTypingEnabledRef = useRef(latexTypingEnabled);
   latexTypingEnabledRef.current = latexTypingEnabled;
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
+  const previousModeRef = useRef(latexTypingEnabled);
+  const previousValueRef = useRef(value);
+  const restoreFocusRef = useRef(false);
+  const [fieldGeneration, setFieldGeneration] = useState(0);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
+    const modeChanged = previousModeRef.current !== latexTypingEnabled;
+    const cleared = isEmptyMathFieldValue(value) && !isEmptyMathFieldValue(previousValueRef.current);
+    previousModeRef.current = latexTypingEnabled;
+    previousValueRef.current = value;
+    if (isEmptyMathFieldValue(value) && (modeChanged || cleared)) {
+      setFieldGeneration((generation) => generation + 1);
+    }
+  }, [latexTypingEnabled, value]);
+
+  useEffect(() => {
+    if (codeMode || plainTextMode) {
+      fieldRef.current = null;
+      return;
+    }
     const host = hostRef.current;
     if (!host) return;
     let field: MathfieldElement | null = null;
     let placeholderObserver: MutationObserver | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    let autoResizeFrame: number | null = null;
+    let userResized = false;
     let cancelled = false;
 
     const mountField = async () => {
@@ -454,6 +700,7 @@ function ChatMathInput({
         mathField.classList.add('edu-chat-math-input');
         mathField.smartMode = false;
         const initialMode = latexTypingEnabledRef.current ? 'math' : 'text';
+        mathField.classList.toggle('edu-chat-text-mode', initialMode === 'text');
         mathField.defaultMode = initialMode;
         mathField.mode = initialMode;
         mathField.placeholderSymbol = '?';
@@ -463,54 +710,185 @@ function ChatMathInput({
         mathField.style.display = 'block';
         mathField.style.width = '100%';
         mathField.style.minHeight = '40px';
-        mathField.style.maxHeight = '160px';
+        mathField.style.maxHeight = initialMode === 'text' ? '70vh' : '160px';
         mathField.style.overflowY = 'auto';
+        mathField.style.resize = 'none';
+        mathField.style.boxSizing = 'border-box';
         mathField.style.padding = '8px 12px';
         mathField.style.border = '0';
         mathField.style.background = 'transparent';
         mathField.style.outline = 'none';
         mathField.style.fontSize = '18px';
+        mathField.style.lineHeight = initialMode === 'text' ? '0' : '';
         mathField.style.color = '#1e293b';
         mathField.style.setProperty('--primary', '#2563eb');
         mathField.style.setProperty('--caret-color', '#2563eb');
-        mathField.style.setProperty('--selection-background-color', 'transparent', 'important');
+        mathField.style.setProperty('--selection-background-color', '#a5f3fc', 'important');
         mathField.style.setProperty('--selection-color', '#1e293b');
-        mathField.style.setProperty('--contains-highlight-background-color', 'transparent');
+        mathField.style.setProperty('--highlight-text', 'transparent');
+        mathField.style.setProperty('--contains-highlight-background-color', '#a5f3fc');
         mathField.value = valueRef.current;
 
-        const handleInput = () => callbacksRef.current.onChange(mathField.value);
+        const scheduleTextResize = (resetExpected = false) => {
+          if (resetExpected) expectedAutoHeight = null;
+          if (latexTypingEnabledRef.current || userResized || autoResizeFrame !== null) return;
+          autoResizeFrame = window.requestAnimationFrame(() => {
+            autoResizeFrame = null;
+            if (cancelled || userResized || latexTypingEnabledRef.current) return;
+
+            mathField.style.height = 'auto';
+            const fontSize = Number.parseFloat(window.getComputedStyle(mathField).fontSize) || 18;
+            const textLine = mathFieldShadowRoot.querySelector('.ML__latex') ?? mathField;
+            const lineHeight = Number.parseFloat(window.getComputedStyle(textLine).lineHeight) || fontSize * 1.2;
+            const maxAutoLines = 7;
+            const mathFieldChromeHeight = 16;
+            const maxAutoHeight = Math.min(
+              window.innerHeight * 0.7,
+              Math.ceil(lineHeight * maxAutoLines + mathFieldChromeHeight),
+            );
+            const content = mathFieldShadowRoot.querySelector<HTMLElement>('.ML__content');
+            const contentTopOffset = content
+              ? Math.max(0, content.getBoundingClientRect().top - mathField.getBoundingClientRect().top)
+              : 0;
+            const naturalHeight = content
+              ? contentTopOffset + content.scrollHeight + 4
+              : mathField.scrollHeight;
+            const targetHeight = Math.max(40, Math.min(naturalHeight, maxAutoHeight));
+            expectedAutoHeight = targetHeight;
+            mathField.style.height = `${targetHeight}px`;
+          });
+        };
+        let expectedAutoHeight: number | null = null;
+        let observedWidth: number | null = null;
+        textInputManuallyResizedRef.current = false;
+        resizeTextFieldRef.current = scheduleTextResize;
+        markTextFieldManuallyResizedRef.current = () => {
+          userResized = true;
+          textInputManuallyResizedRef.current = true;
+          expectedAutoHeight = null;
+        };
+        resizeObserver = new ResizeObserver(([entry]) => {
+          if (!entry) return;
+          const currentHeight = mathField.getBoundingClientRect().height;
+          if (expectedAutoHeight !== null && Math.abs(currentHeight - expectedAutoHeight) > 2) {
+            userResized = true;
+            textInputManuallyResizedRef.current = true;
+          }
+          const width = entry.contentRect.width;
+          const widthChanged = observedWidth !== null && Math.abs(width - observedWidth) > 1;
+          observedWidth = width;
+          if (widthChanged && !userResized) scheduleTextResize();
+        });
+        resizeObserver.observe(mathField);
+
+        const handleInput = () => {
+          callbacksRef.current.onChange(
+            isEmptyMathFieldValue(mathField.value) ? '' : mathField.value,
+          );
+          scheduleTextResize();
+        };
         const handleKeyDown = (event: Event) => {
-          if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' || event.shiftKey) return;
-          event.preventDefault();
-          callbacksRef.current.onSend();
+          if (!(event instanceof KeyboardEvent)) return;
+          if (event.key === 'ArrowRight' && moveToNextIsotopePart(mathField)) {
+            event.preventDefault();
+            return;
+          }
+          if (event.key === 'Backspace' && deleteEmptyOxidationStateAtStart(mathField)) {
+            event.preventDefault();
+            callbacksRef.current.onChange(
+              isEmptyMathFieldValue(mathField.value) ? '' : mathField.value,
+            );
+            return;
+          }
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            callbacksRef.current.onSend();
+          }
         };
         const handlePaste = (event: Event) => {
           if (typeof ClipboardEvent !== 'undefined' && event instanceof ClipboardEvent) {
             callbacksRef.current.onPaste(event);
           }
         };
+        const handleCopy = (event: Event) => {
+          if (
+            typeof ClipboardEvent === 'undefined'
+            || !(event instanceof ClipboardEvent)
+            || !event.clipboardData
+            || mathField.mode !== 'text'
+          ) return;
+
+          const selection = mathField.selection;
+          const hasSelection = selection.ranges.some(([start, end]) => start !== end);
+          event.clipboardData.setData(
+            'text/plain',
+            hasSelection
+              ? mathField.getValue(selection, 'latex-unstyled')
+              : mathField.getValue('latex-unstyled'),
+          );
+        };
 
         mathField.addEventListener('input', handleInput);
-        mathField.addEventListener('keydown', handleKeyDown);
+        mathField.addEventListener('keydown', handleKeyDown, true);
         mathField.addEventListener('paste', handlePaste);
+        mathField.addEventListener('copy', handleCopy);
         mathField.disabled = disabledRef.current;
         hostRef.current.appendChild(mathField);
         const radicalStyle = document.createElement('style');
         radicalStyle.textContent = [
-          '.ML__sqrt-line::before { height: 2px !important; min-height: 2px !important; border-bottom-width: 2px !important; }',
-          '.ML__selection, .ML__selected, .ML__placeholder-selected, .ML__contains-highlight, :host(:focus) .ML__selection, .ML__focused .ML__contains-highlight { background: transparent !important; box-shadow: none !important; }',
-          '::selection { background: transparent !important; color: inherit !important; }',
-          '.ML__cmr.edu-chat-math-placeholder, .ML__cmr.edu-chat-math-placeholder.ML__placeholder-selected { position: relative; isolation: isolate; background: transparent !important; box-shadow: none !important; }',
-          '.ML__cmr.edu-chat-math-placeholder::before { content: ""; position: absolute; z-index: -1; top: 50%; left: -0.1em; right: -0.1em; height: 1em; transform: translateY(-50%); background: #e2e8f0 !important; border-radius: 2px; pointer-events: none; }',
+          '* { box-shadow: none !important; text-shadow: none !important; }',
+          '.ML__sqrt-line::before { content: "" !important; display: block !important; height: 2px !important; min-height: 2px !important; margin-top: -1px !important; background: #1e293b !important; border: 0 !important; }',
+          '.ML__sqrt-line::after { content: "" !important; display: block !important; height: 0 !important; min-height: 0 !important; margin-top: -0.1em !important; border: 0 !important; border-bottom: 1px solid #1e293b !important; background: transparent !important; }',
+          '.ML__sqrt-sign, .ML__sqrt-sign.ML__selected { color: #1e293b !important; }',
+          '.ML__frac-line { width: 100% !important; height: 1px !important; min-height: 1px !important; margin: 0 !important; background: #1e293b !important; border: 0 !important; box-shadow: none !important; }',
+          '.ML__frac-line::after { content: "" !important; display: block !important; height: 1px !important; min-height: 1px !important; margin: 0 !important; background: #1e293b !important; border: 0 !important; }',
+          '.ML__selection, .ML__selected, .ML__highlight, .ML__contains-highlight, :host(:focus) .ML__selection, .ML__focused .ML__contains-highlight { background: #a5f3fc !important; box-shadow: none !important; }',
+          '.ML__selected, .ML__selected *, .ML__highlight, .ML__highlight * { text-shadow: none !important; }',
+          '.ML__empty-line-anchor.ML__selected::after { background: #a5f3fc !important; box-shadow: none !important; }',
+          '::selection, *::selection { background: #a5f3fc !important; color: inherit !important; text-shadow: none !important; }',
+          ':host(.edu-chat-text-mode) .ML__container { display: block !important; }',
+          ':host(.edu-chat-text-mode) .ML__content { display: block !important; overflow: visible !important; }',
+          ':host(.edu-chat-text-mode) .ML__latex { display: block !important; width: 100% !important; white-space: normal !important; overflow-wrap: anywhere !important; }',
+          ':host(.edu-chat-text-mode) .ML__latex .ML__text { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }',
+          ':host(.edu-chat-text-mode) .ML__base { width: auto !important; }',
+          '.ML__cmr.edu-chat-math-placeholder { display: inline-block !important; height: 14px !important; min-height: 14px !important; line-height: 14px !important; padding: 0 2px !important; vertical-align: baseline !important; background: #e2e8f0 !important; border-radius: 2px; box-shadow: none !important; text-shadow: none !important; }',
+          '.ML__cmr.edu-chat-oxidation-placeholder { transform: translateY(-1px) !important; }',
         ].join('\n');
         mathFieldShadowRoot.appendChild(radicalStyle);
         const contentRoot = mathFieldShadowRoot.querySelector('.ML__content');
         if (contentRoot) {
-          // MathLive renders placeholder symbols as ordinary glyph spans.
           const markPlaceholderSymbols = () => {
+            const oxidationPlaceholderPresent = mathField.value.includes('\\overset{');
+            let oxidationPlaceholderMarked = false;
             contentRoot.querySelectorAll<HTMLElement>('.ML__cmr').forEach((element) => {
               const isPlaceholder = element.childElementCount === 0 && element.textContent?.trim() === '?';
               element.classList.toggle('edu-chat-math-placeholder', isPlaceholder);
+              const isOxidationPlaceholder = isPlaceholder
+                && oxidationPlaceholderPresent
+                && !oxidationPlaceholderMarked;
+              element.classList.toggle('edu-chat-oxidation-placeholder', isOxidationPlaceholder);
+              if (isOxidationPlaceholder) oxidationPlaceholderMarked = true;
+              if (isPlaceholder) {
+                element.style.setProperty('background', '#e2e8f0', 'important');
+                element.style.setProperty('border-radius', '2px');
+                element.style.setProperty('box-shadow', 'none', 'important');
+                element.style.setProperty('text-shadow', 'none', 'important');
+                element.style.setProperty('height', '14px', 'important');
+                element.style.setProperty('min-height', '14px', 'important');
+                element.style.setProperty('line-height', '14px', 'important');
+                element.style.setProperty('padding', '0 2px', 'important');
+                element.style.setProperty('display', 'inline-block', 'important');
+              } else {
+                element.style.removeProperty('background');
+                element.style.removeProperty('border-radius');
+                element.style.removeProperty('box-shadow');
+                element.style.removeProperty('text-shadow');
+                element.style.removeProperty('height');
+                element.style.removeProperty('min-height');
+                element.style.removeProperty('line-height');
+                element.style.removeProperty('padding');
+                element.style.removeProperty('display');
+              }
             });
           };
           placeholderObserver = new MutationObserver(markPlaceholderSymbols);
@@ -519,6 +897,11 @@ function ChatMathInput({
         }
         fieldRef.current = mathField;
         mathField.position = mathField.lastOffset;
+        scheduleTextResize();
+        if (restoreFocusRef.current) {
+          restoreFocusRef.current = false;
+          mathField.focus();
+        }
         field = mathField;
       } catch (error) {
         if (!cancelled) {
@@ -534,53 +917,223 @@ function ChatMathInput({
     return () => {
       cancelled = true;
       placeholderObserver?.disconnect();
+      resizeObserver?.disconnect();
+      if (autoResizeFrame !== null) window.cancelAnimationFrame(autoResizeFrame);
+      resizeTextFieldRef.current = () => {};
+      markTextFieldManuallyResizedRef.current = () => {};
       if (field) {
+        restoreFocusRef.current = field.hasFocus();
         field.remove();
         if (fieldRef.current === field) fieldRef.current = null;
       }
     };
-  }, [fieldRef, guideTarget, placeholder]);
+  }, [fieldRef, fieldGeneration, guideTarget, placeholder, codeMode, plainTextMode]);
 
   useEffect(() => {
+    if (codeMode || plainTextMode) return;
     const field = fieldRef.current;
     if (field) {
-      const mode = latexTypingEnabled ? 'math' : 'text';
       const currentSelection = field.selection;
       const selection = {
         ranges: currentSelection.ranges.map(([start, end]) => [start, end] as [number, number]),
         direction: currentSelection.direction,
       };
+      const mode = latexTypingEnabled ? 'math' : 'text';
       field.defaultMode = mode;
       field.mode = mode;
+      field.classList.toggle('edu-chat-text-mode', mode === 'text');
+      field.style.maxHeight = mode === 'text' ? '70vh' : '160px';
+      field.style.resize = 'none';
+      field.style.lineHeight = mode === 'text' ? '0' : '';
+      resizeTextFieldRef.current(true);
+      if (mode === 'math' && !textInputManuallyResizedRef.current) {
+        field.style.height = 'auto';
+      }
       field.selection = selection;
     }
-  }, [fieldRef, latexTypingEnabled]);
+  }, [fieldRef, latexTypingEnabled, codeMode, plainTextMode]);
 
   useEffect(() => {
+    if (codeMode || plainTextMode) return;
     const field = fieldRef.current;
     if (field && field.value !== value) {
       field.value = value;
       field.position = field.lastOffset;
+      resizeTextFieldRef.current(true);
     }
-  }, [fieldRef, value]);
+  }, [fieldRef, resizeTextFieldRef, value, codeMode, plainTextMode]);
 
   useEffect(() => {
+    if (codeMode || plainTextMode) return;
     if (fieldRef.current) fieldRef.current.disabled = disabled;
-  }, [disabled, fieldRef]);
+  }, [disabled, fieldRef, codeMode, plainTextMode]);
+
+  useEffect(() => {
+    if (!plainTextMode) {
+      manuallyResizedPlainTextRef.current = false;
+      return;
+    }
+    const textarea = codeInputRef.current;
+    if (!textarea || manuallyResizedPlainTextRef.current) return;
+    textarea.style.height = 'auto';
+    const maxHeight = Math.min(window.innerHeight * 0.7, 7 * 24 + 16);
+    textarea.style.height = `${Math.max(40, Math.min(textarea.scrollHeight, maxHeight))}px`;
+  }, [codeInputRef, plainTextMode, value]);
+
+  useEffect(() => {
+    if (!plainTextMode) return;
+    const textarea = codeInputRef.current;
+    if (textarea) textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+  }, [codeInputRef, plainTextMode]);
+
+  if (codeMode) {
+    return (
+      <TinHocComposer
+        parts={composerParts}
+        onPartChange={onComposerPartChange}
+        onInsertCodeBlock={onInsertCodeBlock}
+        onRemoveCodeBlock={onRemoveCodeBlock}
+        onPaste={onPaste}
+        placeholder={placeholder}
+        guideTarget={guideTarget}
+        disabled={disabled}
+        codeInputRef={codeInputRef}
+        codeEditorRef={codeEditorRef}
+        textareasRef={composerTextareasRef}
+        editorsRef={composerEditorsRef}
+        activePartRef={activeComposerPartRef}
+        autoFocusPartId={autoFocusPartId}
+        onAutoFocusHandled={onAutoFocusHandled}
+      />
+    );
+  }
+
+  const getResizableInput = () => plainTextMode ? codeInputRef.current : fieldRef.current;
 
   return (
     <div className="relative min-w-0 flex-1 rounded-xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
-      {!value && <span className="pointer-events-none absolute left-3 top-2.5 z-10 text-sm text-slate-400">{placeholder}</span>}
+      {!plainTextMode && !value && <span className="pointer-events-none absolute left-3 top-2.5 z-10 text-sm text-slate-400">{placeholder}</span>}
+      {!latexTypingEnabled && (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label="Kéo lên hoặc xuống để chỉnh chiều cao ô nhập"
+          title="Kéo lên hoặc xuống để chỉnh chiều cao"
+          onPointerDown={(event) => {
+            const field = getResizableInput();
+            if (!field) return;
+            event.preventDefault();
+            resizeDragRef.current = {
+              pointerId: event.pointerId,
+              startY: event.clientY,
+              startHeight: field.getBoundingClientRect().height,
+            };
+            if (plainTextMode) manuallyResizedPlainTextRef.current = true;
+            else markTextFieldManuallyResizedRef.current();
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const drag = resizeDragRef.current;
+            const field = getResizableInput();
+            if (!drag || drag.pointerId !== event.pointerId || !field) return;
+            const maxHeight = Math.max(40, window.innerHeight * 0.7);
+            const height = Math.max(40, Math.min(maxHeight, drag.startHeight + drag.startY - event.clientY));
+            field.style.height = `${height}px`;
+          }}
+          onPointerUp={(event) => {
+            if (resizeDragRef.current?.pointerId !== event.pointerId) return;
+            resizeDragRef.current = null;
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+          }}
+          onPointerCancel={() => { resizeDragRef.current = null; }}
+          className="absolute right-4 top-0 z-20 flex h-5 w-10 -translate-y-1/2 touch-none items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-blue-300 hover:text-blue-600 active:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      )}
       {loadError && <p role="alert" className="px-3 py-2 text-sm text-rose-700">{loadError}</p>}
-      <div ref={hostRef} className="min-w-0" />
+      {plainTextMode ? (
+        <textarea
+          ref={(element) => { codeInputRef.current = element; }}
+          value={value}
+          onChange={(event) => onChange(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              onSend();
+            }
+          }}
+          onPaste={(event) => onPaste(event.nativeEvent)}
+          aria-label={placeholder}
+          data-guide-target={guideTarget}
+          placeholder={placeholder}
+          disabled={disabled}
+          rows={1}
+          spellCheck={false}
+          className="block min-h-10 max-h-[70vh] w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3 py-2 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-70"
+        />
+      ) : (
+        <div ref={hostRef} className="min-w-0" />
+      )}
     </div>
   );
 }
 
-function ChatUserMessageText({ text }: { text: string }) {
-  if (!text.includes('\\(') && !text.includes('\\[')) return text;
+function ChatUserMessageText({ text, skipAutoMath = false }: { text: string; skipAutoMath?: boolean }) {
+  if (skipAutoMath) {
+    return <MathText text={text} compact enableGfm className="max-w-none break-words text-sm" />;
+  }
 
-  return <MathText text={text} compact className="max-w-none break-words text-sm" />;
+  const hasPrefixedInlineMath = !text.includes('\\text{')
+    && /[\p{L}\p{M}][\s\S]*\\\(/u.test(text);
+  if (hasPrefixedInlineMath) {
+    return (
+      <MathText
+        text={text}
+        compact
+        enableGfm
+        className="max-w-none break-words text-sm"
+      />
+    );
+  }
+
+  const proseAndMath = splitChatMessageProseAndMath(text);
+  if (proseAndMath) {
+    return (
+      <MathText
+        text={`${proseAndMath.prose ? `${proseAndMath.prose} ` : ''}\\(${proseAndMath.formula}\\)`}
+        compact
+        enableGfm
+        className="max-w-none break-words text-sm"
+      />
+    );
+  }
+
+  const normalizedText = text
+    .replace(/\\\(([\s\S]*?)\\\)/g, '$1')
+    .replace(/\\\[([\s\S]*?)\\\]/g, '$1')
+    .trim();
+  if (!/\\[a-zA-Z]+|[{}_^]/.test(normalizedText)) {
+    return (
+      <MathText
+        text={text}
+        compact
+        enableGfm
+        className="max-w-none break-words text-sm"
+      />
+    );
+  }
+
+  return (
+    <MathText
+      text={formatChatMessageContent(normalizedText, true)}
+      compact
+      enableGfm
+      className="max-w-none break-words text-sm"
+    />
+  );
 }
 
 function SpeechStatus({ speech }: { speech: ReturnType<typeof useSpeechInput> }) {
@@ -975,6 +1528,7 @@ function ChatMessageList({
   bookmarkDisabled,
   onBookmark,
   endRef,
+  skipAutoMath,
 }: {
   messages: ChatMessage[];
   role: Role;
@@ -985,6 +1539,7 @@ function ChatMessageList({
   bookmarkDisabled: boolean;
   onBookmark: (message: ChatMessage, messageIndex: number) => void;
   endRef: React.RefObject<HTMLDivElement>;
+  skipAutoMath: boolean;
 }) {
   return (
     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 pb-48 sm:px-6 sm:pt-6 md:pb-6">
@@ -1019,8 +1574,8 @@ function ChatMessageList({
                   imageName={message.imageName}
                 />
               ) : null}
-              {message.role === 'user' ? <ChatUserMessageText text={message.content} /> : (
-                <MathText text={message.content} compact className="max-w-none break-words text-sm" />
+              {message.role === 'user' ? <ChatUserMessageText text={message.content} skipAutoMath={skipAutoMath} /> : (
+                <MathText text={message.content} compact enableGfm className="max-w-none break-words text-sm" />
               )}
             </div>
             <div className={`mt-1 flex items-center gap-2 px-1 ${message.role === 'user' ? 'justify-end' : ''}`}>
@@ -1170,19 +1725,56 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   const language = useAppLanguage();
   const userInitials = userName.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toLocaleUpperCase('vi');
   const [messages, setMessages] = useState<ChatMessage[]>(() => getInitialMessages(role, gender, language));
-  const [input, setInput] = useState(() => toMathFieldValue(initialPrompt ?? ''));
+  const initialChatTopic = toChatTopic(initialSubject ?? '');
+  const isInitialCodeTopic = initialChatTopic === 'Tin học';
+  const isInitialPlainTextTopic = isInitialCodeTopic || isPlainTextTopic(initialChatTopic);
+  const [input, setInput] = useState(() => {
+    const prompt = initialPrompt ?? '';
+    return isInitialPlainTextTopic ? prompt : toMathFieldValue(prompt);
+  });
+  const [composerParts, setComposerParts] = useState<ComposerPart[]>(() => [
+    createTextPart(isInitialCodeTopic ? initialPrompt ?? '' : ''),
+  ]);
+  const composerPartsRef = useRef(composerParts);
+  const updateComposerParts = (update: ComposerPart[] | ((current: ComposerPart[]) => ComposerPart[])) => {
+    const nextParts = typeof update === 'function' ? update(composerPartsRef.current) : update;
+    composerPartsRef.current = nextParts;
+    setComposerParts(nextParts);
+    setInput(serializeComposerParts(nextParts));
+  };
+  const [autoFocusPartId, setAutoFocusPartId] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const [error, setError] = useState('');
+  const [explanationStyle, setExplanationStyle] = useState<ExplanationStyle>('concise');
+  const [subject, setSubject] = useState(initialSubject ?? '');
+  const [chatTopic, setChatTopic] = useState<ChatTopic | ''>(() => toChatTopic(initialSubject ?? ''));
   const speech = useSpeechInput((text) => {
+    if (chatTopic === 'Tin học') {
+      updateComposerParts((current) => {
+        let lastTextIndex = -1;
+        current.forEach((part, index) => {
+          if (part.type === 'text') lastTextIndex = index;
+        });
+        if (lastTextIndex < 0) return [...current, createTextPart(text)];
+        return current.map((part, index) => index === lastTextIndex && part.type === 'text'
+          ? { ...part, value: part.value ? `${part.value} ${text}` : text }
+          : part);
+      });
+      return;
+    }
+    if (isPlainTextTopic(chatTopic)) {
+      setInput((current) => {
+        const plainText = mathFieldValueToPlainText(current);
+        return plainText ? `${plainText} ${text}` : text;
+      });
+      return;
+    }
     setInput((current) => {
       const spokenText = `\\text{${escapeLatexText(text)}}`;
       return current ? `${current}\\text{ }${spokenText}` : spokenText;
     });
   });
   const cancelSpeech = speech.cancel;
-  const [thinking, setThinking] = useState(false);
-  const [error, setError] = useState('');
-  const [explanationStyle, setExplanationStyle] = useState<ExplanationStyle>('concise');
-  const [subject, setSubject] = useState(initialSubject ?? '');
-  const [chatTopic, setChatTopic] = useState<ChatTopic | ''>(() => toChatTopic(initialSubject ?? ''));
   const [conversations, setConversations] = useState<ChatConversationSummary[]>([]);
   const [historyError, setHistoryError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -1193,24 +1785,147 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [mathKeyboardOpen, setMathKeyboardOpen] = useState(false);
+  const supportsMathKeyboard = Boolean(chatTopic);
   const [latexTypingEnabled, setLatexTypingEnabled] = useState(false);
   const latexTypingEnabledRef = useRef(latexTypingEnabled);
   latexTypingEnabledRef.current = latexTypingEnabled;
+  useEffect(() => {
+    if (!chatTopic) setMathKeyboardOpen(false);
+    if ((chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)) && latexTypingEnabled) {
+      latexTypingEnabledRef.current = false;
+      setLatexTypingEnabled(false);
+    }
+  }, [chatTopic, latexTypingEnabled]);
   const [selectedImage, setSelectedImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const saved = useSavedItems();
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const savedAnswerIds = new Set(saved.items.filter((item) => item.type === 'answer').map((item) => item.id));
   const endRef = useRef<HTMLDivElement>(null);
   const mathFieldRef = useRef<MathfieldElement | null>(null);
+  const codeInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const codeEditorRef = useRef<EditorView | null>(null);
+  const composerTextareasRef = useRef(new Map<string, HTMLTextAreaElement>());
+  const composerEditorsRef = useRef(new Map<string, EditorView>());
+  const activeComposerPartRef = useRef<ActiveComposerPart | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const { composerStyle: mobileComposerStyle } = useMobileKeyboardInset();
   const isMobileChat = useIsMobileChat();
   const toggleMathKeyboard = () => {
-    if (!mathKeyboardOpen && isMobileChat) mathFieldRef.current?.blur();
+    if (!mathKeyboardOpen && isMobileChat) {
+      mathFieldRef.current?.blur();
+      codeInputRef.current?.blur();
+      codeEditorRef.current?.contentDOM.blur();
+    }
     setMathKeyboardOpen((open) => !open);
   };
+  const handleChatTopicChange = (nextTopic: ChatTopic | '') => {
+    if (nextTopic === chatTopic) return;
+    if (nextTopic === 'Tin học' || isPlainTextTopic(nextTopic)) {
+      const currentText = mathFieldValueToPlainText(input);
+      if (nextTopic === 'Tin học') updateComposerParts([createTextPart(currentText)]);
+      else setInput(currentText);
+      latexTypingEnabledRef.current = false;
+      setLatexTypingEnabled(false);
+    } else if (chatTopic === 'Tin học') {
+      const codeComposerText = serializeComposerParts(composerPartsRef.current);
+      setInput(codeComposerText ? `\\text{${escapeLatexText(codeComposerText)}}` : '');
+      composerTextareasRef.current.clear();
+      composerEditorsRef.current.clear();
+      activeComposerPartRef.current = null;
+      setAutoFocusPartId(null);
+    } else if (isPlainTextTopic(chatTopic)) {
+      setInput(toMathFieldValue(mathFieldValueToPlainText(input)));
+    }
+    setChatTopic(nextTopic);
+  };
+  const handleComposerPartChange = (partId: string, value: string) => {
+    updateComposerParts((current) => current.map((part) => (
+      part.id === partId ? { ...part, value } : part
+    )));
+  };
+  const handleInsertCodeBlock = (language: CodeEditorLanguage) => {
+    const current = composerPartsRef.current;
+    const activePart = activeComposerPartRef.current;
+    const codePart = createCodePart(language);
+    let nextParts: ComposerPart[];
+
+    if (activePart?.type === 'text') {
+      const activeIndex = current.findIndex((part) => part.id === activePart.id && part.type === 'text');
+      const activeTextPart = current[activeIndex];
+      if (activeIndex >= 0 && activeTextPart?.type === 'text') {
+        const textarea = composerTextareasRef.current.get(activePart.id);
+        const hasFocus = textarea && document.activeElement === textarea;
+        const start = hasFocus ? textarea.selectionStart : activeTextPart.value.length;
+        const end = hasFocus ? textarea.selectionEnd : start;
+        const beforePart = { ...activeTextPart, value: activeTextPart.value.slice(0, start) };
+        const afterPart = createTextPart(activeTextPart.value.slice(end));
+        nextParts = [
+          ...current.slice(0, activeIndex),
+          beforePart,
+          codePart,
+          afterPart,
+          ...current.slice(activeIndex + 1),
+        ];
+      } else {
+        nextParts = [...current, codePart, createTextPart()];
+      }
+    } else if (activePart?.type === 'code') {
+      const activeIndex = current.findIndex((part) => part.id === activePart.id && part.type === 'code');
+      nextParts = activeIndex >= 0
+        ? [
+          ...current.slice(0, activeIndex + 1),
+          createTextPart(),
+          codePart,
+          ...current.slice(activeIndex + 1),
+        ]
+        : [...current, createTextPart(), codePart, createTextPart()];
+    } else {
+      const lastTextIndex = current.map((part) => part.type).lastIndexOf('text');
+      if (lastTextIndex >= 0 && current[lastTextIndex]?.type === 'text') {
+        nextParts = [
+          ...current.slice(0, lastTextIndex + 1),
+          codePart,
+          ...current.slice(lastTextIndex + 1),
+        ];
+      } else {
+        nextParts = [...current, codePart, createTextPart()];
+      }
+    }
+
+    updateComposerParts(nextParts);
+    activeComposerPartRef.current = { id: codePart.id, type: 'code' };
+    setAutoFocusPartId(codePart.id);
+  };
+  const handleRemoveCodeBlock = (partId: string) => {
+    const current = composerPartsRef.current;
+    const codeIndex = current.findIndex((part) => part.id === partId && part.type === 'code');
+    if (codeIndex < 0) return;
+    let nextParts = current.filter((part) => part.id !== partId);
+    const previousPart = nextParts[codeIndex - 1];
+    const nextPart = nextParts[codeIndex];
+    let focusPart: ComposerPart | undefined;
+    if (previousPart?.type === 'text' && nextPart?.type === 'text') {
+      focusPart = { ...previousPart, value: `${previousPart.value}${previousPart.value && nextPart.value ? '\n' : ''}${nextPart.value}` };
+      nextParts = [
+        ...nextParts.slice(0, codeIndex - 1),
+        focusPart,
+        ...nextParts.slice(codeIndex + 1),
+      ];
+    } else if (previousPart?.type === 'text') {
+      focusPart = previousPart;
+    } else if (nextPart?.type === 'text') {
+      focusPart = nextPart;
+    } else {
+      focusPart = createTextPart();
+      nextParts = [...nextParts.slice(0, codeIndex), focusPart, ...nextParts.slice(codeIndex)];
+    }
+    updateComposerParts(nextParts.length ? nextParts : [createTextPart()]);
+    activeComposerPartRef.current = focusPart ? { id: focusPart.id, type: 'text' } : null;
+    setAutoFocusPartId(focusPart?.id ?? null);
+  };
   const toggleLatexTyping = () => {
+    if (chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)) return;
     const enabled = !latexTypingEnabledRef.current;
     latexTypingEnabledRef.current = enabled;
     setLatexTypingEnabled(enabled);
@@ -1226,51 +1941,176 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       field.position = range[1];
       field.focus();
     }
+    notifyMathFieldInput(field);
+  };
+  const notifyMathFieldInput = (field: MathfieldElement) => {
+    field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   };
   const handleMathKeyPress = (key: string) => {
+    if (key.startsWith('insertCode:')) {
+      const language = key.slice('insertCode:'.length);
+      if (language === 'python' || language === 'mysql' || language === 'html' || language === 'css') {
+        handleInsertCodeBlock(language);
+      }
+      return;
+    }
+    if (chatTopic === 'Tin học') {
+      const activePart = activeComposerPartRef.current;
+      const editorView = activePart?.type === 'code'
+        ? composerEditorsRef.current.get(activePart.id)
+        : undefined;
+      const textarea = activePart?.type === 'text'
+        ? composerTextareasRef.current.get(activePart.id)
+        : undefined;
+      if (key === 'codeAbc') {
+        if (editorView) editorView.focus();
+        else textarea?.focus();
+        return;
+      }
+
+      let insertedText = key;
+      if (key === 'codeTab') insertedText = '    ';
+      else if (key === 'space') insertedText = ' ';
+      else if (key === '↵') insertedText = '\n';
+      else if (key === '⌫') {
+        if (editorView) {
+          const { from, to } = editorView.state.selection.main;
+          let start = from;
+          if (start === to && start > 0) {
+            const previousCharacter = Array.from(editorView.state.sliceDoc(Math.max(0, start - 2), start)).pop();
+            start -= previousCharacter?.length ?? 1;
+          }
+          editorView.dispatch({ changes: { from: start, to, insert: '' }, selection: { anchor: start } });
+          if (activePart) handleComposerPartChange(activePart.id, editorView.state.doc.toString());
+          editorView.focus();
+          return;
+        }
+        if (!textarea) return;
+        let start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        if (start === end && start > 0) {
+          const previousCharacter = Array.from(textarea.value.slice(0, start)).pop();
+          start -= previousCharacter?.length ?? 1;
+        }
+        textarea.setRangeText('', start, end, 'end');
+        if (activePart) handleComposerPartChange(activePart.id, textarea.value);
+        return;
+      }
+
+      if (editorView) {
+        const { from, to } = editorView.state.selection.main;
+        editorView.dispatch({
+          changes: { from, to, insert: insertedText },
+          selection: { anchor: from + insertedText.length },
+        });
+        if (activePart) handleComposerPartChange(activePart.id, editorView.state.doc.toString());
+        editorView.focus();
+        return;
+      }
+      if (!textarea) return;
+      textarea.setRangeText(insertedText, textarea.selectionStart, textarea.selectionEnd, 'end');
+      if (activePart) handleComposerPartChange(activePart.id, textarea.value);
+      return;
+    }
+
+    if (isPlainTextTopic(chatTopic)) {
+      const textarea = codeInputRef.current;
+      if (!textarea) return;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      if (key === '⌫') {
+        const previousCharacter = Array.from(textarea.value.slice(0, start)).pop();
+        const deleteStart = start === end && start > 0
+          ? start - (previousCharacter?.length ?? 1)
+          : start;
+        textarea.setRangeText('', deleteStart, end, 'end');
+        setInput(textarea.value);
+        return;
+      }
+      if (key === '<' || key === '>') {
+        const caret = start === end
+          ? key === '<'
+            ? Math.max(0, start - (Array.from(textarea.value.slice(0, start)).pop()?.length ?? 1))
+            : Math.min(textarea.value.length, end + (Array.from(textarea.value.slice(end))[0]?.length ?? 1))
+          : key === '<' ? start : end;
+        textarea.setSelectionRange(caret, caret);
+        return;
+      }
+      const insertedText = key === 'space' ? ' ' : key === '↵' ? '\n' : key;
+      textarea.setRangeText(insertedText, start, end, 'end');
+      setInput(textarea.value);
+      return;
+    }
+
     const field = mathFieldRef.current;
     if (!field) return;
 
-    if (key === 'superscript' || key === 'subscript' || key === '^') {
+    if (key === 'superscript' || key === 'subscript' || key === 'hydrogenSubscript' || key === '^') {
       const position = field.position;
       const previousAtom = field.selectionIsCollapsed && position > 0
         ? field.getValue(position - 1, position, 'latex-unstyled')
         : '';
-      const hasPreviousBase = /(?:[\p{L}\p{N}]|\\text\{[^{}]*[\p{L}\p{N}]\})$/u.test(previousAtom);
-      const script = key === 'subscript' ? '_' : '^';
+      const hasPreviousBase = /(?:[\p{L}\p{N}]|\\(?:text|mathrm)\{[^{}]*[\p{L}\p{N}]\})$/u.test(previousAtom);
+      const script = key === 'subscript' || key === 'hydrogenSubscript' ? '_' : '^';
       const template = hasPreviousBase ? `${script}{#?}` : `#?${script}{#?}`;
       insertMathTemplate(field, template);
       return;
     }
 
     if (key === '←' || key === '→') {
+      if (key === '→' && moveToNextIsotopePart(field)) return;
       field.executeCommand(key === '←' ? 'moveToPreviousChar' : 'moveToNextChar');
       return;
     }
 
     if (key === '⌫') {
+      if (deleteEmptyOxidationStateAtStart(field)) {
+        setInput(isEmptyMathFieldValue(field.value) ? '' : field.value);
+        return;
+      }
       field.executeCommand('deleteBackward');
+      notifyMathFieldInput(field);
       return;
     }
 
     if (key === 'space') {
       field.insert(' ', { mode: 'text', selectionMode: 'after', focus: false });
+      notifyMathFieldInput(field);
       return;
     }
     if (key === '↵') {
       field.insert('\\\\', { mode: 'math', selectionMode: 'after', focus: false });
+      notifyMathFieldInput(field);
       return;
     }
 
     const template = MATH_KEY_TEMPLATES[key];
     if (template) {
-      insertMathTemplate(field, template);
+      if (key === 'isotope') {
+        const [selection] = field.selection.ranges;
+        field.dataset.isotopeStart = String(selection?.[0] ?? field.position);
+        field.insert(template, {
+          mode: 'math',
+          selectionMode: 'placeholder',
+          focus: false,
+        });
+        field.executeCommand('moveToNextPlaceholder');
+        const [range] = field.selection.ranges;
+        if (range && range[0] !== range[1]) {
+          field.position = range[1];
+          field.focus();
+        }
+        notifyMathFieldInput(field);
+      } else {
+        insertMathTemplate(field, template);
+      }
     } else {
       field.insert(MATH_KEY_LATEX[key] ?? key, {
         mode: 'math',
         selectionMode: 'after',
         focus: false,
       });
+      notifyMathFieldInput(field);
     }
   };
   const autoSendStartedRef = useRef(false);
@@ -1384,7 +2224,11 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     setChatTopic(role === 'student' ? toChatTopic(initialSubject ?? '') : '');
     setActiveConversationId(null);
     setMessages(getInitialMessages(role, gender, language));
-    setInput('');
+    updateComposerParts([createTextPart()]);
+    setAutoFocusPartId(null);
+    composerTextareasRef.current.clear();
+    composerEditorsRef.current.clear();
+    activeComposerPartRef.current = null;
     setSelectedImage(null);
     if (!window.matchMedia('(min-width: 1280px)').matches) setHistoryOpen(false);
     if (imageInputRef.current) imageInputRef.current.value = '';
@@ -1411,7 +2255,11 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       setSubject(conversation.subject === 'Tổng hợp' ? '' : conversation.subject);
       setChatTopic(toChatTopic(conversation.subject));
       setMessages(conversation.messages.map((message) => toChatMessage(message, conversation.id)));
-      setInput('');
+      updateComposerParts([createTextPart()]);
+      setAutoFocusPartId(null);
+      composerTextareasRef.current.clear();
+      composerEditorsRef.current.clear();
+      activeComposerPartRef.current = null;
       removeSelectedImage();
       if (!window.matchMedia('(min-width: 1280px)').matches) setHistoryOpen(false);
     } catch (requestError) {
@@ -1467,11 +2315,23 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       setError('Hãy dừng nhập giọng nói trước khi gửi.');
       return;
     }
-    const rawContent = serializeMathFieldValue((text !== undefined ? toMathFieldValue(text) : input).trim());
-    const content = rawContent
-      ? `\\(${rawContent}\\)`
-      : selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : '';
-    if (!content || thinking) return;
+    const isCodeTopic = chatTopic === 'Tin học';
+    const isPlainTextChat = isCodeTopic || isPlainTextTopic(chatTopic);
+    const rawContent = isPlainTextChat
+      ? text !== undefined
+        ? mathFieldValueToPlainText(text)
+        : isCodeTopic
+          ? serializeComposerParts(composerPartsRef.current)
+          : mathFieldValueToPlainText(input)
+      : serializeMathFieldValue((text !== undefined ? toMathFieldValue(text) : input).trim());
+    const renderAsMath = !isPlainTextChat
+      && (latexTypingEnabledRef.current || /\\[a-zA-Z]+|[{}_^]/.test(rawContent));
+    const content = isPlainTextChat
+      ? (rawContent.trim() ? rawContent : (selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : ''))
+      : rawContent
+        ? formatChatMessageContent(rawContent, renderAsMath)
+        : selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : '';
+    if ((!content.trim() && !selectedImage) || thinking) return;
     const imageToSend = selectedImage;
     let explanationStyle: ExplanationStyle = 'detailed';
     let weeklyPlanContext: ReturnType<typeof getStudentWeeklyPlanContext>;
@@ -1530,7 +2390,15 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       pendingRequestRef.current = pendingRequest;
       setMessages((m) => [...m, userMsg]);
     }
-    setInput('');
+    if (isCodeTopic) {
+      updateComposerParts([createTextPart()]);
+      setAutoFocusPartId(null);
+      composerTextareasRef.current.clear();
+      composerEditorsRef.current.clear();
+      activeComposerPartRef.current = null;
+    } else {
+      setInput('');
+    }
     setMathKeyboardOpen(false);
     setThinking(true);
     setError('');
@@ -1688,13 +2556,13 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   if (role === 'student') {
     return (
       <div
-        className="relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200 md:shadow-sm"
+        className="edu-ai-chat-scope relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200"
       >
         {historyOpen && <button type="button" aria-label={t(language, "Đóng lịch sử chat")} onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
         {historyOpen && (
-          <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white shadow-xl md:relative md:w-56 md:shrink-0 md:bg-slate-50 md:shadow-none xl:w-72">
+          <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white md:relative md:w-56 md:shrink-0 md:bg-slate-50 xl:w-72">
             <div className="p-1 md:p-3">
-              <button type="button" aria-label={t(language, "Cuộc trò chuyện mới")} disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
+              <button type="button" aria-label={t(language, "Cuộc trò chuyện mới")} disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
                 <Plus className="h-4 w-4 shrink-0" /> <span className="md:hidden">{t(language, "Chat mới")}</span><span className="hidden md:inline">{t(language, "Cuộc trò chuyện mới")}</span>
               </button>
             </div>
@@ -1761,15 +2629,15 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               >
                 {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
               </button>
-              <ChatTopicSelector value={chatTopic} onChange={setChatTopic} disabled={thinking} />
+              <ChatTopicSelector value={chatTopic} onChange={handleChatTopicChange} disabled={thinking} />
             </div>
           </header>
 
-          <ChatMessageList messages={messages} role={role} userAvatar={avatarUrl} userInitials={userInitials} thinking={thinking} savedAnswerIds={savedAnswerIds} bookmarkDisabled={bookmarkBusy || saved.loading || Boolean(saved.error)} onBookmark={handleToggleBookmark} endRef={endRef} />
+          <ChatMessageList messages={messages} role={role} userAvatar={avatarUrl} userInitials={userInitials} thinking={thinking} savedAnswerIds={savedAnswerIds} bookmarkDisabled={bookmarkBusy || saved.loading || Boolean(saved.error)} onBookmark={handleToggleBookmark} endRef={endRef} skipAutoMath={chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} />
 
           {error && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{error}</p>}
           {saved.error && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{saved.error}</p>}
-          <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] border-t border-slate-100 bg-white p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:p-3 md:static md:z-auto md:w-full md:max-w-none md:self-stretch md:shadow-none">
+          <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] border-t border-slate-100 bg-white p-2 sm:p-3 md:static md:z-auto md:w-full md:max-w-none md:self-stretch">
             <SpeechStatus speech={speech} />
             {selectedImage && (
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-2">
@@ -1789,7 +2657,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                     <Plus className="h-5 w-5" />
                   </button>
                   {mobileToolsOpen && (
-                    <div className="absolute bottom-full left-0 z-50 mb-2 w-56 space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                    <div className="absolute bottom-full left-0 z-50 mb-2 w-56 space-y-1 rounded-xl border border-slate-200 bg-white p-2">
                       <button type="button" disabled={thinking} onClick={() => { setMobileToolsOpen(false); imageInputRef.current?.click(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                         <Paperclip className="h-4 w-4" /> {t(language, "Chọn ảnh")}
                       </button>
@@ -1806,16 +2674,27 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   <button type="button" data-guide-target="student-ai-chat-attachment" disabled={thinking} onClick={() => imageInputRef.current?.click()} aria-label={t(language, "Đính kèm ảnh")} title={t(language, "Chọn ảnh hoặc dán ảnh")} className="shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Paperclip className="h-5 w-5" />
                   </button>
-                  <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} disabled={thinking} />
+                  <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} disabled={thinking || chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} />
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Camera className="h-5 w-5" />
                   </button>
                 </div>
                 <div className="xl:hidden">
-                  <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking} />
+                  <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking || chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} />
                 </div>
                 <ChatMathInput
                   fieldRef={mathFieldRef}
+                  codeInputRef={codeInputRef}
+                  codeEditorRef={codeEditorRef}
+                  composerParts={composerParts}
+                  onComposerPartChange={handleComposerPartChange}
+                  onInsertCodeBlock={handleInsertCodeBlock}
+                  onRemoveCodeBlock={handleRemoveCodeBlock}
+                  composerTextareasRef={composerTextareasRef}
+                  composerEditorsRef={composerEditorsRef}
+                  activeComposerPartRef={activeComposerPartRef}
+                  autoFocusPartId={autoFocusPartId}
+                  onAutoFocusHandled={(partId) => setAutoFocusPartId((current) => current === partId ? null : current)}
                   value={input}
                   onChange={setInput}
                   onSend={() => { void handleSend(); }}
@@ -1824,10 +2703,12 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   guideTarget="student-ai-chat-input"
                   disabled={thinking}
                   latexTypingEnabled={latexTypingEnabled}
+                  codeMode={chatTopic === 'Tin học'}
+                  plainTextMode={isPlainTextTopic(chatTopic)}
                 />
                 <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
                   <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
-                  <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
+                  {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Camera className="h-5 w-5" />
                   </button>
@@ -1852,14 +2733,14 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                 </select>
                 <div className="hidden items-center gap-0.5 xl:flex">
                   <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
-                  <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
+                  {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
                 </div>
                 <button type="submit" data-guide-target="student-ai-chat-send" disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex">
                   {t(language, "Gửi")} <Send className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            {mathKeyboardOpen && <MathKeyboardPanel onKeyPress={handleMathKeyPress} />}
+            {mathKeyboardOpen && supportsMathKeyboard && <MathKeyboardPanel onKeyPress={handleMathKeyPress} chatTopic={chatTopic} />}
           </form>
         </section>
       </div>
@@ -1868,13 +2749,13 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
 
   return (
     <div
-      className="relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white animate-fadeIn md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200 md:shadow-sm"
+      className="edu-ai-chat-scope relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white animate-fadeIn md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200"
     >
       {historyOpen && <button type="button" aria-label="Đóng lịch sử chat" onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
       {historyOpen && (
-        <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white shadow-xl md:relative md:w-56 md:shrink-0 md:bg-slate-50 md:shadow-none xl:w-72">
+        <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white md:relative md:w-56 md:shrink-0 md:bg-slate-50 xl:w-72">
           <div className="p-1 md:p-3">
-            <button type="button" aria-label="Cuộc trò chuyện mới" disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
+            <button type="button" aria-label="Cuộc trò chuyện mới" disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
               <Plus className="h-4 w-4 shrink-0" /> <span className="md:hidden">Chat mới</span><span className="hidden md:inline">Cuộc trò chuyện mới</span>
             </button>
           </div>
@@ -1936,7 +2817,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             >
               {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
             </button>
-            <ChatTopicSelector value={chatTopic} onChange={setChatTopic} disabled={thinking} />
+            <ChatTopicSelector value={chatTopic} onChange={handleChatTopicChange} disabled={thinking} />
           </div>
         </header>
 
@@ -1958,8 +2839,8 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   {msg.imagePath || msg.imagePreviewUrl ? (
                     <ChatImageAttachment imagePath={msg.imagePath} previewUrl={msg.imagePreviewUrl} imageName={msg.imageName} />
                   ) : null}
-                  {msg.role === 'user' ? <ChatUserMessageText text={msg.content} /> : (
-                    <MathText text={msg.content} compact className="max-w-none break-words text-sm" />
+                  {msg.role === 'user' ? <ChatUserMessageText text={msg.content} skipAutoMath={chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} /> : (
+                    <MathText text={msg.content} compact enableGfm className="max-w-none break-words text-sm" />
                   )}
                 </div>
                 <div className={`mt-1 flex items-center gap-2 px-1 ${msg.role === 'user' ? 'justify-end' : ''}`}>
@@ -1989,7 +2870,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
           <div ref={endRef} />
         </div>
         {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
-        <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="card fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] p-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] sm:p-3 md:static md:z-auto md:mt-3 md:w-full md:max-w-none md:self-stretch md:shadow-none">
+        <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="card fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] p-2 sm:p-3 md:static md:z-auto md:mt-3 md:w-full md:max-w-none md:self-stretch">
           {role === 'lecturer' && <SpeechStatus speech={speech} />}
           {selectedImage && (
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-2">
@@ -2008,7 +2889,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                 <Plus className="h-5 w-5" />
               </button>
               {mobileToolsOpen && (
-                <div className="absolute bottom-full left-0 z-50 mb-2 w-56 space-y-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                <div className="absolute bottom-full left-0 z-50 mb-2 w-56 space-y-1 rounded-xl border border-slate-200 bg-white p-2">
                   <button type="button" disabled={thinking} onClick={() => { setMobileToolsOpen(false); imageInputRef.current?.click(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                     <Paperclip className="h-4 w-4" /> Chọn ảnh
                   </button>
@@ -2025,16 +2906,27 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               <button type="button" disabled={thinking} onClick={() => imageInputRef.current?.click()} aria-label="Đính kèm ảnh" title="Chọn ảnh hoặc dán ảnh" className="shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Paperclip className="h-4 w-4" />
               </button>
-              <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking} />
+              <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking || chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} />
               <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label="Chụp ảnh" title="Chụp ảnh bằng camera" className="chat-camera-control shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Camera className="h-4 w-4" />
               </button>
             </div>
             <div className="xl:hidden">
-              <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking} />
+              <LatexTypingButton enabled={latexTypingEnabled} onClick={toggleLatexTyping} compact disabled={thinking || chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} />
             </div>
             <ChatMathInput
               fieldRef={mathFieldRef}
+              codeInputRef={codeInputRef}
+              codeEditorRef={codeEditorRef}
+              composerParts={composerParts}
+              onComposerPartChange={handleComposerPartChange}
+              onInsertCodeBlock={handleInsertCodeBlock}
+              onRemoveCodeBlock={handleRemoveCodeBlock}
+              composerTextareasRef={composerTextareasRef}
+              composerEditorsRef={composerEditorsRef}
+              activeComposerPartRef={activeComposerPartRef}
+              autoFocusPartId={autoFocusPartId}
+              onAutoFocusHandled={(partId) => setAutoFocusPartId((current) => current === partId ? null : current)}
               value={input}
               onChange={setInput}
               onSend={() => { void handleSend(); }}
@@ -2043,23 +2935,25 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               guideTarget="shared-ai-chat-input"
               disabled={thinking}
               latexTypingEnabled={latexTypingEnabled}
+              codeMode={chatTopic === 'Tin học'}
+              plainTextMode={isPlainTextTopic(chatTopic)}
             />
             <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
               <SpeechButton speech={speech} disabled={thinking} />
-              <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
+              {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
               <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label="Chụp ảnh" title="Chụp ảnh bằng camera" className="chat-camera-control shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Camera className="h-4 w-4" />
               </button>
             </div>
             <div className="hidden items-center gap-0.5 xl:flex">
               <SpeechButton speech={speech} disabled={thinking} />
-              <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />
+              {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
             </div>
             <button type="submit" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="btn-primary h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
               <Send className="h-3.5 w-3.5" />
             </button>
           </div>
-          {mathKeyboardOpen && <MathKeyboardPanel onKeyPress={handleMathKeyPress} />}
+          {mathKeyboardOpen && supportsMathKeyboard && <MathKeyboardPanel onKeyPress={handleMathKeyPress} chatTopic={chatTopic} />}
         </form>
       </section>
     </div>

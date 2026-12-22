@@ -5,6 +5,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
+import { MathText as SharedMathText } from '@/components/MathText';
 import { saveTeacherAssessment } from '@/api/schoolApi';
 import { showToast } from '@/components/toast';
 import { defaultAssessmentSections, readQuestionSets, writeQuestionSets, type ExamQuestion, type QuestionSet, type SavedAssignment } from '@/pages/teacher/assessmentStorage';
@@ -299,7 +300,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                         className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
                       />
                       <div className="min-w-0 flex-1">
-                        <MathText text={question.question} className="font-medium leading-6 text-slate-900" />
+                        <MathText text={question.question} enableGfm className="font-medium leading-6 text-slate-900" />
                         <p className="mt-1 text-xs text-slate-500">
                           {set.subject} - {set.grade} - {set.topic} - {questionTypeLabel(question.type)} - {set.createdAt}
                         </p>
@@ -308,7 +309,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                             {question.type === 'true-false' ? question.options.map((option, optionIndex) => (
                               <div key={`${question.id}-${optionIndex}`} className="flex items-start gap-1 text-sm text-slate-600">
                                 <span>{String.fromCharCode(97 + optionIndex)}.</span>
-                                <MathText text={option} />
+                                <MathText text={option} enableGfm />
                                 {question.correctAnswers?.[optionIndex] !== undefined
                                   ? ` - ${question.correctAnswers[optionIndex] ? 'Đúng' : 'Sai'}`
                                   : ''}
@@ -316,17 +317,17 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                             )) : question.options.map((option, optionIndex) => (
                               <div key={`${question.id}-${optionIndex}`} className={`flex items-start gap-1 text-sm ${optionIndex === question.correctIndex ? 'font-medium text-emerald-800' : 'text-slate-600'}`}>
                                 <span>{String.fromCharCode(65 + optionIndex)}.</span>
-                                <MathText text={option} />
+                                <MathText text={option} enableGfm />
                                 {optionIndex === question.correctIndex ? ' - Đáp án' : ''}
                               </div>
                             ))}
                             {(question.type === 'short-answer' || question.type === 'essay') && (
                               <div className="text-sm text-slate-700">
                                 <span className="font-medium">Đáp án tham khảo:</span>
-                                <MathText text={question.correctAnswer || 'Chưa có đáp án tham khảo.'} />
+                                <MathText text={question.correctAnswer || 'Chưa có đáp án tham khảo.'} enableGfm />
                               </div>
                             )}
-                            <div className="border-t border-slate-200 pt-2 text-sm text-slate-600"><span className="font-medium">Giải thích:</span> <MathText text={question.explanation || 'Chưa có giải thích.'} /></div>
+                            <div className="border-t border-slate-200 pt-2 text-sm text-slate-600"><span className="font-medium">Giải thích:</span> <MathText text={question.explanation || 'Chưa có giải thích.'} enableGfm /></div>
                           </div>
                         )}
                       </div>
@@ -484,7 +485,16 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
   );
 }
 
-function MathText({ text, className = '' }: { text: string; className?: string }) {
+function MathText({
+  text,
+  className = '',
+  enableGfm = false,
+}: {
+  text: string;
+  className?: string;
+  enableGfm?: boolean;
+}) {
+  if (enableGfm) return <SharedMathText text={text} className={className} enableGfm />;
   return (
     <div className={className}>
       <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeInlineMathLayout, rehypeKatex]}>{text}</ReactMarkdown>

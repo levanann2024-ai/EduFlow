@@ -765,7 +765,7 @@ function App() {
   const showGlobalFooter = activePage !== 'ai-chat'
     && !(role === 'lecturer' && activePage === 'lessons');
   const pageContentClassName = activePage === 'ai-chat'
-    ? 'flex min-h-0 max-w-none flex-col overflow-hidden p-0 md:max-w-[1480px] md:p-6 md:pb-8 lg:p-8 lg:pb-8'
+    ? 'flex min-h-0 max-w-none flex-col overflow-hidden p-0'
     : [
       'max-w-[1480px] p-3 pb-4 sm:p-5 sm:pb-4 md:p-6 md:pb-8',
       role === 'lecturer' && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-0' : '',

@@ -242,6 +242,7 @@ export function LessonPlan({
             '6. Trình bày bằng Markdown có dòng trống trước/sau mỗi tiêu đề; nội dung giải thích ở đoạn văn ngắn. Chỉ dùng "- " cho các ý liệt kê và "+) " cho ý bổ sung; không biến mọi câu thành danh sách.',
             '7. Giữ nguyên nội dung, thứ tự kiến thức và định dạng phù hợp của công thức, ví dụ, bảng biểu; không tự thêm hoặc lược bỏ kiến thức.',
             '8. Chỉ trả về nội dung bài giảng, không thêm lời dẫn hoặc kết luận chung ngoài các phần kiến thức.',
+            '9. Nếu có mã nguồn hoặc truy vấn, đặt trong khối code Markdown có nhãn ngôn ngữ chính xác (ví dụ ```python, ```sql, ```html, ```css); không trình bày mã nguồn như đoạn văn thường.',
           ].join('\n'),
         }
         : {
@@ -591,6 +592,7 @@ export function LessonPlan({
                         text={section.content}
                         className="text-sm leading-relaxed"
                         variant="lesson"
+                        enableGfm
                       />
                   ) : (
                     <div className="space-y-2 pl-7 text-sm leading-relaxed text-slate-600">
@@ -638,6 +640,7 @@ export function LessonPlan({
       )}
       {editorOpen && plan && (
         <LessonEditor
+          subject={subject}
           provenanceDraftId={draftIdRef.current ?? undefined}
           title={topic}
           initialMarkdown={plan.map((section) => section.content).join('\n\n')}
