@@ -107,12 +107,12 @@ async function loadUser(userId, client = getPool()) {
 
 async function updateAvatar(userId, avatarUrl) {
   const isDataImage = typeof avatarUrl === 'string'
-    && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(avatarUrl);
+     && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(avatarUrl);
   let isHttpImage = false;
-  if (typeof avatarUrl === 'string' && avatarUrl.length <= 2048) {
+  if (typeof avatarUrl === 'string'  && avatarUrl.length <= 2048) {
     try {
       const url = new URL(avatarUrl);
-      isHttpImage = ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
+      isHttpImage = ['http:', 'https:'].includes(url.protocol)  && !url.username  && !url.password;
     } catch {
       isHttpImage = false;
     }
@@ -120,7 +120,7 @@ async function updateAvatar(userId, avatarUrl) {
   if (
     typeof avatarUrl !== 'string'
     || avatarUrl.length > 500_000
-    || (avatarUrl !== '' && !isDataImage && !isHttpImage)
+    || (avatarUrl !== ''  && !isDataImage  && !isHttpImage)
   ) {
     const error = new Error('Ảnh đại diện không hợp lệ hoặc vượt quá giới hạn dung lượng.');
     error.status = 400;
@@ -240,8 +240,8 @@ async function rotateRefreshToken(refreshToken) {
       current.revoked_at
       || current.status !== 'active'
       || ((current.role === 'student' || current.role === 'lecturer')
-        && current.active_school_count !== 1)
-      || (current.admin_scope === 'school' && current.active_school_count === 0)
+         && current.active_school_count !== 1)
+      || (current.admin_scope === 'school'  && current.active_school_count === 0)
       || new Date(current.refresh_expires_at) <= new Date()
       || new Date(current.session_expires_at) <= new Date()
     ) {
@@ -355,7 +355,7 @@ async function completeProfile(userId, fullName, roleProfile = {}) {
   const profileFields = ['grade', 'employeeNumber'];
   for (const field of profileFields) {
     const value = roleProfile[field];
-    if (value !== undefined && (typeof value !== 'string' || value.trim().length > 80)) {
+    if (value !== undefined  && (typeof value !== 'string' || value.trim().length > 80)) {
       const error = new Error('Thông tin hồ sơ theo vai trò không hợp lệ.');
       error.status = 400;
       throw error;
@@ -440,7 +440,7 @@ async function createInvitation({ email, role, schoolId, invitedBy, adminScope, 
     error.status = 400;
     throw error;
   }
-  if (!['student', 'lecturer', 'admin'].includes(role) || (role === 'admin' && adminScope !== 'system')) {
+  if (!['student', 'lecturer', 'admin'].includes(role) || (role === 'admin'  && adminScope !== 'system')) {
     const error = new Error('Vai trò được mời không hợp lệ hoặc vượt phạm vi quản lý.');
     error.status = 400;
     throw error;
@@ -450,7 +450,7 @@ async function createInvitation({ email, role, schoolId, invitedBy, adminScope, 
   if (
     typeof resolvedSchoolId !== 'string'
     || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resolvedSchoolId)
-    || (adminScope !== 'system' && allowedSchoolIds.length > 0 && !allowedSchoolIds.includes(resolvedSchoolId))
+    || (adminScope !== 'system'  && allowedSchoolIds.length > 0  && !allowedSchoolIds.includes(resolvedSchoolId))
   ) {
     const error = new Error('Trường được chọn không thuộc phạm vi quản lý của tài khoản.');
     error.status = 403;
@@ -527,7 +527,7 @@ async function createUserAccount({
     error.status = 400;
     throw error;
   }
-  if (role === 'admin' && !primarySystemAdmin) {
+  if (role === 'admin'  && !primarySystemAdmin) {
     const error = new Error('Chỉ quản trị viên chính được tạo tài khoản quản trị viên trường.');
     error.status = 403;
     throw error;
@@ -545,7 +545,7 @@ async function createUserAccount({
     error.status = 400;
     throw error;
   }
-  if (!systemAdmin && !allowedSchoolIds.includes(schoolId)) {
+  if (!systemAdmin  && !allowedSchoolIds.includes(schoolId)) {
     const error = new Error('Trường được chọn không thuộc phạm vi quản lý của tài khoản.');
     error.status = 403;
     throw error;
@@ -850,7 +850,7 @@ async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, s
       error.status = 404;
       throw error;
     }
-    if (target.role === 'admin' && (!primarySystemAdmin || target.admin_scope !== 'school')) {
+    if (target.role === 'admin'  && (!primarySystemAdmin || target.admin_scope !== 'school')) {
       const error = new Error('Không thể đổi email tài khoản quản trị viên này.');
       error.status = 403;
       throw error;
@@ -866,7 +866,7 @@ async function updateUserEmail(userId, email, { actorUserId, allowedSchoolIds, s
     return { id: userId, email: normalizedEmail };
   } catch (error) {
     await client.query('ROLLBACK');
-    if (error.code === '23505' && error.constraint === 'users_email_normalized_unique') {
+    if (error.code === '23505'  && error.constraint === 'users_email_normalized_unique') {
       const conflict = new Error('Email này đã được tài khoản khác sử dụng.');
       conflict.status = 409;
       throw conflict;
@@ -911,7 +911,7 @@ async function setUserStatus(userId, status, { actorUserId, allowedSchoolIds, sy
       error.status = 404;
       throw error;
     }
-    if (target.role === 'admin' && (!primarySystemAdmin || target.admin_scope !== 'school')) {
+    if (target.role === 'admin'  && (!primarySystemAdmin || target.admin_scope !== 'school')) {
       const error = new Error('Không thể thay đổi trạng thái tài khoản quản trị viên này.');
       error.status = 403;
       throw error;
@@ -970,7 +970,7 @@ async function resetUserPassword(userId, { actorUserId, allowedSchoolIds, system
       error.status = 404;
       throw error;
     }
-    if (target.role === 'admin' && (!primarySystemAdmin || target.admin_scope !== 'school')) {
+    if (target.role === 'admin'  && (!primarySystemAdmin || target.admin_scope !== 'school')) {
       const error = new Error('Không thể cấp lại mật khẩu cho tài khoản quản trị viên.');
       error.status = 403;
       throw error;

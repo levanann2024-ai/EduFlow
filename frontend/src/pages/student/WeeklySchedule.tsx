@@ -61,7 +61,7 @@ export function WeeklySchedule({
   const entryMap = new Map(entries.map((entry) => [`${entry.weekday}:${entry.period}`, entry]));
   const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
     const todayIndex = new Date().getDay() - 1;
-    return todayIndex >= 0 && todayIndex < weekDays.length ? todayIndex : 0;
+    return todayIndex >= 0  && todayIndex < weekDays.length ? todayIndex : 0;
   });
   const activeDayIndex = Math.min(selectedDayIndex, Math.max(weekDays.length - 1, 0));
   const selectedDay = weekDays[activeDayIndex];
@@ -106,23 +106,23 @@ export function WeeklySchedule({
               <>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    {entry.classCode && <div className="truncate text-[0.6875rem] font-bold uppercase tracking-wide opacity-75">{entry.classCode}</div>}
+                    {entry.classCode  && <div className="truncate text-[0.6875rem] font-bold uppercase tracking-wide opacity-75">{entry.classCode}</div>}
                     <div className="mt-0.5 break-words text-sm font-semibold">{localizeStudentSubject(entry.subject, language)}</div>
                   </div>
-                  {entry.isHomeroom && <Star aria-label={t(language, 'weeklySchedule.homeroom')} className="mt-0.5 h-4 w-4 shrink-0 fill-amber-400 text-amber-500" />}
+                  {entry.isHomeroom  && <Star aria-label={t(language, 'weeklySchedule.homeroom')} className="mt-0.5 h-4 w-4 shrink-0 fill-amber-400 text-amber-500" />}
                 </div>
-                {entry.type === 'cancelled' && <p className="mt-1 text-xs font-semibold">{t(language, 'weeklySchedule.cancelled')}</p>}
-                {entry.topic && entry.type !== 'cancelled' && <p className="mt-1 break-words text-xs"><span className="font-semibold">{t(language, 'weeklySchedule.resource')}</span> {entry.topic}</p>}
-                {entry.title && entry.type !== 'cancelled'
-                  && entry.title !== entry.homeworkTitle && entry.title !== entry.examTitle
-                  && <p className="mt-1 break-words text-xs"><span className="font-semibold">{t(language, 'weeklySchedule.other')}</span> {entry.title}</p>}
-                {entry.hasHomework && <p className="mt-1 break-words text-xs font-medium">{t(language, 'weeklySchedule.homework')}{entry.homeworkTitle ? `: ${entry.homeworkTitle}` : ''}</p>}
-                {entry.hasExam && <p className="mt-1 break-words text-xs font-medium">{t(language, 'weeklySchedule.exam')}{entry.examTitle ? `: ${entry.examTitle}` : ''}</p>}
-                {entry.roomExamTitle && <p className="mt-1 break-words text-xs font-medium">{t(language, 'weeklySchedule.examRoom')} {entry.roomExamTitle}</p>}
-                {entry.hasExamReturn && (
+                {entry.type === 'cancelled'  && <p className="mt-1 text-xs font-semibold">{t(language, 'weeklySchedule.cancelled')}</p>}
+                {entry.topic  && entry.type !== 'cancelled'  && <p className="mt-1 break-words text-xs"><span className="font-semibold">{t(language, 'weeklySchedule.resource')}</span> {entry.topic}</p>}
+                {entry.title  && entry.type !== 'cancelled'
+                   && entry.title !== entry.homeworkTitle  && entry.title !== entry.examTitle
+                   && <p className="mt-1 break-words text-xs"><span className="font-semibold">{t(language, 'weeklySchedule.other')}</span> {entry.title}</p>}
+                {entry.hasHomework  && <p className="mt-1 break-words text-xs font-medium">{t(language, 'weeklySchedule.homework')}{entry.homeworkTitle ? `: ${entry.homeworkTitle}` : ''}</p>}
+                {entry.hasExam  && <p className="mt-1 break-words text-xs font-medium">{t(language, 'weeklySchedule.exam')}{entry.examTitle ? `: ${entry.examTitle}` : ''}</p>}
+                {entry.roomExamTitle  && <p className="mt-1 break-words text-xs font-medium">{t(language, 'weeklySchedule.examRoom')} {entry.roomExamTitle}</p>}
+                {entry.hasExamReturn  && (
                   <p className="mt-1 break-words text-xs font-medium">
                     {t(language, 'weeklySchedule.return')}{entry.examReturnNote ? `: ${entry.examReturnNote}` : ''}
-                    {entry.examReturnAt && ` · ${new Date(entry.examReturnAt).toLocaleDateString(studentLocale(language), { day: '2-digit', month: '2-digit' })}`}
+                    {entry.examReturnAt  && ` · ${new Date(entry.examReturnAt).toLocaleDateString(studentLocale(language), { day: '2-digit', month: '2-digit' })}`}
                   </p>
                 )}
               </>
@@ -135,7 +135,7 @@ export function WeeklySchedule({
                     type="button"
                     className={cellClass}
                     onClick={() => onSelectCell?.(weekday, period, entry)}
-                    data-guide-target={editable && period === 1 ? 'teacher-schedule-grid-next' : undefined}
+                    data-guide-target={editable  && period === 1 ? 'teacher-schedule-grid-next' : undefined}
                     aria-label={t(language, entry ? 'weeklySchedule.cell.edit' : 'weeklySchedule.cell.add', { period, day: selectedDay?.label ?? '' })}
                   >
                     {content}
@@ -173,42 +173,42 @@ export function WeeklySchedule({
                     <>
                       <div className="flex items-start justify-between gap-1">
                         <div className="min-w-0">
-                          {entry.classCode && <div className="truncate text-[0.6875rem] font-bold uppercase tracking-wide opacity-75">{entry.classCode}</div>}
+                          {entry.classCode  && <div className="truncate text-[0.6875rem] font-bold uppercase tracking-wide opacity-75">{entry.classCode}</div>}
                           <div className="mt-0.5 line-clamp-2 text-sm font-semibold">{localizeStudentSubject(entry.subject, language)}</div>
                         </div>
-                        {entry.isHomeroom && <Star aria-label={t(language, 'weeklySchedule.homeroom')} className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500" />}
+                        {entry.isHomeroom  && <Star aria-label={t(language, 'weeklySchedule.homeroom')} className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500" />}
                       </div>
-                      {entry.type === 'cancelled' && <div className="mt-1 text-xs font-semibold">{t(language, 'weeklySchedule.cancelled')}</div>}
-                      {entry.topic && entry.type !== 'cancelled' && (
+                      {entry.type === 'cancelled'  && <div className="mt-1 text-xs font-semibold">{t(language, 'weeklySchedule.cancelled')}</div>}
+                      {entry.topic  && entry.type !== 'cancelled'  && (
                         <div className="mt-1 rounded border-l-2 border-blue-500 bg-blue-50 px-1.5 py-1 text-xs leading-4 text-blue-950">
                           <span className="font-semibold">{t(language, 'weeklySchedule.resource')}</span> {entry.topic}
                         </div>
                       )}
-                      {entry.title && entry.type !== 'cancelled'
-                        && entry.title !== entry.homeworkTitle && entry.title !== entry.examTitle && (
+                      {entry.title  && entry.type !== 'cancelled'
+                         && entry.title !== entry.homeworkTitle  && entry.title !== entry.examTitle  && (
                           <div className="mt-1 rounded border-l-2 border-slate-400 bg-slate-50 px-1.5 py-1 text-xs leading-4 text-slate-800">
                             <span className="font-semibold">{t(language, 'weeklySchedule.other')}</span> {entry.title}
                           </div>
                       )}
-                      {entry.hasHomework && (
+                      {entry.hasHomework  && (
                         <div className="mt-1 rounded border-l-2 border-red-500 bg-red-50 px-1.5 py-1 text-xs leading-4 text-red-950">
                           <span className="font-semibold">{t(language, 'weeklySchedule.homework')}:</span>{entry.homeworkTitle ? ` ${entry.homeworkTitle}` : ''}
                         </div>
                       )}
-                      {entry.hasExam && (
+                      {entry.hasExam  && (
                         <div className="mt-1 rounded border-l-2 border-green-500 bg-green-50 px-1.5 py-1 text-xs leading-4 text-green-950">
                           <span className="font-semibold">{t(language, 'weeklySchedule.exam')}:</span>{entry.examTitle ? ` ${entry.examTitle}` : ''}
                         </div>
                       )}
-                      {entry.roomExamTitle && (
+                      {entry.roomExamTitle  && (
                         <div className="mt-1 rounded border-l-2 border-green-500 bg-green-50 px-1.5 py-1 text-xs leading-4 text-green-950">
                           <span className="font-semibold">{t(language, 'weeklySchedule.examRoom')}</span> {entry.roomExamTitle}
                         </div>
                       )}
-                      {entry.hasExamReturn && (
+                      {entry.hasExamReturn  && (
                         <div className="mt-1 rounded border-l-2 border-emerald-500 bg-emerald-50 px-1.5 py-1 text-xs leading-4 text-emerald-950">
                           <span className="font-semibold">{t(language, 'weeklySchedule.return')}:</span>{entry.examReturnNote ? ` ${entry.examReturnNote}` : ''}
-                          {entry.examReturnAt && (
+                          {entry.examReturnAt  && (
                             <span className="block text-[0.6875rem] opacity-80">
                               {new Date(entry.examReturnAt).toLocaleDateString(studentLocale(language), { day: '2-digit', month: '2-digit' })}
                             </span>
@@ -232,7 +232,7 @@ export function WeeklySchedule({
                           type="button"
                           className={cellClass}
                           onClick={() => onSelectCell?.(weekday, period, entry)}
-                          data-guide-target={editable && weekday === 1 && period === 1 ? 'teacher-schedule-grid-next' : undefined}
+                          data-guide-target={editable  && weekday === 1  && period === 1 ? 'teacher-schedule-grid-next' : undefined}
                           aria-label={t(language, entry ? 'weeklySchedule.cell.edit' : 'weeklySchedule.cell.add', { period, day: weekDays[dayIndex].label })}
                         >
                           {content}

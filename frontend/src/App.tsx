@@ -91,12 +91,12 @@ function getPagePath(role: Role, page: Page) {
   const teacherRoute = role === 'lecturer'
     ? Object.entries(teacherPageByPath).find(([, pageId]) => pageId === page)?.[0]
     : undefined;
-  const slug = role === 'admin' && page.startsWith('admin-') ? page.slice('admin-'.length) : page;
+  const slug = role === 'admin'  && page.startsWith('admin-') ? page.slice('admin-'.length) : page;
   return teacherRoute ?? `/${role}/${slug}`;
 }
 
 function getPageFromPath(role: Role, pathname: string): Page | null {
-  if (role === 'student' && getStudentSubjectSlugFromPath(pathname)) return 'my-classes';
+  if (role === 'student'  && getStudentSubjectSlugFromPath(pathname)) return 'my-classes';
   return allowedPages[role].find((page) => getPagePath(role, page) === pathname) ?? null;
 }
 
@@ -106,7 +106,7 @@ function getStudentSubjectSlugFromPath(pathname: string) {
 }
 
 function App() {
-  const demoLoginEnabled = import.meta.env.DEV && import.meta.env.VITE_EDUFLOW_DEMO_MODE === 'true';
+  const demoLoginEnabled = import.meta.env.DEV  && import.meta.env.VITE_EDUFLOW_DEMO_MODE === 'true';
   const [role, setRole] = useState<Role | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [adminSchoolId, setAdminSchoolId] = useState('');
@@ -160,7 +160,7 @@ function App() {
     error: string;
   } | null>(null);
   const onboardingPage: GuidePageKey | null = role === 'student' || role === 'lecturer'
-    ? getGuidePageKey(role, allowedPages[role].includes(page) ? page : 'dashboard', role === 'student' && Boolean(studentRouteSubjectSlug), studentSubjectView)
+    ? getGuidePageKey(role, allowedPages[role].includes(page) ? page : 'dashboard', role === 'student'  && Boolean(studentRouteSubjectSlug), studentSubjectView)
     : null;
 
   useEffect(() => {
@@ -198,7 +198,7 @@ function App() {
 
   useEffect(() => {
     const user = authUser;
-    if (!user || (user.role !== 'student' && user.role !== 'lecturer')
+    if (!user || (user.role !== 'student'  && user.role !== 'lecturer')
       || user.mustChangePassword || !user.profileComplete) {
       setOnboardingProgress(null);
       setOnboardingOpen(false);
@@ -252,7 +252,7 @@ function App() {
 
   useEffect(() => {
     const user = authUser;
-    if (!user || (user.role !== 'student' && user.role !== 'lecturer')
+    if (!user || (user.role !== 'student'  && user.role !== 'lecturer')
       || user.mustChangePassword || !user.profileComplete || !onboardingPage
       || !getPageTour(user.role, onboardingPage)) {
       setOnboardingOpen(false);
@@ -291,7 +291,7 @@ function App() {
       setUserSettingsError(updated.error);
     };
     window.addEventListener('eduflow-user-settings-updated', syncSettings);
-    if (!authUser.isDemo && !authUser.avatarUrl && result.settings.avatar) {
+    if (!authUser.isDemo  && !authUser.avatarUrl  && result.settings.avatar) {
       void saveAvatar(result.settings.avatar)
         .then((updatedUser) => {
           if (!active) return;
@@ -345,9 +345,9 @@ function App() {
     else setPracticeTopicSeed(null);
     setPage(nextPage);
     setStudentRouteSubjectSlug(null);
-    if (role && allowedPages[role].includes(nextPage)) {
+    if (role  && allowedPages[role].includes(nextPage)) {
       const route = getPagePath(role, nextPage);
-      if (route && route !== window.location.pathname) {
+      if (route  && route !== window.location.pathname) {
         pushAppHistoryRoute(window.history, role, nextPage, route, window.location.pathname, getPagePath(role, 'dashboard'));
       }
     }
@@ -379,7 +379,7 @@ function App() {
   };
 
   const dismissOnboarding = async () => {
-    if (!authUser || (authUser.role !== 'student' && authUser.role !== 'lecturer') || !onboardingPage) return null;
+    if (!authUser || (authUser.role !== 'student'  && authUser.role !== 'lecturer') || !onboardingPage) return null;
     try {
       if (authUser.isDemo) {
         const error = saveLocalOnboardingCompletion(authUser.id, authUser.role, onboardingPage);
@@ -441,7 +441,7 @@ function App() {
     setResourceSubjectSeed(null);
     setInitialSubjectView(null);
     setInitialSubjectTopic(null);
-    if (currentEntry?.role === 'student' && currentEntry.parentPath === listPath) {
+    if (currentEntry?.role === 'student'  && currentEntry.parentPath === listPath) {
       window.history.back();
     } else if (getStudentSubjectSlugFromPath(window.location.pathname)) {
       replaceAppHistoryRoute(window.history, 'student', 'my-classes', listPath);
@@ -530,7 +530,7 @@ function App() {
   };
 
   const openNotification = async (notification: UserNotification) => {
-    if (!notification.read && !(await markNotificationRead(notification.id))) return;
+    if (!notification.read  && !(await markNotificationRead(notification.id))) return;
     setNotificationsOpen(false);
     navigateToPage(notification.destination);
   };
@@ -547,7 +547,7 @@ function App() {
     }
     restoreSession()
       .then((user) => {
-        if (!cancelled && user) {
+        if (!cancelled  && user) {
           setAuthUser(user);
           setRole(user.role);
           const requestedPage = getPageFromPath(user.role, window.location.pathname);
@@ -763,21 +763,21 @@ function App() {
   const activePage = allowedPages[role].includes(page) ? page : 'dashboard';
   const guidePage = onboardingPage ?? 'dashboard';
   const showGlobalFooter = activePage !== 'ai-chat'
-    && !(role === 'lecturer' && activePage === 'lessons');
+     && !(role === 'lecturer'  && activePage === 'lessons');
   const pageContentClassName = activePage === 'ai-chat'
     ? 'flex min-h-0 max-w-none flex-col overflow-hidden p-0'
     : [
       'max-w-[1480px] p-3 pb-4 sm:p-5 sm:pb-4 md:p-6 md:pb-8',
-      role === 'lecturer' && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-0' : '',
-      role === 'student' && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-8' : '',
-      role === 'lecturer' && activePage === 'lessons'
+      role === 'lecturer'  && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-0' : '',
+      role === 'student'  && activePage === 'dashboard' ? 'lg:max-w-none lg:p-5 lg:pb-8' : '',
+      role === 'lecturer'  && activePage === 'lessons'
         ? 'flex min-h-0 flex-col p-3 pb-24 sm:p-3 sm:pb-24 md:overflow-hidden md:p-3 md:pb-3 lg:max-w-none lg:p-4 lg:pb-3'
         : 'lg:p-8 lg:pb-8',
     ].filter(Boolean).join(' ');
   return (
     <AppLanguageProvider language={userSettings.language}>
       <div
-        className={`flex min-h-screen bg-slate-50 ${activePage === 'ai-chat' ? 'h-dvh min-h-0 overflow-hidden' : ''} ${!userSettings.animationsEnabled ? 'reduce-motion' : ''} ${role === 'student' ? 'student-interface' : role === 'lecturer' && activePage === 'dashboard' ? 'teacher-dashboard-interface' : role === 'lecturer' && activePage === 'lessons' ? 'teacher-library-interface md:h-dvh md:overflow-hidden' : ''}`}
+        className={`flex min-h-screen bg-slate-50 ${activePage === 'ai-chat' ? 'h-dvh min-h-0 overflow-hidden' : ''} ${!userSettings.animationsEnabled ? 'reduce-motion' : ''} ${role === 'student' ? 'student-interface' : role === 'lecturer'  && activePage === 'dashboard' ? 'teacher-dashboard-interface' : role === 'lecturer'  && activePage === 'lessons' ? 'teacher-library-interface md:h-dvh md:overflow-hidden' : ''}`}
         style={backgroundStyle(userSettings)}
       >
       <ToastViewport />
@@ -815,7 +815,7 @@ function App() {
           />
         </div>
         <div className={`app-page-content mx-auto w-full min-w-0 flex-1 ${pageContentClassName}`}>
-          {role === 'student' && activePage === 'dashboard' ? (
+          {role === 'student'  && activePage === 'dashboard' ? (
             <StudentDashboard
               userName={authUser.fullName}
               onNavigate={navigateToPage}
@@ -826,15 +826,15 @@ function App() {
             />
           ) : (
             <>
-              {activePage === 'dashboard' && (role === 'lecturer'
+              {activePage === 'dashboard'  && (role === 'lecturer'
                 ? <TeacherDashboard userName={authUser.fullName} userGender={authUser.gender} onNavigate={navigateToPage} onAskAI={askTeacherDashboardAI} />
                 : role === 'admin'
                   ? <AdminDashboard page="dashboard" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />
                   : <Dashboard onNavigate={navigateToPage} role={role} />)}
-              {activePage === 'classes' && <ClassManagement />}
-              {activePage === 'ai-learning' && <AILearning onNavigate={navigateToPage} />}
-              {activePage === 'ai-chat' && <AIChat role={role} userName={authUser.fullName} userId={authUser.id} avatarUrl={userSettings.avatar} studentId={role === 'student' ? authUser.id : undefined} gender={authUser.gender} isDemo={authUser.isDemo} onExit={role === 'student' ? () => navigateToPage('ai-learning') : undefined} onShowGuide={() => { setOnboardingStorageError(''); setOnboardingOpen(true); }} initialSubject={role === 'student' ? studentChatSeed?.subject : undefined} initialPrompt={role === 'student' ? studentChatSeed?.prompt : teacherChatPrompt || undefined} autoSendInitialPrompt={role === 'student' && autoSendStudentChatSeed} onInitialPromptConsumed={() => setAutoSendStudentChatSeed(false)} initialImage={initialChatImage} onInitialImageConsumed={() => setInitialChatImage(null)} initialConversationId={initialChatConversationId ?? undefined} />}
-              {role === 'lecturer' && lessonsWorkspaceVisited && (
+              {activePage === 'classes'  && <ClassManagement />}
+              {activePage === 'ai-learning'  && <AILearning onNavigate={navigateToPage} />}
+              {activePage === 'ai-chat'  && <AIChat role={role} userName={authUser.fullName} userId={authUser.id} avatarUrl={userSettings.avatar} studentId={role === 'student' ? authUser.id : undefined} gender={authUser.gender} isDemo={authUser.isDemo} onExit={role === 'student' ? () => navigateToPage('ai-learning') : undefined} onShowGuide={() => { setOnboardingStorageError(''); setOnboardingOpen(true); }} initialSubject={role === 'student' ? studentChatSeed?.subject : undefined} initialPrompt={role === 'student' ? studentChatSeed?.prompt : teacherChatPrompt || undefined} autoSendInitialPrompt={role === 'student'  && autoSendStudentChatSeed} onInitialPromptConsumed={() => setAutoSendStudentChatSeed(false)} initialImage={initialChatImage} onInitialImageConsumed={() => setInitialChatImage(null)} initialConversationId={initialChatConversationId ?? undefined} />}
+              {role === 'lecturer'  && lessonsWorkspaceVisited  && (
                 <div className={activePage === 'lessons' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
                   <LessonRepository
                     userId={authUser.id}
@@ -846,7 +846,7 @@ function App() {
                   />
                 </div>
               )}
-              {role === 'lecturer' && (
+              {role === 'lecturer'  && (
                 <div className={activePage === 'lesson-builder' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
                   <AILessonBuilder
                     initialMode={lessonBuilderInitialMode}
@@ -860,7 +860,7 @@ function App() {
                   />
                 </div>
               )}
-              {role === 'lecturer' && (activePage === 'question-bank' || activePage === 'saved-assignments' || activePage === 'exams') && (
+              {role === 'lecturer'  && (activePage === 'question-bank' || activePage === 'saved-assignments' || activePage === 'exams')  && (
                 <ExamQuestionWorkspace
                   currentPage={activePage}
                   onNavigate={navigateToPage}
@@ -881,27 +881,27 @@ function App() {
                   }}
                 />
               )}
-              {role === 'lecturer' && (activePage === 'ai-grading' || activePage === 'analytics') && <GradingAnalyticsWorkspace currentPage={activePage} />}
-              {role === 'lecturer' && activePage === 'exam-monitor' && (
+              {role === 'lecturer'  && (activePage === 'ai-grading' || activePage === 'analytics')  && <GradingAnalyticsWorkspace currentPage={activePage} />}
+              {role === 'lecturer'  && activePage === 'exam-monitor'  && (
                 <ProctoringWorkspace
                   onNavigate={navigateToPage}
                   initialExam={roomExamSeed}
                   onInitialExamConsumed={() => setRoomExamSeed(null)}
                 />
               )}
-              {activePage === 'analytics' && role === 'admin' && <AdminDashboard page="analytics" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
-              {activePage === 'analytics' && role === 'student' && <Analytics role={role} />}
-              {activePage === 'lectures' && <Lectures />}
-              {role === 'admin' && activePage === 'admin-years' && <AdminDashboard page="admin-years" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
-              {role === 'admin' && activePage === 'admin-classes' && <AdminDashboard page="admin-classes" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
-              {role === 'admin' && activePage === 'admin-subjects' && <AdminDashboard page="admin-subjects" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
-              {role === 'admin' && activePage === 'admin-assignments' && <AdminDashboard page="admin-assignments" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
-              {role === 'admin' && activePage === 'admin-storage' && <AdminDashboard page="admin-storage" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
-              {activePage === 'my-classes' && (
+              {activePage === 'analytics'  && role === 'admin'  && <AdminDashboard page="analytics" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
+              {activePage === 'analytics'  && role === 'student'  && <Analytics role={role} />}
+              {activePage === 'lectures'  && <Lectures />}
+              {role === 'admin'  && activePage === 'admin-years'  && <AdminDashboard page="admin-years" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
+              {role === 'admin'  && activePage === 'admin-classes'  && <AdminDashboard page="admin-classes" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
+              {role === 'admin'  && activePage === 'admin-subjects'  && <AdminDashboard page="admin-subjects" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
+              {role === 'admin'  && activePage === 'admin-assignments'  && <AdminDashboard page="admin-assignments" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
+              {role === 'admin'  && activePage === 'admin-storage'  && <AdminDashboard page="admin-storage" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} />}
+              {activePage === 'my-classes'  && (
                 <MyClasses
                   studentUserId={authUser.id}
                   isDemo={authUser.isDemo}
-                  isGuideActive={onboardingOpen && guidePage === 'my-classes-subject-assignments'}
+                  isGuideActive={onboardingOpen  && guidePage === 'my-classes-subject-assignments'}
                   initialSubjectCode={resourceSubjectSeed}
                   initialSubjectView={initialSubjectView}
                   initialSubjectTopic={initialSubjectTopic}
@@ -926,8 +926,8 @@ function App() {
                   onAskAI={askStudentAI}
                 />
               )}
-              {activePage === 'assignments' && <Assignments />}
-              {activePage === 'my-results' && (
+              {activePage === 'assignments'  && <Assignments />}
+              {activePage === 'my-results'  && (
                 <MyResults
                   studentUserId={authUser.id}
                   studentName={authUser.fullName}
@@ -938,12 +938,12 @@ function App() {
                   }}
                 />
               )}
-              {activePage === 'schedule' && (
+              {activePage === 'schedule'  && (
                 role === 'lecturer'
                   ? <TeacherSchedule gender={authUser.gender} />
                   : <div className="student-schedule-scale"><StudentSchedule studentId={authUser.id} /></div>
               )}
-              {activePage === 'ai-practice' && (
+              {activePage === 'ai-practice'  && (
                 <AIPractice
                   onExit={() => navigateToPage('ai-learning')}
                   initialSubject={practiceTopicSeed?.subject ?? practiceSeed?.subject}
@@ -954,8 +954,8 @@ function App() {
                   isDemo={authUser.isDemo}
                 />
               )}
-              {activePage === 'leaderboard' && <Leaderboard />}
-              {activePage === 'saved' && (
+              {activePage === 'leaderboard'  && <Leaderboard />}
+              {activePage === 'saved'  && (
                 <SavedResources
                   role={role}
                   onOpen={(item) => {
@@ -965,14 +965,14 @@ function App() {
                     } else if (item.type === 'resource') {
                       navigateToPage('my-classes');
                       setInitialResourceId(item.id);
-                    } else if (role === 'student' && item.type === 'assignment' && 'assignmentId' in item) {
+                    } else if (role === 'student'  && item.type === 'assignment'  && 'assignmentId' in item) {
                       navigateToPage('my-classes');
                       setInitialAssignmentId(item.assignmentId);
-                    } else if (role === 'student' && item.type === 'exam' && 'sessionId' in item) {
+                    } else if (role === 'student'  && item.type === 'exam'  && 'sessionId' in item) {
                       navigateToPage('my-classes');
                       setInitialExamSessionId(item.sessionId);
                       setInitialExamClassId(item.classId);
-                    } else if (item.type === 'answer' && item.conversationId) {
+                    } else if (item.type === 'answer'  && item.conversationId) {
                       navigateToPage('ai-chat');
                       setInitialChatConversationId(item.conversationId);
                     } else if (item.type === 'exam' || item.type === 'assignment') {
@@ -981,8 +981,8 @@ function App() {
                   }}
                 />
               )}
-              {activePage === 'feedback' && <ContactPage role={role} language={userSettings.language} />}
-              {activePage === 'profile' && (
+              {activePage === 'feedback'  && <ContactPage role={role} language={userSettings.language} />}
+              {activePage === 'profile'  && (
                 <StudentProfile
                   user={authUser}
                   avatarUrl={userSettings.avatar}
@@ -994,15 +994,15 @@ function App() {
                   onOpenExamResult={openPublishedExamResult}
                 />
               )}
-              {activePage === 'online-exams' && (
+              {activePage === 'online-exams'  && (
                 <OnlineExamRooms
                   onViewResult={openPublishedExamResult}
                   isDemo={authUser.isDemo}
                 />
               )}
-              {activePage === 'users' && role === 'admin' && <AdminDashboard page="users" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} currentUser={authUser} />}
-              {activePage === 'users' && role !== 'admin' && <Users currentUser={authUser} />}
-              {activePage === 'settings' && (
+              {activePage === 'users'  && role === 'admin'  && <AdminDashboard page="users" schoolId={adminSchoolId} onSchoolIdChange={setAdminSchoolId} onNavigate={navigateToPage} currentUser={authUser} />}
+              {activePage === 'users'  && role !== 'admin'  && <Users currentUser={authUser} />}
+              {activePage === 'settings'  && (
                 <Settings
                   user={authUser}
                   settings={userSettings}
@@ -1015,7 +1015,7 @@ function App() {
             </>
           )}
         </div>
-        {showGlobalFooter && <AppFooter />}
+        {showGlobalFooter  && <AppFooter />}
       </div>
       <MobileNav
         current={activePage}
@@ -1024,7 +1024,7 @@ function App() {
         userId={authUser.id}
         language={userSettings.language}
       />
-      {onboardingOpen && authUser && (role === 'student' || role === 'lecturer') && (
+      {onboardingOpen  && authUser  && (role === 'student' || role === 'lecturer')  && (
         <OnboardingGuide
           key={`${authUser.id}:${role}`}
           role={role}
@@ -1034,7 +1034,7 @@ function App() {
           onCloseWithoutSaving={() => setOnboardingOpen(false)}
         />
       )}
-      {notificationsOpen && (
+      {notificationsOpen  && (
         <NotificationDrawer
           notifications={notifications}
           loading={notificationsLoading}

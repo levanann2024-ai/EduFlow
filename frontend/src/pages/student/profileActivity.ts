@@ -15,11 +15,11 @@ export function readRecentSearches(userId: string): RecentSearch[] {
     if (!Array.isArray(stored)) return [];
     return stored.filter((item): item is RecentSearch => (
       typeof item === 'object'
-      && item !== null
-      && !Array.isArray(item)
-      && typeof item.query === 'string'
-      && typeof item.searchedAt === 'string'
-      && !Number.isNaN(Date.parse(item.searchedAt))
+       && item !== null
+       && !Array.isArray(item)
+       && typeof item.query === 'string'
+       && typeof item.searchedAt === 'string'
+       && !Number.isNaN(Date.parse(item.searchedAt))
     )).slice(0, recentSearchLimit);
   } catch {
     return [];

@@ -49,8 +49,8 @@ export function Grading() {
   // Lọc danh sách theo tìm kiếm và trạng thái
   const filteredRows = rows.filter(r => {
     const matchesSearch = r.student.toLowerCase().includes(searchTerm.toLowerCase()) || r.assignment.toLowerCase().includes(searchTerm.toLowerCase());
-    if (filterStatus === 'Chưa chấm') return matchesSearch && r.status === 'Chưa chấm';
-    if (filterStatus === 'Đã chấm') return matchesSearch && r.status === 'Đã chấm';
+    if (filterStatus === 'Chưa chấm') return matchesSearch  && r.status === 'Chưa chấm';
+    if (filterStatus === 'Đã chấm') return matchesSearch  && r.status === 'Đã chấm';
     return matchesSearch;
   });
 
@@ -99,7 +99,7 @@ export function Grading() {
         </div>
       </div>
 
-      {/* 2. Khu vực Bảng danh sách kèm Tìm kiếm & Lọc */}
+      {/* 2. Khu vực Bảng danh sách kèm Tìm kiếm  & Lọc */}
       <section className="card overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -182,7 +182,7 @@ export function Grading() {
       </section>
 
       {/* 3. Modal Chấm bài chi tiết */}
-      {selected && (
+      {selected  && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50" onClick={() => setSelected(null)}>
           <div className="card w-full max-w-2xl max-h-[90vh] overflow-auto p-6 space-y-5 shadow-2xl animate-scaleIn" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-start border-b border-slate-100 pb-4">
@@ -234,7 +234,7 @@ export function Grading() {
 
             <div className="pt-2">
               <button className="btn-primary w-full py-2.5 flex items-center justify-center gap-2" onClick={confirm} disabled={score === ''}>
-                <Check className="w-4 h-4" /> Xác nhận &amp; gửi kết quả cho học sinh
+                <Check className="w-4 h-4" /> Xác nhận & gửi kết quả cho học sinh
               </button>
             </div>
           </div>

@@ -346,8 +346,8 @@ export function ExamWorkspace({
   const syncPhoneDetectionPauses = useCallback(() => {
     const activeQrSession = mobileQrSessionRef.current;
     const qrStatus = mobileQrStatusRef.current;
-    const expiresAt = activeQrSession && qrStatus !== 'inactive'
-      && Date.parse(activeQrSession.expiresAt) > Date.now()
+    const expiresAt = activeQrSession  && qrStatus !== 'inactive'
+       && Date.parse(activeQrSession.expiresAt) > Date.now()
       ? activeQrSession.expiresAt
       : null;
     phoneDetectionControlsRef.current?.setQrUploadExpiry(expiresAt);
@@ -451,7 +451,7 @@ export function ExamWorkspace({
         setPhoneDetectionEnabled(true);
         syncPhoneDetectionPauses();
       } catch (error) {
-        if (active && !controller.signal.aborted) {
+        if (active  && !controller.signal.aborted) {
           setPhoneCheckNotice(
             `Detector vẫn dừng, chưa xác minh được phản hồi giáo viên: ${
               error instanceof Error ? error.message : 'lỗi không xác định'
@@ -475,13 +475,13 @@ export function ExamWorkspace({
     let active = true;
     const objectCheckFeatureFlag = import.meta.env.VITE_EXAM_OBJECT_CHECK_ENABLED === 'true';
     const objectEpisodeShadowEnabled = import.meta.env.DEV
-      && import.meta.env.VITE_EXAM_OBJECT_EPISODE_SHADOW_ENABLED === 'true'
-      && settings.monitorObjectCheck;
+       && import.meta.env.VITE_EXAM_OBJECT_EPISODE_SHADOW_ENABLED === 'true'
+       && settings.monitorObjectCheck;
     const objectCheckEnabled = objectCheckFeatureFlag
-      && settings.monitorObjectCheck
-      && !objectEpisodeShadowEnabled;
+       && settings.monitorObjectCheck
+       && !objectEpisodeShadowEnabled;
     const objectDetectionEnabled = objectCheckEnabled || objectEpisodeShadowEnabled;
-    if (settings.monitorObjectCheck && !objectCheckFeatureFlag && !objectEpisodeShadowEnabled) {
+    if (settings.monitorObjectCheck  && !objectCheckFeatureFlag  && !objectEpisodeShadowEnabled) {
       setPhoneDetectionStatus('off');
       setPhoneDetectionError(
         'Detector đang tắt. Bật object-check flag cho live mode hoặc VITE_EXAM_OBJECT_EPISODE_SHADOW_ENABLED=true khi chạy Vite development để chỉ đo shadow.',
@@ -490,7 +490,7 @@ export function ExamWorkspace({
       setPhoneDetectionError('');
     }
     setPhoneEpisodeTelemetry(null);
-    if (!settings.monitorTabSwitch && !settings.monitorFace && !settings.monitorSpeech && !objectDetectionEnabled) {
+    if (!settings.monitorTabSwitch  && !settings.monitorFace  && !settings.monitorSpeech  && !objectDetectionEnabled) {
       setBehaviorMonitorStatus('disabled');
       return undefined;
     }
@@ -568,9 +568,9 @@ export function ExamWorkspace({
               if (active) setPhoneCheckNotice(`Backend đã lưu event ${event.eventId} và vẫn đang xử lý; chưa có kết quả Gemini cuối cùng.`);
               return { status: 'server_pending' };
             }
-            if (event.status === 'complete' && event.classification === 'CALCULATOR') {
+            if (event.status === 'complete'  && event.classification === 'CALCULATOR') {
               if (active) setPhoneCheckNotice('Gemini phân loại vật thể là CALCULATOR; ảnh không được lưu và không tạo cảnh báo.');
-            } else if (event.status === 'complete' && event.classification === 'OTHER') {
+            } else if (event.status === 'complete'  && event.classification === 'OTHER') {
               if (active) setPhoneCheckNotice(event.errorCode
                 ? `Gemini phân loại OTHER; ảnh preview tạm thời không khả dụng (${event.errorCode}).`
                 : 'Gemini phân loại OTHER; ảnh chỉ được giữ tạm trong bộ nhớ khi phiên thi còn hoạt động.');
@@ -579,7 +579,7 @@ export function ExamWorkspace({
             } else {
               if (active) setPhoneCheckNotice(`Không thể phân loại box (${event.errorCode ?? 'UNKNOWN'}); không có kết luận nào được tạo.`);
             }
-            if (event.status === 'complete' && event.classification) {
+            if (event.status === 'complete'  && event.classification) {
               if (active) recordPhoneClassification(event);
               return { status: 'complete', classification: event.classification };
             }
@@ -678,7 +678,7 @@ export function ExamWorkspace({
   }, [language, recordPhoneClassification, sessionId, settings.monitorFace, settings.monitorObjectCheck, settings.monitorSpeech, settings.monitorTabSwitch, stream, syncPhoneDetectionPauses]);
 
   const setPhonePrototypeEnabled = (enabled: boolean) => {
-    if (enabled && (
+    if (enabled  && (
       phoneReviewPauseRef.current || phoneReviewPauseStorageErrorRef.current
     )) return;
     phoneDetectionEnabledRef.current = enabled;
@@ -787,7 +787,7 @@ export function ExamWorkspace({
 
   const submitExam = useCallback(async (submitReason = 'Học sinh chủ động nộp bài') => {
     if (submitted.current || submissionInProgress.current) return;
-    if (!settings.allowEarlySubmit && secondsLeft > 0) {
+    if (!settings.allowEarlySubmit  && secondsLeft > 0) {
       setSubmissionError('Phòng thi chỉ cho phép nộp bài khi hết thời gian.');
       return;
     }
@@ -868,7 +868,7 @@ export function ExamWorkspace({
   }, [stream]);
 
   useEffect(() => {
-    if (cameraVideoRef.current && cameraStreamRef.current) {
+    if (cameraVideoRef.current  && cameraStreamRef.current) {
       cameraVideoRef.current.srcObject = cameraStreamRef.current;
     }
   }, [cameraQuestionId]);
@@ -935,7 +935,7 @@ export function ExamWorkspace({
       } catch (error: unknown) {
         if (!active || terminal) return;
         if (error instanceof SchoolApiError
-          && (error.status === 410 || error.code === 'SCHOOL_MOBILE_UPLOAD_SESSION_EXPIRED')) {
+           && (error.status === 410 || error.code === 'SCHOOL_MOBILE_UPLOAD_SESSION_EXPIRED')) {
           finishQrSession(true);
           return;
         }
@@ -1029,7 +1029,7 @@ export function ExamWorkspace({
       });
     };
     const handleVisibility = () => {
-      if (document.hidden && !filePickerOpen.current) {
+      if (document.hidden  && !filePickerOpen.current) {
         recordOffscreenEvent('Chuyển sang tab hoặc ứng dụng khác', 'tab-hidden');
       }
     };
@@ -1064,8 +1064,8 @@ export function ExamWorkspace({
     };
     const handleShortcut = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
-      if ((event.ctrlKey || event.metaKey) && ['a', 'c', 'v', 'x'].includes(key)) event.preventDefault();
-      if ((event.shiftKey && key === 'insert') || (event.ctrlKey && key === 'insert') || key === 'contextmenu') event.preventDefault();
+      if ((event.ctrlKey || event.metaKey)  && ['a', 'c', 'v', 'x'].includes(key)) event.preventDefault();
+      if ((event.shiftKey  && key === 'insert') || (event.ctrlKey  && key === 'insert') || key === 'contextmenu') event.preventDefault();
     };
     document.addEventListener('visibilitychange', handleVisibility);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
@@ -1222,7 +1222,7 @@ export function ExamWorkspace({
       setMobileQrError('');
     } catch (error: unknown) {
       if (error instanceof SchoolApiError
-        && (error.status === 410 || error.code === 'SCHOOL_MOBILE_UPLOAD_SESSION_EXPIRED')) {
+         && (error.status === 410 || error.code === 'SCHOOL_MOBILE_UPLOAD_SESSION_EXPIRED')) {
         mobileUploadTokensRef.current.delete(mobileQrSession.token);
         updateMobileQrSession(null, 'inactive');
         setMobileQrError('');
@@ -1265,10 +1265,10 @@ export function ExamWorkspace({
         body: JSON.stringify({ text: answer }),
       });
       const result: unknown = await response.json();
-      const payload = result && typeof result === 'object' && !Array.isArray(result)
+      const payload = result  && typeof result === 'object'  && !Array.isArray(result)
         ? result as Record<string, unknown>
         : {};
-      const data = payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      const data = payload.data  && typeof payload.data === 'object'  && !Array.isArray(payload.data)
         ? payload.data as Record<string, unknown>
         : {};
       if (!response.ok || payload.success !== true
@@ -1311,7 +1311,7 @@ export function ExamWorkspace({
         </button>
       </header>
 
-      {!isFullscreen && (
+      {!isFullscreen  && (
         <div role="status" className="flex shrink-0 items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900">
           <AlertTriangle className="h-4 w-4 shrink-0" /> {t(language, 'examWorkspace.notFullscreen')}
         </div>
@@ -1336,7 +1336,7 @@ export function ExamWorkspace({
             ? behaviorMonitorStatus === 'active' ? t(language, 'examWorkspace.monitoring') : behaviorMonitorStatus === 'error' ? t(language, 'examWorkspace.monitorError') : t(language, 'examWorkspace.monitorStarting')
             : t(language, 'examWorkspace.monitorDisabled')}
         </span>
-        {settings.monitorObjectCheck && (
+        {settings.monitorObjectCheck  && (
           <span>
             Vật thể: {phoneReviewPause.eventId || phoneReviewPause.storageError ? 'tạm dừng chờ giáo viên'
               : phoneDetectionStatus === 'active' ? 'đang giám sát'
@@ -1346,9 +1346,9 @@ export function ExamWorkspace({
                     : phoneDetectionStatus === 'error' ? 'không khả dụng' : 'đang tắt'}
           </span>
         )}
-        {behaviorMonitorStatus === 'disabled' && <span>{t(language, 'examWorkspace.monitorDisabledHint')}</span>}
+        {behaviorMonitorStatus === 'disabled'  && <span>{t(language, 'examWorkspace.monitorDisabledHint')}</span>}
       </div>
-      {settings.monitorObjectCheck && (
+      {settings.monitorObjectCheck  && (
         <section aria-label="Kiểm tra vật thể nghi vấn" className="shrink-0 border-b border-violet-200 bg-violet-50 px-4 py-2 text-xs text-violet-950">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {import.meta.env.DEV ? (
@@ -1372,7 +1372,7 @@ export function ExamWorkspace({
                       : phoneDetectionStatus === 'paused-camera' ? 'Tạm dừng khi chụp ảnh'
                         : 'Lỗi'}
             </span>
-            {phoneDetectionConfidence !== null && phoneDetectionStatus === 'active' && (
+            {phoneDetectionConfidence !== null  && phoneDetectionStatus === 'active'  && (
               <span className="font-semibold">
                 Confidence của box ({Math.round(phoneDetectionConfidence * 100)}%)
               </span>
@@ -1384,20 +1384,20 @@ export function ExamWorkspace({
               {' · '}Backend: {phoneDetectionMetrics.backend ?? '—'}
             </span>
           </div>
-          {(phoneReviewPause.eventId || phoneReviewPause.storageError) && (
+          {(phoneReviewPause.eventId || phoneReviewPause.storageError)  && (
             <div role="alert" aria-live="assertive" className="mt-2 rounded-lg border-2 border-red-500 bg-red-700 p-3 font-semibold text-white">
               <p>Detector đã dừng sau hai kết quả PHONE liên tiếp.</p>
               <p className="mt-1 text-xs font-medium">
                 Chỉ tiếp tục sau khi giáo viên xác nhận trên Exam Monitor. Không có phản hồi thì detector vẫn dừng.
               </p>
-              {phoneReviewPause.storageError && (
+              {phoneReviewPause.storageError  && (
                 <p className="mt-1 text-xs">Không thể lưu trạng thái chờ xác nhận: {phoneReviewPause.storageError}</p>
               )}
             </div>
           )}
-          {phoneDetectionError && <p role="alert" className="mt-1 text-rose-800">{phoneDetectionError}</p>}
-          {phoneCheckNotice && <p role="status" aria-live="polite" className="mt-1">{phoneCheckNotice}</p>}
-          {import.meta.env.DEV && phoneDetectionDebug && (
+          {phoneDetectionError  && <p role="alert" className="mt-1 text-rose-800">{phoneDetectionError}</p>}
+          {phoneCheckNotice  && <p role="status" aria-live="polite" className="mt-1">{phoneCheckNotice}</p>}
+          {import.meta.env.DEV  && phoneDetectionDebug  && (
             <div className="mt-2 max-h-36 overflow-y-auto rounded border border-violet-200 bg-white/80 p-2 font-mono text-[11px] leading-5">
               <div className="flex items-start justify-between gap-2">
                 <p>
@@ -1418,7 +1418,7 @@ export function ExamWorkspace({
                 {' · '}cell phone candidates: {phoneDetectionDebug.predictionCount}
                 {' · '}reason: {phoneDetectionDebugReasonLabels[phoneDetectionDebug.exclusionReason]}
               </p>
-              {phoneEpisodeTelemetry && (
+              {phoneEpisodeTelemetry  && (
                 <section aria-label="Object episode telemetry" className="my-1 rounded border border-amber-300 bg-amber-50 p-2 text-amber-950">
                   <p className="font-bold">
                     {phoneDetectionDebug.exclusionReason === 'shadow-only'
@@ -1498,22 +1498,22 @@ export function ExamWorkspace({
                     {' · '}bbox {prediction.bbox ? `[${prediction.bbox.map((value) => value.toFixed(0)).join(', ')}]` : 'missing'}
                     {' · '}{prediction.boundingBoxValid ? 'box OK' : 'box invalid'}
                     {phoneDetectionDebug.associations?.find((item) => item.sourceIndex === prediction.sourceIndex)
-                      && ` · ${phoneDetectionDebug.associations.find((item) => item.sourceIndex === prediction.sourceIndex)?.status}`}
+                       && ` · ${phoneDetectionDebug.associations.find((item) => item.sourceIndex === prediction.sourceIndex)?.status}`}
                   </p>
                 ))}
             </div>
           )}
-          {phoneDetectionCopyStatus && <p role="status" className="mt-1 text-violet-800">{phoneDetectionCopyStatus}</p>}
+          {phoneDetectionCopyStatus  && <p role="status" className="mt-1 text-violet-800">{phoneDetectionCopyStatus}</p>}
         </section>
       )}
-      {behaviorWarnings.length > 0 && (
+      {behaviorWarnings.length > 0  && (
         <section role="status" aria-live="polite" className="max-h-28 shrink-0 overflow-y-auto border-b border-amber-400 bg-amber-50 px-4 py-2 text-xs text-amber-950">
           <p className="font-bold">{t(language, 'examWorkspace.signalsRecorded')}</p>
           <ul className="mt-1 space-y-0.5">
             {behaviorWarnings.map((warning) => (
               <li key={warning.id}>
                 {warning.message}
-                {warning.durationSeconds > 0 && ` - ${warning.durationSeconds.toFixed(1)} ${t(language, 'examWorkspace.seconds')}`}
+                {warning.durationSeconds > 0  && ` - ${warning.durationSeconds.toFixed(1)} ${t(language, 'examWorkspace.seconds')}`}
                 {' - '}
                 {new Intl.DateTimeFormat(studentLocale(language), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(warning.timestamp))}
               </li>
@@ -1521,7 +1521,7 @@ export function ExamWorkspace({
           </ul>
         </section>
       )}
-      {securityAlert && (
+      {securityAlert  && (
         <div className="fixed inset-0 z-[2147483001] flex h-dvh w-screen items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]" role="presentation">
           <section role="alertdialog" aria-modal="true" aria-labelledby="exam-security-alert-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
@@ -1533,7 +1533,7 @@ export function ExamWorkspace({
           </section>
         </div>
       )}
-      {cameraQuestionId !== null && (
+      {cameraQuestionId !== null  && (
         <div className="fixed inset-0 z-[2147483002] flex items-center justify-center bg-slate-950/75 p-4">
           <section role="dialog" aria-modal="true" aria-label={t(language, 'examWorkspace.webcamCapture')} className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
@@ -1549,7 +1549,7 @@ export function ExamWorkspace({
             </header>
             <div className="space-y-3 p-4">
               <video ref={cameraVideoRef} autoPlay playsInline muted className="max-h-[60vh] w-full rounded-xl bg-slate-950 object-contain" />
-              {cameraError && <p role="alert" className="text-sm text-rose-700">{cameraError}</p>}
+              {cameraError  && <p role="alert" className="text-sm text-rose-700">{cameraError}</p>}
               <button
                 type="button"
                 onClick={() => void captureWebcamImage()}
@@ -1562,7 +1562,7 @@ export function ExamWorkspace({
           </section>
         </div>
       )}
-      {mobileQrSession && (
+      {mobileQrSession  && (
         <div className="fixed inset-0 z-[2147483002] flex items-center justify-center bg-slate-950/75 p-4">
           <section role="dialog" aria-modal="true" aria-label={t(language, 'examWorkspace.phoneCapture')} className="w-full max-w-md rounded-2xl bg-white p-5 text-center shadow-2xl">
             <div className="flex items-center justify-between gap-3 text-left">
@@ -1591,14 +1591,14 @@ export function ExamWorkspace({
             <p className="mt-1 text-xs text-slate-500">
               {t(language, 'examWorkspace.qrExpires', { time: new Intl.DateTimeFormat(studentLocale(language), { hour: '2-digit', minute: '2-digit' }).format(new Date(mobileQrSession.expiresAt)) })}
             </p>
-            {mobileQrError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{mobileQrError}</p>}
+            {mobileQrError  && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{mobileQrError}</p>}
             <button type="button" onClick={() => void closeMobileQr()} className="mt-4 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
               {t(language, 'examWorkspace.cancelQr')}
             </button>
           </section>
         </div>
       )}
-      {selectedEssayImage?.dataUrl && (
+      {selectedEssayImage?.dataUrl  && (
         <div
           className="fixed inset-0 z-[2147483002] flex items-center justify-center bg-slate-950/75 p-4"
           role="presentation"
@@ -1639,7 +1639,7 @@ export function ExamWorkspace({
           </div>
 
           {(questionLayout === 'vertical' ? attemptQuestions : [attemptQuestions[currentIndex]]).map((item) => {
-            const answerState = item.kind === 'true-false' && answers[item.id]
+            const answerState = item.kind === 'true-false'  && answers[item.id]
               ? JSON.parse(answers[item.id]) as Record<number, string>
               : {};
             const firstInSection = item.displayNumber === 1;
@@ -1649,12 +1649,12 @@ export function ExamWorkspace({
             const questionsInSection = attemptQuestions.filter((question) => question.sectionId === item.sectionId);
             const firstQuestionPoints = questionsInSection[0]?.points;
             const hasSameQuestionPoints = questionsInSection.every((question) => question.points === firstQuestionPoints);
-            const sectionPointLabel = hasSameQuestionPoints && item.kind !== 'true-false'
+            const sectionPointLabel = hasSameQuestionPoints  && item.kind !== 'true-false'
               ? t(language, 'examWorkspace.pointsPerQuestion', { points: formatPoints(firstQuestionPoints ?? 0) })
               : t(language, 'examWorkspace.sectionPoints', { points: formatPoints(sectionPoints) });
             return (
               <article id={`exam-question-${item.id}`} key={item.id} className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                {firstInSection && (
+                {firstInSection  && (
                   <header className="mb-5 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
                     <h2 className="font-extrabold tracking-tight text-slate-900">{item.sectionTitle} <span className="whitespace-nowrap">({formatPoints(sectionPoints)} {t(language, 'examWorkspace.points')})</span></h2>
                     <p className="mt-2 text-sm leading-6 text-slate-800">
@@ -1670,7 +1670,7 @@ export function ExamWorkspace({
                 </div>
 
                 <h3 className="mb-5 text-lg font-semibold leading-8 text-slate-900 sm:text-xl"><MathText text={item.prompt} enableGfm /></h3>
-                {item.illustration && (
+                {item.illustration  && (
                   <img
                     src={item.illustration.dataUrl}
                     alt={item.illustration.alt}
@@ -1678,7 +1678,7 @@ export function ExamWorkspace({
                   />
                 )}
 
-                {item.kind === 'choice' && (
+                {item.kind === 'choice'  && (
                   <div className="grid gap-3">
                     {item.options?.map((option, index) => {
                       const selected = answers[item.id] === String(index);
@@ -1686,14 +1686,14 @@ export function ExamWorkspace({
                         <button key={option} type="button" onClick={() => setAnswer(item.id, String(index))} className={`flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition ${selected ? 'border-blue-400 bg-blue-50 text-blue-900 ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'}`}>
                           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${selected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-slate-600'}`}>{String.fromCharCode(65 + index)}</span>
                           <MathText text={option} className="flex-1" enableGfm />
-                          {selected && <Check className="h-5 w-5 text-blue-700" />}
+                          {selected  && <Check className="h-5 w-5 text-blue-700" />}
                         </button>
                       );
                     })}
                   </div>
                 )}
 
-                {item.kind === 'true-false' && (
+                {item.kind === 'true-false'  && (
                   <div className="space-y-3">
                     {item.statements?.map((statement, index) => (
                       <div key={statement} className="grid gap-3 rounded-xl border border-slate-100 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -1708,7 +1708,7 @@ export function ExamWorkspace({
                   </div>
                 )}
 
-                {item.kind === 'short' && (
+                {item.kind === 'short'  && (
                   <div>
                     <label className="block">
                       <span className="text-sm font-medium text-slate-700">{t(language, 'examWorkspace.shortAnswer')}</span>
@@ -1722,7 +1722,7 @@ export function ExamWorkspace({
                   </div>
                 )}
 
-                {item.kind === 'essay' && (
+                {item.kind === 'essay'  && (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-500">{t(language, 'examWorkspace.essayHint')}</p>
                     <div
@@ -1740,7 +1740,7 @@ export function ExamWorkspace({
                       }}
                     >
                       <span className="text-sm font-medium text-slate-700">{t(language, 'examWorkspace.yourWork')}</span>
-                      {answers[item.id]?.trim() && !editingEssay[item.id] ? (
+                      {answers[item.id]?.trim()  && !editingEssay[item.id] ? (
                         <button
                           type="button"
                           onClick={() => setEditingEssay((current) => ({ ...current, [item.id]: true }))}
@@ -1806,8 +1806,8 @@ export function ExamWorkspace({
                       <Sparkles className="h-4 w-4" />
                       {formattingQuestionId === item.id ? t(language, 'examWorkspace.normalizeLoading') : t(language, 'examWorkspace.normalize')}
                     </button>
-                    {formatErrors[item.id] && <p role="alert" className="text-sm text-rose-700">{formatErrors[item.id]}</p>}
-                    {!essayImages[item.id]?.length && (
+                    {formatErrors[item.id]  && <p role="alert" className="text-sm text-rose-700">{formatErrors[item.id]}</p>}
+                    {!essayImages[item.id]?.length  && (
                       <>
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -1831,12 +1831,12 @@ export function ExamWorkspace({
                         <p className="text-xs text-slate-500">{t(language, 'examWorkspace.imageLimit')}</p>
                       </>
                     )}
-                    {imageStatus[item.id] && <p role="status" className="text-sm text-blue-700">{imageStatus[item.id]}</p>}
+                    {imageStatus[item.id]  && <p role="status" className="text-sm text-blue-700">{imageStatus[item.id]}</p>}
                   </div>
                   </div>
                 )}
 
-                {questionLayout === 'horizontal' && (
+                {questionLayout === 'horizontal'  && (
                   <footer className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
                     <button type="button" disabled={currentIndex === 0 || !settings.allowBackNavigation} onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40">
                       <ArrowLeft className="h-4 w-4" /> {t(language, 'examWorkspace.previous')}
@@ -1863,7 +1863,7 @@ export function ExamWorkspace({
             </div>
             <div className="mt-3 grid grid-cols-6 gap-1.5">
               {attemptQuestions.map((item, index) => (
-                <button key={item.id} type="button" disabled={!settings.allowBackNavigation && index < currentIndex} onClick={() => {
+                <button key={item.id} type="button" disabled={!settings.allowBackNavigation  && index < currentIndex} onClick={() => {
                   setCurrentIndex(index);
                   if (questionLayout === 'vertical') document.getElementById(`exam-question-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }} aria-label={t(language, 'examWorkspace.goToQuestion', { section: item.sectionTitle, number: item.displayNumber })} aria-current={currentIndex === index ? 'step' : undefined} className={`flex aspect-square items-center justify-center rounded-md text-xs font-bold transition ${currentIndex === index ? 'bg-blue-600 text-white ring-2 ring-blue-200' : answeredQuestions.has(item.id) ? 'bg-emerald-500 text-white hover:bg-emerald-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
@@ -1873,7 +1873,7 @@ export function ExamWorkspace({
             </div>
           </section>
 
-          {settings.requireCamera && (
+          {settings.requireCamera  && (
             <section className="overflow-hidden rounded-xl border border-slate-200">
               <div className="flex items-center justify-between px-3 py-2">
                 <h2 className="text-xs font-bold text-slate-800">Webcam</h2>
@@ -1883,17 +1883,17 @@ export function ExamWorkspace({
               <p className="px-3 py-2 text-[0.625rem] text-slate-500">{t(language, 'examWorkspace.videoLocalOnly')}</p>
             </section>
           )}
-          {settings.requireMicrophone && (
+          {settings.requireMicrophone  && (
             <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
               <Mic className="h-4 w-4 text-emerald-700" /> {t(language, 'examWorkspace.microphoneChecked')}
             </div>
           )}
 
-          <button type="button" onClick={() => setConfirmSubmit(true)} disabled={!settings.allowEarlySubmit && secondsLeft > 0} data-guide-target={settings.allowEarlySubmit || secondsLeft <= 0 ? 'student-exam-submit' : undefined} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => setConfirmSubmit(true)} disabled={!settings.allowEarlySubmit  && secondsLeft > 0} data-guide-target={settings.allowEarlySubmit || secondsLeft <= 0 ? 'student-exam-submit' : undefined} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
             <Send className="h-4 w-4" /> {t(language, 'examWorkspace.submit')}
           </button>
-          {!settings.allowEarlySubmit && secondsLeft > 0 && <p className="text-xs text-slate-500">{t(language, 'examWorkspace.submitAtEndOnly')}</p>}
-          {submissionError && (
+          {!settings.allowEarlySubmit  && secondsLeft > 0  && <p className="text-xs text-slate-500">{t(language, 'examWorkspace.submitAtEndOnly')}</p>}
+          {submissionError  && (
             <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-800">
               <p>{submissionError}</p>
               <button type="button" onClick={() => void submitExam('Nộp lại bài thi')} className="mt-2 font-bold underline">{t(language, 'examWorkspace.retrySave')}</button>
@@ -1902,22 +1902,22 @@ export function ExamWorkspace({
         </aside>
       </div>
 
-      {confirmSubmit && (
+      {confirmSubmit  && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-4">
           <section role="dialog" aria-modal="true" aria-labelledby="submit-exam-title" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><AlertTriangle className="h-5 w-5" /></span>
             <h2 id="submit-exam-title" className="mt-3 text-lg font-bold text-slate-900">{t(language, 'examWorkspace.confirmSubmit')}</h2>
             <p className="mt-1 text-sm leading-6 text-slate-600">{t(language, 'examWorkspace.submitConfirmation', { answered: answeredCount, total: questions.length })}</p>
-            {isSubmitting && <p role="status" className="mt-2 text-sm text-blue-700">{t(language, 'examWorkspace.saving')}</p>}
-            {!settings.allowEarlySubmit && secondsLeft > 0 && <p className="mt-2 text-sm text-amber-800">{t(language, 'examWorkspace.submitAtEndTeacher')}</p>}
+            {isSubmitting  && <p role="status" className="mt-2 text-sm text-blue-700">{t(language, 'examWorkspace.saving')}</p>}
+            {!settings.allowEarlySubmit  && secondsLeft > 0  && <p className="mt-2 text-sm text-amber-800">{t(language, 'examWorkspace.submitAtEndTeacher')}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmSubmit(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">{t(language, 'examWorkspace.continue')}</button>
-              <button type="button" disabled={isSubmitting || (!settings.allowEarlySubmit && secondsLeft > 0)} onClick={() => void submitExam()} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? t(language, 'examWorkspace.savingShort') : t(language, 'examWorkspace.submit')}</button>
+              <button type="button" disabled={isSubmitting || (!settings.allowEarlySubmit  && secondsLeft > 0)} onClick={() => void submitExam()} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? t(language, 'examWorkspace.savingShort') : t(language, 'examWorkspace.submit')}</button>
             </div>
           </section>
         </div>
       )}
-      {examTerminated && (
+      {examTerminated  && (
         <div className="fixed inset-0 z-[2147483003] flex items-center justify-center bg-slate-950/80 p-4">
           <section
             role="alertdialog"

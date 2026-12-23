@@ -47,10 +47,10 @@ export function AdminDashboard({ page, schoolId, onSchoolIdChange, onNavigate, c
 
   useEffect(() => {
     if (!needsSchool || schoolsResource.loading || schoolsResource.error) return;
-    if (schools.length && !schools.some((school) => school.id === schoolId)) {
+    if (schools.length  && !schools.some((school) => school.id === schoolId)) {
       onSchoolIdChange(schools[0].id);
     }
-    if (!schools.length && schoolId) onSchoolIdChange('');
+    if (!schools.length  && schoolId) onSchoolIdChange('');
   }, [needsSchool, schools, schoolsResource.error, schoolsResource.loading, schoolId, onSchoolIdChange]);
 
   const pageContent = (() => {
@@ -71,11 +71,11 @@ export function AdminDashboard({ page, schoolId, onSchoolIdChange, onNavigate, c
 
   return (
     <div className="mx-auto w-full max-w-[1480px] space-y-5 pb-8">
-      {needsSchool && schools.length > 1 && <div className="flex flex-wrap items-center justify-end gap-2"><label className="text-xs font-medium text-slate-600">Trường<select value={schoolId} onChange={(event) => onSchoolIdChange(event.target.value)} className="input-field ml-2 w-auto min-w-52">{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label></div>}
-      {needsSchool && schoolsResource.error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{schoolsResource.error}</p>}
-      {needsSchool && schoolsResource.loading && <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500">Đang tải phạm vi trường học...</p>}
-      {needsSchool && !schoolsResource.loading && !schoolsResource.error && !schools.length && <p className="rounded-lg border border-slate-200 bg-white px-3 py-5 text-center text-sm text-slate-500">Tài khoản quản trị chưa có trường học đang hoạt động trong phạm vi truy cập.</p>}
-      {isPrototypePage && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2.5 text-xs text-blue-900"><span className="inline-flex items-center gap-2 font-medium"><Eye className="h-4 w-4" />Prototype · Các thao tác chưa kết nối nghiệp vụ thật</span><span className="text-blue-700">Dữ liệu minh họa</span></div>}
+      {needsSchool  && schools.length > 1  && <div className="flex flex-wrap items-center justify-end gap-2"><label className="text-xs font-medium text-slate-600">Trường<select value={schoolId} onChange={(event) => onSchoolIdChange(event.target.value)} className="input-field ml-2 w-auto min-w-52">{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label></div>}
+      {needsSchool  && schoolsResource.error  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{schoolsResource.error}</p>}
+      {needsSchool  && schoolsResource.loading  && <p className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500">Đang tải phạm vi trường học...</p>}
+      {needsSchool  && !schoolsResource.loading  && !schoolsResource.error  && !schools.length  && <p className="rounded-lg border border-slate-200 bg-white px-3 py-5 text-center text-sm text-slate-500">Tài khoản quản trị chưa có trường học đang hoạt động trong phạm vi truy cập.</p>}
+      {isPrototypePage  && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2.5 text-xs text-blue-900"><span className="inline-flex items-center gap-2 font-medium"><Eye className="h-4 w-4" />Prototype · Các thao tác chưa kết nối nghiệp vụ thật</span><span className="text-blue-700">Dữ liệu minh họa</span></div>}
       {pageContent}
     </div>
   );

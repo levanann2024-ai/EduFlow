@@ -82,7 +82,7 @@ async function resolveSchoolId(queryable, auth, schoolId) {
     throw serviceError(403, 'ADMIN_FORBIDDEN', 'Bạn không có quyền quản lý dữ liệu trường học.');
   }
   const id = requireUuid(schoolId, 'Trường học');
-  if (auth.adminScope === 'school' && !auth.schoolIds?.includes(id)) {
+  if (auth.adminScope === 'school'  && !auth.schoolIds?.includes(id)) {
     throw serviceError(404, 'ADMIN_SCHOOL_NOT_FOUND', 'Không tìm thấy trường học.');
   }
   const result = await queryable.query(
@@ -105,7 +105,7 @@ async function requireYear(queryable, schoolId, yearId, { allowClosed = false, l
   );
   const year = result.rows[0];
   if (!year) throw serviceError(404, 'ADMIN_YEAR_NOT_FOUND', 'Không tìm thấy năm học.');
-  if (!allowClosed && year.status === 'closed') {
+  if (!allowClosed  && year.status === 'closed') {
     throw serviceError(409, 'ADMIN_YEAR_CLOSED', 'Không thể thay đổi dữ liệu của năm học đã đóng.');
   }
   return year;
@@ -281,7 +281,7 @@ function createAdminSchoolService(
       const schoolId = await resolveSchoolId(client, auth, requestedSchoolId);
       await client.query(`SELECT id FROM schools WHERE id = $1 FOR UPDATE`, [schoolId]);
       const currentYear = await requireYear(client, schoolId, id, { allowClosed: true, lock: true });
-      if (currentYear.status === 'closed' && status !== 'closed') {
+      if (currentYear.status === 'closed'  && status !== 'closed') {
         throw serviceError(409, 'ADMIN_YEAR_CLOSED', 'Không thể mở lại năm học đã đóng.');
       }
       if (status === 'closed' || status === 'legacy') {
@@ -355,7 +355,7 @@ function createAdminSchoolService(
     const schoolId = await resolveSchoolId(pool, auth, requestedSchoolId);
     const yearId = optionalUuid(filters.yearId, 'Năm học');
     const grade = filters.grade ? requireText(filters.grade, 'Khối lớp', 2) : null;
-    if (grade && !['10', '11', '12'].includes(grade)) {
+    if (grade  && !['10', '11', '12'].includes(grade)) {
       throw serviceError(400, 'ADMIN_INVALID_INPUT', 'Khối lớp chỉ được là 10, 11 hoặc 12.');
     }
     const query = typeof filters.q === 'string' ? filters.q.trim().slice(0, 100) : '';

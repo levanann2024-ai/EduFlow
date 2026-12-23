@@ -44,7 +44,7 @@ function validDate(value: string | null | undefined): number | null {
 }
 
 function isWithin(timestamp: number | null, now: number, days: number) {
-  return timestamp !== null && timestamp <= now && timestamp >= now - days * 24 * 60 * 60 * 1000;
+  return timestamp !== null  && timestamp <= now  && timestamp >= now - days * 24 * 60 * 60 * 1000;
 }
 
 function currentSemester(now: Date) {
@@ -67,11 +67,11 @@ function assignmentNotifications(
   for (const assignment of assignments) {
     const createdAt = validDate(assignment.createdAt);
     const dueAt = validDate(assignment.dueAt);
-    const dueSoon = dueAt !== null && dueAt >= now && dueAt <= now + 72 * 60 * 60 * 1000;
+    const dueSoon = dueAt !== null  && dueAt >= now  && dueAt <= now + 72 * 60 * 60 * 1000;
     if (
       createdAt !== null
-      && isWithin(createdAt, now, 7)
-      && (!dueSoon || assignment.submittedAt !== null)
+       && isWithin(createdAt, now, 7)
+       && (!dueSoon || assignment.submittedAt !== null)
     ) {
       items.push({
         id: `student:assignment:new:${assignment.id}`,
@@ -88,7 +88,7 @@ function assignmentNotifications(
 
     if (
       assignment.submittedAt === null
-      && dueSoon
+       && dueSoon
     ) {
       items.push({
         id: `student:assignment:due:${assignment.id}`,
@@ -108,7 +108,7 @@ function assignmentNotifications(
 
 function studentResultNotifications(results: StudentExamResult[], now: number, language: AppLanguage) {
   return results
-    .filter((result) => !result.grade.isRead && isWithin(validDate(result.grade.gradedAt), now, 30))
+    .filter((result) => !result.grade.isRead  && isWithin(validDate(result.grade.gradedAt), now, 30))
     .map((result) => ({
       id: `student:exam-result:${result.sessionId}:${result.grade.gradedAt ?? ''}`,
       kind: 'grade' as const,
@@ -124,7 +124,7 @@ function studentResultNotifications(results: StudentExamResult[], now: number, l
 
 function studentAppealNotifications(appeals: ExamAppeal[], now: number, language: AppLanguage) {
   return appeals
-    .filter((appeal) => appeal.status !== 'pending' && isWithin(validDate(appeal.reviewedAt), now, 30))
+    .filter((appeal) => appeal.status !== 'pending'  && isWithin(validDate(appeal.reviewedAt), now, 30))
     .map((appeal) => ({
       id: `student:appeal:${appeal.id}:${appeal.reviewedAt ?? ''}`,
       kind: 'appeal' as const,
@@ -143,10 +143,10 @@ function studentExamNotifications(rooms: StudentExamRoom[], now: number, languag
     .filter((room) => {
       const startsAt = validDate(room.startsAt);
       return room.status === 'scheduled'
-        && !room.hasSubmitted
-        && startsAt !== null
-        && startsAt >= now
-        && startsAt <= now + 7 * 24 * 60 * 60 * 1000;
+         && !room.hasSubmitted
+         && startsAt !== null
+         && startsAt >= now
+         && startsAt <= now + 7 * 24 * 60 * 60 * 1000;
     })
     .map((room) => ({
       id: `student:exam:${room.id}:${room.startsAt}`,
@@ -161,7 +161,7 @@ function studentExamNotifications(rooms: StudentExamRoom[], now: number, languag
 
 function teacherAppealNotifications(appeals: ExamAppeal[], now: number, language: AppLanguage) {
   return appeals
-    .filter((appeal) => appeal.status === 'pending' && isWithin(validDate(appeal.createdAt), now, 30))
+    .filter((appeal) => appeal.status === 'pending'  && isWithin(validDate(appeal.createdAt), now, 30))
     .map((appeal) => ({
       id: `teacher:appeal:${appeal.id}`,
       kind: 'appeal' as const,
@@ -178,9 +178,9 @@ function teacherExamNotifications(rooms: ExamRoomRecord[], now: number, language
     .filter((room) => {
       const startsAt = validDate(room.startsAt);
       return room.status === 'scheduled'
-        && startsAt !== null
-        && startsAt >= now
-        && startsAt <= now + 7 * 24 * 60 * 60 * 1000;
+         && startsAt !== null
+         && startsAt >= now
+         && startsAt <= now + 7 * 24 * 60 * 60 * 1000;
     })
     .map((room) => ({
       id: `teacher:exam:${room.id}:${room.startsAt}`,
@@ -333,5 +333,5 @@ export async function markNotificationsRead(ids: string[]) {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  return value !== null  && typeof value === 'object'  && !Array.isArray(value);
 }

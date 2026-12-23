@@ -93,7 +93,7 @@ export function TeacherClassAssignments({
 
   return (
     <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-      {error && (
+      {error  && (
         <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           {error}
           <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="ml-2 font-semibold underline">Thử tải lại</button>
@@ -102,7 +102,7 @@ export function TeacherClassAssignments({
 
       {loading ? (
         <p role="status" className="py-6 text-center text-sm text-slate-500">Đang tải bài tập...</p>
-      ) : !error && assignments.length === 0 ? (
+      ) : !error  && assignments.length === 0 ? (
         <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Chưa có bài tập nào được giao cho lớp.</p>
       ) : !error ? (
         <div data-guide-target="teacher-class-assignments-list" data-guide-large-target className="divide-y divide-slate-100">
@@ -139,7 +139,7 @@ export function TeacherClassAssignments({
                   </button>
                 </div>
               </div>
-              {checkingAssignmentId === assignment.id && (
+              {checkingAssignmentId === assignment.id  && (
                 <div
                   id={`assignment-submissions-${assignment.id}`}
                   data-guide-target="teacher-class-submission-status"
@@ -179,7 +179,7 @@ export function TeacherClassAssignments({
                                   <li
                                     key={student.studentId}
                                     className={`flex min-h-10 items-center gap-2 rounded-lg px-2 py-2 text-sm ${
-                                      submitted && student.score !== null ? scoreColor(student.score) : 'text-slate-700'
+                                      submitted  && student.score !== null ? scoreColor(student.score) : 'text-slate-700'
                                     }`}
                                   >
                                     {submitted
@@ -187,13 +187,13 @@ export function TeacherClassAssignments({
                                       : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
                                     <span className="min-w-0 flex-1">
                                       <span className="block truncate">{student.studentName}</span>
-                                      {student.submittedAt && (
+                                      {student.submittedAt  && (
                                         <span className="block text-xs text-slate-500">
                                           Nộp lúc {new Date(student.submittedAt).toLocaleString('vi-VN')}
                                         </span>
                                       )}
                                     </span>
-                                    {submitted && student.score !== null && (
+                                    {submitted  && student.score !== null  && (
                                       <span className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-2 py-1 text-center ${scoreColor(student.score)}`}>
                                         <span className="text-xl font-extrabold leading-none">{student.score}</span>
                                         <span className="text-[0.625rem] font-semibold leading-none">/10</span>

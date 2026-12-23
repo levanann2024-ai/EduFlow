@@ -51,6 +51,6 @@ export interface TextbookMetadataRecord {
 
 export type TextbookMetadataConfirmation = Record<TextbookMetadataField, boolean>;
 
-export type TextbookMetadataSubmission = Record<TextbookMetadataField, string> & {
+export type TextbookMetadataSubmission = Record<TextbookMetadataField, string>  & {
   confirmedFields: TextbookMetadataConfirmation;
 };

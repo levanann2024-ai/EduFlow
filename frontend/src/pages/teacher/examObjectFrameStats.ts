@@ -44,9 +44,9 @@ export function getObjectCheckFrameStats(events: ExamObjectFrameEvent[]) {
     if (event.errorCode === 'OBJECT_CHECK_CROP_FAILED') {
       stats.crop_failed += 1;
     } else if (event.status === 'complete') stats.gemini_succeeded += 1;
-    else if (event.status === 'failed' && event.errorCode?.startsWith('GEMINI')) stats.gemini_failed += 1;
+    else if (event.status === 'failed'  && event.errorCode?.startsWith('GEMINI')) stats.gemini_failed += 1;
     else if (event.status === 'failed') stats.processing_failed += 1;
-    else if (event.bbox.queuedForCrop === true && ['queued', 'processing'].includes(event.status)) {
+    else if (event.bbox.queuedForCrop === true  && ['queued', 'processing'].includes(event.status)) {
       stats.server_processing += 1;
     }
     grouped.set(frameId, stats);

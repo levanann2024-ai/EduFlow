@@ -47,7 +47,7 @@ export function Login({
           </p>
 
           <form onSubmit={(event) => void submitLogin(event)} className="mt-8">
-            {error && (
+            {error  && (
               <p role="alert" className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
                 {error}
               </p>
@@ -107,7 +107,7 @@ export function Login({
               EduFlow đang trong giai đoạn thử nghiệm. Một số tính năng có thể chưa hoàn thiện. Mọi góp ý của bạn đều giúp chúng tôi cải thiện hệ thống.
             </p>
           </form>
-          {demoEnabled && onDemoLogin && (
+          {demoEnabled  && onDemoLogin  && (
             <section aria-label="Đăng nhập thử nghiệm" className="mt-5 border-t border-slate-100 pt-4">
               <p className="text-xs font-semibold text-slate-600">Chế độ thử nghiệm cục bộ</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">

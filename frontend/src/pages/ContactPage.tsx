@@ -17,8 +17,8 @@ const roleContent = {
     heading: 'Cần hỗ trợ trong hành trình học tập?',
     description: 'Gửi câu hỏi hoặc báo vấn đề bạn gặp phải. EduFlow sẽ hỗ trợ bạn qua email.',
     topics: [
-      { icon: BookOpen, title: 'Môn học & bài tập', text: 'Nội dung lớp, bài tập hoặc tài liệu học tập.' },
-      { icon: ClipboardCheck, title: 'Kết quả & bài thi', text: 'Điểm số, lịch sử làm bài hoặc phòng thi.' },
+      { icon: BookOpen, title: 'Môn học  & bài tập', text: 'Nội dung lớp, bài tập hoặc tài liệu học tập.' },
+      { icon: ClipboardCheck, title: 'Kết quả  & bài thi', text: 'Điểm số, lịch sử làm bài hoặc phòng thi.' },
       { icon: CircleHelp, title: 'Tài khoản', text: 'Đăng nhập, hồ sơ hoặc các vấn đề sử dụng.' },
     ],
   },
@@ -27,9 +27,9 @@ const roleContent = {
     heading: 'Cùng EduFlow hỗ trợ việc giảng dạy',
     description: 'Liên hệ với đội ngũ về lớp học, bài tập, chấm điểm hoặc vấn đề kỹ thuật.',
     topics: [
-      { icon: BookOpen, title: 'Lớp học & tài liệu', text: 'Quản lý lớp, lịch dạy hoặc kho bài giảng.' },
-      { icon: ClipboardCheck, title: 'Bài tập & điểm số', text: 'Giao bài, chấm bài hoặc kết quả học sinh.' },
-      { icon: CircleHelp, title: 'Tài khoản & kỹ thuật', text: 'Đăng nhập, cài đặt hoặc lỗi khi sử dụng.' },
+      { icon: BookOpen, title: 'Lớp học  & tài liệu', text: 'Quản lý lớp, lịch dạy hoặc kho bài giảng.' },
+      { icon: ClipboardCheck, title: 'Bài tập  & điểm số', text: 'Giao bài, chấm bài hoặc kết quả học sinh.' },
+      { icon: CircleHelp, title: 'Tài khoản  & kỹ thuật', text: 'Đăng nhập, cài đặt hoặc lỗi khi sử dụng.' },
     ],
   },
   admin: {
@@ -37,9 +37,9 @@ const roleContent = {
     heading: 'Chúng mình có thể hỗ trợ gì?',
     description: 'Gửi câu hỏi hoặc báo vấn đề bạn gặp phải khi sử dụng EduFlow.',
     topics: [
-      { icon: BookOpen, title: 'Nội dung & hệ thống', text: 'Câu hỏi về nội dung hoặc các tính năng.' },
-      { icon: ClipboardCheck, title: 'Quản lý & dữ liệu', text: 'Vấn đề quản lý hoặc dữ liệu hệ thống.' },
-      { icon: CircleHelp, title: 'Tài khoản & kỹ thuật', text: 'Đăng nhập, cài đặt hoặc lỗi khi sử dụng.' },
+      { icon: BookOpen, title: 'Nội dung  & hệ thống', text: 'Câu hỏi về nội dung hoặc các tính năng.' },
+      { icon: ClipboardCheck, title: 'Quản lý  & dữ liệu', text: 'Vấn đề quản lý hoặc dữ liệu hệ thống.' },
+      { icon: CircleHelp, title: 'Tài khoản  & kỹ thuật', text: 'Đăng nhập, cài đặt hoặc lỗi khi sử dụng.' },
     ],
   },
 } satisfies Record<Role, {
@@ -55,8 +55,8 @@ const englishRoleContent = {
     heading: 'Need help with your learning?',
     description: 'Ask a question or report an issue. The EduFlow team can help you by email.',
     topics: [
-      { icon: BookOpen, title: 'Subjects & assignments', text: 'Class content, assignments, or learning resources.' },
-      { icon: ClipboardCheck, title: 'Grades & exams', text: 'Scores, attempt history, or exam rooms.' },
+      { icon: BookOpen, title: 'Subjects  & assignments', text: 'Class content, assignments, or learning resources.' },
+      { icon: ClipboardCheck, title: 'Grades  & exams', text: 'Scores, attempt history, or exam rooms.' },
       { icon: CircleHelp, title: 'Account', text: 'Sign-in, profile, or other usage questions.' },
     ],
   },
@@ -65,9 +65,9 @@ const englishRoleContent = {
     heading: 'We are here to support your teaching',
     description: 'Contact us about classes, assignments, grading, or technical issues.',
     topics: [
-      { icon: BookOpen, title: 'Classes & resources', text: 'Class management, schedule, or teaching resources.' },
-      { icon: ClipboardCheck, title: 'Assignments & grades', text: 'Assignments, grading, or student results.' },
-      { icon: CircleHelp, title: 'Account & technical help', text: 'Sign-in, settings, or technical issues.' },
+      { icon: BookOpen, title: 'Classes  & resources', text: 'Class management, schedule, or teaching resources.' },
+      { icon: ClipboardCheck, title: 'Assignments  & grades', text: 'Assignments, grading, or student results.' },
+      { icon: CircleHelp, title: 'Account  & technical help', text: 'Sign-in, settings, or technical issues.' },
     ],
   },
   admin: {
@@ -75,9 +75,9 @@ const englishRoleContent = {
     heading: 'How can we help?',
     description: 'Ask a question or report an issue you encountered while using EduFlow.',
     topics: [
-      { icon: BookOpen, title: 'Content & system', text: 'Questions about content or features.' },
-      { icon: ClipboardCheck, title: 'Management & data', text: 'System management or data questions.' },
-      { icon: CircleHelp, title: 'Account & technical help', text: 'Sign-in, settings, or technical issues.' },
+      { icon: BookOpen, title: 'Content  & system', text: 'Questions about content or features.' },
+      { icon: ClipboardCheck, title: 'Management  & data', text: 'System management or data questions.' },
+      { icon: CircleHelp, title: 'Account  & technical help', text: 'Sign-in, settings, or technical issues.' },
     ],
   },
 } satisfies typeof roleContent;

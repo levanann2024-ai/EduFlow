@@ -235,10 +235,10 @@ export function ProctoringWorkspace({
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
-      {!tourPreviewRoom && roomsLoading
+      {error  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+      {!tourPreviewRoom  && roomsLoading
         ? <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Đang tải phòng thi...</p>
-        : !tourPreviewRoom && roomsError
+        : !tourPreviewRoom  && roomsError
           ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{roomsError}</p>
           : <ExamMonitor
             rooms={tourPreviewRoom ? [tourPreviewRoom] : rooms}
@@ -274,7 +274,7 @@ export function ProctoringWorkspace({
                 });
             }}
           />}
-      {wizardOpen && (
+      {wizardOpen  && (
         <div className={wizardHiddenForTour ? 'hidden' : undefined}>
           <ExamRoomWizard initialRoom={editingRoom} initialExam={wizardExam} onCancel={() => { setWizardOpen(false); setEditingRoom(null); setWizardExam(null); }} onSave={saveRoom} onNavigate={onNavigate} />
         </div>

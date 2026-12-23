@@ -63,39 +63,39 @@ export type SavedItem = SavedQuiz | SavedAnswer | SavedResource | SavedQuestion 
   | SavedStudentAssignment | SavedStudentExam | SavedLesson;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  return value !== null  && typeof value === 'object'  && !Array.isArray(value);
 }
 
 function isQuizQuestion(value: unknown): value is QuizQuestion {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.question === 'string'
-    && Array.isArray(value.options) && value.options.every((option) => typeof option === 'string')
-    && typeof value.correctIndex === 'number' && Number.isInteger(value.correctIndex)
-    && typeof value.explanation === 'string'
-    && (value.difficulty === 'easy' || value.difficulty === 'medium' || value.difficulty === 'hard')
-    && (value.type === undefined || value.type === 'multiple-choice' || value.type === 'true-false'
+  return isRecord(value)  && typeof value.id === 'string'  && typeof value.question === 'string'
+     && Array.isArray(value.options)  && value.options.every((option) => typeof option === 'string')
+     && typeof value.correctIndex === 'number'  && Number.isInteger(value.correctIndex)
+     && typeof value.explanation === 'string'
+     && (value.difficulty === 'easy' || value.difficulty === 'medium' || value.difficulty === 'hard')
+     && (value.type === undefined || value.type === 'multiple-choice' || value.type === 'true-false'
       || value.type === 'short-answer' || value.type === 'essay')
-    && (value.correctAnswer === undefined || typeof value.correctAnswer === 'string')
-    && (value.correctAnswers === undefined || (Array.isArray(value.correctAnswers) && value.correctAnswers.every((answer) => typeof answer === 'boolean')))
-    && (value.points === undefined || (typeof value.points === 'number' && Number.isFinite(value.points)));
+     && (value.correctAnswer === undefined || typeof value.correctAnswer === 'string')
+     && (value.correctAnswers === undefined || (Array.isArray(value.correctAnswers)  && value.correctAnswers.every((answer) => typeof answer === 'boolean')))
+     && (value.points === undefined || (typeof value.points === 'number'  && Number.isFinite(value.points)));
 }
 
 export function isSavedItem(value: unknown): value is SavedItem {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.title !== 'string'
     || typeof value.subject !== 'string' || typeof value.savedAt !== 'string') return false;
   switch (value.type) {
-    case 'answer': return typeof value.question === 'string' && typeof value.answer === 'string'
-      && (value.conversationId === undefined || typeof value.conversationId === 'string');
+    case 'answer': return typeof value.question === 'string'  && typeof value.answer === 'string'
+       && (value.conversationId === undefined || typeof value.conversationId === 'string');
     case 'resource': return true;
-    case 'quiz': return typeof value.topic === 'string' && typeof value.questionCount === 'number'
-      && (value.mode === 'practice' || value.mode === 'test') && Array.isArray(value.questions)
-      && value.questions.every(isQuizQuestion);
-    case 'question': return typeof value.setId === 'string' && isQuizQuestion(value.question);
+    case 'quiz': return typeof value.topic === 'string'  && typeof value.questionCount === 'number'
+       && (value.mode === 'practice' || value.mode === 'test')  && Array.isArray(value.questions)
+       && value.questions.every(isQuizQuestion);
+    case 'question': return typeof value.setId === 'string'  && isQuizQuestion(value.question);
     case 'exam':
       return typeof value.assessmentId === 'string'
-        || (typeof value.sessionId === 'string' && typeof value.classId === 'string');
+        || (typeof value.sessionId === 'string'  && typeof value.classId === 'string');
     case 'assignment':
       return typeof value.assessmentId === 'string' || typeof value.assignmentId === 'string';
-    case 'lesson': return typeof value.content === 'string' && typeof value.grade === 'string';
+    case 'lesson': return typeof value.content === 'string'  && typeof value.grade === 'string';
     default: return false;
   }
 }
@@ -104,7 +104,7 @@ async function request(path: string, init?: RequestInit): Promise<Record<string,
   const response = await authenticatedFetch(path, init);
   const body: unknown = await response.json();
   if (!isRecord(body) || !response.ok || body.success !== true) {
-    throw new Error(isRecord(body) && typeof body.message === 'string'
+    throw new Error(isRecord(body)  && typeof body.message === 'string'
       ? body.message : 'Không thể cập nhật nội dung đã lưu.');
   }
   return body;
@@ -148,7 +148,7 @@ export async function importLegacySavedItems(items: SavedItem[]): Promise<void> 
   let batch: SavedItem[] = [];
   for (const item of items) {
     const candidate = [...batch, item];
-    if (batch.length && (candidate.length > 100
+    if (batch.length  && (candidate.length > 100
       || new TextEncoder().encode(JSON.stringify({ items: candidate })).length > 900 * 1024)) {
       batches.push(batch);
       batch = [item];
@@ -204,14 +204,14 @@ export function useSavedItems() {
       const current = ++sequence;
       try {
         const saved = await getSavedItems();
-        if (active && current === sequence) {
+        if (active  && current === sequence) {
           setItems(saved);
           setError('');
         }
       } catch (loadError) {
-        if (active && current === sequence) setError(loadError instanceof Error ? loadError.message : 'Không thể tải nội dung đã lưu.');
+        if (active  && current === sequence) setError(loadError instanceof Error ? loadError.message : 'Không thể tải nội dung đã lưu.');
       } finally {
-        if (active && current === sequence) setLoading(false);
+        if (active  && current === sequence) setLoading(false);
       }
     };
     void load();

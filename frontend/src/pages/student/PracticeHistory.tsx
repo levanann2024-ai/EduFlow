@@ -32,7 +32,7 @@ export function PracticeHistory({ onBackToSaved }: PracticeHistoryProps) {
     const matchesSubject = subjectFilter === 'all' || record.subject === subjectFilter;
     const matchesResult = resultFilter === 'all'
       || (resultFilter === 'passed' ? record.score / record.total >= 0.5 : record.score / record.total < 0.5);
-    return matchesSubject && matchesResult;
+    return matchesSubject  && matchesResult;
   }), [resultFilter, subjectFilter]);
 
   return (

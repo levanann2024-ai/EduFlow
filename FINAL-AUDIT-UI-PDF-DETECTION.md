@@ -81,7 +81,7 @@ Không có screenshot của upload form/PDF detection vì chưa có tính năng 
 
 ### 5.3 Lỗi/điểm UX quan sát được
 
-- **Có một lỗi UI nhìn thấy được:** screenshot kết quả học sinh hiển thị nguyên chuỗi `&amp;` trong tiêu đề “Lịch sử bài làm&amp; điểm TBM”. JSX gọi hàm dịch với key đã escape; chuỗi trả về được render như text, thay vì dấu `&`. Code liên quan: [MyResults.tsx](frontend/src/pages/student/MyResults.tsx) và [messages.ts](frontend/src/i18n/messages.ts). Không sửa trong lượt audit.
+- **Có một lỗi UI nhìn thấy được:** screenshot kết quả học sinh hiển thị nguyên chuỗi ` &amp;` trong tiêu đề “Lịch sử bài làm &amp; điểm TBM”. JSX gọi hàm dịch với key đã escape; chuỗi trả về được render như text, thay vì dấu ` &`. Code liên quan: [MyResults.tsx](frontend/src/pages/student/MyResults.tsx) và [messages.ts](frontend/src/i18n/messages.ts). Không sửa trong lượt audit.
 - Ngoài lỗi text trên, các screenshot đã có không cho thấy clipping/che nút nghiêm trọng; đây không phải xác nhận mới cho toàn bộ UI.
 - **Điểm UX cần xem xét:** rights form khởi tạo `accessScope: 'class'` trong khi lời nhắc khuyên tài liệu chưa rõ quyền nên chọn “Cá nhân”. Đây không phải public access và AI vẫn mặc định off, nhưng người dùng phải tự đổi scope để tránh chia sẻ cả lớp.
 - **Thiếu trạng thái PDF:** upload UI hiện không nói rõ “chưa trích xuất/chưa xác minh PDF”; do không có detection nên không có evidence source để hiển thị.
@@ -100,7 +100,7 @@ Không có screenshot của upload form/PDF detection vì chưa có tính năng 
 ## 7. Trả lời ba câu hỏi
 
 1. **Stage 5F còn thiếu acceptance criterion nào không?** Theo báo cáo và evidence Stage 5F đã có, không còn criterion Stage 5F nào được ghi nhận là thiếu; audit này không chạy lại acceptance suite. PDF detection không nằm trong Stage 5F evidence được nêu.
-2. **UI hiện tại đã đủ tốt hay còn lỗi cần sửa?** Có lỗi nhìn thấy được trong screenshot kết quả học sinh: tiêu đề render literal `&amp;`. Rights UI nêu rõ chưa xác minh; tuy nhiên lượt này không có browser verification mới cho upload form. Còn UX mismatch giữa default class scope và lời khuyên chọn cá nhân, cùng phần trạng thái/evidence PDF chưa có. UI chưa thể coi là hoàn thiện; sửa lỗi tiêu đề là một việc UI cụ thể cần làm riêng.
+2. **UI hiện tại đã đủ tốt hay còn lỗi cần sửa?** Có lỗi nhìn thấy được trong screenshot kết quả học sinh: tiêu đề render literal ` &amp;`. Rights UI nêu rõ chưa xác minh; tuy nhiên lượt này không có browser verification mới cho upload form. Còn UX mismatch giữa default class scope và lời khuyên chọn cá nhân, cùng phần trạng thái/evidence PDF chưa có. UI chưa thể coi là hoàn thiện; sửa lỗi tiêu đề là một việc UI cụ thể cần làm riêng.
 3. **PDF Author / URL / Copyright Detection đã có thật chưa?** **Chưa.** Hiện chỉ có metadata do giáo viên nhập. Bước tiếp theo là validation PDF, rồi parser cục bộ có giới hạn + evidence model + UI phân biệt extracted/declared/unverified; xác minh độc lập là bước riêng, không suy ra từ tên/URL tìm thấy trong PDF.
 
 ## Nguồn code chính

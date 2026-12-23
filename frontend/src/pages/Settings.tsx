@@ -45,7 +45,7 @@ const copy = {
     motionDetail: 'Cho phép animation và chuyển cảnh trong ứng dụng.',
     language: 'Ngôn ngữ',
     languageHint: 'Một số trang vẫn đang được dịch sang tiếng Anh.',
-    ai: 'Học tập & AI',
+    ai: 'Học tập  & AI',
     aiHint: 'Tùy chỉnh cách trợ lý AI giải thích trong cuộc trò chuyện.',
     style: 'Phong cách giải thích',
     concise: 'Ngắn gọn: giải luôn, không nói nhiều',
@@ -94,7 +94,7 @@ const copy = {
     motionDetail: 'Allow animations and transitions in the app.',
     language: 'Language',
     languageHint: 'Some pages are still being translated into English.',
-    ai: 'Learning & AI',
+    ai: 'Learning  & AI',
     aiHint: 'Choose how the AI assistant explains answers in chat.',
     style: 'Explanation style',
     concise: 'Concise: answer directly',
@@ -158,7 +158,7 @@ export function Settings({
   const deletionBody = encodeURIComponent(
     `Tôi yêu cầu quản trị viên xem xét xóa tài khoản EduFlow của tôi.\n\nEmail: ${user.email}\nUser ID: ${user.id}\nVai trò: ${roleLabels[user.role]}\n\nTôi hiểu rằng yêu cầu cần được quản trị viên xử lý và có thể cần xác minh thêm.`,
   );
-  const deletionMailto = `mailto:${supportEmail}?subject=${deletionSubject}&body=${deletionBody}`;
+  const deletionMailto = `mailto:${supportEmail}?subject=${deletionSubject} &body=${deletionBody}`;
 
   const updateSettings = (patch: Partial<UserSettings>) => {
     try {
@@ -205,8 +205,8 @@ export function Settings({
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 pb-8">
-      {settingsError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{settingsError}</p>}
-      {backgroundError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{backgroundError}</p>}
+      {settingsError  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{settingsError}</p>}
+      {backgroundError  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{backgroundError}</p>}
 
       <AccountProfileSection
         user={user}
@@ -312,7 +312,7 @@ export function Settings({
         </div>
       </section>
 
-      {(user.role === 'student' || user.role === 'lecturer') && (
+      {(user.role === 'student' || user.role === 'lecturer')  && (
         <section aria-labelledby="ai-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Sparkles className="h-5 w-5" /></div>
@@ -389,7 +389,7 @@ export function Settings({
                 inputClassName="input-field"
               />
             </div>
-            {passwordError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{passwordError}</p>}
+            {passwordError  && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{passwordError}</p>}
             <div className="flex justify-end border-t border-slate-100 pt-4">
               <button type="submit" disabled={savingPassword} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60">
                 <KeyRound className="h-4 w-4" />{savingPassword ? text.saving : text.updatePassword}
@@ -399,7 +399,7 @@ export function Settings({
         )}
       </section>
 
-      {!user.isDemo && (
+      {!user.isDemo  && (
         <section aria-labelledby="delete-title" className="rounded-2xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 id="delete-title" className="font-bold text-rose-800">{text.deleting}</h2>
           <p className="mt-1 text-sm leading-5 text-slate-500">{text.deletingHint}</p>

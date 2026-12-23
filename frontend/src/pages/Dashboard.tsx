@@ -54,7 +54,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
 
   return (
     <div className="space-y-6 animate-fadeIn max-w-5xl mx-auto pb-10">
-   {roleType === 'teacher' && (
+   {roleType === 'teacher'  && (
   <>
     {/*CÁC THẺ CHỈ SỐ NHỎ GỌN (STATS CARDS) */}
     <div className="rounded-2xl p-6 border border-blue-200/60 bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl relative overflow-hidden">
@@ -70,7 +70,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
                 ? 'Trợ lý AI thông minh cho Giáo viên'
                 : roleType === 'student'
                   ? 'Không gian học tập cá nhân hóa cho Học sinh'
-                  : 'Trung tâm điều phối & Giám sát hệ thống AI'}
+                  : 'Trung tâm điều phối  & Giám sát hệ thống AI'}
             </h2>
             <p className="text-sm text-blue-200/70">Nhập yêu cầu bất kỳ để hệ thống tự động xử lý nội dung chuyên môn.</p>
           </div>
@@ -143,7 +143,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
       </div>
     </div>
 
-    {/*BỐ CỤC 2 CỘT: VIỆC CẦN LÀM (TRÁI) & LỊCH DẠY (PHẢI) */}
+    {/*BỐ CỤC 2 CỘT: VIỆC CẦN LÀM (TRÁI)  & LỊCH DẠY (PHẢI) */}
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       <div className="card lg:col-span-2 bg-white overflow-hidden shadow-2xs">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
@@ -243,7 +243,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
       </div>
     </div>
 
-    {/*PHẦN DƯỚI: HOẠT ĐỘNG GẦN ĐÂY & CẦN LƯU Ý */}
+    {/*PHẦN DƯỚI: HOẠT ĐỘNG GẦN ĐÂY  & CẦN LƯU Ý */}
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       <div className="card lg:col-span-2 bg-white p-5 shadow-2xs">
         <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
@@ -285,7 +285,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
   </>
 )}
       {/* --- DASHBOARD CHO SINH VIÊN --- */}
-      {roleType === 'student' && (
+      {roleType === 'student'  && (
         <>
           {/* 1. GIA SƯ AI FULL CHIỀU NGANG (ĐÃ XÓA BANNER CHÀO MỪNG) */}
           <div className="w-full rounded-2xl p-6 bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg space-y-4">
@@ -338,7 +338,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
   </div>
 </div>
 
-          {/* 2. THÔNG BÁO & HOẠT ĐỘNG NHANH */}
+          {/* 2. THÔNG BÁO  & HOẠT ĐỘNG NHANH */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs flex flex-col justify-between">
               <div>
@@ -476,12 +476,12 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
             </div>
           </div>
 
-          {/* 4. BÀI TẬP VỀ NHÀ & LỊCH THÁNG */}
+          {/* 4. BÀI TẬP VỀ NHÀ  & LỊCH THÁNG */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-8 bg-white rounded-2xl p-5 border border-slate-100 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-slate-900 text-sm">Bài tập về nhà & Kiểm tra</h3>
+                  <h3 className="font-bold text-slate-900 text-sm">Bài tập về nhà  & Kiểm tra</h3>
                   <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-xs font-bold">2</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
@@ -541,7 +541,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
                   ))}
                   <span className="py-1 rounded-full bg-blue-600 text-white font-bold">21</span>
                   {['22','23','24','25','26','27','28','29','30','01','02','03','04'].map((day, idx) => (
-                    <span key={idx} className={`py-1 ${Number(day) < 7 && idx > 5 ? 'text-slate-300' : 'text-slate-600'}`}>{day}</span>
+                    <span key={idx} className={`py-1 ${Number(day) < 7  && idx > 5 ? 'text-slate-300' : 'text-slate-600'}`}>{day}</span>
                   ))}
                 </div>
               </div>
@@ -572,7 +572,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
 
             <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="font-bold text-slate-900 text-sm">Hạnh kiểm & Rèn luyện</h3>
+                <h3 className="font-bold text-slate-900 text-sm">Hạnh kiểm  & Rèn luyện</h3>
                 <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-bold">Tốt</span>
               </div>
               <div className="flex items-center justify-center py-4">
@@ -589,7 +589,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
         </>
       )}
       {/* --- DASHBOARD CHO QUẢN TRỊ VIÊN --- */}
-      {roleType === 'admin' && (
+      {roleType === 'admin'  && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="card p-4 bg-white shadow-2xs">
@@ -611,7 +611,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
                 <BarChart2 className="w-4 h-4" />
               </div>
               <p className="font-semibold text-slate-800 text-sm">Thống kê tài nguyên</p>
-              <p className="text-sm text-slate-400 mt-0.5">Dung lượng lưu trữ giáo án & tài liệu</p>
+              <p className="text-sm text-slate-400 mt-0.5">Dung lượng lưu trữ giáo án  & tài liệu</p>
             </div>
           </div>
 
@@ -629,7 +629,7 @@ export function Dashboard({ onNavigate, role }: DashboardProps) {
               </div>
               <div>
                 <div className="flex justify-between text-sm text-slate-600 mb-1">
-                  <span>Soạn giáo án & Bài giảng tự động</span>
+                  <span>Soạn giáo án  & Bài giảng tự động</span>
                   <span className="font-semibold">22% (480 lượt)</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">

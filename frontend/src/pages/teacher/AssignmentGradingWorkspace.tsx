@@ -102,15 +102,15 @@ export function AssignmentGradingWorkspace() {
   const questionMaximums = distributeAssignmentPoints(parsedAssignment?.questions.length ?? 0);
   const questionTotal = parsedAssignment?.questions.reduce((total, _question, index) => {
     const raw = questionScoreInputs[String(index)];
-    return total + (raw !== undefined && raw.trim() !== '' && Number.isFinite(Number(raw)) ? Number(raw) : 0);
+    return total + (raw !== undefined  && raw.trim() !== ''  && Number.isFinite(Number(raw)) ? Number(raw) : 0);
   }, 0) ?? 0;
   const allQuestionsScored = Boolean(parsedAssignment
-    && parsedAssignment.questions.length > 0
-    && parsedAssignment.questions.every((_, index) => {
+     && parsedAssignment.questions.length > 0
+     && parsedAssignment.questions.every((_, index) => {
       const raw = questionScoreInputs[String(index)];
       const value = Number(raw);
-      return raw !== undefined && raw.trim() !== '' && Number.isFinite(value)
-        && value >= 0 && value <= questionMaximums[index];
+      return raw !== undefined  && raw.trim() !== ''  && Number.isFinite(value)
+         && value >= 0  && value <= questionMaximums[index];
     }));
   const displayedScore = parsedAssignment
     ? Object.values(questionScoreInputs).some((value) => value.trim() !== '')
@@ -118,7 +118,7 @@ export function AssignmentGradingWorkspace() {
       : selectedSubmission?.score ?? Number.NaN
     : score.trim() ? Number(score) : selectedSubmission?.score ?? Number.NaN;
   const submittedAnswers = useMemo(
-    () => parsedAssignment && selectedSubmission?.responseText
+    () => parsedAssignment  && selectedSubmission?.responseText
       ? parseAssignmentAnswers(selectedSubmission.responseText, parsedAssignment.questions.length)
       : null,
     [parsedAssignment, selectedSubmission?.responseText],
@@ -238,7 +238,7 @@ export function AssignmentGradingWorkspace() {
       .then((items) => {
         if (!active) return;
         setSubmissionSummaries(items);
-        const firstToGrade = items.find((item) => item.submittedAt && item.gradedAt === null)
+        const firstToGrade = items.find((item) => item.submittedAt  && item.gradedAt === null)
           ?? items.find((item) => item.submittedAt);
         setSelectedStudentId(firstToGrade?.studentId ?? '');
       })
@@ -321,7 +321,7 @@ export function AssignmentGradingWorkspace() {
           };
         }));
         if (!gradingStateRef.current.selectedStudentId) {
-          const firstToGrade = latestSubmissions.find((item) => item.submittedAt && item.gradedAt === null)
+          const firstToGrade = latestSubmissions.find((item) => item.submittedAt  && item.gradedAt === null)
             ?? latestSubmissions.find((item) => item.submittedAt);
           if (firstToGrade) setSelectedStudentId(firstToGrade.studentId);
         }
@@ -336,13 +336,13 @@ export function AssignmentGradingWorkspace() {
         const savedQuestionFeedback = Object.fromEntries(Object.entries(currentDetail?.questionFeedback ?? {})
           .filter(([, value]) => value.trim() !== ''));
         const draftIsClean = Boolean(currentDetail
-          && current.score === (currentDetail.score?.toString() ?? '')
-          && current.feedback === currentDetail.teacherFeedback
-          && (!current.parsedAssignment
+           && current.score === (currentDetail.score?.toString() ?? '')
+           && current.feedback === currentDetail.teacherFeedback
+           && (!current.parsedAssignment
             || (JSON.stringify(currentQuestionScores) === JSON.stringify(currentDetail.questionScores)
-              && JSON.stringify(currentQuestionFeedback) === JSON.stringify(savedQuestionFeedback))));
-        if (latestSelected && currentDetail && draftIsClean
-          && (latestSelected.score !== currentDetail.score || latestSelected.gradedAt !== currentDetail.gradedAt)) {
+               && JSON.stringify(currentQuestionFeedback) === JSON.stringify(savedQuestionFeedback))));
+        if (latestSelected  && currentDetail  && draftIsClean
+           && (latestSelected.score !== currentDetail.score || latestSelected.gradedAt !== currentDetail.gradedAt)) {
           const refreshedDetail = await getClassAssignmentSubmission(
             selectedClassId,
             selectedAssignmentId,
@@ -357,14 +357,14 @@ export function AssignmentGradingWorkspace() {
           const latestSavedQuestionFeedback = Object.fromEntries(Object.entries(latestState.selectedSubmission?.questionFeedback ?? {})
             .filter(([, value]) => value.trim() !== ''));
           const latestDraftIsClean = Boolean(latestState.selectedSubmission
-            && latestState.score === (latestState.selectedSubmission.score?.toString() ?? '')
-            && latestState.feedback === latestState.selectedSubmission.teacherFeedback
-            && (!latestState.parsedAssignment
+             && latestState.score === (latestState.selectedSubmission.score?.toString() ?? '')
+             && latestState.feedback === latestState.selectedSubmission.teacherFeedback
+             && (!latestState.parsedAssignment
               || (JSON.stringify(latestQuestionScores) === JSON.stringify(latestState.selectedSubmission.questionScores)
-                && JSON.stringify(latestQuestionFeedback) === JSON.stringify(latestSavedQuestionFeedback))));
-          if (active && latestState.selectedStudentId === current.selectedStudentId
-            && latestState.selectedSubmission?.gradedAt === currentDetail.gradedAt
-            && latestDraftIsClean) {
+                 && JSON.stringify(latestQuestionFeedback) === JSON.stringify(latestSavedQuestionFeedback))));
+          if (active  && latestState.selectedStudentId === current.selectedStudentId
+             && latestState.selectedSubmission?.gradedAt === currentDetail.gradedAt
+             && latestDraftIsClean) {
             setSelectedSubmissionDetail(refreshedDetail);
           }
         }
@@ -411,8 +411,8 @@ export function AssignmentGradingWorkspace() {
 
   const saveGrade = async () => {
     if (!selectedClassId || !selectedAssignmentId || !selectedSubmission
-      || (!parsedAssignment && score.trim() === '')) return;
-    if (parsedAssignment && !allQuestionsScored) {
+      || (!parsedAssignment  && score.trim() === '')) return;
+    if (parsedAssignment  && !allQuestionsScored) {
       setError('Hãy nhập điểm cho từng câu và bảo đảm không vượt quá điểm tối đa của câu.');
       return;
     }
@@ -575,7 +575,7 @@ export function AssignmentGradingWorkspace() {
         </label>
       </div>
 
-      {error && (
+      {error  && (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}
         </div>
@@ -654,7 +654,7 @@ export function AssignmentGradingWorkspace() {
                           <h3 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                             <FileText className="h-4 w-4 text-blue-700" /> Bài làm của {selectedSubmission.studentName}
                           </h3>
-                          {selectedSubmission.submittedAt && (
+                          {selectedSubmission.submittedAt  && (
                             <span className="text-xs text-slate-500">
                               Nộp {new Date(selectedSubmission.submittedAt).toLocaleString('vi-VN')}
                             </span>
@@ -700,7 +700,7 @@ export function AssignmentGradingWorkspace() {
                             />
                           </label>
                         </section>
-                        {parsedAssignment && submittedAnswers ? (
+                        {parsedAssignment  && submittedAnswers ? (
                           <div className="space-y-3">
                             {parsedAssignment.questions.map((question, index) => (
                               <article key={`${question.number}-${index}`} className="rounded-xl border border-slate-200 bg-white p-4">
@@ -764,7 +764,7 @@ export function AssignmentGradingWorkspace() {
                                     : <Sparkles className="h-4 w-4" />}
                                   {questionAiLoading === String(index) ? 'AI đang phân tích...' : 'Trợ giúp AI cho câu này'}
                                 </button>
-                                {questionAiHelp[String(index)] && (
+                                {questionAiHelp[String(index)]  && (
                                   (() => {
                                     const advice = getAiGradingAdvice(
                                       questionAiHelp[String(index)],
@@ -772,17 +772,17 @@ export function AssignmentGradingWorkspace() {
                                     );
                                     return (
                                       <div role="status" className="mt-2 rounded-lg border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900">
-                                        {advice.suggestedScore !== null && (
+                                        {advice.suggestedScore !== null  && (
                                           <p className="mb-2 font-bold">
                                             AI gợi ý điểm: {advice.suggestedScore} / {questionMaximums[index]} điểm
                                           </p>
                                         )}
-                                        {advice.explanation && (
+                                        {advice.explanation  && (
                                           <MathText
                                             text={advice.explanation}
                                             compact
                                             enableGfm
-                                            className="[&_.katex-display]:my-1 [&_.katex-display]:overflow-x-auto"
+                                            className="[ &_.katex-display]:my-1 [ &_.katex-display]:overflow-x-auto"
                                           />
                                         )}
                                       </div>
@@ -794,7 +794,7 @@ export function AssignmentGradingWorkspace() {
                           </div>
                         ) : (
                           <div className="min-h-48 whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-800">
-                            {selectedSubmission.responseText && <MathText text={selectedSubmission.responseText} enableGfm />}
+                            {selectedSubmission.responseText  && <MathText text={selectedSubmission.responseText} enableGfm />}
                           </div>
                         )}
                         <AssignmentSubmissionFiles

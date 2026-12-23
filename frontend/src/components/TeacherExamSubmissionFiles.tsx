@@ -99,13 +99,13 @@ export function TeacherExamSubmissionFiles({
                 <FileImage className="h-4 w-4 shrink-0" />
                 {file.name}
               </button>
-              {loaded?.url && (
+              {loaded?.url  && (
                 <a href={loaded.url} download={file.name} aria-label={`Tải ảnh ${file.name}`} className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800">
                   <Download className="h-3.5 w-3.5" />
                 </a>
               )}
-              {loaded?.error && <span role="alert" className="text-xs text-rose-700">{loaded.error}</span>}
-              {onRemoveFile && (
+              {loaded?.error  && <span role="alert" className="text-xs text-rose-700">{loaded.error}</span>}
+              {onRemoveFile  && (
                 <button
                   type="button"
                   onClick={() => onRemoveFile(file.id)}
@@ -119,7 +119,7 @@ export function TeacherExamSubmissionFiles({
           );
         })}
       </div>
-      {selectedFile && (
+      {selectedFile  && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4"
           role="presentation"
@@ -135,7 +135,7 @@ export function TeacherExamSubmissionFiles({
             <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <h3 className="min-w-0 truncate text-sm font-semibold text-slate-800">{selectedFile.name}</h3>
               <div className="flex shrink-0 items-center gap-2">
-                {selectedImage?.url && (
+                {selectedImage?.url  && (
                   <a href={selectedImage.url} download={selectedFile.name} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
                     <Download className="h-4 w-4" /> Tải ảnh
                   </a>

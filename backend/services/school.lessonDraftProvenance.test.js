@@ -24,7 +24,7 @@ const client = {
   async query(sql, values = []) {
     if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [] };
     if (sql.includes('FROM content_revisions revision')
-      && sql.includes('teacher_lesson_drafts draft')) {
+       && sql.includes('teacher_lesson_drafts draft')) {
       return {
         rowCount: 1,
         rows: [{

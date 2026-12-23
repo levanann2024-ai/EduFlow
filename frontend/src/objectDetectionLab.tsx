@@ -142,15 +142,15 @@ function drawInferenceFrame(
 
     const [x, y, width, height] = bbox;
     const association = associationByIndex.get(prediction.sourceIndex);
-    context.strokeStyle = showShadowOverlay && association
+    context.strokeStyle = showShadowOverlay  && association
       ? associationColors[association.status]
       : '#22c55e';
     context.strokeRect(x, y, width, height);
-    const label = `${prediction.className} ${((prediction.confidence ?? 0) * 100).toFixed(1)}%${showShadowOverlay && association ? ` · ${association.status}` : ''}`;
+    const label = `${prediction.className} ${((prediction.confidence ?? 0) * 100).toFixed(1)}%${showShadowOverlay  && association ? ` · ${association.status}` : ''}`;
     const labelWidth = context.measureText(label).width + fontSize;
     const labelHeight = fontSize + 8;
     const labelY = Math.max(0, y - labelHeight);
-    context.fillStyle = showShadowOverlay && association
+    context.fillStyle = showShadowOverlay  && association
       ? `${associationColors[association.status]}cc`
       : '#14532dcc';
     context.fillRect(x, labelY, labelWidth, labelHeight);
@@ -317,7 +317,7 @@ export function ObjectDetectionLab() {
 
   const evaluatedPredictions = useMemo(() => predictions.map((prediction) => {
     const reasons: string[] = [];
-    if (classFilterEnabled && !selectedClasses.has(prediction.className)) {
+    if (classFilterEnabled  && !selectedClasses.has(prediction.className)) {
       reasons.push(`Class "${prediction.className}" is not selected.`);
     }
     if (prediction.confidence === null || prediction.confidence < confidenceThreshold) {
@@ -576,14 +576,14 @@ export function ObjectDetectionLab() {
           }
           const latencyMs = performance.now() - requestStartedAt;
           const managerCompleted = manager.completeRequest(episode.id, result.classification);
-          if (componentMountedRef.current && episodeManagerRef.current === manager) {
+          if (componentMountedRef.current  && episodeManagerRef.current === manager) {
             setGeminiResults((current) => ({
               ...current,
               [episode.id]: {
                 status: 'success',
                 sentAt,
                 latencyMs,
-                geminiLatencyMs: typeof result.geminiMs === 'number' && Number.isFinite(result.geminiMs)
+                geminiLatencyMs: typeof result.geminiMs === 'number'  && Number.isFinite(result.geminiMs)
                   ? result.geminiMs
                   : null,
                 classification: result.classification ?? null,
@@ -600,7 +600,7 @@ export function ObjectDetectionLab() {
           const message = getErrorMessage(error);
           const latencyMs = performance.now() - requestStartedAt;
           manager.failRequest(episode.id, Date.now(), message, false);
-          if (componentMountedRef.current && episodeManagerRef.current === manager) {
+          if (componentMountedRef.current  && episodeManagerRef.current === manager) {
             setGeminiResults((current) => ({
               ...current,
               [episode.id]: {
@@ -618,7 +618,7 @@ export function ObjectDetectionLab() {
           }
         } finally {
           geminiInFlightEpisodeIdsRef.current.delete(episode.id);
-          if (componentMountedRef.current && episodeManagerRef.current === manager) {
+          if (componentMountedRef.current  && episodeManagerRef.current === manager) {
             setEpisodeTelemetry(manager.getTelemetry());
             setEpisodes(manager.getEpisodes());
           }
@@ -656,7 +656,7 @@ export function ObjectDetectionLab() {
   }, [updateGeminiProxyHealth]);
 
   useEffect(() => {
-    if (geminiEnabled && geminiProxyHealth?.credentialConfigured) {
+    if (geminiEnabled  && geminiProxyHealth?.credentialConfigured) {
       requestReadyGeminiEpisodes();
     }
   }, [geminiEnabled, geminiProxyHealth, requestReadyGeminiEpisodes]);
@@ -664,7 +664,7 @@ export function ObjectDetectionLab() {
   useEffect(() => {
     const result = lastResultRef.current;
     const canvas = inferenceCanvasRef.current;
-    if (result && canvas) {
+    if (result  && canvas) {
       drawInferenceFrame(
         canvas,
         result,
@@ -703,7 +703,7 @@ export function ObjectDetectionLab() {
       setEpisodeCrops(entries);
       setEpisodeCropCacheStats(cache.getStats(now));
       const previewKey = episodeCropPreviewKeyRef.current;
-      if (previewKey && !entries.some(
+      if (previewKey  && !entries.some(
         (entry) => `${entry.episodeId}:${entry.sampleKey}` === previewKey,
       )) {
         clearEpisodeCropPreview();
@@ -713,7 +713,7 @@ export function ObjectDetectionLab() {
   }, [clearEpisodeCropPreview, nextEpisodeCropExpiry]);
 
   const loadModels = useCallback(async () => {
-    if (modelLoadInFlightRef.current || (modelRef.current && handModelRef.current)) return;
+    if (modelLoadInFlightRef.current || (modelRef.current  && handModelRef.current)) return;
     modelLoadInFlightRef.current = true;
     try {
       if (!modelRef.current) {
@@ -974,7 +974,7 @@ export function ObjectDetectionLab() {
       const episodesBeforeFrame = manager.getEpisodes();
       const cooldownEpisodeIds = new Set(
         episodesBeforeFrame
-          .filter((episode) => episode.state === 'COOLDOWN' && (
+          .filter((episode) => episode.state === 'COOLDOWN'  && (
             episode.cooldownUntil === null || observedAt <= episode.cooldownUntil
           ))
           .map((episode) => episode.id),
@@ -993,20 +993,20 @@ export function ObjectDetectionLab() {
       let managerLatencyMs = performance.now() - managerStartedAt;
       const reappearedCooldownCount = manager.getEpisodes().filter((episode) => (
         cooldownEpisodeIds.has(episode.id)
-        && episode.lastSeenFrameNumber === frameNumber
-        && episode.state !== 'COOLDOWN'
+         && episode.lastSeenFrameNumber === frameNumber
+         && episode.state !== 'COOLDOWN'
       )).length;
       const repeatedPlanCount = manager.getEpisodes().filter((episode) => (
         !geminiEnabledRef.current
-        &&
+         &&
         plannedEpisodeIds.has(episode.id)
-        && episode.lastSeenFrameNumber === frameNumber
+         && episode.lastSeenFrameNumber === frameNumber
       )).length;
       cooldownReappearancesRef.current += reappearedCooldownCount;
       duplicatePlanSuppressionsRef.current += repeatedPlanCount;
       if (geminiEnabledRef.current) {
         duplicatePlanSuppressionsRef.current += manager.getEpisodes().filter((episode) => (
-          episode.requestAttempts > 0 && episode.lastSeenFrameNumber === frameNumber
+          episode.requestAttempts > 0  && episode.lastSeenFrameNumber === frameNumber
         )).length;
       }
 
@@ -1058,7 +1058,7 @@ export function ObjectDetectionLab() {
       const cacheStats = cropCache.getStats(cacheNow);
       const updatedEpisodes = manager.getEpisodes();
       const previewKey = episodeCropPreviewKeyRef.current;
-      if (previewKey && !cacheEntries.some(
+      if (previewKey  && !cacheEntries.some(
         (entry) => `${entry.episodeId}:${entry.sampleKey}` === previewKey,
       )) {
         if (episodeCropUrlRef.current) URL.revokeObjectURL(episodeCropUrlRef.current);
@@ -1255,7 +1255,7 @@ export function ObjectDetectionLab() {
   const previewEpisodeCrop = (episode: ObjectEpisode) => {
     const sampleKey = `${episode.bestSample.frameId}:${episode.bestSample.sourceIndex}`;
     const cached = episodeCrops.find(
-      (entry) => entry.episodeId === episode.id && entry.sampleKey === sampleKey,
+      (entry) => entry.episodeId === episode.id  && entry.sampleKey === sampleKey,
     );
     if (!cached) {
       setEpisodeCropError('The episode best-sample crop is not currently cached in RAM.');
@@ -1442,20 +1442,20 @@ export function ObjectDetectionLab() {
                   : latestGeminiResult.result.status === 'success'
                     ? 'Kết quả phân loại'
                     : 'Gửi yêu cầu Gemini thất bại'}
-                {latestGeminiEpisode && ` · episode ${latestGeminiEpisode.id}`}
+                {latestGeminiEpisode  && ` · episode ${latestGeminiEpisode.id}`}
               </div>
               <div className="lab-gemini-class">
                 {latestGeminiResult.result.status === 'sending'
                   ? 'ĐANG XỬ LÝ'
                   : latestGeminiResult.result.classification ?? 'CHƯA CÓ KẾT QUẢ'}
               </div>
-              {latestGeminiResult.result.classification && (
+              {latestGeminiResult.result.classification  && (
                 <p>
                   Độ tin cậy: {((latestGeminiResult.result.confidence ?? 0) * 100).toFixed(1)}%
-                  {latestGeminiResult.result.reason && ` · ${latestGeminiResult.result.reason}`}
+                  {latestGeminiResult.result.reason  && ` · ${latestGeminiResult.result.reason}`}
                 </p>
               )}
-              {latestGeminiResult.result.status !== 'sending' && (
+              {latestGeminiResult.result.status !== 'sending'  && (
                 <p className="lab-small">
                   Thời gian Gemini: {latestGeminiResult.result.geminiLatencyMs === null
                     ? '—'
@@ -1468,10 +1468,10 @@ export function ObjectDetectionLab() {
                   {new Date(latestGeminiResult.result.sentAt).toLocaleString()}
                 </p>
               )}
-              {latestGeminiResult.result.error && (
+              {latestGeminiResult.result.error  && (
                 <p className="lab-reasons" role="alert">{latestGeminiResult.result.error}</p>
               )}
-              {latestGeminiResult.result.warning && (
+              {latestGeminiResult.result.warning  && (
                 <p className="lab-gemini-warning" role="status">{latestGeminiResult.result.warning}</p>
               )}
             </>
@@ -1486,13 +1486,13 @@ export function ObjectDetectionLab() {
             </>
           )}
         </div>
-        {episodeCropUrl && (
+        {episodeCropUrl  && (
           <>
             <p className="lab-small">
               {episodeCropPreviewMetadata?.purpose === 'gemini'
                 ? 'Đây là JPEG chính xác đã gửi Gemini.'
                 : 'Crop preview, chưa chắc đã được gửi Gemini.'}
-              {episodeCropPreviewMetadata && (
+              {episodeCropPreviewMetadata  && (
                 <>
                   {' '}· episode {episodeCropPreviewMetadata.episodeId}
                   {' '}· frame {episodeCropPreviewMetadata.frameId}
@@ -1500,7 +1500,7 @@ export function ObjectDetectionLab() {
                 </>
               )}
             </p>
-            {episodeCropPreviewMetadata && (
+            {episodeCropPreviewMetadata  && (
               <p className="lab-small">
                 BBox nguồn [{episodeCropPreviewMetadata.bbox.map((value) => value.toFixed(1)).join(', ')}]
                 {' '}· crop bounds [{episodeCropPreviewMetadata.cropBounds.map((value) => value.toFixed(1)).join(', ')}]
@@ -1509,14 +1509,14 @@ export function ObjectDetectionLab() {
             <img className="lab-crop" src={episodeCropUrl} alt="Exact JPEG crop selected for Gemini" />
           </>
         )}
-        {episodeCropError && <p className="lab-status error" role="alert">{episodeCropError}</p>}
+        {episodeCropError  && <p className="lab-status error" role="alert">{episodeCropError}</p>}
       </section>
 
       <div className="lab-grid">
         <section className="lab-panel" aria-label="Webcam and detections">
           <h2>Webcam and inference frame</h2>
           <div
-            className={`lab-status ${model && handModel ? 'ok' : modelError || handModelError ? 'error' : ''}`}
+            className={`lab-status ${model  && handModel ? 'ok' : modelError || handModelError ? 'error' : ''}`}
             role="status"
             aria-live="polite"
           >
@@ -1540,7 +1540,7 @@ export function ObjectDetectionLab() {
             </div>
             <div>Model asset: {HAND_LANDMARKER_MODEL_URL}</div>
           </div>
-          {(modelError || handModelError) && (
+          {(modelError || handModelError)  && (
             <div className="lab-actions">
               <button type="button" className="lab-secondary" onClick={() => void loadModels()}>
                 Retry model loading
@@ -1590,22 +1590,22 @@ export function ObjectDetectionLab() {
               </button>
             )}
           </div>
-          {cameraError && <p className="lab-status error" role="alert">{cameraError}</p>}
-          {inferenceError && <p className="lab-status error" role="alert">{inferenceError}</p>}
+          {cameraError  && <p className="lab-status error" role="alert">{cameraError}</p>}
+          {inferenceError  && <p className="lab-status error" role="alert">{inferenceError}</p>}
 
           <div className="lab-stage-grid">
             <div className="lab-stage">
               <h3>Live webcam</h3>
               <div className="lab-media" style={{ aspectRatio }}>
                 <video ref={videoRef} autoPlay muted playsInline aria-label="Live webcam preview" />
-                {!cameraActive && <div className="lab-placeholder">Camera is off</div>}
+                {!cameraActive  && <div className="lab-placeholder">Camera is off</div>}
               </div>
             </div>
             <div className="lab-stage">
               <h3>Inference snapshot · {overlayMode === 'raw' ? 'all raw boxes' : 'filtered candidates only'}</h3>
               <div className="lab-media" style={{ aspectRatio }}>
                 <canvas ref={inferenceCanvasRef} aria-label="Inference frame with bounding boxes" />
-                {frameCount === 0 && <div className="lab-placeholder">Run one inference or start continuous mode.</div>}
+                {frameCount === 0  && <div className="lab-placeholder">Run one inference or start continuous mode.</div>}
               </div>
             </div>
           </div>
@@ -1675,7 +1675,7 @@ export function ObjectDetectionLab() {
               {` `}{episodeCropCacheStats.maxEntries} entries maximum, TTL {Math.round(episodeCropCacheStats.ttlMs / 1000)}s.
               Requests remain 0 while disabled or while the proxy has no credential.
             </p>
-            {episodePipelineError && (
+            {episodePipelineError  && (
               <p className="lab-status error" role="alert">{episodePipelineError}</p>
             )}
             </div>
@@ -1696,7 +1696,7 @@ export function ObjectDetectionLab() {
                   const sampleKey = `${sample.frameId}:${sample.sourceIndex}`;
                   const geminiResult = geminiResults[episode.id];
                   const cached = episodeCrops.find(
-                    (entry) => entry.episodeId === episode.id && entry.sampleKey === sampleKey,
+                    (entry) => entry.episodeId === episode.id  && entry.sampleKey === sampleKey,
                   );
                   return (
                     <tr key={episode.id}>
@@ -1711,12 +1711,12 @@ export function ObjectDetectionLab() {
                         {cached
                           ? `${(cached.image.size / 1024).toFixed(1)} KiB · expires in ${Math.max(0, Math.ceil((cached.expiresAt - Date.now()) / 1000))}s`
                           : 'best crop not cached'}
-                        {cached && (
+                        {cached  && (
                           <>
                             <br />Padded crop: [{cached.cropBounds.map((value) => value.toFixed(1)).join(', ')}]
                           </>
                         )}
-                        <br />{shadowPlannedEpisodeIdsRef.current.has(episode.id) && !episode.requestAttempts ? 'SHADOW PLANNED' : episode.requestAttempts ? 'REQUEST RESERVED' : 'not planned'}
+                        <br />{shadowPlannedEpisodeIdsRef.current.has(episode.id)  && !episode.requestAttempts ? 'SHADOW PLANNED' : episode.requestAttempts ? 'REQUEST RESERVED' : 'not planned'}
                         <br />
                         <button
                           type="button"
@@ -1735,7 +1735,7 @@ export function ObjectDetectionLab() {
                         >
                           Verify local proxy receipt
                         </button>
-                        {localProxyCropTests[episode.id]?.sampleKey === sampleKey && (
+                        {localProxyCropTests[episode.id]?.sampleKey === sampleKey  && (
                           <div className="lab-small" role="status">
                             {localProxyCropTests[episode.id].status === 'sending'
                               ? 'Sending to localhost only…'
@@ -1752,20 +1752,20 @@ export function ObjectDetectionLab() {
                             Sent: {new Date(geminiResult.sentAt).toLocaleString()}<br />
                             Round-trip: {geminiResult.latencyMs === null ? '—' : `${geminiResult.latencyMs.toFixed(0)} ms`}<br />
                             Gemini: {geminiResult.geminiLatencyMs === null ? '—' : `${geminiResult.geminiLatencyMs.toFixed(0)} ms`}<br />
-                            {geminiResult.classification && (
+                            {geminiResult.classification  && (
                               <>
                                 Result: {geminiResult.classification} · {((geminiResult.confidence ?? 0) * 100).toFixed(1)}%<br />
                                 {geminiResult.reason}
                               </>
                             )}
-                            {geminiResult.error && <span className="lab-reasons">{geminiResult.error}</span>}
+                            {geminiResult.error  && <span className="lab-reasons">{geminiResult.error}</span>}
                           </>
                           : 'No Gemini request for this episode.'}
                       </td>
                     </tr>
                   );
                 })}
-                {episodes.length === 0 && (
+                {episodes.length === 0  && (
                   <tr><td colSpan={5}>No object episodes yet. Start the camera and run inference manually or continuously.</td></tr>
                 )}
               </tbody>
@@ -2017,7 +2017,7 @@ export function ObjectDetectionLab() {
                     </td>
                   </tr>
                 ))}
-                {candidatePredictions.length === 0 && (
+                {candidatePredictions.length === 0  && (
                   <tr><td colSpan={4}>No predictions currently pass the filters.</td></tr>
                 )}
               </tbody>
@@ -2045,7 +2045,7 @@ export function ObjectDetectionLab() {
                     <td className="lab-reasons">{reasons.join(' ')}</td>
                   </tr>
                 ))}
-                {excludedPredictions.length === 0 && (
+                {excludedPredictions.length === 0  && (
                   <tr><td colSpan={3}>No detections excluded by the current filters.</td></tr>
                 )}
               </tbody>
@@ -2059,7 +2059,7 @@ export function ObjectDetectionLab() {
               <thead><tr><th>#</th><th>Class / score</th><th>BBox</th><th>Shadow association</th></tr></thead>
               <tbody>
                 {renderShadowRows(shadowKept)}
-                {shadowKept.length === 0 && <tr><td colSpan={4}>No raw detections are near a hand yet.</td></tr>}
+                {shadowKept.length === 0  && <tr><td colSpan={4}>No raw detections are near a hand yet.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -2071,7 +2071,7 @@ export function ObjectDetectionLab() {
               <thead><tr><th>#</th><th>Class / score</th><th>BBox</th><th>Shadow association</th></tr></thead>
               <tbody>
                 {renderShadowRows(shadowFar)}
-                {shadowFar.length === 0 && <tr><td colSpan={4}>No raw detections are far from a hand.</td></tr>}
+                {shadowFar.length === 0  && <tr><td colSpan={4}>No raw detections are far from a hand.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -2082,7 +2082,7 @@ export function ObjectDetectionLab() {
               <thead><tr><th>#</th><th>Class / score</th><th>BBox</th><th>Shadow association</th></tr></thead>
               <tbody>
                 {renderShadowRows(shadowUnresolved)}
-                {shadowUnresolved.length === 0 && <tr><td colSpan={4}>No unresolved raw detections.</td></tr>}
+                {shadowUnresolved.length === 0  && <tr><td colSpan={4}>No unresolved raw detections.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -2105,9 +2105,9 @@ export function ObjectDetectionLab() {
               Preview selected crop
             </button>
           </div>
-          {cropError && <p className="lab-status error" role="alert">Crop error: {cropError}</p>}
-          {cropUrl && <img className="lab-crop" src={cropUrl} alt="Selected detector bounding box crop preview" />}
-          {frameSize && <p className="lab-small">Source frame: {frameSize.width} × {frameSize.height}; latest inference #{frameCount}.</p>}
+          {cropError  && <p className="lab-status error" role="alert">Crop error: {cropError}</p>}
+          {cropUrl  && <img className="lab-crop" src={cropUrl} alt="Selected detector bounding box crop preview" />}
+          {frameSize  && <p className="lab-small">Source frame: {frameSize.width} × {frameSize.height}; latest inference #{frameCount}.</p>}
 
           <h2 style={{ marginTop: 22 }}>Test cases</h2>
           <p className="lab-small">Try each item separately, centered and then at the frame edges:</p>

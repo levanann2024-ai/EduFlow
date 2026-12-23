@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const { getPool } = require('../db/pool');
-const { createPdfExport } = require('../services/pdfExport.service');
+const { createPdfExport, resolvePdfTemplateId } = require('../services/pdfExport.service');
 const {
   requireAccountReady,
   requireAuthForSchoolReads,
@@ -326,7 +326,7 @@ function parseTeacherExamGradeInput(req) {
       : [req.body.evidenceQuestionIds];
   if (questionIds.length !== (req.files ?? []).length
     || questionIds.some((questionId) => typeof questionId !== 'string')) {
-    const error = new Error('Ảnh minh chứng chưa được gắn đúng với câu tự luận.');
+    const error = new Error('Ảnh minh chứng chưa được gắn đúng với câu Câu hỏi tự luận.');
     error.status = 400;
     error.code = 'SCHOOL_INVALID_EXAM_GRADE_FILES';
     throw error;
@@ -915,7 +915,8 @@ router.post('/exports/pdf',
   requirePersistentAccount,
   requireRole('lecturer'),
   asyncRoute(async (req, res) => {
-  const exported = await createPdfExport(req.body ?? {});
+  const templateId = await resolvePdfTemplateId({ pool: getPool(), auth: req.auth });
+  const exported = await createPdfExport(req.body ?? {}, { templateId });
   res.set('Content-Type', 'application/pdf');
   res.set('Content-Length', String(exported.bytes.length));
   res.set('Cache-Control', 'private, no-store');
@@ -1315,7 +1316,7 @@ router.post('/student/exam-sessions/:sessionId/submit', parseExamSubmissionFiles
     : Array.isArray(rawQuestionNumbers) ? rawQuestionNumbers : [rawQuestionNumbers];
   if (questionNumbers.length !== (req.files ?? []).length
     || questionNumbers.some((value) => !/^\d+$/.test(value))) {
-    const error = new Error('Mỗi ảnh phải được gắn với một câu tự luận hợp lệ.');
+    const error = new Error('Mỗi ảnh phải được gắn với một câu Câu hỏi tự luận hợp lệ.');
     error.status = 400;
     error.code = 'SCHOOL_INVALID_EXAM_FILES';
     throw error;
@@ -1416,7 +1417,7 @@ router.get('/classes/:classId', asyncRoute(async (req, res) => {
 }));
 
 router.use((error, _req, res, next) => {
-  if (typeof error.code === 'string' && error.code.startsWith('SCHOOL_')) {
+  if (typeof error.code === 'string'  && error.code.startsWith('SCHOOL_')) {
     return res.status(error.status || 500).json({
       success: false,
       code: error.code,

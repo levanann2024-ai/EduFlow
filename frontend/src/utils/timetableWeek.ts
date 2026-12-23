@@ -6,7 +6,7 @@ function getMondayStart(date: Date) {
 
 export function hasPassedTimetableCutoff(date: Date) {
   return date.getDay() === 0
-    || (date.getDay() === 6 && date.getHours() >= 11);
+    || (date.getDay() === 6  && date.getHours() >= 11);
 }
 
 export function getTimetableWeekStart(date: Date) {

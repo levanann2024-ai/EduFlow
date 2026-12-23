@@ -55,9 +55,9 @@ export function toChatTopic(value: string): ChatTopic | '' {
   if (normalized === 'toán học') return 'Toán';
   if (normalized === 'vật lý' || normalized === 'vật lí') return 'Vật Lý';
   if (
-    normalized === 'đại số & số học'
-    || normalized === 'giải tích & lượng giác'
-    || normalized === 'tổ hợp, xác suất & thống kê'
+    normalized === 'đại số  & số học'
+    || normalized === 'giải tích  & lượng giác'
+    || normalized === 'tổ hợp, xác suất  & thống kê'
     || normalized === 'hình học'
   ) {
     return 'Toán';
@@ -101,7 +101,7 @@ function createComputerScienceKeyboardGroup() {
     ['(', ')', ']', '}', '"', '<', '>', '@', 'pythonPopup', 'sqlPopup', 'htmlCssPopup', 'codeTab'],
     ['[', '7', '8', '9', '/', '*', '+=', '-=', '==', '!=', '<=', '>='],
     ['{', '4', '5', '6', '-', '+', 'and', 'or', '//', '^', '**', '_'],
-    ["'", '1', '2', '3', '&', '|', 'not', '!', ':', ';', '#', '\\'],
+    ["'", '1', '2', '3', ' &', '|', 'not', '!', ':', ';', '#', '\\'],
   ];
   return {
     label: 'Tin học',
@@ -199,7 +199,7 @@ export function insertSubjectKeyboardKey(editor: Editor, topic: ChatTopic | '', 
   }
   const isPlainText = topic === 'Tin học' || topic === 'Tiếng Anh' || topic === 'Lịch sử' || topic === 'Ngữ văn';
   const isCaretNavigation = isPlainText
-    ? (topic === 'Tiếng Anh' || topic === 'Lịch sử' || topic === 'Ngữ văn') && (key === '<' || key === '>')
+    ? (topic === 'Tiếng Anh' || topic === 'Lịch sử' || topic === 'Ngữ văn')  && (key === '<' || key === '>')
     : key === '←' || key === '→';
   if (isCaretNavigation) {
     const direction = key === '←' || key === '<' ? 'ArrowLeft' : 'ArrowRight';
@@ -301,16 +301,16 @@ const HISTORY_KEY_LABELS: Record<string, string> = {
   historyPopupPeriods: 'Giai đoạn ▾',
   historyCentury: 'Thế kỷ',
   historyYear: 'Năm',
-  historyPromptContext: 'Hoàn cảnh & Nguyên nhân',
+  historyPromptContext: 'Hoàn cảnh  & Nguyên nhân',
   historyPromptEvents: 'Diễn biến chính',
-  historyPromptSignificance: 'Kết quả & Ý nghĩa',
+  historyPromptSignificance: 'Kết quả  & Ý nghĩa',
   historyPromptLessons: 'Bài học kinh nghiệm',
   historyPromptCompare: 'So sánh 2 sự kiện',
   historyPromptTimeline: 'Tạo bảng niên biểu',
   historyPromptKeywords: 'Từ khóa ăn điểm',
   historyPromptTerm: 'Giải thích thuật ngữ',
   historyPromptFigure: 'Đánh giá nhân vật',
-  historyPromptCharacteristics: 'Tính chất & Đặc điểm',
+  historyPromptCharacteristics: 'Tính chất  & Đặc điểm',
   historyPromptVietnam: 'Tác động đến VN',
   historyPromptApplication: 'Câu hỏi vận dụng',
 };
@@ -321,16 +321,16 @@ const LITERATURE_KEY_LABELS: Record<string, string> = {
   literatureEmotive: 'Biểu cảm',
   literatureArgument: 'Nghị luận',
   literatureDescription: 'Miêu tả',
-  literaturePromptForm: 'Thể thơ & PTBĐ',
+  literaturePromptForm: 'Thể thơ  & PTBĐ',
   literaturePromptRhetoric: 'Biện pháp tu từ',
   literaturePromptTheme: 'Nội dung chính',
-  literaturePromptMessage: 'Thông điệp & Ý nghĩa',
+  literaturePromptMessage: 'Thông điệp  & Ý nghĩa',
   literaturePromptOutline: 'Lập dàn ý chi tiết',
   literaturePromptCharacter: 'Phân tích nhân vật',
   literaturePromptEvidence: 'Tìm dẫn chứng NLXH',
-  literaturePromptIntroduction: 'Mở bài & Kết bài mẫu',
-  literaturePromptRevision: 'Chấm & sửa diễn đạt',
-  literaturePromptValue: 'Giá trị nội dung & NT',
+  literaturePromptIntroduction: 'Mở bài  & Kết bài mẫu',
+  literaturePromptRevision: 'Chấm  & sửa diễn đạt',
+  literaturePromptValue: 'Giá trị nội dung  & NT',
   literaturePromptCompare: 'So sánh 2 tác phẩm',
   literaturePromptInterpret: 'Giải thích nhận định',
 };
@@ -392,7 +392,7 @@ const ENGLISH_POPUPS = {
     ],
   },
   englishConditionals: {
-    title: 'Câu điều kiện & đảo ngữ',
+    title: 'Câu điều kiện  & đảo ngữ',
     items: [
       ['Loại 1', 'If + S + V(s/es), S + will + V1'],
       ['Loại 2', 'If + S + V2/ed (were), S + would + V1'],
@@ -485,7 +485,7 @@ const MATH_KEYBOARD_GROUPS = [
     ['limit', 'pi', 'e', 'infinity'],
     ['functionFx', 'xSubscript', 'log', 'ln'],
   ]),
-  createMathKeyboardGroup('Xác suất & Thống kê', [
+  createMathKeyboardGroup('Xác suất  & Thống kê', [
     ['arrangement', 'combination', 'permutation', 'factorial'],
     ['probability', 'complement', 'intersection', 'union'],
     ['mean', 'median', 'mode', 'sigma'],
@@ -592,7 +592,7 @@ const PHYSICS_FORMULA_GROUPS = [
 
 const BIOCHEMISTRY_POPUP_GROUPS = [
   {
-    label: 'Năng lượng & Chuyển hóa (Lớp 10–11)',
+    label: 'Năng lượng  & Chuyển hóa (Lớp 10–11)',
     items: [
       { label: 'ATP', key: 'biologyATP' },
       { label: 'ADP', key: 'biologyADP' },
@@ -610,7 +610,7 @@ const BIOCHEMISTRY_POPUP_GROUPS = [
     ],
   },
   {
-    label: 'Phân tử di truyền (Lớp 10 & 12)',
+    label: 'Phân tử di truyền (Lớp 10  & 12)',
     items: [
       { label: 'ADN', key: 'biologyDNA' },
       { label: 'mARN', key: 'biologyMRNA' },
@@ -744,12 +744,12 @@ function isComputerSciencePopup(popup: MathKeyboardPopup | null): popup is Compu
 }
 
 function isEnglishPopup(popup: MathKeyboardPopup | null): popup is EnglishPopupType {
-  return popup !== null && Object.prototype.hasOwnProperty.call(ENGLISH_POPUPS, popup);
+  return popup !== null  && Object.prototype.hasOwnProperty.call(ENGLISH_POPUPS, popup);
 }
 
 function isHumanitiesPopup(popup: MathKeyboardPopup | null): popup is HumanitiesPopupType {
   return popup !== null
-    && (Object.prototype.hasOwnProperty.call(HISTORY_POPUPS, popup)
+     && (Object.prototype.hasOwnProperty.call(HISTORY_POPUPS, popup)
       || Object.prototype.hasOwnProperty.call(LITERATURE_POPUPS, popup));
 }
 
@@ -841,7 +841,7 @@ const MATH_KEY_ARIA_LABELS: Record<string, string> = {
   physicsVector: 'Chèn vectơ',
   physicsSummation: 'Chèn ký hiệu tổng',
   biologyBiochemistry: 'Mở bảng hóa sinh',
-  biologyNucleotidePopup: 'Mở bảng Nuclêôtit & ARN',
+  biologyNucleotidePopup: 'Mở bảng Nuclêôtit  & ARN',
   biologyInheritancePopup: 'Mở bảng chọn ký hiệu lai và nhiễm sắc thể',
   pythonPopup: 'Mở bảng từ khóa Python',
   sqlPopup: 'Mở bảng từ khóa SQL',
@@ -1145,7 +1145,7 @@ const MATH_SET_SYMBOL_SECTIONS = [
     ],
   },
   {
-    title: 'Logic & phép toán tập hợp',
+    title: 'Logic  & phép toán tập hợp',
     items: [
       { symbol: '∀', meaning: 'Với mọi', key: 'logicForAll' },
       { symbol: '∃', meaning: 'Tồn tại', key: 'logicExists' },
@@ -1253,7 +1253,7 @@ function MathKeyboardKeyLabel({ name }: { name: string }) {
   if (name === 'physicsFormulas') return <span className="text-[9px] leading-tight">Công thức<br />Lý</span>;
   if (name === 'reactionArrow') return <span>→</span>;
   if (name === 'biologyBiochemistry') return <span className="whitespace-nowrap text-xs font-semibold">Hóa sinh</span>;
-  if (name === 'biologyNucleotidePopup') return <span className="whitespace-nowrap text-xs font-semibold">Nuclêôtit & ARN</span>;
+  if (name === 'biologyNucleotidePopup') return <span className="whitespace-nowrap text-xs font-semibold">Nuclêôtit  & ARN</span>;
   if (name === 'biologyInheritancePopup') return <span className="whitespace-nowrap text-xs font-semibold">Lai / NST</span>;
   if (name === 'pythonPopup') return <span className="text-[9px] font-semibold">Python</span>;
   if (name === 'sqlPopup') return <span className="text-[9px] font-semibold">SQL</span>;
@@ -1441,7 +1441,7 @@ function BiologyKeyboardPopup({
 }) {
   const headings: Record<BiologyPopupType, string> = {
     biochemistry: 'Bảng chọn hóa sinh',
-    nucleotides: 'Nuclêôtit & ARN',
+    nucleotides: 'Nuclêôtit  & ARN',
     inheritance: 'Ký hiệu di truyền và tế bào',
   };
   const renderChoices = (
@@ -1478,7 +1478,7 @@ function BiologyKeyboardPopup({
         </button>
       </div>
 
-      {popup === 'biochemistry' && (
+      {popup === 'biochemistry'  && (
         <div className="space-y-3">
           {BIOCHEMISTRY_POPUP_GROUPS.map((group) => (
             <section key={group.label}>
@@ -1488,7 +1488,7 @@ function BiologyKeyboardPopup({
           ))}
         </div>
       )}
-      {popup === 'nucleotides' && (
+      {popup === 'nucleotides'  && (
         <div className="space-y-2">
           {BIOLOGY_NUCLEOTIDE_GROUPS.map((group) => (
             <section key={group.label}>
@@ -1498,7 +1498,7 @@ function BiologyKeyboardPopup({
           ))}
         </div>
       )}
-      {popup === 'inheritance' && renderChoices(BIOLOGY_INHERITANCE_ITEMS, 'grid-cols-4')}
+      {popup === 'inheritance'  && renderChoices(BIOLOGY_INHERITANCE_ITEMS, 'grid-cols-4')}
     </div>
   );
 }
@@ -1667,7 +1667,7 @@ export function MathKeyboardPanel({
 
   return (
     <section aria-label="Bàn phím môn học" className="relative mt-3 w-full min-w-0 max-w-full rounded-2xl border border-blue-100 bg-blue-50/70 p-2.5 sm:p-3">
-      {allowTopicChange && onTopicChange && (
+      {allowTopicChange  && onTopicChange  && (
         <label className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600">
           Môn học
           <select
@@ -1681,13 +1681,13 @@ export function MathKeyboardPanel({
           </select>
         </label>
       )}
-      {chatTopic === 'Tin học' && (
+      {chatTopic === 'Tin học'  && (
         <div className="mb-2 rounded-lg border-b border-slate-100 pb-2">
           <CodeLanguageToolbar onInsert={(language) => onKeyPress(`insertCode:${language}`)} />
         </div>
       )}
       <div className={`max-h-[50dvh] overflow-auto ${isEnglishKeyboard ? 'pt-8' : ''}`}>
-        {chatTopic === 'Toán' && (
+        {chatTopic === 'Toán'  && (
           <div role="tablist" aria-label="Nhóm môn học" className="mb-2 grid grid-cols-2 border-b border-blue-100 sm:grid-cols-4">
             {MATH_KEYBOARD_GROUPS.slice(0, 4).map((item, index) => (
               <button
@@ -1712,22 +1712,22 @@ export function MathKeyboardPanel({
         className={`grid w-full gap-1 ${chatTopic === 'Tin học' || isEnglishKeyboard || isHumanitiesKeyboard ? 'min-w-[720px] grid-cols-12' : 'min-w-0 grid-cols-6 sm:grid-cols-8 lg:grid-cols-12'}`}
       >
         {group.keys.map((key, index) => {
-          const isIpaKey = isEnglishKeyboard && key.startsWith('ipa:');
+          const isIpaKey = isEnglishKeyboard  && key.startsWith('ipa:');
           const ipaSymbol = isIpaKey ? key.slice(4) : '';
           const ipaExample = ENGLISH_IPA_EXAMPLES[ipaSymbol];
           const popup = getKeyboardPopupForKey(key);
           const isPromptKey = Object.prototype.hasOwnProperty.call(KEYBOARD_PROMPT_INSERTIONS, key);
           const keySpan = isEnglishKeyboard || isHumanitiesKeyboard
             ? isPromptKey || key === 'space' ? 'col-span-3' : ''
-            : key === 'space' && chatTopic !== 'Tin học' ? 'col-span-2' : '';
+            : key === 'space'  && chatTopic !== 'Tin học' ? 'col-span-2' : '';
           const isEnglishPrimaryKey = isEnglishKeyboard
-            && ['englishPopupTenses', '<', '>', '⌫', '↵'].includes(key);
+             && ['englishPopupTenses', '<', '>', '⌫', '↵'].includes(key);
           const isHumanitiesPrimaryKey = isHumanitiesKeyboard
-            && [
+             && [
               'historyPopupPeriods', 'literaturePopupFigures', '<', '>', '⌫', '↵',
             ].includes(key);
           const isBlueKey = ['⌫', '↵', 'greek', 'codeAbc'].includes(key)
-            || (!isHistoryKeyboard && ['←', '→'].includes(key))
+            || (!isHistoryKeyboard  && ['←', '→'].includes(key))
             || isEnglishPrimaryKey
             || isHumanitiesPrimaryKey;
 
@@ -1769,7 +1769,7 @@ export function MathKeyboardPanel({
               >
                 <MathKeyboardKeyLabel name={key} />
               </button>
-              {ipaExample && hoveredIpa === ipaSymbol && (
+              {ipaExample  && hoveredIpa === ipaSymbol  && (
                 <div
                   role="tooltip"
                   className="absolute bottom-full left-1/2 z-50 mb-1 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-lg"
@@ -1796,7 +1796,7 @@ export function MathKeyboardPanel({
         })}
       </div>
       </div>
-      {openPopup === 'greek' && (
+      {openPopup === 'greek'  && (
         <div role="dialog" aria-label="Bảng ký hiệu toán học" className="fixed left-3 right-3 top-1/2 z-50 h-fit max-h-[min(80dvh,calc(100dvh-2rem))] -translate-y-1/2 overflow-hidden rounded-2xl border border-blue-200 bg-blue-100 p-2.5 shadow-xl shadow-slate-900/10 sm:left-1/2 sm:right-auto sm:w-[min(56rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:p-3">
           <div className="mb-2 flex shrink-0 items-center justify-between">
             <h3 className="text-base font-semibold text-slate-800">Bảng ký hiệu</h3>
@@ -1804,7 +1804,7 @@ export function MathKeyboardPanel({
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
-          {chatTopic === 'Toán' && (
+          {chatTopic === 'Toán'  && (
             <div role="tablist" aria-label="Nhóm ký hiệu" className="mb-2 flex border-b border-blue-200">
               <button
                 type="button"
@@ -1824,11 +1824,11 @@ export function MathKeyboardPanel({
                 onClick={() => setActiveSymbolTab('setsLogic')}
                 className={`min-h-9 border-b-2 px-3 text-sm font-semibold ${activeSymbolTab === 'setsLogic' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-blue-700'}`}
               >
-                Tập hợp số & Logic
+                Tập hợp số  & Logic
               </button>
             </div>
           )}
-          {activeSymbolTab === 'greek' && (
+          {activeSymbolTab === 'greek'  && (
             <div className="grid max-h-[min(22rem,calc(80dvh-5rem))] grid-cols-6 content-start gap-1.5 overflow-y-auto">
               {GREEK_LETTERS.map((letter) => (
                 <button
@@ -1847,7 +1847,7 @@ export function MathKeyboardPanel({
               ))}
             </div>
           )}
-          {activeSymbolTab === 'setsLogic' && chatTopic === 'Toán' && (
+          {activeSymbolTab === 'setsLogic'  && chatTopic === 'Toán'  && (
             <div className="max-h-[min(60dvh,calc(100dvh-8rem))] space-y-3 overflow-y-auto">
               {MATH_SET_SYMBOL_SECTIONS.map((section) => (
                 <section key={section.title}>
@@ -1878,7 +1878,7 @@ export function MathKeyboardPanel({
           )}
         </div>
       )}
-      {openPopup === 'trig' && (
+      {openPopup === 'trig'  && (
         <div className="fixed left-3 right-3 top-1/2 z-50 h-fit max-h-[min(22rem,calc(100dvh-2rem))] -translate-y-1/2 overflow-y-auto rounded-2xl border border-blue-200 bg-blue-100 p-2.5 shadow-xl shadow-slate-900/10 sm:left-auto sm:right-6 sm:w-[min(30rem,calc(100vw-3rem))] sm:p-3">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-800">Hàm lượng giác</h3>
@@ -1917,7 +1917,7 @@ export function MathKeyboardPanel({
           </div>
         </div>
       )}
-      {openPopup === 'periodicTable' && (
+      {openPopup === 'periodicTable'  && (
         <div className="fixed left-3 right-3 top-1/2 z-50 h-fit max-h-[min(24rem,calc(100dvh-2rem))] -translate-y-1/2 overflow-y-auto rounded-2xl border border-blue-200 bg-blue-100 p-2.5 shadow-xl shadow-slate-900/10 sm:left-auto sm:right-6 sm:w-[min(42rem,calc(100vw-3rem))] sm:p-3">
           <div className="mb-2 flex shrink-0 items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-800">Bảng tuần hoàn</h3>
@@ -1947,7 +1947,7 @@ export function MathKeyboardPanel({
           </div>
         </div>
       )}
-      {openPopup === 'physicsFormulas' && (
+      {openPopup === 'physicsFormulas'  && (
         <div className="fixed left-3 right-3 top-1/2 z-50 h-fit max-h-[min(25rem,calc(100dvh-2rem))] -translate-y-1/2 overflow-y-auto rounded-2xl border border-blue-200 bg-blue-100 p-2.5 shadow-xl shadow-slate-900/10 sm:left-auto sm:right-6 sm:w-[min(42rem,calc(100vw-3rem))] sm:p-3">
           <div className="mb-2 flex shrink-0 items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-800">Công thức Vật lý</h3>
@@ -1990,7 +1990,7 @@ export function MathKeyboardPanel({
           </div>
         </div>
       )}
-      {isBiologyPopup(openPopup) && (
+      {isBiologyPopup(openPopup)  && (
         <BiologyKeyboardPopup
           popup={openPopup}
           onInsert={(key) => {
@@ -2000,7 +2000,7 @@ export function MathKeyboardPanel({
           onClose={() => setOpenPopup(null)}
         />
       )}
-      {isComputerSciencePopup(openPopup) && (
+      {isComputerSciencePopup(openPopup)  && (
         <ComputerScienceKeyboardPopup
           popup={openPopup}
           onInsert={(text) => {
@@ -2010,7 +2010,7 @@ export function MathKeyboardPanel({
           onClose={() => setOpenPopup(null)}
         />
       )}
-      {isEnglishPopup(openPopup) && (
+      {isEnglishPopup(openPopup)  && (
         <EnglishKeyboardPopup
           popup={openPopup}
           onInsert={(formula) => {
@@ -2020,7 +2020,7 @@ export function MathKeyboardPanel({
           onClose={() => setOpenPopup(null)}
         />
       )}
-      {isHumanitiesPopup(openPopup) && (
+      {isHumanitiesPopup(openPopup)  && (
         <HumanitiesKeyboardPopup
           popup={openPopup}
           onInsert={(text) => {

@@ -178,7 +178,7 @@ function averageForSubject(
     if (student.average === null) return [];
     const previousAverage = student.previousAverage ?? null;
     const kind: StudentConcern['kind'] | null = student.average < LOW_GRADE_THRESHOLD ? 'low'
-      : previousAverage !== null && student.average < previousAverage ? 'declining' : null;
+      : previousAverage !== null  && student.average < previousAverage ? 'declining' : null;
     if (kind === null) return [];
     return [{
       studentId: student.studentId,
@@ -280,7 +280,7 @@ function SectionHeading({
         <Icon className="h-5 w-5 text-blue-600" />
         {children}
       </h2>
-      {action && (
+      {action  && (
         <button type="button" onClick={action.onClick} className="text-xs font-semibold text-blue-700 hover:text-blue-900">
           {action.label} <ArrowRight className="ml-0.5 inline h-3.5 w-3.5" />
         </button>
@@ -381,7 +381,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
   }, [dashboard]);
   const upcomingExams = useMemo(() => (
     [...(dashboard?.examRooms ?? [])]
-      .filter((room) => room.status !== 'draft' && new Date(room.startsAt).getTime() >= now.getTime())
+      .filter((room) => room.status !== 'draft'  && new Date(room.startsAt).getTime() >= now.getTime())
       .sort((first, second) => new Date(first.startsAt).getTime() - new Date(second.startsAt).getTime())
   ), [dashboard, now]);
   const pendingAppeals = dashboard?.appeals.filter((appeal) => appeal.status === 'pending') ?? [];
@@ -394,7 +394,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
   const scheduleWeeks = [dashboard?.timetable, dashboard?.tomorrowTimetable]
     .filter((response, index, all): response is TeacherTimetableResponse => (
       Boolean(response?.timetable)
-      && all.findIndex((candidate) => candidate?.timetable?.weekStart === response?.timetable?.weekStart) === index
+       && all.findIndex((candidate) => candidate?.timetable?.weekStart === response?.timetable?.weekStart) === index
     ));
   const scheduleExamKeys = new Set<string>();
   const timetableAttentionItems = scheduleWeeks.flatMap(({ timetable, entries }) => (
@@ -409,7 +409,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
         const examDateTime = entry.examStartsAt || entry.dueAt;
         const examDate = examDateTime ? getCalendarDate(examDateTime) : scheduledDate;
         const examHasNotStarted = !examDateTime || Date.parse(examDateTime) >= now.getTime();
-        if (examDate && examDate >= today && examDate <= nextSevenDays && examHasNotStarted) {
+        if (examDate  && examDate >= today  && examDate <= nextSevenDays  && examHasNotStarted) {
           const title = entry.examTitle || entry.title || 'Bài kiểm tra';
           scheduleExamKeys.add(`${title.trim().toLocaleLowerCase('vi')}:${getDateKey(examDate)}`);
           items.push({
@@ -426,7 +426,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
         const returnDateTime = entry.examReturnAt || (entry.type === 'exam_return' ? entry.dueAt : null);
         const returnDate = returnDateTime ? getCalendarDate(returnDateTime) : scheduledDate;
         const returnIsUpcoming = !returnDateTime || Date.parse(returnDateTime) >= now.getTime();
-        if (returnDate && returnDate >= today && returnDate <= nextSevenDays && returnIsUpcoming) {
+        if (returnDate  && returnDate >= today  && returnDate <= nextSevenDays  && returnIsUpcoming) {
           items.push({
             id: `scheduled-return-${getDateKey(returnDate)}-${entry.classId}-${entry.period}`,
             title: `Lịch trả bài: ${entry.examReturnNote || entry.classCode}`,
@@ -442,9 +442,9 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
         const homeworkDate = homeworkDueAt ? getCalendarDate(homeworkDueAt) : scheduledDate;
         const dueTimestamp = homeworkDueAt ? Date.parse(homeworkDueAt) : scheduledDate.getTime();
         if (homeworkDate
-          && homeworkDate >= today
-          && homeworkDate <= nextSevenDays
-          && dueTimestamp >= now.getTime()) {
+           && homeworkDate >= today
+           && homeworkDate <= nextSevenDays
+           && dueTimestamp >= now.getTime()) {
           items.push({
             id: `scheduled-homework-${getDateKey(homeworkDate)}-${entry.classId}-${entry.period}`,
             title: `BTVN sắp đến hạn: ${entry.homeworkTitle || entry.title || entry.subject}`,
@@ -482,7 +482,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
     (dashboard?.progress ?? []).forEach((classProgress) => {
       classProgress.teacherSubjects.forEach((subject) => {
         const key = subject.trim().toLocaleLowerCase('vi');
-        if (key && !subjects.has(key)) subjects.set(key, subject);
+        if (key  && !subjects.has(key)) subjects.set(key, subject);
       });
     });
     const subjectOptions: ProgressFilterOption[] = [...subjects.entries()]
@@ -531,9 +531,9 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
   const currentWeekday = ((now.getDay() + 6) % 7) + 1;
   const currentWeekNote = dashboard?.timetable?.timetable;
   const timetableNoteItem = currentWeekday >= 6
-    && currentWeekNote
-    && !currentWeekNote.isTemplate
-    && currentWeekNote.dailyNote.trim()
+     && currentWeekNote
+     && !currentWeekNote.isTemplate
+     && currentWeekNote.dailyNote.trim()
     ? [{
       id: `timetable-note-${currentWeekNote.weekStart}`,
       title: 'Ghi chú thời khóa biểu tuần này',
@@ -588,7 +588,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
       .filter((work) => {
         const due = new Date(work.dueAt).getTime();
         return isPastDue(work.dueAt)
-          || (due >= now.getTime() && due - now.getTime() <= 7 * 24 * 60 * 60 * 1000);
+          || (due >= now.getTime()  && due - now.getTime() <= 7 * 24 * 60 * 60 * 1000);
       })
       .slice(0, 3)
       .map((work) => ({
@@ -602,7 +602,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
     ...studentConcerns.slice(0, 4).map((student) => ({
       id: `student-${student.studentId}-${student.subject}`,
       title: student.kind === 'low' ? `${student.studentName} có điểm thấp` : `Điểm ${student.studentName} đang giảm`,
-      detail: `${student.classCode} - ${student.subject} ${student.average.toFixed(1)}${student.previousAverage !== null && student.average < student.previousAverage ? ` - trước ${student.previousAverage.toFixed(1)}` : ''}`,
+      detail: `${student.classCode} - ${student.subject} ${student.average.toFixed(1)}${student.previousAverage !== null  && student.average < student.previousAverage ? ` - trước ${student.previousAverage.toFixed(1)}` : ''}`,
       tone: student.kind === 'low' ? 'amber' as const : 'blue' as const,
       icon: student.kind === 'low' ? AlertTriangle : TrendingDown,
       onClick: () => onNavigate('analytics'),
@@ -679,7 +679,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
         </div>
       </section>
 
-      {error && (
+      {error  && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           <span>{error}</span>
           <button type="button" onClick={() => setRetryToken((token) => token + 1)} className="inline-flex items-center gap-1.5 font-bold hover:text-rose-950">
@@ -698,14 +698,14 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                 icon={CalendarDays}
                 action={{ label: 'Xem quản lý lớp', onClick: () => onNavigate('classes') }}
               >
-                Bài tập &amp; kiểm tra gần đây
+                Bài tập & kiểm tra gần đây
               </SectionHeading>
             </div>
             {loading ? (
               <p className="px-5 py-10 text-center text-sm text-slate-500">Đang tải bài tập và lịch kiểm tra…</p>
             ) : !dashboard ? (
               <p className="px-5 py-10 text-center text-sm text-slate-500">Chưa có dữ liệu để hiển thị.</p>
-            ) : upcomingWork.length === 0 && upcomingExams.length === 0 ? (
+            ) : upcomingWork.length === 0  && upcomingExams.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-slate-500">
                 <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-emerald-600" />
                 Chưa có bài tập hoặc bài kiểm tra sắp tới.
@@ -722,7 +722,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                         <span className="block truncate text-sm font-semibold text-slate-800">{work.title}</span>
                         <span className="mt-1 block truncate text-xs text-slate-500">{work.classCode} - Hạn {formatDate(work.dueAt)} - {work.submittedCount} đã nộp</span>
                       </span>
-                      {work.ungradedCount > 0 && <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1.5 text-[0.625rem] font-semibold text-rose-700">{work.ungradedCount} chưa chấm</span>}
+                      {work.ungradedCount > 0  && <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1.5 text-[0.625rem] font-semibold text-rose-700">{work.ungradedCount} chưa chấm</span>}
                       <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                     </button>
                   </li>
@@ -775,7 +775,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                 >
                   {progressFilterOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
-                {selectedProgressFilter.type === 'homeroom' && selectedHomeroomProgress ? (
+                {selectedProgressFilter.type === 'homeroom'  && selectedHomeroomProgress ? (
                   <>
                     <div className="mb-2 flex items-end gap-2 border-b border-slate-100 pb-2">
                       <strong className="text-3xl font-extrabold leading-none text-slate-900">
@@ -800,7 +800,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                                   <strong className="shrink-0 text-slate-800">{subject.average === null ? '—' : subject.average.toFixed(1)}</strong>
                                 </div>
                                 <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                                  {subject.average !== null && (
+                                  {subject.average !== null  && (
                                     <div className={`h-full rounded-full ${subject.average < LOW_GRADE_THRESHOLD ? 'bg-rose-500' : 'bg-blue-600'}`} style={{ width: `${Math.min(100, Math.max(0, subject.average * 10))}%` }} />
                                   )}
                                 </div>
@@ -811,7 +811,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                       </div>
                     </div>
                     <div className="mt-2 flex min-h-4 items-center justify-center gap-1">
-                      {progressCycle.pageCount > 1 && Array.from({ length: progressCycle.pageCount }, (_, index) => (
+                      {progressCycle.pageCount > 1  && Array.from({ length: progressCycle.pageCount }, (_, index) => (
                         <button key={index} type="button" aria-label={`Xem nhóm môn học ${index + 1}`} aria-pressed={index === progressCycle.page} onClick={() => progressCycle.setPage(index)} className="rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                           <span className={`block h-1.5 w-1.5 rounded-full transition-colors ${index === progressCycle.page ? 'bg-blue-600' : 'bg-slate-300 hover:bg-blue-400'}`} />
                         </button>
@@ -841,7 +841,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                                   <strong className="shrink-0 text-slate-800">{subjectProgress.average === null ? '—' : subjectProgress.average.toFixed(1)}</strong>
                                 </div>
                                 <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                                  {subjectProgress.average !== null && (
+                                  {subjectProgress.average !== null  && (
                                     <div className={`h-full rounded-full ${subjectProgress.average < LOW_GRADE_THRESHOLD ? 'bg-rose-500' : 'bg-blue-600'}`} style={{ width: `${Math.min(100, Math.max(0, subjectProgress.average * 10))}%` }} />
                                   )}
                                 </div>
@@ -853,7 +853,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                       </div>
                     </div>
                     <div className="mt-2 flex min-h-4 items-center justify-center gap-1">
-                      {progressCycle.pageCount > 1 && Array.from({ length: progressCycle.pageCount }, (_, index) => (
+                      {progressCycle.pageCount > 1  && Array.from({ length: progressCycle.pageCount }, (_, index) => (
                         <button key={index} type="button" aria-label={`Xem nhóm môn học ${index + 1}`} aria-pressed={index === progressCycle.page} onClick={() => progressCycle.setPage(index)} className="rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                           <span className={`block h-1.5 w-1.5 rounded-full transition-colors ${index === progressCycle.page ? 'bg-blue-600' : 'bg-slate-300 hover:bg-blue-400'}`} />
                         </button>
@@ -919,7 +919,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                               </button>
                             );
                           })}
-                          {pageItems.length < 2 && <div aria-hidden="true" className="h-16" />}
+                          {pageItems.length < 2  && <div aria-hidden="true" className="h-16" />}
                         </div>
                       );
                     })}
@@ -931,7 +931,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                 )}
               </div>
               <div className="mt-2 flex min-h-4 items-center justify-center gap-1">
-                {attentionCycle.pageCount > 1 && Array.from({ length: attentionCycle.pageCount }, (_, index) => (
+                {attentionCycle.pageCount > 1  && Array.from({ length: attentionCycle.pageCount }, (_, index) => (
                   <button key={index} type="button" aria-label={`Xem nhóm cần chú ý ${index + 1}`} aria-pressed={index === attentionCycle.page} onClick={() => attentionCycle.setPage(index)} className="rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                     <span className={`block h-1.5 w-1.5 rounded-full transition-colors ${index === attentionCycle.page ? 'bg-blue-600' : 'bg-slate-300 hover:bg-blue-400'}`} />
                   </button>
@@ -993,13 +993,13 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-sm font-bold text-slate-800">{entry.subject} - {entry.classCode}</span>
                                   <span className="mt-1 block truncate text-xs text-slate-500">{entry.title || entry.topic || 'Buổi học theo thời khóa biểu'}</span>
-                                  {entry.hasExam && <span className="mt-1 block truncate text-xs font-semibold text-rose-700">Có kiểm tra: {entry.examTitle}</span>}
+                                  {entry.hasExam  && <span className="mt-1 block truncate text-xs font-semibold text-rose-700">Có kiểm tra: {entry.examTitle}</span>}
                                 </span>
                                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                               </button>
                             </li>
                           ))}
-                          {pageEntries.length < 2 && <li aria-hidden="true" className="h-24" />}
+                          {pageEntries.length < 2  && <li aria-hidden="true" className="h-24" />}
                         </ul>
                       );
                     })}
@@ -1011,7 +1011,7 @@ export function TeacherDashboard({ userName, userGender, onNavigate, onAskAI }: 
                 )}
               </div>
               <div className="mt-2 flex min-h-4 items-center justify-center gap-1">
-                {tomorrowCycle.pageCount > 1 && Array.from({ length: tomorrowCycle.pageCount }, (_, index) => (
+                {tomorrowCycle.pageCount > 1  && Array.from({ length: tomorrowCycle.pageCount }, (_, index) => (
                   <button key={index} type="button" aria-label={`Xem lịch dạy gần nhất trang ${index + 1}`} aria-pressed={index === tomorrowCycle.page} onClick={() => tomorrowCycle.setPage(index)} className="rounded-full p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                     <span className={`block h-1.5 w-1.5 rounded-full transition-colors ${index === tomorrowCycle.page ? 'bg-blue-600' : 'bg-slate-300 hover:bg-blue-400'}`} />
                   </button>

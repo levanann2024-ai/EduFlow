@@ -9,25 +9,25 @@ const demoSections: Array<{
 }> = [
   {
     type: 'multiple-choice',
-    sectionTitle: 'Phần I: Trắc nghiệm nhiều phương án',
+    sectionTitle: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn',
     questionTitle: 'Chọn một phương án đúng',
     points: '2.5',
   },
   {
     type: 'true-false',
-    sectionTitle: 'Phần II: Trắc nghiệm đúng / sai',
+    sectionTitle: 'Phần II: Trắc nghiệm lựa chọn đúng sai',
     questionTitle: 'Xác định đúng hoặc sai',
     points: '2.5',
   },
   {
     type: 'short-answer',
-    sectionTitle: 'Phần III: Trắc nghiệm trả lời ngắn',
+    sectionTitle: 'Phần III: Câu hỏi trắc nghiệm trả ngắn',
     questionTitle: 'Điền đáp án ngắn',
     points: '2.5',
   },
   {
     type: 'essay',
-    sectionTitle: 'Phần IV: Tự luận',
+    sectionTitle: 'Phần IV: Câu hỏi tự luận',
     questionTitle: 'Trình bày lời giải',
     points: '2.5',
   },

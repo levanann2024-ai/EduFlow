@@ -63,7 +63,7 @@ export function FirstLoginSetup({ user, onComplete, onLogout }: FirstLoginSetupP
             <LogOut className="h-4 w-4" /> Thoát
           </button>
         </div>
-        {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+        {error  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
         {!passwordChanged ? (
           <>
             <PasswordInput
@@ -101,7 +101,7 @@ export function FirstLoginSetup({ user, onComplete, onLogout }: FirstLoginSetupP
               Họ và tên
               <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
             </label>
-            {user.role === 'student' && (
+            {user.role === 'student'  && (
               <>
                 <label className="block text-sm font-medium text-slate-700">
                   Khối/lớp <span className="font-normal text-slate-500">(không bắt buộc)</span>
@@ -109,7 +109,7 @@ export function FirstLoginSetup({ user, onComplete, onLogout }: FirstLoginSetupP
                 </label>
               </>
             )}
-            {user.role === 'lecturer' && (
+            {user.role === 'lecturer'  && (
               <label className="block text-sm font-medium text-slate-700">
                 Mã giáo viên/nhân viên <span className="font-normal text-slate-500">(không bắt buộc)</span>
                 <input maxLength={80} value={employeeNumber} onChange={(event) => setEmployeeNumber(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />

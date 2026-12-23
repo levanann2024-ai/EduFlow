@@ -53,7 +53,7 @@ async function start() {
         process.send({ type: 'provider-mock-stats', id: message.id, snapshot: mock.snapshot() });
         return;
       }
-      if (message?.type === 'shutdown' && server?.listening) {
+      if (message?.type === 'shutdown'  && server?.listening) {
         const requestId = message.id;
         server.close(async (error) => {
           if (error) {

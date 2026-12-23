@@ -10,5 +10,5 @@ export function isTextbookClassResource(resource: {
   files: ReadonlyArray<{ mediaType: string }>;
 }): boolean {
   return resource.chapter === TEXTBOOK_RESOURCE_CHAPTER
-    && resource.files.some((file) => file.mediaType === 'application/pdf');
+     && resource.files.some((file) => file.mediaType === 'application/pdf');
 }

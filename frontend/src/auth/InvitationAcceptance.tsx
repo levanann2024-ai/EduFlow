@@ -42,7 +42,7 @@ export function InvitationAcceptance({ token, onAccepted }: InvitationAcceptance
           <h1 className="text-xl font-semibold text-slate-900">Hoàn tất tạo tài khoản</h1>
           <p className="mt-1 text-sm text-slate-500">Đặt thông tin hồ sơ và mật khẩu cho lời mời này.</p>
         </div>
-        {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+        {error  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
         <label className="block text-xs font-medium text-slate-700">
           Họ và tên
           <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800" />

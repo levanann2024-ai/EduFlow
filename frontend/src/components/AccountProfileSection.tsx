@@ -141,7 +141,7 @@ export function AccountProfileSection({
 
   const applyAvatarUrl = async () => {
     const value = imageUrlDraft.trim();
-    if (value && !isSafeImageUrl(value)) {
+    if (value  && !isSafeImageUrl(value)) {
       setAvatarError(labels.imageUrlError);
       return;
     }
@@ -188,7 +188,7 @@ export function AccountProfileSection({
             {roleLabels[user.role][language]}
           </span>
         </div>
-        {avatarUrl && (
+        {avatarUrl  && (
           <button type="button" disabled={savingAvatar || user.isDemo} onClick={() => void persistAvatar('')} className="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50">
             {labels.removeAvatar}
           </button>
@@ -212,12 +212,12 @@ export function AccountProfileSection({
           </div>
         </label>
       </div>
-      {avatarError && <p role="alert" className="mt-2 text-sm text-rose-700">{avatarError}</p>}
+      {avatarError  && <p role="alert" className="mt-2 text-sm text-rose-700">{avatarError}</p>}
       <div className="mt-4 rounded-lg border border-slate-200 px-4 py-3">
         <div className="text-xs font-semibold text-slate-500">{labels.email}</div>
         <p className="mt-1 break-all text-sm font-medium text-slate-800">{user.email}</p>
       </div>
-      {!user.isDemo && (
+      {!user.isDemo  && (
         <form onSubmit={(event) => void handleProfileSave(event)} className="mt-4">
           <label className="block">
             <span className="text-sm font-medium text-slate-700">{labels.name}</span>
@@ -228,7 +228,7 @@ export function AccountProfileSection({
               </button>
             </div>
           </label>
-          {profileError && <p role="alert" className="mt-2 text-sm text-rose-700">{profileError}</p>}
+          {profileError  && <p role="alert" className="mt-2 text-sm text-rose-700">{profileError}</p>}
         </form>
       )}
     </section>

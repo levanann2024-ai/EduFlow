@@ -121,14 +121,14 @@ export function LessonPlan({
         : await createTeacherLessonDraft(input);
       if (generation === draftGenerationRef.current) {
         draftIdRef.current = saved.id;
-        if (updateSaveState && sequence === saveSequenceRef.current) {
+        if (updateSaveState  && sequence === saveSequenceRef.current) {
           setDraftSaveState('saved');
           setDraftSaveError('');
         }
       }
       return saved.id;
     }).catch((saveError: unknown) => {
-      if (updateSaveState && generation === draftGenerationRef.current && sequence === saveSequenceRef.current) {
+      if (updateSaveState  && generation === draftGenerationRef.current  && sequence === saveSequenceRef.current) {
         setDraftSaveState('error');
         setDraftSaveError(saveError instanceof Error ? saveError.message : 'Không thể lưu bản nháp bài giảng.');
       }
@@ -379,7 +379,7 @@ export function LessonPlan({
         {/* Config */}
         <div>
           <div data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-4 sticky top-4">
-            {format && onFormatChange && (
+            {format  && onFormatChange  && (
               <div className="mb-4">
                 <LessonFormatSelector value={format} onChange={onFormatChange} />
               </div>
@@ -515,7 +515,7 @@ export function LessonPlan({
                       : [textbook, volume, grade, `${duration} phút`, method].filter(Boolean).join(' • ')}
                   </p>
                 </div>
-                {format && onAssignToStudents ? (
+                {format  && onAssignToStudents ? (
                   <div data-guide-target="teacher-lesson-builder-output-actions" className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
@@ -572,7 +572,7 @@ export function LessonPlan({
                       <span className="w-5 h-5 rounded-md bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500">{idx + 1}</span>
                       {section.title}
                     </h4>
-                    {!format && (
+                    {!format  && (
                       <button onClick={() => handleEdit(idx)} className="lesson-plan-pdf-edit-action p-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-blue-600 transition-colors">
                         {editingSection === idx ? <Save className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
                       </button>
@@ -586,7 +586,7 @@ export function LessonPlan({
                       className={`input-field w-full resize-y text-sm ${format ? 'min-h-[480px]' : ''}`}
                     />
                   ) : format ? (
-                    editorDocument && isLessonEditorDocument(editorDocument)
+                    editorDocument  && isLessonEditorDocument(editorDocument)
                       ? <RichLessonContent document={editorDocument} className="text-sm leading-relaxed" />
                       : <MathText
                         text={section.content}
@@ -633,12 +633,12 @@ export function LessonPlan({
           )}
         </div>
       </div>
-      {draftSaveError && !editorOpen && (
+      {draftSaveError  && !editorOpen  && (
         <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
           Không thể lưu bản nháp: {draftSaveError}
         </p>
       )}
-      {editorOpen && plan && (
+      {editorOpen  && plan  && (
         <LessonEditor
           subject={subject}
           provenanceDraftId={draftIdRef.current ?? undefined}
@@ -675,7 +675,7 @@ function parseLessonPlan(text: string): LessonSection[] {
     'Tài liệu tham khảo',
   ];
   const sections: LessonSection[] = [];
-  const titlePattern = titles.map((title) => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const titlePattern = titles.map((title) => title.replace(/[.*+?^${}()|[\]\\]/g, '\\$ &')).join('|');
   const matcher = new RegExp(`(?:^|\\n)\\s*(?:\\d+[.)]\\s*)?(${titlePattern})\\s*:?\\s*([\\s\\S]*?)(?=\\n\\s*(?:\\d+[.)]\\s*)?(?:${titlePattern})\\s*:?|$)`, 'gi');
   let match: RegExpExecArray | null;
 

@@ -46,10 +46,10 @@ test('legacy history import is idempotent and only stores messages once', async 
         savedMessages.push(values);
         return { rows: [], rowCount: 1 };
       }
-      if (sql.includes('FROM ai_chat_messages message') && sql.includes('provenance_artifact_id')) {
+      if (sql.includes('FROM ai_chat_messages message')  && sql.includes('provenance_artifact_id')) {
         return { rows: [{ id: values[0], provenance_artifact_id: null }], rowCount: 1 };
       }
-      if (sql.includes('FROM content_provenance_artifacts') && sql.includes('target_kind = $1')) {
+      if (sql.includes('FROM content_provenance_artifacts')  && sql.includes('target_kind = $1')) {
         const key = `${values[0]}:${values[1]}`;
         if (savedArtifacts.has(key)) {
           return {
@@ -70,13 +70,13 @@ test('legacy history import is idempotent and only stores messages once', async 
         savedArtifacts.set(key, values[0]);
         return { rows: [{ id: values[0], target_kind: 'ai_chat_messages', target_id: values[2], owner_user_id: values[3], status: 'active' }], rowCount: 1 };
       }
-      if (sql.includes('UPDATE ai_chat_messages') && sql.includes('provenance_artifact_id')) {
+      if (sql.includes('UPDATE ai_chat_messages')  && sql.includes('provenance_artifact_id')) {
         return { rows: [{ id: values[0] }], rowCount: 1 };
       }
       if (sql.includes('INSERT INTO content_items')) {
         return { rows: [{ id: values[0] }], rowCount: 1 };
       }
-      if (sql.includes('FROM content_revisions') && sql.includes('revision_no = 1')) {
+      if (sql.includes('FROM content_revisions')  && sql.includes('revision_no = 1')) {
         return { rows: [], rowCount: 0 };
       }
       if (sql.includes('INSERT INTO content_revisions')) {

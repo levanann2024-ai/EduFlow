@@ -1,5 +1,5 @@
 # ==========================================
-# 1. Hệ thống Logs & Debug (Mặc định)
+# 1. Hệ thống Logs  & Debug (Mặc định)
 # ==========================================
 logs
 *.log
@@ -10,7 +10,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # ==========================================
-# 2. Thư viện nặng & Thư mục Build (Quét toàn bộ dự án)
+# 2. Thư viện nặng  & Thư mục Build (Quét toàn bộ dự án)
 # ==========================================
 node_modules/
 **/node_modules/

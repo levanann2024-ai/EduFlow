@@ -1,5 +1,5 @@
 function academicYearWeekOneStart(academicYear) {
-  const match = typeof academicYear === 'string' && academicYear.match(/^(\d{4})-\d{4}$/);
+  const match = typeof academicYear === 'string'  && academicYear.match(/^(\d{4})-\d{4}$/);
   if (!match) return null;
 
   const septemberFifth = new Date(Date.UTC(Number(match[1]), 8, 5));

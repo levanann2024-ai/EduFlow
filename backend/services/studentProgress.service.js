@@ -159,7 +159,7 @@ function semesterForExamStart(startsAt) {
   const month = Number(dateParts.find((part) => part.type === 'month')?.value);
   const day = Number(dateParts.find((part) => part.type === 'day')?.value);
   if (!Number.isInteger(month) || !Number.isInteger(day)) return null;
-  return month >= 2 && month <= 8 || (month === 1 && day >= 18) ? 'Kỳ 2' : 'Kỳ 1';
+  return month >= 2  && month <= 8 || (month === 1  && day >= 18) ? 'Kỳ 2' : 'Kỳ 1';
 }
 
 function mapClass(classroom) {
@@ -224,7 +224,7 @@ function createStudentProgressService({
         semester: exam.semester ?? semesterForExamStart(exam.startsAt),
       })),
       upcomingExams: examRooms
-        .filter((room) => room.status === 'scheduled' && Date.parse(room.startsAt) > currentTime)
+        .filter((room) => room.status === 'scheduled'  && Date.parse(room.startsAt) > currentTime)
         .map((room) => ({
           id: room.id,
           classIds: room.classIds,
@@ -267,7 +267,7 @@ function createStudentProgressService({
     if (filters.subject) {
       const availableSubjects = selectedClasses.flatMap((item) => item.subjects);
       if (availableSubjects.length
-        && !availableSubjects.some((subject) => subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))) {
+         && !availableSubjects.some((subject) => subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))) {
         throw progressError(404, 'SCHOOL_PROGRESS_SUBJECT_NOT_FOUND', 'Không tìm thấy môn học trong lớp đã chọn.');
       }
     }
@@ -276,16 +276,16 @@ function createStudentProgressService({
     const years = new Set(selectedClasses.map((item) => item.academicYear));
     const matchesScope = (item) => (
       classIds.has(item.classId)
-      && years.has(item.academicYear)
-      && (!filters.subject || item.subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))
+       && years.has(item.academicYear)
+       && (!filters.subject || item.subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))
     );
     const matchesPeriod = (item) => !filters.semester
       || filters.semester === 'Cả năm'
       || item.semester === filters.semester;
     const matchingExamRooms = data.upcomingExams.filter((room) => (
       (!filters.semester || filters.semester === 'Cả năm')
-      && room.classIds.some((id) => classIds.has(id))
-      && (!filters.subject || room.subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))
+       && room.classIds.some((id) => classIds.has(id))
+       && (!filters.subject || room.subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))
     ));
 
     return {
@@ -298,17 +298,17 @@ function createStudentProgressService({
       },
       classes: selectedClasses,
       officialAverages: data.officialAverages.filter((item) => (
-        matchesScope(item) && matchesPeriod(item)
+        matchesScope(item)  && matchesPeriod(item)
       )),
-      assignments: data.assignments.filter((item) => matchesScope(item) && matchesPeriod(item)),
+      assignments: data.assignments.filter((item) => matchesScope(item)  && matchesPeriod(item)),
       examResults: data.examResults.filter((item) => (
         matchesScope(item)
-        && (matchesPeriod(item) || (
-          filters.assessmentId === item.sessionId && !item.semester
+         && (matchesPeriod(item) || (
+          filters.assessmentId === item.sessionId  && !item.semester
         ))
       )),
       upcomingExams: matchingExamRooms,
-      resources: data.resources.filter((item) => matchesScope(item) && matchesPeriod(item)),
+      resources: data.resources.filter((item) => matchesScope(item)  && matchesPeriod(item)),
     };
   }
 
@@ -321,44 +321,44 @@ function createStudentProgressService({
     if (!filters.classId || !filters.academicYear) {
       throw progressError(400, 'SCHOOL_PROGRESS_SCOPE_REQUIRED', 'Cần chọn chính xác lớp và năm học trước khi phân tích.');
     }
-    if (!filters.semester && !filters.assessmentId) {
+    if (!filters.semester  && !filters.assessmentId) {
       throw progressError(400, 'SCHOOL_PROGRESS_SCOPE_REQUIRED', 'Hãy chọn học kỳ hoặc chọn phân tích riêng một bài để tránh trộn dữ liệu giữa các kỳ.');
     }
     const loadedProgress = await loadProgress(auth);
     const progress = filterProgress(loadedProgress, filters);
     const unclassifiedExamCount = loadedProgress.examResults.filter((item) => (
       item.classId === filters.classId
-      && item.academicYear === filters.academicYear
-      && (!filters.subject || item.subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))
-      && !item.semester
+       && item.academicYear === filters.academicYear
+       && (!filters.subject || item.subject.toLocaleLowerCase('vi') === filters.subject.toLocaleLowerCase('vi'))
+       && !item.semester
     )).length;
     const selectedAssignment = filters.assessmentId
-      ? progress.assignments.find((item) => item.id === filters.assessmentId && item.score !== null)
+      ? progress.assignments.find((item) => item.id === filters.assessmentId  && item.score !== null)
       : null;
     const selectedExam = filters.assessmentId
       ? progress.examResults.find((item) => item.sessionId === filters.assessmentId)
       : null;
-    if (selectedExam && filters.semester && filters.semester !== 'Cả năm' && !selectedExam.semester) {
+    if (selectedExam  && filters.semester  && filters.semester !== 'Cả năm'  && !selectedExam.semester) {
       throw progressError(400, 'SCHOOL_PROGRESS_EXAM_SEMESTER_UNKNOWN', 'Không xác định được học kỳ từ ngày bắt đầu phòng thi.');
     }
-    if (filters.assessmentId && !selectedAssignment && !selectedExam) {
+    if (filters.assessmentId  && !selectedAssignment  && !selectedExam) {
       throw progressError(404, 'SCHOOL_PROGRESS_ASSESSMENT_NOT_FOUND', 'Không tìm thấy bài đã chấm trong phạm vi dữ liệu của bạn.');
     }
     const averages = progress.officialAverages.filter((item) => (
       Number.isFinite(item.average)
-      && item.average >= 0
-      && item.average <= 10
-      && (!filters.assessmentId || (
+       && item.average >= 0
+       && item.average <= 10
+       && (!filters.assessmentId || (
         selectedAssignment
-        && item.classId === selectedAssignment.classId
-        && item.academicYear === selectedAssignment.academicYear
-        && item.semester === selectedAssignment.semester
-        && item.subject.toLocaleLowerCase('vi') === selectedAssignment.subject.toLocaleLowerCase('vi')
+         && item.classId === selectedAssignment.classId
+         && item.academicYear === selectedAssignment.academicYear
+         && item.semester === selectedAssignment.semester
+         && item.subject.toLocaleLowerCase('vi') === selectedAssignment.subject.toLocaleLowerCase('vi')
       ))
     ));
     const assignments = progress.assignments
       .filter((item) => item.score !== null
-        && (!filters.assessmentId || item.id === filters.assessmentId))
+         && (!filters.assessmentId || item.id === filters.assessmentId))
       .map((item) => mapAssignment(item, assignmentQuestionMaximums));
     const exams = filters.assessmentId
       ? progress.examResults.filter((item) => item.sessionId === filters.assessmentId).map(mapExamResult)
@@ -423,10 +423,10 @@ function createStudentProgressService({
         analysis: null,
       };
     }
-    const annualAverages = filters.semester === 'Cả năm' && !filters.assessmentId
+    const annualAverages = filters.semester === 'Cả năm'  && !filters.assessmentId
       ? [...new Set(averages.map((item) => item.subject))].flatMap((subject) => {
-        const semesterOne = averages.find((item) => item.subject === subject && item.semester === 'Kỳ 1');
-        const semesterTwo = averages.find((item) => item.subject === subject && item.semester === 'Kỳ 2');
+        const semesterOne = averages.find((item) => item.subject === subject  && item.semester === 'Kỳ 1');
+        const semesterTwo = averages.find((item) => item.subject === subject  && item.semester === 'Kỳ 2');
         if (!semesterOne || !semesterTwo) return [];
         return [{
           subject,
@@ -455,7 +455,7 @@ function createStudentProgressService({
     const resourceIds = new Set(resources.map((item) => item.id));
     const limitations = [
       progress.academicCalendar.message,
-        filters.semester && filters.semester !== 'Cả năm' && unclassifiedExamCount
+        filters.semester  && filters.semester !== 'Cả năm'  && unclassifiedExamCount
           ? `${unclassifiedExamCount} bài kiểm tra không có ngày bắt đầu hợp lệ nên không được đưa vào phân tích kỳ đã chọn.`
         : '',
       selectedExam
@@ -510,18 +510,18 @@ function validateGeneratedAnalysis(value, evidenceIds, resourceIds) {
     throw progressError(502, 'SCHOOL_PROGRESS_AI_INVALID', 'AI trả về cấu trúc phân tích không hợp lệ.');
   }
   const validEvidence = (ids, allowEmpty = false) => Array.isArray(ids)
-    && (allowEmpty || ids.length > 0)
-    && ids.every((id) => typeof id === 'string' && evidenceIds.has(id));
+     && (allowEmpty || ids.length > 0)
+     && ids.every((id) => typeof id === 'string'  && evidenceIds.has(id));
   const validTextList = (list, fields, allowedIds, allowEmptyIds = false) => {
     if (!Array.isArray(list) || list.length > 8) return false;
     return list.every((item) => {
       if (!item || typeof item !== 'object'
-        || !fields.every((field) => typeof item[field] === 'string' && item[field].trim().length > 0)
+        || !fields.every((field) => typeof item[field] === 'string'  && item[field].trim().length > 0)
         || !validEvidence(item.evidenceIds, allowEmptyIds)) {
         return false;
       }
       return !allowedIds || (Array.isArray(item.resourceIds)
-        && item.resourceIds.every((id) => typeof id === 'string' && allowedIds.has(id)));
+         && item.resourceIds.every((id) => typeof id === 'string'  && allowedIds.has(id)));
     });
   };
   const overview = value.overview;
@@ -533,7 +533,7 @@ function validateGeneratedAnalysis(value, evidenceIds, resourceIds) {
     || !validTextList(value.focusAreas, ['topic', 'text'], null)
     || !validTextList(value.recommendations, ['priority', 'action'], resourceIds)
     || (Array.isArray(value.recommendations)
-      && value.recommendations.some((item) => !['high', 'medium', 'low'].includes(item.priority)))
+       && value.recommendations.some((item) => !['high', 'medium', 'low'].includes(item.priority)))
     || !validTextList(value.roadmap, ['stage', 'goal', 'evaluation'], null)
     || value.roadmap.some((stage) => (
       !Array.isArray(stage.actions)

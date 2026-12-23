@@ -23,7 +23,7 @@ const labels: Record<SavedItem['type'], string> = {
 };
 
 function itemLabel(role: Role, type: SavedItem['type'], language: 'vi' | 'en') {
-  const label = role === 'student' && type === 'exam' ? 'Kết quả kiểm tra' : labels[type];
+  const label = role === 'student'  && type === 'exam' ? 'Kết quả kiểm tra' : labels[type];
   if (role !== 'student' || language !== 'en') return label;
   const englishLabels: Record<SavedItem['type'], string> = {
     quiz: 'AI quiz',
@@ -68,7 +68,7 @@ export function SavedResources({ role, onOpen }: {
   const visible = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi');
     return items.filter((item) => (filter === 'all' || item.type === filter)
-      && `${item.title} ${item.subject} ${itemLabel(role, item.type, language)}`.toLocaleLowerCase(language === 'en' ? 'en' : 'vi').includes(normalized))
+       && `${item.title} ${item.subject} ${itemLabel(role, item.type, language)}`.toLocaleLowerCase(language === 'en' ? 'en' : 'vi').includes(normalized))
       .sort((a, b) => sort === 'newest'
         ? Date.parse(b.savedAt) - Date.parse(a.savedAt)
         : Date.parse(a.savedAt) - Date.parse(b.savedAt));
@@ -123,7 +123,7 @@ export function SavedResources({ role, onOpen }: {
         </div>
       </header>
 
-      {legacy && !('error' in legacy) && (
+      {legacy  && !('error' in legacy)  && (
         <section data-guide-target="shared-saved-import" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
           <h2 className="font-bold">{t(language, "Dữ liệu đã lưu cũ trên trình duyệt")}</h2>
           <p>{t(language, "Dữ liệu này có thể bao gồm nội dung của tài khoản khác đã dùng cùng trình duyệt. Chỉ nhập nếu bạn đã kiểm tra và muốn đưa dữ liệu vào tài khoản hiện tại.")}</p>
@@ -154,12 +154,12 @@ export function SavedResources({ role, onOpen }: {
             <option value="newest">{t(language, "Mới lưu nhất")}</option><option value="oldest">{t(language, "Cũ nhất")}</option>
           </select>
         </div>
-        {(error || loadError) && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
+        {(error || loadError)  && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
           {error || loadError}
-          {loadError && <button type="button" onClick={() => void refresh().then(() => setError('')).catch((retryError: unknown) => setError(retryError instanceof Error ? retryError.message : t(language, "Không thể tải nội dung đã lưu.")))} className="ml-3 font-semibold underline">{t(language, "Thử lại")}</button>}
+          {loadError  && <button type="button" onClick={() => void refresh().then(() => setError('')).catch((retryError: unknown) => setError(retryError instanceof Error ? retryError.message : t(language, "Không thể tải nội dung đã lưu.")))} className="ml-3 font-semibold underline">{t(language, "Thử lại")}</button>}
         </div>}
         {loading ? <p className="py-10 text-center text-sm text-slate-500">{t(language, "Đang tải nội dung đã lưu...")}</p>
-          : !loadError && visible.length === 0 ? (
+          : !loadError  && visible.length === 0 ? (
             <div className="py-12 text-center">
               <Star className="mx-auto h-9 w-9 text-blue-300" />
               <h2 className="mt-4 text-lg font-bold text-slate-800">{items.length ? t(language, "Không tìm thấy nội dung phù hợp") : t(language, "Chưa có nội dung nào được lưu")}</h2>
@@ -182,12 +182,12 @@ export function SavedResources({ role, onOpen }: {
                       </div>
                       <button type="button" disabled={Boolean(busy)} aria-label={t(language, 'saved.item.remove', { title: item.title })} title={t(language, 'Bỏ lưu')} onClick={() => void remove(item)} className="rounded-lg p-2 text-amber-500 hover:bg-amber-50 disabled:opacity-50"><Star className="h-5 w-5 fill-amber-400" /></button>
                     </div>
-                    {expanded === key && (
+                    {expanded === key  && (
                       <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-                        {item.type === 'answer' && <><p className="mb-3 font-semibold">{item.question}</p><MathText text={item.answer} /></>}
-                        {item.type === 'question' && <MathText text={item.question.question} />}
-                        {item.type === 'lesson' && <MathText text={item.content} />}
-                        {item.type === 'answer' && item.conversationId && <button type="button" onClick={() => onOpen(item)} className="mt-4 font-semibold text-blue-700">{t(language, "Mở cuộc trò chuyện")}</button>}
+                        {item.type === 'answer'  && <><p className="mb-3 font-semibold">{item.question}</p><MathText text={item.answer} /></>}
+                        {item.type === 'question'  && <MathText text={item.question.question} />}
+                        {item.type === 'lesson'  && <MathText text={item.content} />}
+                        {item.type === 'answer'  && item.conversationId  && <button type="button" onClick={() => onOpen(item)} className="mt-4 font-semibold text-blue-700">{t(language, "Mở cuộc trò chuyện")}</button>}
                       </div>
                     )}
                   </li>

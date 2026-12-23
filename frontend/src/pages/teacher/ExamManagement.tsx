@@ -8,8 +8,8 @@ import { BookmarkButton, useTeacherBookmarks, type SavedTeacherExam } from '@/pa
 
 function examReady(exam: SavedExam) {
   return exam.status === 'ready'
-    && exam.questions.length > 0
-    && exam.questions.every((question) => question.question.trim() && question.points > 0);
+     && exam.questions.length > 0
+     && exam.questions.every((question) => question.question.trim()  && question.points > 0);
 }
 
 export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: SavedExam) => void }) {
@@ -40,8 +40,8 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
     const normalized = query.trim().toLocaleLowerCase('vi');
     return exams.filter((exam) => (
       (!normalized || `${exam.title} ${exam.topic} ${exam.subject} ${exam.grade}`.toLocaleLowerCase('vi').includes(normalized))
-      && (!gradeFilter || exam.grade === gradeFilter)
-      && (!statusFilter || (exam.status ?? 'draft') === statusFilter)
+       && (!gradeFilter || exam.grade === gradeFilter)
+       && (!statusFilter || (exam.status ?? 'draft') === statusFilter)
     )).sort((a, b) => Number((b.status ?? 'draft') === 'ready') - Number((a.status ?? 'draft') === 'ready'));
   }, [exams, gradeFilter, query, statusFilter]);
 
@@ -111,7 +111,7 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
         </button>
       </div>
 
-      {(error || bookmarks.error) && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error || bookmarks.error}</p>}
+      {(error || bookmarks.error)  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error || bookmarks.error}</p>}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="grid gap-2 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_repeat(2,minmax(135px,190px))]">
@@ -190,7 +190,7 @@ export function ExamManagement({ onCreateExamRoom }: { onCreateExamRoom: (exam: 
         )}
       </section>
 
-      {selectedExam && (
+      {selectedExam  && (
         <ExamEditor
           key={selectedExam.id}
           exam={selectedExam}

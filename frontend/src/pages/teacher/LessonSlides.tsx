@@ -176,7 +176,7 @@ export function LessonSlides({
     <div className="space-y-5 animate-fadeIn">
       <div className="grid xl:grid-cols-[360px_1fr] gap-5 items-start">
         <section data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-5">
-          {format && onFormatChange && (
+          {format  && onFormatChange  && (
             <div className="mb-4">
               <LessonFormatSelector value={format} onChange={onFormatChange} />
             </div>
@@ -297,7 +297,7 @@ export function LessonSlides({
             <div>
               <p className="text-sm text-blue-600 font-medium">BẢN NHÁP</p>
               <h2 className="text-lg font-semibold text-slate-900 mt-1">{topic || 'Bài giảng mới'}</h2>
-              {generatedSlides.length === 0 && (
+              {generatedSlides.length === 0  && (
                 <p className="text-sm text-slate-500 mt-1">Chưa có cấu trúc bài giảng</p>
               )}
             </div>
@@ -310,7 +310,7 @@ export function LessonSlides({
               </button>
             </div>
           </div>
-          {exportError && <p role="alert" className="mt-3 text-sm text-rose-700">{exportError}</p>}
+          {exportError  && <p role="alert" className="mt-3 text-sm text-rose-700">{exportError}</p>}
           <div className="grid sm:grid-cols-2 gap-3 mt-5">
             {error ? <p className="text-sm text-rose-600">{error}</p> : generatedSlides.map((slide, index) => (
               <div key={`${slide.title}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-4 hover:border-blue-300 transition-colors">
@@ -346,7 +346,7 @@ export function LessonSlides({
           </div>
         </section>
       </div>
-      {previewOpen && generatedSlides.length > 0 && (
+      {previewOpen  && generatedSlides.length > 0  && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/95 p-4 sm:p-8 flex flex-col items-center justify-center"
           role="dialog"
@@ -411,14 +411,14 @@ export function LessonSlides({
 }
 
 const slideImages = [
-  'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1535378917042-10a22c95931a?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1484417894907-623942c8ee29?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1535378917042-10a22c95931a?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1484417894907-623942c8ee29?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format &fit=crop &w=1200 &q=80',
+  'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format &fit=crop &w=1200 &q=80',
 ];
 
 function getSlideImage(index: number) {

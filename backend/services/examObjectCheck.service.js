@@ -28,27 +28,27 @@ function parseObjectCheckPayload(payload) {
   const imagePayload = payload?.image;
   const validScore = detection?.score === null
     || (typeof detection?.score === 'number'
-      && Number.isFinite(detection.score)
-      && detection.score >= 0
-      && detection.score <= 1);
-  const validBbox = bbox && typeof bbox === 'object' && !Array.isArray(bbox)
-    && bbox.coordinateSpace === 'pixels'
-    && ['x', 'y', 'width', 'height', 'frameWidth', 'frameHeight'].every((key) => (
+       && Number.isFinite(detection.score)
+       && detection.score >= 0
+       && detection.score <= 1);
+  const validBbox = bbox  && typeof bbox === 'object'  && !Array.isArray(bbox)
+     && bbox.coordinateSpace === 'pixels'
+     && ['x', 'y', 'width', 'height', 'frameWidth', 'frameHeight'].every((key) => (
       Number.isFinite(bbox[key])
     ))
-    && typeof bbox.frameId === 'string' && UUID_PATTERN.test(bbox.frameId)
-    && Number.isInteger(bbox.detectionIndex) && bbox.detectionIndex >= 0
-    && Number.isInteger(bbox.frameDetectedCount) && bbox.frameDetectedCount > 0
-    && bbox.detectionIndex < bbox.frameDetectedCount
-    && Number.isInteger(bbox.frameQueuedCount) && bbox.frameQueuedCount > 0
-    && bbox.frameQueuedCount <= bbox.frameDetectedCount
-    && bbox.queuedForCrop === true
-    && Number.isInteger(bbox.frameWidth) && bbox.frameWidth > 0 && bbox.frameWidth <= 16_384
-    && Number.isInteger(bbox.frameHeight) && bbox.frameHeight > 0 && bbox.frameHeight <= 16_384
-    && bbox.x >= 0 && bbox.y >= 0 && bbox.width > 0 && bbox.height > 0
-    && bbox.x + bbox.width <= bbox.frameWidth
-    && bbox.y + bbox.height <= bbox.frameHeight;
-  const validMetric = (value) => Number.isFinite(value) && value >= 0 && value <= 60_000;
+     && typeof bbox.frameId === 'string'  && UUID_PATTERN.test(bbox.frameId)
+     && Number.isInteger(bbox.detectionIndex)  && bbox.detectionIndex >= 0
+     && Number.isInteger(bbox.frameDetectedCount)  && bbox.frameDetectedCount > 0
+     && bbox.detectionIndex < bbox.frameDetectedCount
+     && Number.isInteger(bbox.frameQueuedCount)  && bbox.frameQueuedCount > 0
+     && bbox.frameQueuedCount <= bbox.frameDetectedCount
+     && bbox.queuedForCrop === true
+     && Number.isInteger(bbox.frameWidth)  && bbox.frameWidth > 0  && bbox.frameWidth <= 16_384
+     && Number.isInteger(bbox.frameHeight)  && bbox.frameHeight > 0  && bbox.frameHeight <= 16_384
+     && bbox.x >= 0  && bbox.y >= 0  && bbox.width > 0  && bbox.height > 0
+     && bbox.x + bbox.width <= bbox.frameWidth
+     && bbox.y + bbox.height <= bbox.frameHeight;
+  const validMetric = (value) => Number.isFinite(value)  && value >= 0  && value <= 60_000;
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)
     || typeof payload.eventId !== 'string' || !UUID_PATTERN.test(payload.eventId)
     || typeof payload.detectedAt !== 'string'
@@ -95,12 +95,12 @@ function parseObjectCropFailurePayload(payload) {
   const bbox = payload?.bbox;
   const validScore = payload?.score === null
     || (typeof payload?.score === 'number'
-      && Number.isFinite(payload.score)
-      && payload.score >= 0
-      && payload.score <= 1);
+       && Number.isFinite(payload.score)
+       && payload.score >= 0
+       && payload.score <= 1);
   const validCoordinates = bbox === null
-    || (Array.isArray(bbox) && bbox.length === 4 && bbox.every((value) => (
-      value === null || (typeof value === 'number' && Number.isFinite(value))
+    || (Array.isArray(bbox)  && bbox.length === 4  && bbox.every((value) => (
+      value === null || (typeof value === 'number'  && Number.isFinite(value))
     )));
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)
     || typeof payload.eventId !== 'string' || !UUID_PATTERN.test(payload.eventId)
@@ -111,7 +111,7 @@ function parseObjectCropFailurePayload(payload) {
     || !Number.isInteger(payload.frameQueuedCount) || payload.frameQueuedCount < 0
     || payload.frameQueuedCount > payload.frameDetectedCount
     || typeof payload.wasQueued !== 'boolean'
-    || (payload.wasQueued && payload.frameQueuedCount === 0)
+    || (payload.wasQueued  && payload.frameQueuedCount === 0)
     || !Number.isInteger(payload.frameWidth) || payload.frameWidth < 1 || payload.frameWidth > 16_384
     || !Number.isInteger(payload.frameHeight) || payload.frameHeight < 1 || payload.frameHeight > 16_384
     || typeof payload.detectedAt !== 'string' || !Number.isFinite(Date.parse(payload.detectedAt))
@@ -233,7 +233,7 @@ async function persistObjectCheckResult(client, id, result, dependencies = {}) {
       if (timedOut.rows[0]) return timedOut.rows[0];
 
       const existing = await getObjectCheckRow(client, id);
-      if (existing && existing.processing_status !== 'processing') return existing;
+      if (existing  && existing.processing_status !== 'processing') return existing;
       throw new Error('Object-check result was not persisted before its processing deadline.');
     } catch (error) {
       lastError = error;
@@ -542,7 +542,7 @@ function teacherAccessPredicate(auth, roomAlias = 'r', firstParameter = 3) {
       values: [auth.userId, auth.schoolIds],
     };
   }
-  if (auth.role === 'admin' && auth.adminScope === 'system') {
+  if (auth.role === 'admin'  && auth.adminScope === 'system') {
     return { sql: 'TRUE', values: [] };
   }
   if (auth.role === 'admin') {
@@ -591,8 +591,8 @@ async function listTeacherExamObjectChecks(auth, roomId, sessionId, dependencies
     status: row.processing_status,
     hasEvidence: row.has_evidence || (
       row.classification === 'OTHER'
-      && row.session_status === 'in-progress'
-      && transientOtherEvidence.has(transientEvidenceKey(sessionId, row.event_id))
+       && row.session_status === 'in-progress'
+       && transientOtherEvidence.has(transientEvidenceKey(sessionId, row.event_id))
     ),
     errorCode: row.error_code ?? null,
     createdAt: row.created_at.toISOString(),
@@ -658,7 +658,7 @@ async function terminateTeacherExamSessionForPhoneAlert(auth, roomId, sessionId,
     if (!session) {
       throw objectCheckError(404, 'EXAM_SESSION_NOT_FOUND', 'Không tìm thấy phiên thi trong phòng được phép quản lý.');
     }
-    if (session.status === 'terminated' && session.termination_reason === 'PHONE_REVIEW_REJECTED') {
+    if (session.status === 'terminated'  && session.termination_reason === 'PHONE_REVIEW_REJECTED') {
       await client.query('COMMIT');
       transactionStarted = false;
       return { status: 'terminated', eventIds: [] };

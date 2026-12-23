@@ -29,9 +29,9 @@ function isFrameStats(value: unknown): value is PhoneDetectionFrameStats {
     'cancelled_before_delivery',
   ];
   return typeof stats.frameId === 'string'
-    && stats.frameId.length > 0
-    && numericFields.every((field) => (
-      typeof stats[field] === 'number' && Number.isSafeInteger(stats[field]) && Number(stats[field]) >= 0
+     && stats.frameId.length > 0
+     && numericFields.every((field) => (
+      typeof stats[field] === 'number'  && Number.isSafeInteger(stats[field])  && Number(stats[field]) >= 0
     ));
 }
 

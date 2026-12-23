@@ -7,9 +7,9 @@ def edit(name, pairs):
         s = s.replace(a, b)
     io.open(p, 'w', encoding='utf-8', newline='').write(s.replace('\n', '\r\n'))
 
-ERR = '''      {bookmarks.error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{bookmarks.error}</p>}
+ERR = '''      {bookmarks.error  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{bookmarks.error}</p>}
 '''
-ALERT = '''      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+ALERT = '''      {error  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
 '''
 
 edit('ExamManagement.tsx', [

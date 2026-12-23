@@ -27,12 +27,12 @@ export function findPendingConsecutivePhoneAlert(
   events: PhoneReviewHistoryItem[],
 ): PhoneReviewHistoryItem | null {
   const ordered = events
-    .filter((event) => event.status === 'complete' && event.classification !== null)
+    .filter((event) => event.status === 'complete'  && event.classification !== null)
     .sort((left, right) => Date.parse(left.detectedAt) - Date.parse(right.detectedAt));
   let pendingPhoneRun: PhoneReviewHistoryItem[] = [];
   let latestAlert: PhoneReviewHistoryItem | null = null;
   for (const event of ordered) {
-    if (event.classification === 'PHONE' && event.reviewStatus === 'PENDING_REVIEW') {
+    if (event.classification === 'PHONE'  && event.reviewStatus === 'PENDING_REVIEW') {
       pendingPhoneRun = [...pendingPhoneRun, event];
       if (pendingPhoneRun.length >= 2) latestAlert = event;
     } else {

@@ -168,7 +168,7 @@ export function AILessonBuilder({
         {([
           ['lesson', 'Giáo án', BookOpen],
           ['lecture', 'Bài giảng', Presentation],
-          ['assessment', 'Đề thi & Bài tập', Shapes],
+          ['assessment', 'Đề thi  & Bài tập', Shapes],
         ] as const).map(([value, label, Icon]) => (
           <button
             key={value}
@@ -182,7 +182,7 @@ export function AILessonBuilder({
           </button>
         ))}
       </div>
-      {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+      {error  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
       {mode === 'lesson' ? <LessonPlan assignedSubjects={assignedSubjects} />
         : mode === 'lecture' ? (
           <>
@@ -212,12 +212,12 @@ export function AILessonBuilder({
               <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Tài khoản giáo viên chưa được phân công môn học trong lớp nào.</p>
             ) : (
               <AIQuizGenerator
-                examMode={mode === 'assessment' && assessmentType === 'official'}
+                examMode={mode === 'assessment'  && assessmentType === 'official'}
                 assessmentType={assessmentType}
                 assignedSubjects={assignedSubjects}
                 onAssessmentTypeChange={setAssessmentType}
-                onSaveQuestions={mode === 'assessment' && assessmentType === 'official' ? saveExam : saveAssignment}
-                saveLabel={mode === 'assessment' && assessmentType === 'official' ? 'Lưu đề kiểm tra' : 'Lưu bài tập'}
+                onSaveQuestions={mode === 'assessment'  && assessmentType === 'official' ? saveExam : saveAssignment}
+                saveLabel={mode === 'assessment'  && assessmentType === 'official' ? 'Lưu đề kiểm tra' : 'Lưu bài tập'}
               />
             )
           )}

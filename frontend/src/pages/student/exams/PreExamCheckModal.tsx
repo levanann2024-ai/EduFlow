@@ -47,10 +47,10 @@ export function PreExamCheckModal({
   const streamTransferred = useRef(false);
   const needsCamera = requireCamera || monitorFace || monitorObjectCheck;
   const needsMicrophone = requireMicrophone || monitorSpeech;
-  const permissionGranted = (!needsCamera || cameraReady) && (!needsMicrophone || microphoneReady);
+  const permissionGranted = (!needsCamera || cameraReady)  && (!needsMicrophone || microphoneReady);
 
   useEffect(() => {
-    if (videoRef.current && stream && needsCamera) videoRef.current.srcObject = stream;
+    if (videoRef.current  && stream  && needsCamera) videoRef.current.srcObject = stream;
   }, [needsCamera, stream]);
 
   useEffect(() => () => {
@@ -60,7 +60,7 @@ export function PreExamCheckModal({
   const requestDevices = async () => {
     setError('');
     try {
-      if (!needsCamera && !needsMicrophone) return;
+      if (!needsCamera  && !needsMicrophone) return;
       if (!navigator.mediaDevices?.getUserMedia) throw new Error(t(language, 'preExam.error.unsupported'));
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: needsCamera,
@@ -71,9 +71,9 @@ export function PreExamCheckModal({
       setCameraReady(!needsCamera || mediaStream.getVideoTracks().some((track) => track.readyState === 'live'));
       setMicrophoneReady(!needsMicrophone || mediaStream.getAudioTracks().some((track) => track.readyState === 'live'));
     } catch (deviceError) {
-      const reason = deviceError instanceof Error && deviceError.name === 'NotAllowedError'
+      const reason = deviceError instanceof Error  && deviceError.name === 'NotAllowedError'
         ? t(language, 'preExam.error.permission')
-        : deviceError instanceof Error && deviceError.name === 'NotFoundError'
+        : deviceError instanceof Error  && deviceError.name === 'NotFoundError'
           ? t(language, 'preExam.error.notFound')
           : deviceError instanceof Error
             ? deviceError.message
@@ -176,7 +176,7 @@ export function PreExamCheckModal({
             </div>
           </section>
 
-          {monitorObjectCheck && (
+          {monitorObjectCheck  && (
             <section className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
               {language === 'en'
                 ? 'Object checking runs in this browser. Only a qualifying cropped image is sent to Gemini. Images classified as PHONE or UNCERTAIN are available to the exam teacher for review and deleted 5 days after the exam session ends; CALCULATOR images are not retained. AI does not determine cheating.'
@@ -190,19 +190,19 @@ export function PreExamCheckModal({
               <p className="mt-1 text-xs leading-5 text-slate-500">
                 {needsCamera || needsMicrophone
                   ? t(language, 'preExam.devices.required', {
-                    devices: [needsCamera && t(language, 'preExam.camera.label'), needsMicrophone && t(language, 'preExam.microphone.label')].filter(Boolean).join(language === 'en' ? ' and ' : ' và '),
+                    devices: [needsCamera  && t(language, 'preExam.camera.label'), needsMicrophone  && t(language, 'preExam.microphone.label')].filter(Boolean).join(language === 'en' ? ' and ' : ' và '),
                     purposes: [
-                      monitorFace && t(language, 'preExam.devices.purpose.face'),
-                      monitorSpeech && t(language, 'preExam.devices.purpose.speech'),
-                      monitorObjectCheck && (language === 'en' ? 'object checking' : 'kiểm tra vật thể'),
-                      (requireCamera || requireMicrophone) && t(language, 'preExam.devices.purpose.check'),
+                      monitorFace  && t(language, 'preExam.devices.purpose.face'),
+                      monitorSpeech  && t(language, 'preExam.devices.purpose.speech'),
+                      monitorObjectCheck  && (language === 'en' ? 'object checking' : 'kiểm tra vật thể'),
+                      (requireCamera || requireMicrophone)  && t(language, 'preExam.devices.purpose.check'),
                     ].filter(Boolean).join(language === 'en' ? ' and ' : ' và '),
                   })
                   : t(language, 'preExam.devices.notRequired')}
               </p>
             </div>
             <div className="relative overflow-hidden rounded-xl bg-slate-950">
-              {stream && needsCamera ? (
+              {stream  && needsCamera ? (
                 <video ref={videoRef} autoPlay muted playsInline className="aspect-video w-full object-cover" />
               ) : (
                 <div className="flex aspect-video flex-col items-center justify-center gap-2 text-slate-400">
@@ -214,22 +214,22 @@ export function PreExamCheckModal({
             <div className="grid grid-cols-2 gap-2">
               <div className={`flex items-center gap-2 rounded-lg border p-2.5 text-xs font-medium ${!needsCamera || cameraReady ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500'}`}>
                 <Video className="h-4 w-4" /> {t(language, 'preExam.camera.label')} {needsCamera ? cameraReady ? t(language, 'preExam.camera.ready') : t(language, 'preExam.camera.notChecked') : t(language, 'preExam.camera.required')}
-                {cameraReady && needsCamera && <Check className="ml-auto h-4 w-4" />}
+                {cameraReady  && needsCamera  && <Check className="ml-auto h-4 w-4" />}
               </div>
               <div className={`flex items-center gap-2 rounded-lg border p-2.5 text-xs font-medium ${!needsMicrophone || microphoneReady ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500'}`}>
                 <Mic className="h-4 w-4" /> {t(language, 'preExam.microphone.label')} {needsMicrophone ? microphoneReady ? t(language, 'preExam.camera.ready') : t(language, 'preExam.camera.notChecked') : t(language, 'preExam.camera.required')}
-                {microphoneReady && needsMicrophone && <Check className="ml-auto h-4 w-4" />}
+                {microphoneReady  && needsMicrophone  && <Check className="ml-auto h-4 w-4" />}
               </div>
             </div>
             <p className="rounded-lg bg-blue-50 px-3 py-2 text-[0.6875rem] leading-4 text-blue-800">
               {t(language, 'preExam.mediaPrivacy')}
             </p>
-            {!permissionGranted && (needsCamera || needsMicrophone) && (
+            {!permissionGranted  && (needsCamera || needsMicrophone)  && (
               <button type="button" onClick={() => void requestDevices()} className="w-full rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50">
-                {t(language, 'preExam.checkDevices', { devices: needsCamera && needsMicrophone ? `${t(language, 'preExam.camera.label')} & ${t(language, 'preExam.microphone.label')}` : t(language, needsCamera ? 'preExam.camera.label' : 'preExam.microphone.label') })}
+                {t(language, 'preExam.checkDevices', { devices: needsCamera  && needsMicrophone ? `${t(language, 'preExam.camera.label')}  & ${t(language, 'preExam.microphone.label')}` : t(language, needsCamera ? 'preExam.camera.label' : 'preExam.microphone.label') })}
               </button>
             )}
-            {error && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">{error}</p>}
+            {error  && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">{error}</p>}
           </section>
         </div>
 

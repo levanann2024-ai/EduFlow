@@ -66,7 +66,7 @@ export function MathAnswerEditor({
   const syncActiveTable = (currentEditor: Editor) => {
     const dimensions = activeTableDimensions(currentEditor);
     setActiveTable((current) => (
-      current?.rows === dimensions?.rows && current?.columns === dimensions?.columns
+      current?.rows === dimensions?.rows  && current?.columns === dimensions?.columns
         ? current
         : dimensions
     ));
@@ -86,7 +86,7 @@ export function MathAnswerEditor({
     onCreate: ({ editor: currentEditor }) => {
       normalizeAnswerMath(currentEditor, value);
       syncActiveTable(currentEditor);
-      if (currentEditor.isEditable && focusOnCreate) currentEditor.commands.focus('end');
+      if (currentEditor.isEditable  && focusOnCreate) currentEditor.commands.focus('end');
     },
     onUpdate: ({ editor: currentEditor }) => {
       onChange(currentEditor.getMarkdown());
@@ -137,9 +137,9 @@ export function MathAnswerEditor({
     >
       {editor ? (
         <>
-          {editable && (allowTables || keyboardSubject !== undefined) && (
+          {editable  && (allowTables || keyboardSubject !== undefined)  && (
             <div className="mb-2 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-2">
-              {allowTables && (
+              {allowTables  && (
                 <button
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
@@ -150,13 +150,13 @@ export function MathAnswerEditor({
                   <Table2 className="h-3.5 w-3.5" /> Bảng
                 </button>
               )}
-              {keyboardSubject !== undefined && (
+              {keyboardSubject !== undefined  && (
                 <KeyboardButton
                   open={keyboardOpen}
                   onClick={() => setKeyboardOpen((open) => !open)}
                 />
               )}
-              {keyboardSubject !== undefined && (
+              {keyboardSubject !== undefined  && (
                 <LatexTypingButton
                   enabled={latexTypingEnabled}
                   onClick={toggleLatexTyping}
@@ -167,7 +167,7 @@ export function MathAnswerEditor({
                     || keyboardTopic === 'Ngữ văn'}
                 />
               )}
-              {allowTables && activeTable && (
+              {allowTables  && activeTable  && (
                 <>
                   <button
                     type="button"
@@ -214,7 +214,7 @@ export function MathAnswerEditor({
             </div>
           )}
           <EditorContent editor={editor} />
-          {keyboardOpen && keyboardSubject !== undefined && (
+          {keyboardOpen  && keyboardSubject !== undefined  && (
             <MathKeyboardPanel
               chatTopic={keyboardTopic}
               allowTopicChange

@@ -101,13 +101,13 @@ function buildChatManifestSources({
     }
   }
 
-  if (context && typeof context === 'object') {
+  if (context  && typeof context === 'object') {
     const contextType = actorRole === 'student' ? 'student' : 'teacher';
     const resourceKey = actorRole === 'student' ? 'learningMaterials' : 'learningResources';
     const resourceSidecars = context.provenanceSources?.[resourceKey] ?? [];
     for (const [key, value] of Object.entries(context)) {
       const datasetType = `${contextType}.${key}`;
-      if (key === resourceKey && Array.isArray(value) && resourceSidecars.length) {
+      if (key === resourceKey  && Array.isArray(value)  && resourceSidecars.length) {
         for (const [index, record] of value.entries()) {
           const serialized = JSON.stringify(record);
           const sidecar = resourceSidecars[index];
@@ -212,7 +212,7 @@ async function chatAI(req, res, {
     const message = requireText(req.body?.message, 'Message');
     const isStudent = req.auth?.role === 'student';
     const isTeacher = req.auth?.role === 'lecturer';
-    const outputLanguage = isStudent && req.body?.language === 'en' ? 'English' : 'Vietnamese';
+    const outputLanguage = isStudent  && req.body?.language === 'en' ? 'English' : 'Vietnamese';
     const imageAttachment = req.file ? aiChatHistory.validateImageAttachment(req.file) : null;
     const subject = optionalContext(req.body?.subject, 'chưa chọn môn');
     const explanationStyle = ['concise', 'detailed', 'thinking'].includes(req.body?.explanationStyle)
@@ -494,7 +494,7 @@ async function chatAI(req, res, {
           actorUserId: req.auth?.userId,
           runId: run.id,
           attemptId,
-          errorCode: typeof error?.code === 'string' && /^[A-Z0-9_]{1,120}$/.test(error.code)
+          errorCode: typeof error?.code === 'string'  && /^[A-Z0-9_]{1,120}$/.test(error.code)
             ? error.code
             : 'CHAT_PROVIDER_ATTEMPT_FAILED',
         });
@@ -502,12 +502,12 @@ async function chatAI(req, res, {
     });
     const subjectMatch = isStudent ? generatedReply.match(/^\[\[SUBJECT:([^\]]+)\]\]\s*/) : null;
     const allowedSubjects = ['Toán học', 'Ngữ văn', 'Vật lý', 'Hóa học', 'Tiếng Anh', 'Tin học', 'Sinh học', 'Lịch sử', 'Địa lý', 'Giáo dục thể chất', 'Chưa phân loại'];
-    const detectedSubject = subjectMatch && allowedSubjects.includes(subjectMatch[1])
+    const detectedSubject = subjectMatch  && allowedSubjects.includes(subjectMatch[1])
       ? subjectMatch[1]
       : '';
     const reply = subjectMatch ? generatedReply.slice(subjectMatch[0].length).trim() : generatedReply;
     const conversationSubject = detectedSubject || (
-      isTeacher && subject !== 'chưa chọn môn' ? subject : ''
+      isTeacher  && subject !== 'chưa chọn môn' ? subject : ''
     );
     const outputPayload = { reply, subject: conversationSubject };
     const outputId = stableUuid('generation-output', `${activeAttemptId}:chat-reply`);
@@ -671,7 +671,7 @@ async function formatStudentAnswer(req, res) {
 }
 
 function optionalContext(value, fallback) {
-  return typeof value === 'string' && value.trim()
+  return typeof value === 'string'  && value.trim()
     ? value.trim().slice(0, 80)
     : fallback;
 }
@@ -679,7 +679,7 @@ function optionalContext(value, fallback) {
 async function getLibraryResourceContext(body, auth, getResourceAiContent, { includeVersionMetadata = false } = {}) {
   const contentSource = body?.contentSource;
   const resourceId = body?.resourceId;
-  if (contentSource !== undefined && !['user', 'library'].includes(contentSource)) {
+  if (contentSource !== undefined  && !['user', 'library'].includes(contentSource)) {
     const error = new Error('Nguồn nội dung AI không hợp lệ.');
     error.statusCode = 400;
     throw error;
@@ -721,7 +721,7 @@ function normalizeAiSourceText(value) {
 function isAuthorizedResourceExcerpt(value, resourceContent) {
   const excerpt = normalizeAiSourceText(value);
   const content = normalizeAiSourceText(resourceContent);
-  return excerpt.length > 0 && content.includes(excerpt);
+  return excerpt.length > 0  && content.includes(excerpt);
 }
 
 function getVerifiedLibraryEditorSelection(type, sourceSelection, resourceContent) {
@@ -774,11 +774,11 @@ function getVerifiedLibraryEditorSelection(type, sourceSelection, resourceConten
       || !['text', 'formula', 'title'].includes(node.kind)
       || typeof node.text !== 'string'
       || (normalizeAiSourceText(node.text)
-        && !isAuthorizedResourceExcerpt(node.text, resourceContent))
+         && !isAuthorizedResourceExcerpt(node.text, resourceContent))
       || (node.context !== undefined
-        && (typeof node.context !== 'string'
+         && (typeof node.context !== 'string'
           || (normalizeAiSourceText(node.context)
-            && !isAuthorizedResourceExcerpt(node.context, resourceContent))))) {
+             && !isAuthorizedResourceExcerpt(node.context, resourceContent))))) {
       const error = new Error('Nội dung gửi lên không khớp với tài liệu đã lưu.');
       error.statusCode = 403;
       throw error;
@@ -840,19 +840,19 @@ async function generateQuestions(req, res, {
       error.statusCode = 400;
       throw error;
     }
-    if (generateImages && req.auth?.role !== 'lecturer') {
+    if (generateImages  && req.auth?.role !== 'lecturer') {
       const error = new Error('Chỉ giáo viên mới có thể tạo ảnh minh họa cho đề.');
       error.statusCode = 403;
       throw error;
     }
-    if (generateImages && (typeof subject !== 'string'
+    if (generateImages  && (typeof subject !== 'string'
       || !['toán', 'toán học'].includes(subject.trim().toLocaleLowerCase('vi')))) {
       const error = new Error('Tạo ảnh minh họa hiện chỉ hỗ trợ câu hỏi môn Toán học.');
       error.statusCode = 400;
       throw error;
     }
     const isStudent = req.auth?.role === 'student';
-    const outputLanguage = isStudent && req.body?.language === 'en' ? 'English' : 'Vietnamese';
+    const outputLanguage = isStudent  && req.body?.language === 'en' ? 'English' : 'Vietnamese';
     const prompt = requireText(topic, 'Topic');
     const supportedTypes = ['multiple-choice', 'true-false', 'short-answer', 'essay'];
     const safeQuantity = Number(quantity);
@@ -869,23 +869,23 @@ async function generateQuestions(req, res, {
     const structure = Array.isArray(questionStructure)
       ? questionStructure.filter((section) => (
         section
-        && supportedTypes.includes(section.type)
-        && Number.isInteger(section.count)
-        && section.count > 0
+         && supportedTypes.includes(section.type)
+         && Number.isInteger(section.count)
+         && section.count > 0
       )).slice(0, 4)
       : [];
     const structureCount = structure.reduce((total, section) => total + section.count, 0);
-    if (questionStructure !== undefined && structureCount !== safeQuantity) {
+    if (questionStructure !== undefined  && structureCount !== safeQuantity) {
       const error = new Error('Tổng số câu trong cấu trúc đề không khớp số câu yêu cầu.');
       error.statusCode = 400;
       throw error;
     }
-    const studentClass = isStudent && !req.auth?.isDemo
+    const studentClass = isStudent  && !req.auth?.isDemo
       ? (await listClasses(req.auth)).find((classroom) => (
-        typeof classroom.grade === 'string' && classroom.grade.trim()
+        typeof classroom.grade === 'string'  && classroom.grade.trim()
       ))
       : null;
-    if (isStudent && !req.auth?.isDemo && !studentClass) {
+    if (isStudent  && !req.auth?.isDemo  && !studentClass) {
       const error = new Error('Chưa xác định được lớp đang học của bạn trong hệ thống. Vui lòng nhờ nhà trường cập nhật lớp trước khi tạo câu hỏi.');
       error.statusCode = 409;
       throw error;
@@ -896,9 +896,9 @@ async function generateQuestions(req, res, {
     const formatInstruction = structure.length
       ? `Tạo đúng số câu theo thứ tự và số lượng từng dạng sau: ${structure.map((section) => `${section.type}: ${section.count} câu`).join('; ')}.`
       : questionFormat === 'free'
-        ? 'Tự chọn ngẫu nhiên và phối hợp các dạng trắc nghiệm, đúng/sai, trả lời ngắn và tự luận. Nếu có từ 4 câu trở lên, phải có ít nhất một câu mỗi dạng; không để trắc nghiệm chiếm quá một nửa số câu. Mỗi lần tạo có thể phối hợp khác nhau.'
+        ? 'Tự chọn ngẫu nhiên và phối hợp các dạng trắc nghiệm, đúng/sai, trả lời ngắn và Câu hỏi tự luận. Nếu có từ 4 câu trở lên, phải có ít nhất một câu mỗi dạng; không để trắc nghiệm chiếm quá một nửa số câu. Mỗi lần tạo có thể phối hợp khác nhau.'
         : `Tất cả câu hỏi phải thuộc dạng ${questionFormat}.`;
-    const subjectContext = typeof subject === 'string' && subject.trim()
+    const subjectContext = typeof subject === 'string'  && subject.trim()
       ? ` môn ${subject.trim()}`
       : '';
     const gradeContext = verifiedGrade
@@ -940,7 +940,7 @@ async function generateQuestions(req, res, {
       {
         text: req.body?.useWebGrounding === true ? [
           'Bắt buộc sử dụng kết quả tìm kiếm Google Search được cung cấp qua công cụ grounding, không dựa riêng vào trí nhớ của mô hình.',
-          `Tìm bằng truy vấn cụ thể kết hợp chủ đề, ${typeof subject === 'string' && subject.trim() ? `môn ${subject.trim()}, ` : ''}${verifiedGrade ? `khối lớp ${verifiedGrade}, ` : ''}học kỳ và bộ sách được yêu cầu. Ưu tiên sách giáo khoa/nhà xuất bản, cơ quan giáo dục và nguồn chính thức. Với nội dung ôn tập phổ thông Việt Nam, có thể tham khảo trang công khai phù hợp trên VietJack (vietjack.com), Loigiaihay (loigiaihay.com), VnDoc (vndoc.com), Tuyensinh247 (tuyensinh247.com) hoặc OLM (olm.vn); không cần cố dùng tất cả và không coi các trang này là nguồn chính thức.`,
+          `Tìm bằng truy vấn cụ thể kết hợp chủ đề, ${typeof subject === 'string'  && subject.trim() ? `môn ${subject.trim()}, ` : ''}${verifiedGrade ? `khối lớp ${verifiedGrade}, ` : ''}học kỳ và bộ sách được yêu cầu. Ưu tiên sách giáo khoa/nhà xuất bản, cơ quan giáo dục và nguồn chính thức. Với nội dung ôn tập phổ thông Việt Nam, có thể tham khảo trang công khai phù hợp trên VietJack (vietjack.com), Loigiaihay (loigiaihay.com), VnDoc (vndoc.com), Tuyensinh247 (tuyensinh247.com) hoặc OLM (olm.vn); không cần cố dùng tất cả và không coi các trang này là nguồn chính thức.`,
           'Chỉ nêu thông tin thực tế có thể đối chiếu với các nguồn tìm được; khi có thể, kiểm tra dữ kiện quan trọng bằng nguồn sơ cấp/chính thức hoặc nhà xuất bản.',
           'Không bịa nhan đề, tác giả, trích dẫn, xuất xứ, dữ kiện, câu hỏi, đáp án hoặc nội dung văn bản. Không coi đoạn trích kết quả tìm kiếm ngắn là toàn văn.',
           'Nếu giáo viên đã dán toàn văn, dùng chính văn bản đó và tìm nguồn web để kiểm chứng thông tin liên quan. Nếu chưa có toàn văn, chỉ dùng toàn văn truy cập được từ nguồn công cộng thuộc phạm vi công cộng hoặc có giấy phép mở; không chép tác phẩm có bản quyền.',
@@ -958,7 +958,7 @@ async function generateQuestions(req, res, {
       { text: 'true-false: options có đúng 4 nhận định ngắn, correctAnswers là mảng 4 giá trị boolean tương ứng, correctAnswer ghi tóm tắt các nhận định đúng/sai.', inputKind: 'user_prompt' },
       { text: 'short-answer: options là mảng rỗng, correctAnswer chứa đáp án ngắn và các đáp án tương đương (nếu có) phân tách bằng ||; không bịa đáp án duy nhất nếu câu hỏi mở.', inputKind: 'user_prompt' },
       { text: 'essay: options là mảng rỗng, correctAnswer chứa các ý cần có hoặc hướng dẫn chấm, giáo viên sẽ chấm thủ công.', inputKind: 'user_prompt' },
-      { text: 'Với câu tự luận có nhiều ý, mỗi ý bắt đầu bằng a), b), c)... phải nằm ở một đoạn riêng; chèn dòng trống giữa các ý và mã hóa ranh giới đoạn bằng \\n\\n trong chuỗi JSON, không viết các ý nối tiếp trên cùng một dòng.', inputKind: 'user_prompt' },
+      { text: 'Với câu Câu hỏi tự luận có nhiều ý, mỗi ý bắt đầu bằng a), b), c)... phải nằm ở một đoạn riêng; chèn dòng trống giữa các ý và mã hóa ranh giới đoạn bằng \\n\\n trong chuỗi JSON, không viết các ý nối tiếp trên cùng một dòng.', inputKind: 'user_prompt' },
       { text: 'points là điểm tối đa của câu, không mặc định tất cả đều 1: dùng mức nền gợi ý multiple-choice 0.25, true-false 1, short-answer 0.5, essay 2; tăng/giảm theo độ khó, công sức và độ phức tạp. Đúng/sai có 4 ý và áp dụng điểm thành phần theo rubric.', inputKind: 'user_prompt' },
       { text: 'Với nội dung Toán, Lý, Hóa, dùng cú pháp LaTeX hợp lệ cho công thức: $...$ cho công thức trong dòng và $$...$$ cho công thức riêng dòng. Trong chuỗi JSON, escape dấu gạch chéo ngược theo chuẩn JSON. Không dùng dấu $ thừa, không đặt toàn bộ câu hỏi trong công thức.', inputKind: 'user_prompt' },
       { text: 'Không xuất giá trị literal undefined, null hoặc NaN. Mọi phương án có công thức phải được bọc trong delimiters LaTeX; bảng số liệu phải là Markdown table có dấu | và hàng phân cách, hoặc một LaTeX array hoàn chỉnh. Không xếp giá trị bảng bằng dấu cách, không xuất dòng dữ liệu bảng bằng lệnh \\text trần hoặc lệnh \\hline rời.', inputKind: 'user_prompt' },
@@ -1129,7 +1129,7 @@ async function generateQuestions(req, res, {
         }));
       }
       const groundingEnabled = req.body?.useWebGrounding === true;
-      const sources = groundingEnabled && Array.isArray(generated.sources)
+      const sources = groundingEnabled  && Array.isArray(generated.sources)
         ? generated.sources.slice(0, 3)
         : [];
       responseMetadata = {
@@ -1181,16 +1181,16 @@ async function generateQuestions(req, res, {
     }
 
     const imageWarnings = [];
-    if (generateImages && activeGeneration && responseGeneration) {
+    if (generateImages  && activeGeneration  && responseGeneration) {
       const imageCandidates = questions.filter((question) => (
-        question && typeof question === 'object'
-        && typeof question.imagePrompt === 'string'
-        && question.imagePrompt.trim()
+        question  && typeof question === 'object'
+         && typeof question.imagePrompt === 'string'
+         && question.imagePrompt.trim()
       )).slice(0, 3);
       if (imageCandidates.some((question) => (
         question.imagePrompt.length > 1000
         || (question.imageAlt !== undefined
-          && (typeof question.imageAlt !== 'string' || question.imageAlt.length > 300))
+           && (typeof question.imageAlt !== 'string' || question.imageAlt.length > 300))
       ))) {
         const error = new Error('AI trả về câu hỏi không đúng định dạng.');
         error.statusCode = 422;
@@ -1308,7 +1308,7 @@ async function generateQuestions(req, res, {
             const imagePayload = {
               mimeType: image.mimeType,
               data: image.data,
-              alt: typeof question.imageAlt === 'string' && question.imageAlt.trim()
+              alt: typeof question.imageAlt === 'string'  && question.imageAlt.trim()
                 ? question.imageAlt.trim()
                 : 'Ảnh minh họa cho tình huống thực tế trong câu hỏi.',
             };
@@ -1360,7 +1360,7 @@ async function generateQuestions(req, res, {
           question.illustration = attached.outputPayload.illustration;
           questionOutput.revisionId = attached.revisionId;
         } catch (error) {
-          if (imageAttempt && ['queued', 'provider_started'].includes(imageAttempt.status)) {
+          if (imageAttempt  && ['queued', 'provider_started'].includes(imageAttempt.status)) {
             await provenanceService.failGenerationAttempt({
               actorUserId: req.auth.userId,
               runId: imageRun.id,
@@ -1396,7 +1396,7 @@ async function generateQuestions(req, res, {
   } catch (error) {
     let reportedError = error;
     if (activeGeneration
-      && (activeGeneration.attemptStatus === 'queued' || activeGeneration.providerCallClaimed)) {
+       && (activeGeneration.attemptStatus === 'queued' || activeGeneration.providerCallClaimed)) {
       try {
         await provenanceService.failGenerationAttempt({
           actorUserId: req.auth.userId,
@@ -1628,8 +1628,8 @@ async function generateProvenanceTrackedOutput({
       generation: generationMetadata(activeAttempt.id, activeAttempt.manifestHash, output),
     };
   } catch (error) {
-    if (activeAttempt && (activeAttempt.status === 'queued'
-      || (activeAttempt.providerCallClaimed && activeAttempt.status === 'provider_started'))) {
+    if (activeAttempt  && (activeAttempt.status === 'queued'
+      || (activeAttempt.providerCallClaimed  && activeAttempt.status === 'provider_started'))) {
       await failAttempt(activeAttempt, 'AI_PROVENANCE_PERSISTENCE_FAILED');
     }
     throw error;
@@ -1644,14 +1644,14 @@ async function generateSlides(req, res, {
     const { topic, subject, content, textbook, volume, grade, slideCount, style } = req.body || {};
     const lessonTopic = requireText(topic, 'Topic');
     const bookContext = [textbook, volume]
-      .filter((value) => typeof value === 'string' && value.trim())
+      .filter((value) => typeof value === 'string'  && value.trim())
       .map((value) => value.trim())
       .join(', ');
     const prompt = [
       `Tạo cấu trúc ${Number.parseInt(slideCount, 10) || 8} slide về "${lessonTopic}".`,
-      `Môn học: ${typeof subject === 'string' && subject.trim() ? subject.trim() : 'chưa được cung cấp'}.`,
+      `Môn học: ${typeof subject === 'string'  && subject.trim() ? subject.trim() : 'chưa được cung cấp'}.`,
       `Bộ sách và tập tham chiếu: ${bookContext || 'chưa được cung cấp'}.`,
-      `Khối lớp: ${typeof grade === 'string' && grade.trim() ? grade.trim() : 'chưa được cung cấp'}.`,
+      `Khối lớp: ${typeof grade === 'string'  && grade.trim() ? grade.trim() : 'chưa được cung cấp'}.`,
       `Nội dung chính: ${content || 'Tự đề xuất nội dung phù hợp'}.`,
       `Phong cách: ${style || 'Trực quan'}.`,
       'Bám sát môn học đã chọn, bộ sách và tập nếu được cung cấp, khối lớp và chủ đề; nếu không có tập thì không giả định tập sách. Không suy đoán môn khác hoặc thêm nội dung ngoài phạm vi.',
@@ -1705,11 +1705,11 @@ async function generateLessonPlan(req, res, {
     );
     const lessonTopic = requireText(topic, 'Topic');
     const bookContext = [textbook, volume]
-      .filter((value) => typeof value === 'string' && value.trim())
+      .filter((value) => typeof value === 'string'  && value.trim())
       .map((value) => value.trim())
       .join(', ');
     const promptSegments = [{
-      text: `Tạo giáo án môn ${typeof subject === 'string' && subject.trim() ? subject.trim() : 'chưa được giáo viên chọn'}, cho ${grade || ''}, theo sách giáo khoa ${bookContext || 'chưa được cung cấp'}. Chủ đề: ${lessonTopic}. Thời lượng: ${duration || 45} phút. Phương pháp: ${method || ''}. Mức độ: ${difficulty || 'medium'}. Nếu không cung cấp tập sách thì không giả định tập sách; chỉ triển khai kiến thức thuộc môn học đã chọn, không suy đoán hoặc đưa nội dung không liên quan.`,
+      text: `Tạo giáo án môn ${typeof subject === 'string'  && subject.trim() ? subject.trim() : 'chưa được giáo viên chọn'}, cho ${grade || ''}, theo sách giáo khoa ${bookContext || 'chưa được cung cấp'}. Chủ đề: ${lessonTopic}. Thời lượng: ${duration || 45} phút. Phương pháp: ${method || ''}. Mức độ: ${difficulty || 'medium'}. Nếu không cung cấp tập sách thì không giả định tập sách; chỉ triển khai kiến thức thuộc môn học đã chọn, không suy đoán hoặc đưa nội dung không liên quan.`,
       inputKind: 'user_prompt',
       segmentId: 'lesson-plan-request',
     }];
@@ -1958,7 +1958,7 @@ async function generateLessonPlan(req, res, {
     });
   } catch (error) {
     if (activeAttempt?.providerCallClaimed
-      && ['provider_started', 'queued'].includes(activeAttempt.status)) {
+       && ['provider_started', 'queued'].includes(activeAttempt.status)) {
       await provenanceService.failGenerationAttempt({
         actorUserId: req.auth?.userId,
         runId: activeRunId,
@@ -1989,7 +1989,7 @@ async function generateAI(req, res, {
       req.auth,
       getResourceAiContent,
     );
-    if (libraryResource && type !== 'lesson-document' && type !== 'lesson-document-nodes') {
+    if (libraryResource  && type !== 'lesson-document'  && type !== 'lesson-document-nodes') {
       const error = new Error('Nguồn thư viện không được hỗ trợ cho loại xử lý AI này.');
       error.statusCode = 400;
       throw error;
@@ -2013,14 +2013,14 @@ async function generateAI(req, res, {
         return res.json({ success: true, data });
       }
       if (req.body.sourceRights
-        && !canProcessLearningResourceWithAi(req.body.sourceRights)) {
+         && !canProcessLearningResourceWithAi(req.body.sourceRights)) {
         const error = new Error('Hãy khai báo căn cứ quyền sử dụng và bật xử lý AI trước khi gửi nội dung.');
         error.statusCode = 403;
         throw error;
       }
     }
     const normalizedPrompt = prompt.trim();
-    if (type === 'lesson-material' && req.auth?.userId) {
+    if (type === 'lesson-material'  && req.auth?.userId) {
       const result = await generateProvenanceTrackedOutput({
         req,
         provenanceService,

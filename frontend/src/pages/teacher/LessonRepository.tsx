@@ -131,10 +131,10 @@ function hasLessonEditorContent(document: LessonEditorDocument | null) {
   const hasContent = (node: LessonEditorDocument['content'][number]): boolean => {
     if (node.type === 'text') return Boolean(node.text?.trim());
     if (node.type === 'inlineMath' || node.type === 'blockMath') {
-      return typeof node.attrs?.latex === 'string' && Boolean(node.attrs.latex.trim());
+      return typeof node.attrs?.latex === 'string'  && Boolean(node.attrs.latex.trim());
     }
     if (node.type === 'image') {
-      return typeof node.attrs?.src === 'string' && Boolean(node.attrs.src);
+      return typeof node.attrs?.src === 'string'  && Boolean(node.attrs.src);
     }
     return node.content?.some(hasContent) ?? false;
   };
@@ -149,7 +149,7 @@ type ReviewDraft = {
   content: string;
   note: string;
   fileName: string;
-} & LearningResourceRightsInput;
+}  & LearningResourceRightsInput;
 
 type ReviewAssignmentDraft = {
   title: string;
@@ -166,7 +166,7 @@ type ReviewAssignmentGroup = {
   lessons: Array<{ lesson: string; assignments: ClassAssignmentSummary[] }>;
 };
 
-type ReviewAssignment = ClassAssignmentSummary & { description: string };
+type ReviewAssignment = ClassAssignmentSummary  & { description: string };
 
 export interface LessonRepositoryDraft {
   id: string;
@@ -390,10 +390,10 @@ export function LessonRepository({
     () => getTextbookSubjectOptions(subjects),
     [subjects],
   );
-  const isTextbookUpload = contentType === 'lesson' && learningMaterialType === 'textbook';
+  const isTextbookUpload = contentType === 'lesson'  && learningMaterialType === 'textbook';
   const selectedFilePreviewKind = getFilePreviewKind(selectedFile);
   const SelectedResourceTypeIcon = getLearningResourceType(resourceType).Icon;
-  const hasComposedLessonContent = contentType === 'lesson' && hasLessonEditorContent(initialEditorDocument);
+  const hasComposedLessonContent = contentType === 'lesson'  && hasLessonEditorContent(initialEditorDocument);
   const preferredSubject = initialDraft?.subject ?? '';
   const parsedAssignmentContent = useMemo(
     () => contentType === 'assignment' ? parseAssignmentContent(documentContent) : null,
@@ -497,7 +497,7 @@ export function LessonRepository({
           };
         }
         const localDraftSaved = await persistSavedEditorDraftId(saved.id, editorDocument, draftTitle);
-        if (updateSaveState && sequence === editorSaveSequenceRef.current) {
+        if (updateSaveState  && sequence === editorSaveSequenceRef.current) {
           editorServerSaveStateRef.current = 'saved';
           setEditorSaveState('saved');
           setEditorLocalSaveState(localDraftSaved ? 'saved' : 'error');
@@ -508,7 +508,7 @@ export function LessonRepository({
       }
       return saved.id;
     }).catch((saveError: unknown) => {
-      if (updateSaveState && generation === editorDraftGenerationRef.current && sequence === editorSaveSequenceRef.current) {
+      if (updateSaveState  && generation === editorDraftGenerationRef.current  && sequence === editorSaveSequenceRef.current) {
         editorServerSaveStateRef.current = 'error';
         setEditorSaveState('error');
         setEditorSaveError(`Lỗi đồng bộ máy chủ; bản nháp cục bộ vẫn được giữ. ${saveError instanceof Error ? saveError.message : 'Không thể lưu bản nháp bài giảng.'}`);
@@ -533,13 +533,13 @@ export function LessonRepository({
 
   const handleEditorDocumentReady = (editorDocument: LessonEditorDocument) => {
     const previousDocument = editorDocumentRef.current;
-    if (!hasLessonEditorContent(editorDocument) && hasLessonEditorContent(previousDocument)) {
+    if (!hasLessonEditorContent(editorDocument)  && hasLessonEditorContent(previousDocument)) {
       setInitialEditorDocument(previousDocument);
       return;
     }
     editorDocumentRef.current = editorDocument;
     if (!hasLessonEditorContent(editorDocument)) return;
-    if (editorSaveState !== 'local' && editorSaveState !== 'error') markEditorDocumentUnsaved();
+    if (editorSaveState !== 'local'  && editorSaveState !== 'error') markEditorDocumentUnsaved();
   };
 
   const saveCurrentEditorDocument = async (
@@ -658,7 +658,7 @@ export function LessonRepository({
       }
       if (!active) return;
 
-      const localDraft = indexedDraft && (!sessionDraft || indexedDraft.savedAt >= sessionDraft.savedAt)
+      const localDraft = indexedDraft  && (!sessionDraft || indexedDraft.savedAt >= sessionDraft.savedAt)
         ? indexedDraft
         : sessionDraft;
       if (localDraft) {
@@ -670,7 +670,7 @@ export function LessonRepository({
         setEditorSaveState('local');
         setEditorLocalSaveState('saved');
         setEditorSaveError('');
-        if (localDraft.draftId && !hasLessonEditorContent(localDraft.editorDocument)) {
+        if (localDraft.draftId  && !hasLessonEditorContent(localDraft.editorDocument)) {
           const generation = editorDraftGenerationRef.current;
           setEditorDraftLoading(true);
           void getTeacherLessonDraft(localDraft.draftId)
@@ -684,13 +684,13 @@ export function LessonRepository({
             })
             .catch((error: unknown) => {
               console.error('Không thể khôi phục bản nháp từ máy chủ.', error);
-              if (active && generation === editorDraftGenerationRef.current) {
+              if (active  && generation === editorDraftGenerationRef.current) {
                 setEditorSaveState('error');
                 setEditorSaveError('Không thể khôi phục bản nháp từ máy chủ; bản cục bộ vẫn được giữ.');
               }
             })
             .finally(() => {
-              if (active && generation === editorDraftGenerationRef.current) setEditorDraftLoading(false);
+              if (active  && generation === editorDraftGenerationRef.current) setEditorDraftLoading(false);
             });
         }
         return;
@@ -742,10 +742,10 @@ export function LessonRepository({
       .then((indexedDraft) => {
         if (!active) return null;
         const preferredLocalDraft = indexedDraft
-          && (!localDraft || indexedDraft.savedAt >= localDraft.savedAt)
+           && (!localDraft || indexedDraft.savedAt >= localDraft.savedAt)
           ? indexedDraft
           : localDraft;
-        if (preferredLocalDraft && hasLessonEditorContent(preferredLocalDraft.editorDocument)) {
+        if (preferredLocalDraft  && hasLessonEditorContent(preferredLocalDraft.editorDocument)) {
           editorDraftIdRef.current = preferredLocalDraft.draftId ?? initialDraftId;
           editorDocumentRef.current = preferredLocalDraft.editorDocument;
           setTitle(preferredLocalDraft.title);
@@ -758,7 +758,7 @@ export function LessonRepository({
         return getTeacherLessonDraft(initialDraftId);
       })
       .then((draft) => {
-        if (active && draft) {
+        if (active  && draft) {
           editorDocumentRef.current = draft.editor_document;
           setInitialEditorDocument(draft.editor_document);
           setEditorSaveState('saved');
@@ -767,7 +767,7 @@ export function LessonRepository({
       })
       .catch((loadError: unknown) => {
         console.error('Không thể tải bản nháp bài giảng đã lưu.', loadError);
-        if (active && !localDraft) {
+        if (active  && !localDraft) {
           setInitialEditorDocument(null);
           setFeedback(loadError instanceof Error ? loadError.message : 'Không thể tải bản nháp bài giảng.');
         } else if (active) {
@@ -832,7 +832,7 @@ export function LessonRepository({
         if (!active) return;
         setSubjects(items);
         setSelectedSubject((current) => (
-          preferredSubject && items.includes(preferredSubject)
+          preferredSubject  && items.includes(preferredSubject)
             ? preferredSubject
             : items.includes(current) ? current : (items[0] ?? '')
         ));
@@ -844,7 +844,7 @@ export function LessonRepository({
   }, [selectedClasses, preferredSubject]);
 
   useEffect(() => {
-    const isTextbookResource = contentType === 'lesson' && learningMaterialType === 'textbook';
+    const isTextbookResource = contentType === 'lesson'  && learningMaterialType === 'textbook';
     const file = files[0]?.file;
     if (!isTextbookResource) return;
     if (!file) {
@@ -1055,12 +1055,12 @@ export function LessonRepository({
     };
   }, [reviewResourceDetail, selectedReviewResourceSummary]);
   const isSelectedReviewTextbook = Boolean(
-    selectedReviewResource && isTextbookClassResource(selectedReviewResource),
+    selectedReviewResource  && isTextbookClassResource(selectedReviewResource),
   );
   const selectedReviewAssignmentSummary = visibleReviewAssignments.find((assignment) =>
     assignment.id === selectedReviewAssignmentId) ?? visibleReviewAssignments[0] ?? null;
   const selectedReviewAssignment = useMemo(() => (
-    selectedReviewAssignmentSummary && reviewAssignmentDetail?.id === selectedReviewAssignmentSummary.id
+    selectedReviewAssignmentSummary  && reviewAssignmentDetail?.id === selectedReviewAssignmentSummary.id
       ? { ...selectedReviewAssignmentSummary, description: reviewAssignmentDetail.description }
       : null
   ), [reviewAssignmentDetail, selectedReviewAssignmentSummary]);
@@ -1132,7 +1132,7 @@ export function LessonRepository({
     }
     if (
       reviewResourceDetail?.id === selectedReviewResourceId
-      && reviewResourceDetailFileId === selectedReviewResourceFileId
+       && reviewResourceDetailFileId === selectedReviewResourceFileId
     ) return;
     let active = true;
     setReviewResourceDetail(null);
@@ -1163,7 +1163,7 @@ export function LessonRepository({
 
   useEffect(() => {
     if (!selectedReviewAssignment) return;
-    const chapter = selectedReviewAssignment.chapter.trim() && selectedReviewAssignment.lesson.trim()
+    const chapter = selectedReviewAssignment.chapter.trim()  && selectedReviewAssignment.lesson.trim()
       ? selectedReviewAssignment.chapter
       : 'Bài tập tự do';
     const chapterKey = `preview-assignment:${chapter}`;
@@ -1357,8 +1357,8 @@ export function LessonRepository({
   const addFiles = (incomingFiles: FileList | File[]) => {
     const accepted = Array.from(incomingFiles).filter((file) => {
       return file.size <= maxFileSize
-        && isSupportedLearningResourceFile(file.name)
-        && (!isTextbookUpload || /\.pdf$/i.test(file.name));
+         && isSupportedLearningResourceFile(file.name)
+         && (!isTextbookUpload || /\.pdf$/i.test(file.name));
     });
     if (accepted.length !== incomingFiles.length) {
       setFeedback(isTextbookUpload
@@ -1389,7 +1389,7 @@ export function LessonRepository({
       }]);
       setResourceType(detectedType);
       setResourceTypeCustom(detectedType === 'custom' ? 'Khác' : '');
-      if (!isTextbookUpload && !titleEdited) setTitle(defaultLearningResourceTitle(detectedType));
+      if (!isTextbookUpload  && !titleEdited) setTitle(defaultLearningResourceTitle(detectedType));
     }
   };
 
@@ -1406,7 +1406,7 @@ export function LessonRepository({
 
   const sendFiles = async () => {
     const file = entryMode === 'upload' ? files[0]?.file : undefined;
-    const isTextbookResource = contentType === 'lesson' && learningMaterialType === 'textbook';
+    const isTextbookResource = contentType === 'lesson'  && learningMaterialType === 'textbook';
     const selectedClassrooms = selectedClasses
       .map((classId) => classes.find((classroom) => classroom.id === classId))
       .filter((classroom): classroom is SchoolClass => Boolean(classroom));
@@ -1419,17 +1419,17 @@ export function LessonRepository({
     const targetClassrooms = contentType === 'assignment'
       ? selectedClassrooms.slice(0, 1)
       : selectedClassrooms;
-    if (isTextbookResource && !file) {
+    if (isTextbookResource  && !file) {
       setFeedback('Sách giáo khoa cần có tệp tải lên.');
       return;
     }
-    if (isTextbookResource && textbookAnalysisStatus !== 'ready') {
+    if (isTextbookResource  && textbookAnalysisStatus !== 'ready') {
       setFeedback(textbookAnalysisStatus === 'analyzing'
         ? 'Đang phân tích PDF. Vui lòng chờ trước khi đăng sách giáo khoa.'
         : 'Chưa thể đăng sách giáo khoa: cần phân tích PDF thành công trước.');
       return;
     }
-    if (isTextbookResource && (!textbookMetadata.series.trim()
+    if (isTextbookResource  && (!textbookMetadata.series.trim()
       || !textbookMetadata.subject.trim()
       || !textbookMetadata.grade.trim()
       || !textbookMetadata.title.trim())) {
@@ -1443,37 +1443,37 @@ export function LessonRepository({
       setFeedback('Kiểm tra và xác nhận tác giả/chủ biên và nhà xuất bản trước khi đăng.');
       return;
     }
-    if (entryMode === 'upload' && !file) {
+    if (entryMode === 'upload'  && !file) {
       setFeedback('Chọn một tệp trước khi đăng.');
       return;
     }
-    if (contentType === 'lesson' && resourceType === 'custom' && !resourceTypeCustom.trim()) {
+    if (contentType === 'lesson'  && resourceType === 'custom'  && !resourceTypeCustom.trim()) {
       setFeedback('Nhập tên loại tài liệu.');
       return;
     }
-    if (contentType === 'lesson' && resourceType === 'link'
-      && !/^https?:\/\/\S+$/i.test(linkUrl.trim())) {
+    if (contentType === 'lesson'  && resourceType === 'link'
+       && !/^https?:\/\/\S+$/i.test(linkUrl.trim())) {
       setFeedback('Nhập liên kết hợp lệ, bắt đầu bằng http:// hoặc https://.');
       return;
     }
-    if (contentType === 'lesson' && resourceType === 'link' && file) {
+    if (contentType === 'lesson'  && resourceType === 'link'  && file) {
       setFeedback('Loại Liên kết dùng đường dẫn bên ngoài, không cần tải tệp lên.');
       return;
     }
     const hasUnloadedInitialDraft = Boolean(
       initialDraft?.editorDraftId
-      && editorDraftIdRef.current === initialDraft.editorDraftId
-      && !editorDocumentRef.current,
+       && editorDraftIdRef.current === initialDraft.editorDraftId
+       && !editorDocumentRef.current,
     );
     if (entryMode === 'write'
-      && !documentContent.trim()
-      && !hasLessonEditorContent(editorDocumentRef.current)
-      && !hasUnloadedInitialDraft
-      && !(contentType === 'lesson' && resourceType === 'link' && linkUrl.trim())) {
+       && !documentContent.trim()
+       && !hasLessonEditorContent(editorDocumentRef.current)
+       && !hasUnloadedInitialDraft
+       && !(contentType === 'lesson'  && resourceType === 'link'  && linkUrl.trim())) {
       setFeedback('Nhập nội dung tài liệu trước khi gửi.');
       return;
     }
-    if (contentType === 'assignment' && file) {
+    if (contentType === 'assignment'  && file) {
       setFeedback('Bài tập hiện chỉ hỗ trợ nội dung văn bản. Hãy chọn “Viết trực tiếp” để giao bài tập.');
       return;
     }
@@ -1481,16 +1481,16 @@ export function LessonRepository({
       setFeedback('Chọn môn học được phân công.');
       return;
     }
-    if (contentType === 'lesson' && !isTextbookResource && !chapter.trim()) {
+    if (contentType === 'lesson'  && !isTextbookResource  && !chapter.trim()) {
       setFeedback('Nhập chương.');
       return;
     }
-    if (contentType === 'assignment' && !title.trim()) {
+    if (contentType === 'assignment'  && !title.trim()) {
       setFeedback('Nhập tên tài liệu trước khi gửi.');
       return;
     }
-    if (contentType === 'lesson' && !isTextbookResource && !lesson.trim()
-      && !window.confirm('Thầy/cô chưa nhập tên bài. Nếu tiếp tục, bài giảng sẽ hiển thị trực tiếp bên trong mục chương, không nằm trong bài cụ thể. Thầy/cô có chắc muốn tiếp tục không?')) {
+    if (contentType === 'lesson'  && !isTextbookResource  && !lesson.trim()
+       && !window.confirm('Thầy/cô chưa nhập tên bài. Nếu tiếp tục, bài giảng sẽ hiển thị trực tiếp bên trong mục chương, không nằm trong bài cụ thể. Thầy/cô có chắc muốn tiếp tục không?')) {
       return;
     }
     setPublishing(true);
@@ -1509,7 +1509,7 @@ export function LessonRepository({
 
       if (contentType === 'assignment') {
         if ((!chapter.trim() || !lesson.trim())
-          && !window.confirm('Bài tập chưa có đủ chương và bài cụ thể. Nếu tiếp tục, bài tập sẽ được chuyển vào mục “Bài tập tự do” của học sinh. Tiếp tục?')) {
+           && !window.confirm('Bài tập chưa có đủ chương và bài cụ thể. Nếu tiếp tục, bài tập sẽ được chuyển vào mục “Bài tập tự do” của học sinh. Tiếp tục?')) {
           return;
         }
         if (!Number.isFinite(Date.parse(dueAt)) || Date.parse(dueAt) <= Date.now()) {
@@ -1520,7 +1520,7 @@ export function LessonRepository({
 
       const resourceTitle = (isTextbookResource ? textbookMetadata.title : title).trim()
         || (resourceType === 'link' ? 'Tài liệu' : defaultLearningResourceTitle(resourceType));
-      if (contentType === 'lesson' && !file && resourceType !== 'link' && editorDocumentRef.current) {
+      if (contentType === 'lesson'  && !file  && resourceType !== 'link'  && editorDocumentRef.current) {
         await saveCurrentEditorDocument(editorDocumentRef.current, resourceTitle);
       }
       const savedDraftId = editorDraftIdRef.current;
@@ -1528,7 +1528,7 @@ export function LessonRepository({
         documentContent.trim(),
         note.trim() ? `Lời nhắn của giáo viên:\n${note.trim()}` : '',
       ].filter(Boolean).join('\n\n');
-      if (contentType === 'assignment' && assignmentDescription.length > 5000) {
+      if (contentType === 'assignment'  && assignmentDescription.length > 5000) {
         setFeedback('Nội dung bài tập và lời nhắn không được vượt quá 5.000 ký tự.');
         return;
       }
@@ -1540,7 +1540,7 @@ export function LessonRepository({
         chapter: isTextbookResource ? TEXTBOOK_RESOURCE_CHAPTER : chapter.trim(),
         lesson: isTextbookResource
           ? CHAPTER_LEVEL_RESOURCE_LESSON
-          : contentType === 'lesson' && !lesson.trim()
+          : contentType === 'lesson'  && !lesson.trim()
             ? CHAPTER_LEVEL_RESOURCE_LESSON
             : lesson.trim(),
         period: isTextbookResource ? null : period.trim() || null,
@@ -1558,14 +1558,14 @@ export function LessonRepository({
       for (const classroom of targetClassrooms) {
         try {
           const payload = payloadForClass(classroom);
-          if (contentType === 'lesson' && resourceType === 'link') {
+          if (contentType === 'lesson'  && resourceType === 'link') {
             await createClassLearningResource(classroom.id, {
               ...payload,
               title: resourceTitle,
               content: '',
               note: note.trim(),
             });
-          } else if (contentType === 'lesson' && file) {
+          } else if (contentType === 'lesson'  && file) {
             await uploadClassLearningResource(classroom.id, {
               ...payload,
               title: resourceTitle,
@@ -1722,18 +1722,18 @@ export function LessonRepository({
       return;
     }
     if (!isChapterLevelResourceLesson(selectedReviewResource.lesson)
-      && selectedReviewResource.lesson.trim() && !reviewDraft.lesson.trim()
-      && !window.confirm('Thầy/cô chưa nhập tên bài. Nếu tiếp tục, bài giảng sẽ hiển thị trực tiếp bên trong mục chương, không nằm trong bài cụ thể. Thầy/cô có chắc muốn tiếp tục không?')) {
+       && selectedReviewResource.lesson.trim()  && !reviewDraft.lesson.trim()
+       && !window.confirm('Thầy/cô chưa nhập tên bài. Nếu tiếp tục, bài giảng sẽ hiển thị trực tiếp bên trong mục chương, không nằm trong bài cụ thể. Thầy/cô có chắc muốn tiếp tục không?')) {
       return;
     }
     if (!reviewDraft.content.trim()
-      && !editorDocument
-      && !selectedReviewResource.files.length
-      && !replacementFile) {
+       && !editorDocument
+       && !selectedReviewResource.files.length
+       && !replacementFile) {
       setFeedback('Bài giảng cần có nội dung hoặc tệp đính kèm.');
       return;
     }
-    if (selectedReviewResource.files.length && !reviewDraft.fileName.trim()) {
+    if (selectedReviewResource.files.length  && !reviewDraft.fileName.trim()) {
       setFeedback('Tên tệp hiển thị không được để trống.');
       return;
     }
@@ -1821,8 +1821,8 @@ export function LessonRepository({
     }
     const resourceIds = new Set(reviewResources
       .filter((resource) => resource.subject === selectedSubject
-        && resource.semester === semester
-        && resource.chapter === currentChapter)
+         && resource.semester === semester
+         && resource.chapter === currentChapter)
       .map((resource) => resource.id));
     setPublishing(true);
     setFeedback('');
@@ -1857,8 +1857,8 @@ export function LessonRepository({
     if (!selectedClass) return;
     const resourceIds = new Set(reviewResources
       .filter((resource) => resource.subject === selectedSubject
-        && resource.semester === semester
-        && resource.chapter === chapterName)
+         && resource.semester === semester
+         && resource.chapter === chapterName)
       .map((resource) => resource.id));
     const firstConfirmation = window.confirm(
       `Xóa chương "${chapterName}" khỏi lớp ${selectedClass.code}, môn ${selectedSubject}, ${semester}? Toàn bộ bài giảng và tệp trong chương sẽ bị xóa.`,
@@ -1878,8 +1878,8 @@ export function LessonRepository({
       });
       setReviewResources((current) => current.filter((resource) =>
         !(resource.subject === selectedSubject
-          && resource.semester === semester
-          && resource.chapter === chapterName)));
+           && resource.semester === semester
+           && resource.chapter === chapterName)));
       setRecentEntries((current) => current.filter((entry) => !resourceIds.has(entry.id)));
       setExpandedReviewChapters((current) => {
         const next = new Set(current);
@@ -1912,9 +1912,9 @@ export function LessonRepository({
     }
     const resourceIds = new Set(reviewResources
       .filter((resource) => resource.subject === selectedSubject
-        && resource.semester === semester
-        && resource.chapter === currentChapter
-        && resource.lesson === currentLesson)
+         && resource.semester === semester
+         && resource.chapter === currentChapter
+         && resource.lesson === currentLesson)
       .map((resource) => resource.id));
     setPublishing(true);
     setFeedback('');
@@ -1949,9 +1949,9 @@ export function LessonRepository({
     if (!selectedClass) return;
     const resourceIds = new Set(reviewResources
       .filter((resource) => resource.subject === selectedSubject
-        && resource.semester === semester
-        && resource.chapter === chapterName
-        && resource.lesson === lessonName)
+         && resource.semester === semester
+         && resource.chapter === chapterName
+         && resource.lesson === lessonName)
       .map((resource) => resource.id));
     const confirmation = window.confirm(
       `Xóa bài "${lessonName}" trong chương "${chapterName}"? Toàn bộ bài giảng và tệp thuộc bài này sẽ bị xóa.`,
@@ -1967,9 +1967,9 @@ export function LessonRepository({
       });
       setReviewResources((current) => current.filter((resource) =>
         !(resource.subject === selectedSubject
-          && resource.semester === semester
-          && resource.chapter === chapterName
-          && resource.lesson === lessonName)));
+           && resource.semester === semester
+           && resource.chapter === chapterName
+           && resource.lesson === lessonName)));
       setRecentEntries((current) => current.filter((entry) => !resourceIds.has(entry.id)));
       setExpandedReviewLessons((current) => {
         const next = new Set(current);
@@ -1977,10 +1977,10 @@ export function LessonRepository({
         return next;
       });
       if (reviewResources.some((resource) => resource.chapter === chapterName
-        && resource.subject === selectedSubject
-        && resource.semester === semester
-        && resource.lesson === lessonName
-        && resource.id === selectedReviewId)) {
+         && resource.subject === selectedSubject
+         && resource.semester === semester
+         && resource.lesson === lessonName
+         && resource.id === selectedReviewId)) {
         setSelectedReviewId(null);
         setEditingReview(false);
       }
@@ -2136,9 +2136,9 @@ export function LessonRepository({
       });
       setReviewAssignments((current) => current.map((assignment) =>
         assignment.chapter === currentChapter
-          && assignment.semester === semester
-          && assignment.subject === selectedSubject
-          && new Date(assignment.dueAt).getTime() > Date.now()
+           && assignment.semester === semester
+           && assignment.subject === selectedSubject
+           && new Date(assignment.dueAt).getTime() > Date.now()
           ? { ...assignment, chapter: nextChapter }
           : assignment));
       setRecentEntries((current) => current.map((entry) => assignmentIds.has(entry.id)
@@ -2176,7 +2176,7 @@ export function LessonRepository({
       });
       setReviewAssignments((current) => current.filter((assignment) => !assignmentIds.has(assignment.id)));
       setRecentEntries((current) => current.filter((entry) => !assignmentIds.has(entry.id)));
-      if (selectedReviewAssignmentId && assignmentIds.has(selectedReviewAssignmentId)) {
+      if (selectedReviewAssignmentId  && assignmentIds.has(selectedReviewAssignmentId)) {
         setSelectedReviewAssignmentId(null);
         setEditingReviewAssignment(false);
       }
@@ -2207,7 +2207,7 @@ export function LessonRepository({
     }
     const assignmentIds = new Set(visibleReviewAssignments
       .filter((assignment) => assignment.chapter === chapterName
-        && normalizeAssignmentGroupLabel(assignment.lesson) === normalizeAssignmentGroupLabel(currentLesson))
+         && normalizeAssignmentGroupLabel(assignment.lesson) === normalizeAssignmentGroupLabel(currentLesson))
       .map((assignment) => assignment.id));
     setPublishing(true);
     setFeedback('');
@@ -2220,10 +2220,10 @@ export function LessonRepository({
       });
       setReviewAssignments((current) => current.map((assignment) =>
         assignment.chapter === chapterName
-          && normalizeAssignmentGroupLabel(assignment.lesson) === normalizeAssignmentGroupLabel(currentLesson)
-          && assignment.semester === semester
-          && assignment.subject === selectedSubject
-          && new Date(assignment.dueAt).getTime() > Date.now()
+           && normalizeAssignmentGroupLabel(assignment.lesson) === normalizeAssignmentGroupLabel(currentLesson)
+           && assignment.semester === semester
+           && assignment.subject === selectedSubject
+           && new Date(assignment.dueAt).getTime() > Date.now()
           ? { ...assignment, lesson: nextLesson }
           : assignment));
       setRecentEntries((current) => current.map((entry) => assignmentIds.has(entry.id)
@@ -2248,7 +2248,7 @@ export function LessonRepository({
     if (!selectedClass) return;
     const matchingAssignments = visibleReviewAssignments.filter((assignment) =>
       assignment.chapter === chapterName
-        && normalizeAssignmentGroupLabel(assignment.lesson) === normalizeAssignmentGroupLabel(lessonName));
+         && normalizeAssignmentGroupLabel(assignment.lesson) === normalizeAssignmentGroupLabel(lessonName));
     if (!window.confirm(
       `Xóa bài "${lessonName}" cùng ${matchingAssignments.length} bài tập đang hiển thị? Bài làm, điểm, lời phê và tệp nộp sẽ bị xóa vĩnh viễn.`,
     )) return;
@@ -2263,7 +2263,7 @@ export function LessonRepository({
       });
       setReviewAssignments((current) => current.filter((assignment) => !assignmentIds.has(assignment.id)));
       setRecentEntries((current) => current.filter((entry) => !assignmentIds.has(entry.id)));
-      if (selectedReviewAssignmentId && assignmentIds.has(selectedReviewAssignmentId)) {
+      if (selectedReviewAssignmentId  && assignmentIds.has(selectedReviewAssignmentId)) {
         setSelectedReviewAssignmentId(null);
         setEditingReviewAssignment(false);
       }
@@ -2310,7 +2310,7 @@ export function LessonRepository({
 
   return (
     <section className="teacher-library flex min-h-0 flex-1 flex-col bg-sky-50/60 md:overflow-hidden">
-      {feedback && (
+      {feedback  && (
         <div role="status" className="mb-2 flex max-h-20 shrink-0 items-start justify-between gap-3 overflow-auto whitespace-pre-wrap rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800">
           <span>{feedback}</span>
           <button onClick={() => setFeedback('')} aria-label="Đóng thông báo" className="shrink-0"><X className="h-4 w-4" /></button>
@@ -2334,7 +2334,7 @@ export function LessonRepository({
           aria-selected={activeTab === 'review'}
           onClick={() => {
             setActiveTab('review');
-            if (selectedClasses.length === 0 && classes[0]) {
+            if (selectedClasses.length === 0  && classes[0]) {
               setSelectedClasses([classes[0].id]);
             }
           }}
@@ -2354,7 +2354,7 @@ export function LessonRepository({
         </button>
       </div>
 
-      {activeTab === 'sources' && (
+      {activeTab === 'sources'  && (
         <section className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">Nguồn học liệu chính thống</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">
@@ -2404,14 +2404,14 @@ export function LessonRepository({
         </section>
       )}
 
-      {activeTab === 'create' && (
+      {activeTab === 'create'  && (
       <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-visible md:overflow-y-auto lg:grid-cols-[minmax(0,1fr)_260px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
         <div className="order-last flex min-h-0 flex-col gap-3 lg:order-none lg:overflow-y-auto lg:pr-1">
           <section data-guide-target="teacher-lessons-editor" data-guide-large-target className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-950">
               <CloudUpload className="h-5 w-5 text-blue-600" /> 1. Tạo nội dung
             </h2>
-            {!isTextbookUpload && (
+            {!isTextbookUpload  && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div data-guide-target="teacher-lessons-content-type" className="inline-flex h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Loại nội dung">
                 <button type="button" onClick={() => setContentType('lesson')} aria-pressed={contentType === 'lesson'} className={`h-full rounded-md px-3 text-xs font-semibold transition-colors ${contentType === 'lesson' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'}`}>Bài giảng</button>
@@ -2458,7 +2458,7 @@ export function LessonRepository({
               <div data-guide-target="teacher-lessons-content-input" className="space-y-2">
                 <textarea
                   ref={documentContentTextareaRef}
-                  hidden={hasComposedLessonContent || (Boolean(documentContent.trim()) && !editingDocumentContent)}
+                  hidden={hasComposedLessonContent || (Boolean(documentContent.trim())  && !editingDocumentContent)}
                   value={documentContent}
                   onChange={(event) => handleDocumentContentChange(event.target.value)}
                   onBlur={() => {
@@ -2471,10 +2471,10 @@ export function LessonRepository({
                   className="input-field min-h-28 resize-y text-sm"
                   aria-label={contentType === 'assignment' ? 'Nội dung bài tập' : 'Nội dung tài liệu'}
                 />
-                {(documentContent.trim() || initialEditorDocument) && (
+                {(documentContent.trim() || initialEditorDocument)  && (
                   <section
                     aria-label="Xem trước công thức"
-                    hidden={editingDocumentContent && !initialEditorDocument}
+                    hidden={editingDocumentContent  && !initialEditorDocument}
                     className="rounded-lg border border-slate-200 bg-white"
                   >
                     <div className="border-b border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
@@ -2507,7 +2507,7 @@ export function LessonRepository({
                       )}
                   </section>
                 )}
-                {contentType === 'assignment' && documentContent.trim() && (
+                {contentType === 'assignment'  && documentContent.trim()  && (
                   <section aria-live="polite" className={`rounded-lg border p-3 text-xs ${parsedAssignmentContent ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/70'}`}>
                     {parsedAssignmentContent ? (
                       <>
@@ -2527,11 +2527,11 @@ export function LessonRepository({
                     )}
                   </section>
                 )}
-                {editorSaveError && (
+                {editorSaveError  && (
                   <p role="alert" className="text-xs text-rose-700">{editorSaveError}</p>
                 )}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {previousAssistantContent !== null && (
+                  {previousAssistantContent !== null  && (
                     <button
                       type="button"
                       onClick={() => {
@@ -2558,7 +2558,7 @@ export function LessonRepository({
                       {aiBusy ? 'Đang xử lý...' : 'Trình bày nâng cao'}
                     </button>
                   </div>
-                  {contentType === 'lesson' && (
+                  {contentType === 'lesson'  && (
                     <button
                       type="button"
                       onClick={() => setEditorOpen(true)}
@@ -2571,7 +2571,7 @@ export function LessonRepository({
                       <Pencil className="h-5 w-5" />
                     </button>
                   )}
-                  {contentType === 'assignment' && (
+                  {contentType === 'assignment'  && (
                     <button
                       type="button"
                       onClick={() => onCreateStructuredAssignment({
@@ -2617,7 +2617,7 @@ export function LessonRepository({
                       ? 'Tệp sách giáo khoa sẽ được chia sẻ cho các lớp đã chọn.'
                       : 'Tệp sẽ được lưu cùng bài giảng để học sinh trong lớp truy cập.'}
                   </p>
-                  {!isTextbookUpload && (
+                  {!isTextbookUpload  && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('sources')}
@@ -2627,7 +2627,7 @@ export function LessonRepository({
                     </button>
                   )}
                 </div>
-                {files.length > 0 && (
+                {files.length > 0  && (
                   <ul className="mt-2 space-y-1.5">
                     {files.map((file) => {
                       const { color, Icon } = fileKind(file.name);
@@ -2635,7 +2635,7 @@ export function LessonRepository({
                         <li key={file.id} className="flex items-center gap-2 rounded-lg border border-slate-100 px-2.5 py-2">
                           <span className={`${color} rounded-md p-1.5 text-white`}><Icon className="h-4 w-4" /></span>
                           <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">{file.name}<span className="ml-2 font-normal text-slate-400">{formatFileSize(file.size)}</span></span>
-                          {file.file && file.id === files[0]?.id && filePreviewUrl && (
+                          {file.file  && file.id === files[0]?.id  && filePreviewUrl  && (
                             <a
                               href={filePreviewUrl}
                               target="_blank"
@@ -2670,7 +2670,7 @@ export function LessonRepository({
             )}
           </section>
 
-          {contentType === 'lesson' && (
+          {contentType === 'lesson'  && (
             <section data-guide-target="teacher-lessons-learning-type" className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
               <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-950">
                 <BookOpen className="h-5 w-5 text-blue-600" /> 2. Loại học liệu
@@ -2706,7 +2706,7 @@ export function LessonRepository({
               {contentType === 'lesson' ? '3. Thông tin tài liệu' : '3. Thông tin bài tập'}
             </h2>
             <div className="grid gap-2 sm:grid-cols-2">
-              {contentType === 'lesson' && learningMaterialType !== 'textbook' && (
+              {contentType === 'lesson'  && learningMaterialType !== 'textbook'  && (
                 <label className="block text-[0.6875rem] font-semibold text-slate-600">
                   Loại tài liệu (tự nhận diện)
                   <select
@@ -2723,15 +2723,15 @@ export function LessonRepository({
                   </select>
                 </label>
               )}
-              {contentType === 'lesson' && learningMaterialType === 'textbook' && (
+              {contentType === 'lesson'  && learningMaterialType === 'textbook'  && (
                 <>
                   <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-2.5 text-xs leading-5 text-blue-950 sm:col-span-2">
                     <p className="font-semibold">Tệp sách giáo khoa <span className="text-rose-600">*</span></p>
                     <p>{files[0]?.name ? `Tệp đã chọn: ${files[0].name}` : 'Chưa chọn tệp. Hãy tải tệp lên tại mục 1. Tạo nội dung.'}</p>
-                    {textbookAnalysisStatus === 'analyzing' && (
+                    {textbookAnalysisStatus === 'analyzing'  && (
                       <p role="status" className="mt-1">Đang phân tích metadata và các trang PDF liên quan...</p>
                     )}
-                    {textbookAnalysisStatus === 'ready' && (
+                    {textbookAnalysisStatus === 'ready'  && (
                       <p role="status" className="mt-1">
                         Đã phân tích {textbookMetadata.pageCount ?? 0} trang.
                         {textbookMetadata.ocrPages.length > 0
@@ -2739,10 +2739,10 @@ export function LessonRepository({
                           : ' Không cần OCR.'}
                       </p>
                     )}
-                    {textbookAnalysisStatus === 'error' && (
+                    {textbookAnalysisStatus === 'error'  && (
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                         <p role="alert" className="text-rose-700">{textbookAnalysisError}</p>
-                        {files[0]?.file && (
+                        {files[0]?.file  && (
                           <button
                             type="button"
                             onClick={() => setTextbookAnalysisRetryKey((current) => current + 1)}
@@ -2778,7 +2778,7 @@ export function LessonRepository({
                       className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs"
                     >
                       <option value="">Chọn môn học</option>
-                      {textbookMetadata.subject && !availableTextbookSubjects.includes(textbookMetadata.subject) && (
+                      {textbookMetadata.subject  && !availableTextbookSubjects.includes(textbookMetadata.subject)  && (
                         <option value={textbookMetadata.subject}>{textbookMetadata.subject}</option>
                       )}
                       {availableTextbookSubjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
@@ -2873,11 +2873,11 @@ export function LessonRepository({
                   </section>
                 </>
               )}
-              {!(contentType === 'lesson' && learningMaterialType === 'textbook') && <label className="block text-[0.6875rem] font-semibold text-slate-600">
+              {!(contentType === 'lesson'  && learningMaterialType === 'textbook')  && <label className="block text-[0.6875rem] font-semibold text-slate-600">
                 {contentType === 'lesson'
                   ? 'Tên tài liệu con (tùy chọn)'
                   : 'Tên bài tập'}
-                {contentType === 'assignment' && <span className="text-rose-500"> *</span>}
+                {contentType === 'assignment'  && <span className="text-rose-500"> *</span>}
                 <input
                   value={title}
                   onChange={(event) => {
@@ -2891,12 +2891,12 @@ export function LessonRepository({
                   className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs"
                 />
               </label>}
-              {contentType === 'assignment' && (
+              {contentType === 'assignment'  && (
                 <label className="block text-[0.6875rem] font-semibold text-slate-600">Hạn nộp
                   <input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="input-field mt-1 h-9 px-2.5 py-1.5 text-xs" />
                 </label>
               )}
-              {!(contentType === 'lesson' && learningMaterialType === 'textbook') && <label className="block text-[0.6875rem] font-semibold text-slate-600">
+              {!(contentType === 'lesson'  && learningMaterialType === 'textbook')  && <label className="block text-[0.6875rem] font-semibold text-slate-600">
                 {contentType === 'lesson' ? 'Nội dung / Lời nhắn' : 'Lời nhắn bổ sung'}
                 <span className="font-normal text-slate-800"> (tùy chọn)</span>
                 <textarea
@@ -2908,7 +2908,7 @@ export function LessonRepository({
                   className="input-field mt-1 h-9 min-h-0 resize-y px-2.5 py-1.5 text-xs"
                 />
               </label>}
-              {contentType === 'lesson' && learningMaterialType !== 'textbook' && (
+              {contentType === 'lesson'  && learningMaterialType !== 'textbook'  && (
                 <LearningResourceRightsFields
                   value={rightsDraft}
                   onChange={setRightsDraft}
@@ -2917,7 +2917,7 @@ export function LessonRepository({
             </div>
           </section>
 
-          {(contentType === 'assignment' || shouldShowLearningResourceChapterSection(learningMaterialType)) && (
+          {(contentType === 'assignment' || shouldShowLearningResourceChapterSection(learningMaterialType))  && (
           <section data-guide-target="teacher-lessons-chapter" className="shrink-0 rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-blue-950">
               <BookOpen className="h-5 w-5 text-blue-600" /> 4. Gắn chương - bài
@@ -2951,7 +2951,7 @@ export function LessonRepository({
                       className="input-field h-9 min-w-0 flex-1 px-2.5 py-1.5 text-xs"
                     >
                       <option value="">Chọn chương</option>
-                      {chapter && !availableChapters.includes(chapter) && <option value={chapter}>{chapter}</option>}
+                      {chapter  && !availableChapters.includes(chapter)  && <option value={chapter}>{chapter}</option>}
                       {availableChapters.map((item) => <option key={item} value={item}>{item}</option>)}
                     </select>
                     <button
@@ -2968,7 +2968,7 @@ export function LessonRepository({
                 )}
               </label>
               <label className="block text-[0.6875rem] font-semibold text-slate-600">
-                Bài {contentType === 'lesson' && <span className="font-normal text-slate-500">(không bắt buộc)</span>}
+                Bài {contentType === 'lesson'  && <span className="font-normal text-slate-500">(không bắt buộc)</span>}
                 <input
                   value={lesson}
                   onChange={(event) => setLesson(event.target.value)}
@@ -2983,7 +2983,7 @@ export function LessonRepository({
             </div>
           </section>
           )}
-          {feedback && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">{feedback}</p>}
+          {feedback  && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">{feedback}</p>}
           <button
             onClick={sendFiles}
             disabled={publishing}
@@ -3022,19 +3022,19 @@ export function LessonRepository({
                     }}
                     className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1 text-left transition-colors ${selected ? 'border-blue-100 bg-blue-50/60' : 'border-slate-100 hover:bg-slate-50'}`}
                   >
-                    <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${selected ? 'border-blue-500 bg-blue-500 text-white' : 'border-slate-300 bg-white'}`}>{selected && <Check className="h-2.5 w-2.5" />}</span>
+                    <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${selected ? 'border-blue-500 bg-blue-500 text-white' : 'border-slate-300 bg-white'}`}>{selected  && <Check className="h-2.5 w-2.5" />}</span>
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">{classroom.name || classroom.code}</span>
                   </button>
                 );
               })}
-              {!loadingClasses && filteredClasses.length === 0 && <p className="py-5 text-center text-xs text-slate-400">Không tìm thấy lớp.</p>}
+              {!loadingClasses  && filteredClasses.length === 0  && <p className="py-5 text-center text-xs text-slate-400">Không tìm thấy lớp.</p>}
             </div>
             <p className="mt-1 text-[0.625rem] text-slate-500">
               {selectedClasses.length
                 ? `Đã chọn ${selectedClasses.length} lớp nhận tài liệu.`
                 : 'Chọn ít nhất một lớp nhận tài liệu.'}
             </p>
-            {subjects.length > 1 && (
+            {subjects.length > 1  && (
               <select
                 aria-label="Chọn môn học được phân công"
                 value={selectedSubject}
@@ -3072,26 +3072,26 @@ export function LessonRepository({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[0.625rem] font-semibold leading-4 text-slate-800">{entry.title}</p>
                       <p className="truncate text-[0.5625rem] leading-3 text-slate-400">
-                        {entry.kind === 'assignment' && (!entry.chapter.trim() || !entry.lesson.trim())
+                        {entry.kind === 'assignment'  && (!entry.chapter.trim() || !entry.lesson.trim())
                           ? 'Bài tập tự do'
                           : `${entry.kind === 'lesson'
                             ? (entry.resourceType === 'custom' ? entry.resourceTypeCustom || 'Khác' : resourceType.label)
                             : 'Bài tập'} - ${entry.chapter} - ${entry.lesson}${entry.period ? ` - ${entry.period}` : ''}`}
                       </p>
-                      {entry.note && <p className="truncate text-[0.5625rem] leading-3 text-slate-500">{entry.note}</p>}
+                      {entry.note  && <p className="truncate text-[0.5625rem] leading-3 text-slate-500">{entry.note}</p>}
                     </div>
                     <span className="max-w-16 truncate rounded-full bg-blue-50 px-1.5 py-0.5 text-[0.5625rem] font-medium text-blue-700">{entry.className}</span>
                   </article>
                 );
               })}
-              {!loadingRecent && recentEntries.length === 0 && <p className="py-5 text-center text-xs text-slate-400">Chưa có nội dung đã đăng.</p>}
+              {!loadingRecent  && recentEntries.length === 0  && <p className="py-5 text-center text-xs text-slate-400">Chưa có nội dung đã đăng.</p>}
             </div>
           </section>
         </div>
       </div>
       )}
 
-      {activeTab === 'review' && (
+      {activeTab === 'review'  && (
         <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <header className="flex min-w-0 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 sm:px-4">
             <div className="min-w-0 flex-1">
@@ -3113,7 +3113,7 @@ export function LessonRepository({
               >
                 {classes.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.code}</option>)}
               </select>
-              {subjects.length > 1 && (
+              {subjects.length > 1  && (
                 <select
                   aria-label="Môn học cần kiểm tra"
                   value={selectedSubject}
@@ -3177,7 +3177,7 @@ export function LessonRepository({
                   ? 'Nhấp đúp vào chương, bài hoặc tài liệu để sửa hoặc xóa.'
                   : 'Nhấp đúp vào chương, bài hoặc bài tập để sửa hoặc xóa.'}
               </p>
-              {reviewPreviewTab === 'lesson' && (loadingRecent ? <p className="py-3 text-sm text-slate-500">Đang tải bài giảng...</p> : reviewChapterGroups.length || textbookReviewResources.length ? (
+              {reviewPreviewTab === 'lesson'  && (loadingRecent ? <p className="py-3 text-sm text-slate-500">Đang tải bài giảng...</p> : reviewChapterGroups.length || textbookReviewResources.length ? (
                 <nav aria-label="Danh sách bài giảng để xem trước" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 overflow-x-hidden">
                   {textbookReviewResources.map((resource) => (
                     <button
@@ -3284,14 +3284,14 @@ export function LessonRepository({
                             </button>
                           )}
                         </div>
-                        {chapterExpanded && (
+                        {chapterExpanded  && (
                           <div className="min-w-0 space-y-1 pl-3">
                             {lessons.map(({ lesson: lessonName, resources }) => {
                               const lessonKey = `${chapterName}:${lessonName}`;
                               const lessonExpanded = !lessonName || expandedReviewLessons.has(lessonKey);
                               return (
                                 <section key={lessonKey} className="min-w-0">
-                                  {lessonName && (editingLesson?.chapter === chapterName && editingLesson.lesson === lessonName ? (
+                                  {lessonName  && (editingLesson?.chapter === chapterName  && editingLesson.lesson === lessonName ? (
                                     <div className="flex min-h-9 min-w-0 items-center gap-1">
                                       <input
                                         autoFocus
@@ -3361,7 +3361,7 @@ export function LessonRepository({
                                       {lessonExpanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                                     </button>
                                   ))}
-                                  {lessonExpanded && (
+                                  {lessonExpanded  && (
                                     <ul className="min-w-0 space-y-1 overflow-x-hidden pb-1 pl-3">
                                       {resources.map((resource) => {
                                         const file = resource.files[0];
@@ -3396,8 +3396,8 @@ export function LessonRepository({
                                                 <span className={`mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[0.625rem] font-medium ${resourceType.badge}`}>
                                                   {resource.resourceType === 'custom' ? resource.resourceTypeCustom : resourceType.label}
                                                 </span>
-                                                {file && <span className="mt-0.5 block truncate text-[0.6875rem]" title={file.name}>{file.name}</span>}
-                                                {resource.period && <span className="mt-0.5 block truncate text-[0.6875rem] text-slate-500">{resource.period}</span>}
+                                                {file  && <span className="mt-0.5 block truncate text-[0.6875rem]" title={file.name}>{file.name}</span>}
+                                                {resource.period  && <span className="mt-0.5 block truncate text-[0.6875rem] text-slate-500">{resource.period}</span>}
                                               </span>
                                             </button>
                                           </li>
@@ -3415,7 +3415,7 @@ export function LessonRepository({
                   })}
                 </nav>
               ) : <p className="py-3 text-sm text-slate-500">{selectedClass ? 'Chưa có bài giảng trong học kỳ này.' : 'Chọn lớp để xem bài giảng.'}</p>)}
-              {reviewPreviewTab === 'assignment' && (loadingRecent ? (
+              {reviewPreviewTab === 'assignment'  && (loadingRecent ? (
                 <p className="py-3 text-sm text-slate-500">Đang tải bài tập...</p>
               ) : reviewAssignmentGroups.length ? (
                 <nav aria-label="Bài tập hiển thị cho học sinh" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 overflow-x-hidden">
@@ -3429,7 +3429,7 @@ export function LessonRepository({
                           isFree ? 'mb-2 border-rose-200 bg-rose-50/70 px-1' : 'border-x-0 border-t-0 border-slate-200/80'
                         }`}
                       >
-                        {editingAssignmentChapter === chapterName && !isFree ? (
+                        {editingAssignmentChapter === chapterName  && !isFree ? (
                           <div className="flex min-h-10 min-w-0 items-center gap-1">
                             <input
                               autoFocus
@@ -3500,15 +3500,15 @@ export function LessonRepository({
                             {chapterExpanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                           </button>
                         )}
-                        {chapterExpanded && (
+                        {chapterExpanded  && (
                           <div className="min-w-0 space-y-1 pl-3">
                             {lessons.map(({ lesson: lessonName, assignments: lessonAssignments }) => {
                               const lessonKey = `${chapterKey}:${normalizeAssignmentGroupLabel(lessonName)}`;
                               const lessonExpanded = expandedReviewLessons.has(lessonKey);
                               return (
                                 <section key={lessonKey} className="min-w-0">
-                                  {!isFree && (editingAssignmentLesson?.chapter === chapterName
-                                    && editingAssignmentLesson.lesson === lessonName ? (
+                                  {!isFree  && (editingAssignmentLesson?.chapter === chapterName
+                                     && editingAssignmentLesson.lesson === lessonName ? (
                                       <div className="flex min-h-8 min-w-0 items-center gap-1">
                                         <input
                                           autoFocus
@@ -3577,7 +3577,7 @@ export function LessonRepository({
                                         {lessonExpanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                                       </button>
                                     ))}
-                                  {(isFree || lessonExpanded) && (
+                                  {(isFree || lessonExpanded)  && (
                                     <ul className="min-w-0 space-y-1 overflow-x-hidden pb-1 pl-3">
                                       {lessonAssignments.map((assignment) => (
                                         <li key={assignment.id} className="min-w-0">
@@ -3625,12 +3625,12 @@ export function LessonRepository({
               ) : <p className="py-3 text-sm text-slate-500">{selectedClass ? 'Không có bài tập còn hạn trong học kỳ này.' : 'Chọn lớp để xem bài tập.'}</p>)}
             </aside>
             <article data-guide-target="teacher-lessons-preview" data-guide-large-target className="min-h-0 overflow-y-auto p-5 sm:p-8">
-              {reviewPreviewTab === 'assignment' && selectedReviewAssignmentSummary
-                && (reviewAssignmentLoading || reviewAssignmentError) ? (
+              {reviewPreviewTab === 'assignment'  && selectedReviewAssignmentSummary
+                 && (reviewAssignmentLoading || reviewAssignmentError) ? (
                 <div role={reviewAssignmentError ? 'alert' : 'status'} className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
                   {reviewAssignmentError || 'Đang tải nội dung bài tập...'}
                 </div>
-              ) : reviewPreviewTab === 'assignment' && selectedReviewAssignment ? (
+              ) : reviewPreviewTab === 'assignment'  && selectedReviewAssignment ? (
                 <div className="mx-auto max-w-4xl">
                   {editingReviewAssignment ? (
                     <div className="space-y-4">
@@ -3713,7 +3713,7 @@ export function LessonRepository({
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold text-rose-700">
-                            {selectedReviewAssignment.chapter.trim() && selectedReviewAssignment.lesson.trim()
+                            {selectedReviewAssignment.chapter.trim()  && selectedReviewAssignment.lesson.trim()
                               ? `${selectedReviewAssignment.chapter} - ${selectedReviewAssignment.lesson}`
                               : 'Bài tập tự do'}
                           </p>
@@ -3737,16 +3737,16 @@ export function LessonRepository({
                     </>
                   )}
                 </div>
-              ) : reviewPreviewTab === 'lesson' && selectedReviewResourceSummary
-                && (reviewResourceLoading || reviewResourceError) ? (
+              ) : reviewPreviewTab === 'lesson'  && selectedReviewResourceSummary
+                 && (reviewResourceLoading || reviewResourceError) ? (
                 <div role={reviewResourceError ? 'alert' : 'status'} className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
                   {reviewResourceError || 'Đang tải nội dung bài giảng...'}
                 </div>
-              ) : reviewPreviewTab === 'lesson' && selectedReviewResource ? (
+              ) : reviewPreviewTab === 'lesson'  && selectedReviewResource ? (
                 <>
-                  {(!isSelectedReviewTextbook || editingReview) && (
+                  {(!isSelectedReviewTextbook || editingReview)  && (
                     <div className={`flex flex-wrap items-start justify-between gap-3 ${isSelectedReviewTextbook ? 'mb-2' : 'mb-5'}`}>
-                      {!isSelectedReviewTextbook && (
+                      {!isSelectedReviewTextbook  && (
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-blue-700">
                             {selectedReviewResource.subject} - {selectedClass?.code} - Học kỳ {selectedReviewResource.semester.replace('Kỳ ', '')}
@@ -3758,7 +3758,7 @@ export function LessonRepository({
                         </div>
                       )}
                     {!editingReview ? (
-                      !isSelectedReviewTextbook && (
+                      !isSelectedReviewTextbook  && (
                         <button
                           type="button"
                           onClick={() => setEditingReview(true)}
@@ -3825,11 +3825,11 @@ export function LessonRepository({
                     </div>
                   )}
 
-                  {!editingReview && (
+                  {!editingReview  && (
                     <section className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold text-slate-900">Lịch sử nội dung bài giảng</h2>
-                        {contentVersionsLoading && <span className="text-xs text-slate-500">Đang tải...</span>}
+                        {contentVersionsLoading  && <span className="text-xs text-slate-500">Đang tải...</span>}
                       </div>
                       {contentVersionsError ? (
                         <p role="alert" className="mt-3 text-sm text-rose-700">{contentVersionsError}</p>
@@ -3851,7 +3851,7 @@ export function LessonRepository({
                                 </p>
                               </div>
                               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                {version.fileId && (
+                                {version.fileId  && (
                                   <button
                                     type="button"
                                     onClick={async () => {
@@ -3926,7 +3926,7 @@ export function LessonRepository({
                     </section>
                   )}
 
-                  {selectedReviewResource.textbookMetadata && (
+                  {selectedReviewResource.textbookMetadata  && (
                     <section className="mb-5 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
                       <h2 className="text-sm font-semibold text-blue-950">Thông tin sách giáo khoa đã lưu</h2>
                       <dl className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -3946,7 +3946,7 @@ export function LessonRepository({
                             <div key={field}>
                               <dt className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
                                 <span>{label}</span>
-                                {requiresVerification && (
+                                {requiresVerification  && (
                                   <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ${
                                     verified ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                                   }`}>
@@ -3957,7 +3957,7 @@ export function LessonRepository({
                               <dd className="mt-0.5 text-sm font-semibold text-slate-800">
                                 {evidence?.finalValue || 'Chưa tìm thấy thông tin'}
                               </dd>
-                              {evidence && (
+                              {evidence  && (
                                 <dd className="mt-1 text-[0.625rem] leading-4 text-slate-500">
                                   {describeTextbookMetadataEvidence(evidence)}
                                 </dd>
@@ -3988,7 +3988,7 @@ export function LessonRepository({
                           </label>
                         ))}
                       </div>
-                      {selectedReviewResource.files[0] && (
+                      {selectedReviewResource.files[0]  && (
                         <label className="block text-sm font-semibold text-slate-700">Tên tệp hiển thị
                           <input
                             value={reviewDraft.fileName}
@@ -4001,13 +4001,13 @@ export function LessonRepository({
                       )}
                       <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <h2 className="text-sm font-semibold text-slate-800">Tệp đính kèm</h2>
-                        {replacementFileUrl && replacementFile?.type.startsWith('image/') && (
+                        {replacementFileUrl  && replacementFile?.type.startsWith('image/')  && (
                           <img src={replacementFileUrl} alt="Xem trước ảnh thay thế" className="mt-3 max-h-64 max-w-full rounded-lg object-contain" />
                         )}
-                        {!replacementFile && reviewFileUrl && selectedReviewResource.files[0]?.mediaType.startsWith('image/') && (
+                        {!replacementFile  && reviewFileUrl  && selectedReviewResource.files[0]?.mediaType.startsWith('image/')  && (
                           <img src={reviewFileUrl} alt={selectedReviewResource.title} className="mt-3 max-h-64 max-w-full rounded-lg object-contain" />
                         )}
-                        {!replacementFile && reviewFileUrl && selectedReviewResource.files[0]?.mediaType === 'video/mp4' && (
+                        {!replacementFile  && reviewFileUrl  && selectedReviewResource.files[0]?.mediaType === 'video/mp4'  && (
                           <video controls src={reviewFileUrl} className="mt-3 max-h-64 max-w-full rounded-lg" />
                         )}
                         <input
@@ -4042,13 +4042,13 @@ export function LessonRepository({
                           <span className="min-w-0 break-all text-xs text-slate-600">
                             {replacementFile?.name ?? selectedReviewResource.files[0]?.name ?? 'Chưa có tệp đính kèm'}
                           </span>
-                          {replacementFile && (
+                          {replacementFile  && (
                             <button type="button" onClick={() => setReplacementFile(null)} className="text-xs font-semibold text-rose-600 hover:underline">
                               Bỏ thay thế
                             </button>
                           )}
                         </div>
-                        {replacementFile && !replacementFile.type.startsWith('image/') && (
+                        {replacementFile  && !replacementFile.type.startsWith('image/')  && (
                           <p className="mt-2 text-xs text-slate-500">Tệp mới sẽ thay tệp hiện tại khi nhấn “Đăng lại”.</p>
                         )}
                       </section>
@@ -4104,18 +4104,18 @@ export function LessonRepository({
                     </div>
                   ) : (
                     <>
-                      {selectedReviewResource.note && (
+                      {selectedReviewResource.note  && (
                         <MathText
                           text={selectedReviewResource.note}
                           className="mb-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-900"
                         />
                       )}
-                      {selectedReviewResource.files[0] && (
+                      {selectedReviewResource.files[0]  && (
                         <section className={`rounded-xl border border-slate-200 bg-slate-50 p-4 ${isSelectedReviewTextbook ? 'mb-3' : 'mb-6'}`}>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="break-all text-sm font-semibold text-slate-800">{selectedReviewResource.files[0].name}</h2>
                             <div className="flex flex-wrap items-center gap-2">
-                              {isSelectedReviewTextbook && (
+                              {isSelectedReviewTextbook  && (
                                 <button
                                   type="button"
                                   onClick={() => setEditingReview(true)}
@@ -4125,7 +4125,7 @@ export function LessonRepository({
                                   <Edit3 className="h-4 w-4" /> Chỉnh sửa
                                 </button>
                               )}
-                              {reviewFileUrl && selectedReviewResource.files[0].mediaType === 'application/pdf' && (
+                              {reviewFileUrl  && selectedReviewResource.files[0].mediaType === 'application/pdf'  && (
                                 <a
                                   href={reviewFileUrl}
                                   target="_blank"
@@ -4137,15 +4137,15 @@ export function LessonRepository({
                               )}
                             </div>
                           </div>
-                          {reviewFileLoading && <p className="mt-3 text-sm text-slate-500">Đang tải tệp...</p>}
-                          {reviewFileError && <p role="alert" className="mt-3 text-sm text-rose-700">{reviewFileError}</p>}
-                          {reviewFileUrl && selectedReviewResource.files[0].mediaType.startsWith('image/') && (
+                          {reviewFileLoading  && <p className="mt-3 text-sm text-slate-500">Đang tải tệp...</p>}
+                          {reviewFileError  && <p role="alert" className="mt-3 text-sm text-rose-700">{reviewFileError}</p>}
+                          {reviewFileUrl  && selectedReviewResource.files[0].mediaType.startsWith('image/')  && (
                             <img src={reviewFileUrl} alt={selectedReviewResource.title} className="mt-3 max-h-[70vh] max-w-full rounded-lg object-contain" />
                           )}
-                          {reviewFileUrl && selectedReviewResource.files[0].mediaType === 'video/mp4' && (
+                          {reviewFileUrl  && selectedReviewResource.files[0].mediaType === 'video/mp4'  && (
                             <video controls src={reviewFileUrl} className="mt-3 max-h-[70vh] max-w-full rounded-lg" />
                           )}
-                          {reviewFileUrl && selectedReviewResource.files[0].mediaType === 'application/pdf' && (
+                          {reviewFileUrl  && selectedReviewResource.files[0].mediaType === 'application/pdf'  && (
                             <iframe
                               title={`Xem trước sách giáo khoa ${selectedReviewResource.title}`}
                               src={reviewFileUrl}
@@ -4154,7 +4154,7 @@ export function LessonRepository({
                               }`}
                             />
                           )}
-                          {reviewFileUrl && (
+                          {reviewFileUrl  && (
                             <a href={reviewFileUrl} download={selectedReviewResource.files[0].name} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">
                               <Download className="h-4 w-4" /> Tải tệp về
                             </a>
@@ -4173,7 +4173,7 @@ export function LessonRepository({
                           variant="lesson"
                           enableGfm
                           />
-                          : !selectedReviewResource.files.length && <p className="text-sm text-slate-500">Bài giảng chưa có nội dung.</p>}
+                          : !selectedReviewResource.files.length  && <p className="text-sm text-slate-500">Bài giảng chưa có nội dung.</p>}
                     </>
                   )}
                 </>
@@ -4188,7 +4188,7 @@ export function LessonRepository({
           </div>
         </section>
       )}
-      {editorOpen && contentType === 'lesson' && entryMode === 'write' && (
+      {editorOpen  && contentType === 'lesson'  && entryMode === 'write'  && (
         <LessonEditor
           key={editorMountKey}
           subject={selectedSubject}
@@ -4241,9 +4241,9 @@ export function LessonRepository({
         />
       )}
       {activeTab === 'review'
-        && reviewEditorOpen
-        && selectedReviewResource
-        && selectedClass && (
+         && reviewEditorOpen
+         && selectedReviewResource
+         && selectedClass  && (
           <LessonEditor
             subject={selectedReviewResource.subject}
             sourceRights={reviewDraft}

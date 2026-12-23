@@ -47,7 +47,7 @@ export function getStudentDashboardGradeSummary(
   const subjectScores = subjectNames
     .map((subject) => {
       const averages = officialAverages
-        .flatMap((item) => item.subject === subject && item.average !== null ? [item.average] : []);
+        .flatMap((item) => item.subject === subject  && item.average !== null ? [item.average] : []);
       return {
         subject,
         average: averages.length > 0

@@ -37,7 +37,7 @@ export const learningMaterialCategories = [
 
 export type LearningMaterialCategory = typeof learningMaterialCategories[number]['value'];
 
-export type TextbookMetadataDraft = TextbookMetadataSubmission & {
+export type TextbookMetadataDraft = TextbookMetadataSubmission  & {
   evidence: TextbookMetadataFields;
   pdfInfo: TextbookMetadataPreview['pdfInfo'] | null;
   pageCount: number | null;
@@ -177,7 +177,7 @@ export function isTextbookMetadataFieldVerified(
 
 export function getUnconfirmedTextbookMetadataFields(draft: TextbookMetadataDraft) {
   return (['author', 'publisher'] as const).filter((field) => (
-    draft[field].trim() && !isTextbookMetadataFieldVerified(draft, field)
+    draft[field].trim()  && !isTextbookMetadataFieldVerified(draft, field)
   ));
 }
 
@@ -253,7 +253,7 @@ export function toggleLearningResourceRecipient(selectedIds: string[], classId: 
 }
 
 export function hasLearningResourceRecipients(selectedIds: string[]) {
-  return selectedIds.length > 0 && selectedIds.every((id) => Boolean(id.trim()));
+  return selectedIds.length > 0  && selectedIds.every((id) => Boolean(id.trim()));
 }
 
 const extensionTypes: Record<typeof supportedLearningResourceFileExtensions[number], UploadLearningResourceType> = {
@@ -299,7 +299,7 @@ export function classifyLearningResourceFile(file: Pick<File, 'name' | 'type'>):
 
   const mimeType = file.type.split(';', 1)[0].trim().toLowerCase();
   const mimeTypeClass = mimeTypes[mimeType];
-  if (mimeTypeClass && mimeTypeClass !== extensionType) return 'custom';
+  if (mimeTypeClass  && mimeTypeClass !== extensionType) return 'custom';
   return extensionType;
 }
 

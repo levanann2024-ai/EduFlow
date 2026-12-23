@@ -100,9 +100,9 @@ test('teacher can terminate a session only for the newest two pending PHONE clas
   assert.equal(result.terminatedAt, '2025-01-02T03:04:05.000Z');
   assert.deepEqual(calls[0], { sql: 'BEGIN', values: undefined });
   assert.ok(calls.some(({ sql, values }) => sql.includes('r.teacher_user_id = $3')
-    && values[0] === roomId && values[1] === sessionId && values[2] === teacherId));
+     && values[0] === roomId  && values[1] === sessionId  && values[2] === teacherId));
   assert.ok(calls.some(({ sql, values }) => sql.includes('UPDATE teacher_exam_object_checks')
-    && values[1].join(',') === `${eventId},${previousEventId}`));
+     && values[1].join(',') === `${eventId},${previousEventId}`));
   assert.ok(calls.some(({ sql }) => sql.includes('DELETE FROM teacher_exam_mobile_upload_sessions')));
   assert.equal(calls[calls.length - 2].sql, 'COMMIT');
   assert.equal(calls[calls.length - 1].sql, 'RELEASE');
@@ -142,7 +142,7 @@ test('teacher termination rolls back when the PHONE alert is stale or no longer 
     { code: 'EXAM_PHONE_ALERT_NOT_PENDING' },
   );
   assert.ok(calls.includes('ROLLBACK'));
-  assert.ok(!calls.some((sql) => typeof sql === 'string' && sql.includes('UPDATE teacher_exam_sessions')));
+  assert.ok(!calls.some((sql) => typeof sql === 'string'  && sql.includes('UPDATE teacher_exam_sessions')));
   assert.equal(calls[calls.length - 1], 'RELEASE');
 });
 
@@ -607,7 +607,7 @@ test('stale processing recovery is atomic, idempotent, and does not overwrite co
       assert.match(sql, /WHERE processing_status = 'processing'/);
       assert.match(sql, /processing_deadline_at <= now\(\)/);
       const expired = rows.filter((row) => (
-        row.processing_status === 'processing' && row.processing_deadline_at <= Date.now()
+        row.processing_status === 'processing'  && row.processing_deadline_at <= Date.now()
       ));
       for (const row of expired) {
         row.processing_status = 'failed';

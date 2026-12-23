@@ -473,7 +473,7 @@ test('student plan passes personal context to AI and filters conflicting or over
   assert.ok(!plan.timeline.some((item) => item.activity === 'Ôn Ngữ văn'));
   assert.ok(plan.timeline.find((item) => item.activity.startsWith('Chuẩn bị deadline')).date < '2026-11-25');
   assert.ok(promptContext.blockedWindows.some((window) => (
-    window.date === '2026-11-15' && window.startTime === '19:00' && window.kind === 'busy'
+    window.date === '2026-11-15'  && window.startTime === '19:00'  && window.kind === 'busy'
   )));
   assert.match(promptContext.instructions.join(' '), /subjectCombination/);
   assert.match(promptContext.instructions.join(' '), /deadlinePreparation/);
@@ -610,19 +610,19 @@ test('student availability parses repeated weekdays and Vietnamese hour shorthan
   ].join('\n'), '2026-11-14');
   assert.ok(windows.some((window) => (
     window.date === '2026-11-17'
-    && window.startTime === '18:30'
-    && window.endTime === '21:30'
-    && window.kind === 'busy'
+     && window.startTime === '18:30'
+     && window.endTime === '21:30'
+     && window.kind === 'busy'
   )));
   assert.ok(windows.some((window) => (
     window.date === '2026-11-18'
-    && window.startTime === '14:00'
-    && window.endTime === '17:00'
+     && window.startTime === '14:00'
+     && window.endTime === '17:00'
   )));
   assert.ok(windows.some((window) => (
     window.date === '2026-11-20'
-    && window.startTime === '18:00'
-    && window.endTime === '21:00'
+     && window.startTime === '18:00'
+     && window.endTime === '21:00'
   )));
   const filtered = filterStudentTimeline([{
     date: '2026-11-17',

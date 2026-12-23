@@ -214,10 +214,10 @@ test('adding a class subject links the catalog subject without requiring a teach
   let classSubjectReads = 0;
   const pool = createPool(async (sql) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM classes c') && sql.includes('FOR UPDATE OF c, ay')) {
+    if (sql.includes('FROM classes c')  && sql.includes('FOR UPDATE OF c, ay')) {
       return rows({ id: ids.class });
     }
-    if (sql.includes('FROM school_subjects') && sql.includes('SELECT id, name')) {
+    if (sql.includes('FROM school_subjects')  && sql.includes('SELECT id, name')) {
       return rows({ id: '60000000-0000-4000-8000-000000000001', name: 'Toán' });
     }
     if (sql.includes('SELECT subject FROM class_subjects')) {
@@ -248,11 +248,11 @@ test('adding a class subject links the catalog subject without requiring a teach
 test('student transfer ends the old membership and inserts a new one without touching grades', async () => {
   const pool = createPool(async (sql, values) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM classes c') && sql.includes('FOR UPDATE OF c')) {
+    if (sql.includes('FROM classes c')  && sql.includes('FOR UPDATE OF c')) {
       return rows({ id: ids.class, academic_year_id: ids.year });
     }
-    if (sql.includes('FROM users u') && sql.includes('student_profiles')) return rows({ id: ids.student });
-    if (sql.includes('FROM class_memberships') && sql.includes('FOR UPDATE')) {
+    if (sql.includes('FROM users u')  && sql.includes('student_profiles')) return rows({ id: ids.student });
+    if (sql.includes('FROM class_memberships')  && sql.includes('FOR UPDATE')) {
       return rows({ id: 'membership-old', class_id: ids.oldClass });
     }
     if (sql.includes('UPDATE class_memberships')) return rows();
@@ -269,7 +269,7 @@ test('student transfer ends the old membership and inserts a new one without tou
   assert.equal(result.id, 'membership-new');
   const endOld = pool.calls.findIndex(({ sql }) => /UPDATE class_memberships/.test(sql));
   const insertNew = pool.calls.findIndex(({ sql }) => /INSERT INTO class_memberships/.test(sql));
-  assert.ok(endOld >= 0 && insertNew > endOld);
+  assert.ok(endOld >= 0  && insertNew > endOld);
   assert.match(pool.calls[endOld].sql, /status = 'ended', ended_at = now\(\)/);
   assert.equal(pool.calls.some(({ sql }) => /student_term_grades|grade_history/.test(sql)), false);
   assert.equal(pool.calls.at(-1).sql, 'COMMIT');
@@ -278,14 +278,14 @@ test('student transfer ends the old membership and inserts a new one without tou
 test('duplicate active subject assignments are rejected without adding another teacher', async () => {
   const pool = createPool(async (sql) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM classes c') && sql.includes('FOR UPDATE OF c, ay')) {
+    if (sql.includes('FROM classes c')  && sql.includes('FOR UPDATE OF c, ay')) {
       return rows({ id: ids.class, academic_year_id: ids.year });
     }
-    if (sql.includes('FROM school_subjects') && sql.includes('SELECT id, name')) {
+    if (sql.includes('FROM school_subjects')  && sql.includes('SELECT id, name')) {
       return rows({ id: '60000000-0000-4000-8000-000000000001', name: 'Toán' });
     }
-    if (sql.includes('FROM users u') && sql.includes('teacher_profiles')) return rows({ id: '70000000-0000-4000-8000-000000000001' });
-    if (sql.includes('FROM teacher_class_assignments') && sql.includes('FOR UPDATE')) return rows({ id: 'active-assignment' });
+    if (sql.includes('FROM users u')  && sql.includes('teacher_profiles')) return rows({ id: '70000000-0000-4000-8000-000000000001' });
+    if (sql.includes('FROM teacher_class_assignments')  && sql.includes('FOR UPDATE')) return rows({ id: 'active-assignment' });
     return rows();
   });
   const service = createAdminSchoolService(() => pool);
@@ -306,13 +306,13 @@ test('duplicate active subject assignments are rejected without adding another t
 test('teaching assignments reject non-teachers and roll back without creating an assignment', async () => {
   const pool = createPool(async (sql) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM classes c') && sql.includes('FOR UPDATE OF c')) {
+    if (sql.includes('FROM classes c')  && sql.includes('FOR UPDATE OF c')) {
       return rows({ id: ids.class, academic_year_id: ids.year });
     }
-    if (sql.includes('FROM school_subjects') && sql.includes('SELECT id, name')) {
+    if (sql.includes('FROM school_subjects')  && sql.includes('SELECT id, name')) {
       return rows({ id: '60000000-0000-4000-8000-000000000001', name: 'Toán' });
     }
-    if (sql.includes('FROM users u') && sql.includes('teacher_profiles')) return rows();
+    if (sql.includes('FROM users u')  && sql.includes('teacher_profiles')) return rows();
     return rows();
   });
   const service = createAdminSchoolService(() => pool);
@@ -337,19 +337,19 @@ test('one active teacher can receive assignments across classes and subjects', a
   const subjectNames = new Map([[mathSubjectId, 'Toán'], [scienceSubjectId, 'Khoa học']]);
   const pool = createPool(async (sql, values) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM classes c') && sql.includes('FOR UPDATE OF c, ay')) {
+    if (sql.includes('FROM classes c')  && sql.includes('FOR UPDATE OF c, ay')) {
       return rows({ id: values[0], academic_year_id: ids.year });
     }
-    if (sql.includes('FROM school_subjects') && sql.includes('SELECT id, name')) {
+    if (sql.includes('FROM school_subjects')  && sql.includes('SELECT id, name')) {
       return rows({ id: values[0], name: subjectNames.get(values[0]) });
     }
-    if (sql.includes('FROM users u') && sql.includes('teacher_profiles')) {
+    if (sql.includes('FROM users u')  && sql.includes('teacher_profiles')) {
       return rows({ id: values[0] });
     }
     if (sql.includes('SELECT subject FROM class_subjects')) {
       return rows({ subject: subjectNames.get(values[2]) });
     }
-    if (sql.includes('FROM teacher_class_assignments') && sql.includes('FOR UPDATE')) return rows();
+    if (sql.includes('FROM teacher_class_assignments')  && sql.includes('FOR UPDATE')) return rows();
     if (sql.includes('INSERT INTO teacher_class_assignments')) {
       return rows({ id: `assignment-${values[1]}-${values[5]}` });
     }
@@ -385,7 +385,7 @@ test('changing a teacher assignment revokes the old row and retains history', as
   const subjectId = '60000000-0000-4000-8000-000000000001';
   const pool = createPool(async (sql, values) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM teacher_class_assignments tca') && sql.includes('FOR UPDATE OF tca, c, ay')) {
+    if (sql.includes('FROM teacher_class_assignments tca')  && sql.includes('FOR UPDATE OF tca, c, ay')) {
       return rows({
         id: assignmentId,
         class_id: ids.class,
@@ -395,7 +395,7 @@ test('changing a teacher assignment revokes the old row and retains history', as
         year_status: 'active',
       });
     }
-    if (sql.includes('FROM users u') && sql.includes('teacher_profiles')) return rows({ id: values[0] });
+    if (sql.includes('FROM users u')  && sql.includes('teacher_profiles')) return rows({ id: values[0] });
     if (sql.includes('UPDATE teacher_class_assignments SET revoked_at')) return rows();
     if (sql.includes('INSERT INTO teacher_class_assignments')) {
       return rows({ id: 'replacement-assignment', teacher_user_id: values[2] });
@@ -409,7 +409,7 @@ test('changing a teacher assignment revokes the old row and retains history', as
   assert.equal(result.id, 'replacement-assignment');
   const revokeIndex = pool.calls.findIndex(({ sql }) => /UPDATE teacher_class_assignments SET revoked_at/.test(sql));
   const insertIndex = pool.calls.findIndex(({ sql }) => /INSERT INTO teacher_class_assignments/.test(sql));
-  assert.ok(revokeIndex >= 0 && insertIndex > revokeIndex);
+  assert.ok(revokeIndex >= 0  && insertIndex > revokeIndex);
   assert.deepEqual(pool.calls[revokeIndex].values, [assignmentId]);
   assert.equal(pool.calls.some(({ sql }) => /DELETE FROM teacher_class_assignments/.test(sql)), false);
   assert.equal(pool.calls.at(-1).sql, 'COMMIT');
@@ -419,10 +419,10 @@ test('ending a teacher assignment marks it revoked without deleting its history'
   const assignmentId = '80000000-0000-4000-8000-000000000002';
   const pool = createPool(async (sql) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM teacher_class_assignments tca') && sql.includes('FOR UPDATE OF tca, c, ay')) {
+    if (sql.includes('FROM teacher_class_assignments tca')  && sql.includes('FOR UPDATE OF tca, c, ay')) {
       return rows({ id: assignmentId });
     }
-    if (sql.includes('UPDATE teacher_class_assignments') && sql.includes('RETURNING id, revoked_at')) {
+    if (sql.includes('UPDATE teacher_class_assignments')  && sql.includes('RETURNING id, revoked_at')) {
       return rows({ id: assignmentId, revoked_at: '2026-11-09T10:00:00Z' });
     }
     return rows();
@@ -440,11 +440,11 @@ test('ending a teacher assignment marks it revoked without deleting its history'
 test('changing a homeroom teacher ends the previous assignment before inserting history', async () => {
   const pool = createPool(async (sql, values) => {
     if (sql.includes('FROM schools')) return rows({ id: ids.school });
-    if (sql.includes('FROM classes c') && sql.includes('FOR UPDATE OF c, ay')) return rows({ id: ids.class });
-    if (sql.includes('FROM users u') && sql.includes('teacher_profiles')) {
+    if (sql.includes('FROM classes c')  && sql.includes('FOR UPDATE OF c, ay')) return rows({ id: ids.class });
+    if (sql.includes('FROM users u')  && sql.includes('teacher_profiles')) {
       return rows({ id: '70000000-0000-4000-8000-000000000002' });
     }
-    if (sql.includes('FROM class_homeroom_assignments') && sql.includes('FOR UPDATE')) {
+    if (sql.includes('FROM class_homeroom_assignments')  && sql.includes('FOR UPDATE')) {
       return rows({ id: 'previous-homeroom', teacher_user_id: '70000000-0000-4000-8000-000000000001' });
     }
     if (sql.includes('INSERT INTO class_homeroom_assignments')) {
@@ -464,7 +464,7 @@ test('changing a homeroom teacher ends the previous assignment before inserting 
 
   const endPrevious = pool.calls.findIndex(({ sql }) => /UPDATE class_homeroom_assignments/.test(sql));
   const insertNew = pool.calls.findIndex(({ sql }) => /INSERT INTO class_homeroom_assignments/.test(sql));
-  assert.ok(endPrevious >= 0 && insertNew > endPrevious);
+  assert.ok(endPrevious >= 0  && insertNew > endPrevious);
   assert.match(pool.calls[endPrevious].sql, /ended_at = now\(\)/);
   assert.equal(pool.calls.at(-1).sql, 'COMMIT');
 });

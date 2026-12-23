@@ -162,7 +162,7 @@ const studentTours: TourMap = {
       step('Danh sách bài tập', 'Chọn bài để xem yêu cầu, hạn nộp và trạng thái chấm.', 'Danh mục bên trái.', 'Mở bài cần làm hoặc xem lại.', 'student-subject-assignment-sidebar', ClipboardList, [
         { target: 'student-subject-assignment-sidebar', text: 'Chọn một bài tập trong danh sách.' },
       ]),
-      step('Soạn câu trả lời', 'Thử nhập câu trả lời mẫu, chuẩn hóa ký hiệu hoặc dùng micro. Ví dụ trong tour không được lưu hay nộp.', 'Khung bài tự luận mẫu.', 'Dùng các nút minh họa để làm quen trước khi làm bài thật.', 'student-assignment-answer', ClipboardCheck, [
+      step('Soạn câu trả lời', 'Thử nhập câu trả lời mẫu, chuẩn hóa ký hiệu hoặc dùng micro. Ví dụ trong tour không được lưu hay nộp.', 'Khung bài Câu hỏi tự luận mẫu.', 'Dùng các nút minh họa để làm quen trước khi làm bài thật.', 'student-assignment-answer', ClipboardCheck, [
         { target: 'student-subject-assignment-content', text: 'Đề bài và phần trả lời được hiển thị tại khung này.' },
         { target: 'student-assignment-answer', text: 'Nhập câu trả lời mẫu tại đây; nội dung chỉ nằm trong tour.', interactive: true },
         { target: 'student-assignment-normalize', text: 'Minh họa cách chuẩn hóa ký hiệu; không gửi nội dung lên hệ thống.', interactive: true },
@@ -203,7 +203,7 @@ const studentTours: TourMap = {
     pageTitle: 'Gửi ảnh bài thi từ điện thoại',
     intro: 'Ảnh gửi ở đây là tệp tạm; ảnh chỉ được gắn vào bài thi khi nộp toàn bộ bài.',
     steps: [
-      step('Chụp hoặc chọn ảnh', 'Chọn ảnh bài làm để xem trước trước khi gửi.', 'Nút chụp/chọn ảnh.', 'Khi cần gửi ảnh câu tự luận từ điện thoại.', 'student-mobile-upload-file', FileText),
+      step('Chụp hoặc chọn ảnh', 'Chọn ảnh bài làm để xem trước trước khi gửi.', 'Nút chụp/chọn ảnh.', 'Khi cần gửi ảnh câu Câu hỏi tự luận từ điện thoại.', 'student-mobile-upload-file', FileText),
       step('Gửi ảnh tạm', 'Gửi ảnh cho phiên thi đang chờ; trang xác nhận khi tải thành công.', 'Nút gửi ảnh bên dưới phần xem trước.', 'Sau khi kiểm tra đúng ảnh.', 'student-mobile-upload-submit', ClipboardCheck),
     ],
   },
@@ -260,7 +260,7 @@ const studentTours: TourMap = {
       step('Thành tích theo môn', 'Xem điểm trung bình và các nhóm điểm được tổng hợp theo môn.', 'Khối Thành tích theo môn.', 'Dùng để nhận biết môn đang mạnh hoặc cần cải thiện.', 'student-results-achievements', GraduationCap, [
         { target: 'student-results-achievements', text: 'So sánh điểm trung bình và thành tích theo môn trong phạm vi đã chọn.' },
       ]),
-      step('Lịch sử bài làm và điểm TBM', 'Biểu đồ thể hiện các bài đã chấm hoặc lịch sử điểm trung bình môn.', 'Khối Lịch sử bài làm & điểm TBM.', 'Chọn cách hiển thị để xem loại dữ liệu tương ứng.', 'student-results-chart', BarChart3, [
+      step('Lịch sử bài làm và điểm TBM', 'Biểu đồ thể hiện các bài đã chấm hoặc lịch sử điểm trung bình môn.', 'Khối Lịch sử bài làm  & điểm TBM.', 'Chọn cách hiển thị để xem loại dữ liệu tương ứng.', 'student-results-chart', BarChart3, [
         { target: 'student-results-chart', text: 'Xem lịch sử bài đã chấm hoặc điểm TBM theo môn/thời gian.' },
       ]),
     ],
@@ -317,7 +317,7 @@ const lecturerTours: TourMap = {
         { target: 'teacher-dashboard-ai-input', text: 'Nhập câu hỏi hoặc yêu cầu cần trợ lý AI hỗ trợ.' },
         { target: 'teacher-dashboard-ai-send', text: 'Gửi để mở Chatbot AI với nội dung vừa nhập.', interactive: true, advanceOnInteraction: true },
       ]),
-      step('Bài tập và kiểm tra', 'Danh sách gom hạn nộp, bài cần chấm và lịch kiểm tra sắp tới.', 'Khối Bài tập & kiểm tra gần đây.', 'Chọn một dòng để mở lớp, chấm bài hoặc theo dõi phòng thi.', 'teacher-dashboard-work', ClipboardCheck),
+      step('Bài tập và kiểm tra', 'Danh sách gom hạn nộp, bài cần chấm và lịch kiểm tra sắp tới.', 'Khối Bài tập  & kiểm tra gần đây.', 'Chọn một dòng để mở lớp, chấm bài hoặc theo dõi phòng thi.', 'teacher-dashboard-work', ClipboardCheck),
       step('Tiến độ lớp', 'Xem nhanh điểm trung bình và các dấu hiệu tiến độ đang có.', 'Khối Tiến độ học tập của lớp.', 'Mở Phân tích lớp để xem dữ liệu chi tiết.', 'teacher-dashboard-summary', ChartNoAxesColumnIncreasing),
       step('Lịch ngày mai và việc cần chú ý', 'Khối Lịch dạy gần nhất hiển thị ngày có tiết dạy gần nhất trong 7 ngày tới; nếu ngày mai có tiết, lịch sẽ hiện ở đây.', 'Lịch ngày mai nếu có tiết; nếu không, lịch dạy gần nhất trong 7 ngày tới.', 'Mở Thời khóa biểu để xem đầy đủ các ngày và tiết dạy.', 'teacher-dashboard-tomorrow', CalendarDays, [
         { target: 'teacher-dashboard-tomorrow', text: 'Lịch ngày mai nếu có tiết; nếu không, lịch dạy gần nhất trong 7 ngày.' },
@@ -433,7 +433,7 @@ const lecturerTours: TourMap = {
     pageTitle: 'Soạn bài với AI',
     intro: 'Nhập yêu cầu ở bên trái, kiểm tra đầu ra bên phải rồi lưu hoặc chuyển sang kho.',
     steps: [
-      step('Các chế độ AI', 'Chọn Giáo án, Bài giảng hoặc Đề thi & Bài tập; trong Bài giảng có thể đổi giữa tài liệu và slide.', 'Các tab trên thanh công cụ.', 'Chọn chế độ trước khi nhập yêu cầu.', 'teacher-lesson-builder-mode', Sparkles, [
+      step('Các chế độ AI', 'Chọn Giáo án, Bài giảng hoặc Đề thi  & Bài tập; trong Bài giảng có thể đổi giữa tài liệu và slide.', 'Các tab trên thanh công cụ.', 'Chọn chế độ trước khi nhập yêu cầu.', 'teacher-lesson-builder-mode', Sparkles, [
         { target: 'teacher-lesson-builder-mode-lesson', text: 'Tạo giáo án theo chủ đề, sách và khối lớp.', interactive: true },
         { target: 'teacher-lesson-builder-mode-lecture', text: 'Tạo tài liệu bài giảng hoặc cấu trúc slide.', interactive: true },
         { target: 'teacher-lesson-builder-mode-assessment', text: 'Tạo bài tập hoặc đề kiểm tra.', interactive: true },
@@ -494,10 +494,10 @@ const lecturerTours: TourMap = {
       step('Bài tập đã lưu', 'Danh sách hiển thị trạng thái nháp hoặc sẵn sàng sử dụng.', 'Danh sách bài tập.', 'Mở bài để chỉnh sửa hoặc giao cho lớp.', 'teacher-saved-assignment-list', ClipboardList),
       step('Tạo hoặc mở bài tập', 'Tạo bài mới hoặc mở một bài đã lưu để chỉnh sửa.', 'Nút Tạo bài tập và thao tác trong danh sách.', 'Lưu bản nháp không đồng nghĩa giao bài.', 'teacher-saved-assignment-actions', ClipboardCheck),
       step('Bốn phần trong sidebar', 'Sidebar có sẵn bốn phần mẫu, mỗi phần ứng với một dạng câu hỏi.', 'Sidebar bên trái của môi trường soạn.', 'Bấm Tiếp để xem danh sách câu trong các phần.', 'teacher-assignment-tour-demo-section-multiple-choice', ClipboardList, [
-        { target: 'teacher-assignment-tour-demo-section-multiple-choice', text: 'Phần I: trắc nghiệm nhiều phương án.' },
+        { target: 'teacher-assignment-tour-demo-section-multiple-choice', text: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn.' },
         { target: 'teacher-assignment-tour-demo-section-true-false', text: 'Phần II: trắc nghiệm đúng hoặc sai.' },
-        { target: 'teacher-assignment-tour-demo-section-short-answer', text: 'Phần III: trắc nghiệm trả lời ngắn.' },
-        { target: 'teacher-assignment-tour-demo-section-essay', text: 'Phần IV: tự luận.' },
+        { target: 'teacher-assignment-tour-demo-section-short-answer', text: 'Phần III: Câu hỏi trắc nghiệm trả ngắn.' },
+        { target: 'teacher-assignment-tour-demo-section-essay', text: 'Phần IV: Câu hỏi tự luận.' },
       ]),
       step('Câu hỏi và điểm từng phần', 'Mỗi phần có một câu mẫu; sidebar cho biết số câu và điểm của phần đó.', 'Danh sách câu ở sidebar bên trái.', 'Bấm Tiếp để xem vùng chỉnh sửa câu hỏi.', 'teacher-assignment-tour-demo-question-multiple-choice', ClipboardCheck, [
         { target: 'teacher-assignment-tour-demo-question-multiple-choice', text: 'Câu mẫu của phần I.' },
@@ -506,21 +506,21 @@ const lecturerTours: TourMap = {
         { target: 'teacher-assignment-tour-demo-question-essay', text: 'Câu mẫu của phần IV.' },
       ]),
       step('Nội dung câu hỏi', 'Soạn đề bài ở vùng giữa; phần nhập đáp án nằm ngay bên dưới.', 'Vùng chỉnh sửa câu hỏi.', 'Bấm Tiếp để xem cách nhập đáp án theo từng dạng.', 'teacher-assignment-tour-demo-question-content', FileText),
-      step('Trắc nghiệm nhiều phương án', 'Nhập bốn phương án A-D rồi tích hình tròn ở phương án đúng.', 'Môi trường sửa câu hỏi trắc nghiệm.', 'Chỉ chọn một phương án làm đáp án đúng.', 'teacher-assignment-tour-demo-answer-multiple-choice', ClipboardCheck, [
+      step('Trắc nghiệm nhiều phương án lựa chọn', 'Nhập bốn phương án A-D rồi tích hình tròn ở phương án đúng.', 'Môi trường sửa câu hỏi trắc nghiệm.', 'Chỉ chọn một phương án làm đáp án đúng.', 'teacher-assignment-tour-demo-answer-multiple-choice', ClipboardCheck, [
         { target: 'teacher-assignment-tour-demo-answer-multiple-choice', text: 'Nhập nội dung vào bốn ô và tích hình tròn ở phương án đúng.', interactive: true },
-        { target: 'teacher-assignment-tour-demo-section-multiple-choice', text: 'Câu đang thuộc phần trắc nghiệm nhiều phương án.' },
+        { target: 'teacher-assignment-tour-demo-section-multiple-choice', text: 'Câu đang thuộc phần Trắc nghiệm nhiều phương án lựa chọn.' },
       ]),
-      step('Trắc nghiệm đúng / sai', 'Nhập bốn lời khẳng định; ở từng dòng, chọn Đúng hoặc Sai theo nội dung câu hỏi.', 'Môi trường sửa câu hỏi đúng / sai.', 'Xác định đáp án riêng cho từng nhận định.', 'teacher-assignment-tour-demo-answer-true-false', ClipboardCheck, [
+      step('Trắc nghiệm lựa chọn đúng sai', 'Nhập bốn lời khẳng định; ở từng dòng, chọn Đúng hoặc Sai theo nội dung câu hỏi.', 'Môi trường sửa câu hỏi đúng / sai.', 'Xác định đáp án riêng cho từng nhận định.', 'teacher-assignment-tour-demo-answer-true-false', ClipboardCheck, [
         { target: 'teacher-assignment-tour-demo-answer-true-false', text: 'Viết từng nhận định và chọn Đúng hoặc Sai ở cùng dòng.', interactive: true },
-        { target: 'teacher-assignment-tour-demo-section-true-false', text: 'Câu đang thuộc phần trắc nghiệm đúng / sai.' },
+        { target: 'teacher-assignment-tour-demo-section-true-false', text: 'Câu đang thuộc phần Trắc nghiệm lựa chọn đúng sai.' },
       ]),
-      step('Trắc nghiệm trả lời ngắn', 'Ghi đáp án mà học sinh cần nhập vào ô Đáp án đúng.', 'Trường đáp án của câu trả lời ngắn.', 'Đáp án mẫu này dùng để chấm câu trả lời ngắn.', 'teacher-assignment-tour-demo-answer-short-answer', FileText, [
+      step('Câu hỏi trắc nghiệm trả ngắn', 'Ghi đáp án mà học sinh cần nhập vào ô Đáp án đúng.', 'Trường đáp án của câu trả lời ngắn.', 'Đáp án mẫu này dùng để chấm câu trả lời ngắn.', 'teacher-assignment-tour-demo-answer-short-answer', FileText, [
         { target: 'teacher-assignment-tour-demo-answer-short-answer', text: 'Nhập đáp án đúng vào trường này.', interactive: true },
-        { target: 'teacher-assignment-tour-demo-section-short-answer', text: 'Câu đang thuộc phần trắc nghiệm trả lời ngắn.' },
+        { target: 'teacher-assignment-tour-demo-section-short-answer', text: 'Câu đang thuộc phần Câu hỏi trắc nghiệm trả ngắn.' },
       ]),
-      step('Tự luận', 'Ghi đáp án mẫu hoặc hướng dẫn chấm để giáo viên dùng khi chấm bài.', 'Trường đáp án / hướng dẫn chấm.', 'Đây là nội dung dành cho giáo viên, không phải ô trả lời của học sinh.', 'teacher-assignment-tour-demo-answer-essay', FileText, [
+      step('Câu hỏi tự luận', 'Ghi đáp án mẫu hoặc hướng dẫn chấm để giáo viên dùng khi chấm bài.', 'Trường đáp án / hướng dẫn chấm.', 'Đây là nội dung dành cho giáo viên, không phải ô trả lời của học sinh.', 'teacher-assignment-tour-demo-answer-essay', FileText, [
         { target: 'teacher-assignment-tour-demo-answer-essay', text: 'Ghi đáp án mẫu hoặc hướng dẫn chấm bài tại đây.', interactive: true },
-        { target: 'teacher-assignment-tour-demo-section-essay', text: 'Câu đang thuộc phần tự luận.' },
+        { target: 'teacher-assignment-tour-demo-section-essay', text: 'Câu đang thuộc phần Câu hỏi tự luận.' },
       ]),
       step('Chuẩn hóa ký hiệu LaTeX', 'Nút này chuẩn hóa ký hiệu trong toàn bộ câu hỏi, đáp án và lời giải/ghi chú chấm của bài tập.', 'Nút Chuẩn hóa LaTeX trên thanh đầu trình soạn.', 'Chờ xử lý xong rồi rà soát nội dung trước khi lưu.', 'teacher-assignment-editor-normalize', Sparkles),
       step('Thông tin bài tập', 'Cập nhật tên, môn, khối lớp, thời lượng và tổng điểm.', 'Sidebar thông tin bên phải.', 'Rà soát thông tin trước khi đánh dấu sẵn sàng.', 'teacher-assignment-editor-info', FileText),
@@ -545,10 +545,10 @@ const lecturerTours: TourMap = {
         { target: 'teacher-exams-create-structure', text: 'Tạo khung đề và mở môi trường soạn.', interactive: true, advanceOnInteraction: true, advanceOnNext: true },
       ]),
       step('Bốn phần trong sidebar', 'Sidebar có sẵn bốn phần mẫu, mỗi phần ứng với một dạng câu hỏi.', 'Sidebar bên trái của môi trường soạn.', 'Bấm Tiếp để xem danh sách câu trong các phần.', 'teacher-exams-tour-demo-section-multiple-choice', ClipboardList, [
-        { target: 'teacher-exams-tour-demo-section-multiple-choice', text: 'Phần I: trắc nghiệm nhiều phương án.' },
+        { target: 'teacher-exams-tour-demo-section-multiple-choice', text: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn.' },
         { target: 'teacher-exams-tour-demo-section-true-false', text: 'Phần II: trắc nghiệm đúng hoặc sai.' },
-        { target: 'teacher-exams-tour-demo-section-short-answer', text: 'Phần III: trắc nghiệm trả lời ngắn.' },
-        { target: 'teacher-exams-tour-demo-section-essay', text: 'Phần IV: tự luận.' },
+        { target: 'teacher-exams-tour-demo-section-short-answer', text: 'Phần III: Câu hỏi trắc nghiệm trả ngắn.' },
+        { target: 'teacher-exams-tour-demo-section-essay', text: 'Phần IV: Câu hỏi tự luận.' },
       ]),
       step('Câu hỏi và điểm từng phần', 'Mỗi phần có một câu mẫu; sidebar cho biết số câu và điểm của phần đó.', 'Danh sách câu ở sidebar bên trái.', 'Bấm Tiếp để xem vùng chỉnh sửa câu hỏi.', 'teacher-exams-tour-demo-question-multiple-choice', ClipboardCheck, [
         { target: 'teacher-exams-tour-demo-question-multiple-choice', text: 'Câu mẫu của phần I.' },
@@ -557,21 +557,21 @@ const lecturerTours: TourMap = {
         { target: 'teacher-exams-tour-demo-question-essay', text: 'Câu mẫu của phần IV.' },
       ]),
       step('Nội dung câu hỏi', 'Soạn đề bài ở vùng giữa; phần nhập đáp án nằm ngay bên dưới.', 'Vùng chỉnh sửa câu hỏi.', 'Bấm Tiếp để xem cách nhập đáp án theo từng dạng.', 'teacher-exams-tour-demo-question-content', FileText),
-      step('Trắc nghiệm nhiều phương án', 'Nhập bốn phương án A-D rồi tích hình tròn ở phương án đúng.', 'Môi trường sửa câu hỏi trắc nghiệm.', 'Chỉ chọn một phương án làm đáp án đúng.', 'teacher-exams-tour-demo-answer-multiple-choice', ClipboardCheck, [
+      step('Trắc nghiệm nhiều phương án lựa chọn', 'Nhập bốn phương án A-D rồi tích hình tròn ở phương án đúng.', 'Môi trường sửa câu hỏi trắc nghiệm.', 'Chỉ chọn một phương án làm đáp án đúng.', 'teacher-exams-tour-demo-answer-multiple-choice', ClipboardCheck, [
         { target: 'teacher-exams-tour-demo-answer-multiple-choice', text: 'Nhập nội dung vào bốn ô và tích hình tròn ở phương án đúng.', interactive: true },
-        { target: 'teacher-exams-tour-demo-section-multiple-choice', text: 'Câu đang thuộc phần trắc nghiệm nhiều phương án.' },
+        { target: 'teacher-exams-tour-demo-section-multiple-choice', text: 'Câu đang thuộc phần Trắc nghiệm nhiều phương án lựa chọn.' },
       ]),
-      step('Trắc nghiệm đúng / sai', 'Nhập bốn lời khẳng định; ở từng dòng, chọn Đúng hoặc Sai theo nội dung câu hỏi.', 'Môi trường sửa câu hỏi đúng / sai.', 'Xác định đáp án riêng cho từng nhận định.', 'teacher-exams-tour-demo-answer-true-false', ClipboardCheck, [
+      step('Trắc nghiệm lựa chọn đúng sai', 'Nhập bốn lời khẳng định; ở từng dòng, chọn Đúng hoặc Sai theo nội dung câu hỏi.', 'Môi trường sửa câu hỏi đúng / sai.', 'Xác định đáp án riêng cho từng nhận định.', 'teacher-exams-tour-demo-answer-true-false', ClipboardCheck, [
         { target: 'teacher-exams-tour-demo-answer-true-false', text: 'Viết từng nhận định và chọn Đúng hoặc Sai ở cùng dòng.', interactive: true },
-        { target: 'teacher-exams-tour-demo-section-true-false', text: 'Câu đang thuộc phần trắc nghiệm đúng / sai.' },
+        { target: 'teacher-exams-tour-demo-section-true-false', text: 'Câu đang thuộc phần Trắc nghiệm lựa chọn đúng sai.' },
       ]),
-      step('Trắc nghiệm trả lời ngắn', 'Ghi đáp án mà học sinh cần nhập vào ô Đáp án đúng.', 'Trường đáp án của câu trả lời ngắn.', 'Đáp án mẫu này dùng để chấm câu trả lời ngắn.', 'teacher-exams-tour-demo-answer-short-answer', FileText, [
+      step('Câu hỏi trắc nghiệm trả ngắn', 'Ghi đáp án mà học sinh cần nhập vào ô Đáp án đúng.', 'Trường đáp án của câu trả lời ngắn.', 'Đáp án mẫu này dùng để chấm câu trả lời ngắn.', 'teacher-exams-tour-demo-answer-short-answer', FileText, [
         { target: 'teacher-exams-tour-demo-answer-short-answer', text: 'Nhập đáp án đúng vào trường này.', interactive: true },
-        { target: 'teacher-exams-tour-demo-section-short-answer', text: 'Câu đang thuộc phần trắc nghiệm trả lời ngắn.' },
+        { target: 'teacher-exams-tour-demo-section-short-answer', text: 'Câu đang thuộc phần Câu hỏi trắc nghiệm trả ngắn.' },
       ]),
-      step('Tự luận', 'Ghi đáp án mẫu hoặc hướng dẫn chấm để giáo viên dùng khi chấm bài.', 'Trường đáp án / hướng dẫn chấm.', 'Đây là nội dung dành cho giáo viên, không phải ô trả lời của học sinh.', 'teacher-exams-tour-demo-answer-essay', FileText, [
+      step('Câu hỏi tự luận', 'Ghi đáp án mẫu hoặc hướng dẫn chấm để giáo viên dùng khi chấm bài.', 'Trường đáp án / hướng dẫn chấm.', 'Đây là nội dung dành cho giáo viên, không phải ô trả lời của học sinh.', 'teacher-exams-tour-demo-answer-essay', FileText, [
         { target: 'teacher-exams-tour-demo-answer-essay', text: 'Ghi đáp án mẫu hoặc hướng dẫn chấm bài tại đây.', interactive: true },
-        { target: 'teacher-exams-tour-demo-section-essay', text: 'Câu đang thuộc phần tự luận.' },
+        { target: 'teacher-exams-tour-demo-section-essay', text: 'Câu đang thuộc phần Câu hỏi tự luận.' },
       ]),
       step('Chuẩn hóa ký hiệu LaTeX', 'Nút này chuẩn hóa ký hiệu trong toàn bộ câu hỏi, đáp án và lời giải/ghi chú chấm của đề.', 'Nút Chuẩn hóa LaTeX trên thanh đầu trình soạn.', 'Chờ xử lý xong rồi rà soát nội dung trước khi lưu.', 'teacher-exams-editor-normalize', Sparkles),
       step('Thông tin đề', 'Cập nhật tên, môn, khối lớp, thời lượng và các thông tin liên quan.', 'Sidebar bên phải.', 'Rà soát thông tin trước khi đánh dấu sẵn sàng.', 'teacher-exams-editor-info', FileText),
@@ -698,7 +698,7 @@ const lecturerTours: TourMap = {
         { target: 'teacher-ai-grading-queue', text: 'Mở một bài tập hoặc phòng thi.', },
         { target: 'teacher-ai-grading-item', text: 'Chọn bài để xem học sinh và bài nộp.', interactive: true, advanceOnInteraction: true, advanceOnNext: true },
       ]),
-      step('Danh sách học sinh', 'Chọn một học sinh để mở bài làm và tình trạng chấm.', 'Sidebar danh sách học sinh.', 'Trắc nghiệm được hệ thống chấm theo đáp án; tự luận do giáo viên chấm.', 'teacher-ai-grading-students', Users, [
+      step('Danh sách học sinh', 'Chọn một học sinh để mở bài làm và tình trạng chấm.', 'Sidebar danh sách học sinh.', 'Trắc nghiệm được hệ thống chấm theo đáp án; Câu hỏi tự luận do giáo viên chấm.', 'teacher-ai-grading-students', Users, [
         { target: 'teacher-ai-grading-students', text: 'Danh sách học sinh và trạng thái nộp bài.' },
         { target: 'teacher-ai-grading-student-item', text: 'Chọn học sinh để mở bài làm.', interactive: true },
       ]),
@@ -776,7 +776,7 @@ export function getGuidePageKey(
   subjectSelected = false,
   subjectView: 'lesson' | 'assignment' | 'exam' = 'lesson',
 ): GuidePageKey {
-  if (role === 'student' && page === 'my-classes' && subjectSelected) {
+  if (role === 'student'  && page === 'my-classes'  && subjectSelected) {
     if (subjectView === 'assignment') return 'my-classes-subject-assignments';
     if (subjectView === 'exam') return 'my-classes-subject-exams';
     return 'my-classes-subject-lessons';

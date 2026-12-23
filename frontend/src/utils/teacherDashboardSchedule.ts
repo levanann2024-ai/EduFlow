@@ -12,7 +12,7 @@ export function getUpcomingTeacherSchedule(
 ) {
   const weekTimetables = timetables.filter((timetable, index, all): timetable is TeacherTimetableResponse => (
     Boolean(timetable)
-    && all.findIndex((candidate) => candidate?.timetable?.weekStart === timetable?.timetable?.weekStart) === index
+     && all.findIndex((candidate) => candidate?.timetable?.weekStart === timetable?.timetable?.weekStart) === index
   ));
   for (let daysAhead = 1; daysAhead <= 7; daysAhead += 1) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead);
@@ -20,7 +20,7 @@ export function getUpcomingTeacherSchedule(
     const week = weekTimetables.find((candidate) => candidate.timetable?.weekStart === getWeekStart(date));
     if (!week) continue;
     const entries = week.entries
-      .filter((entry) => entry.weekday === weekday && entry.type !== 'cancelled')
+      .filter((entry) => entry.weekday === weekday  && entry.type !== 'cancelled')
       .sort((first, second) => first.period - second.period);
     if (entries.length > 0) return { date, entries };
   }

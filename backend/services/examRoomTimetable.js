@@ -28,7 +28,7 @@ function getExamPeriodSlot(startsAt) {
   if (!weekday) return null;
 
   const minute = Number(parts.hour) * 60 + Number(parts.minute);
-  const period = periods.find(({ start, end }) => minute >= start && minute < end);
+  const period = periods.find(({ start, end }) => minute >= start  && minute < end);
   if (!period) return null;
 
   return {

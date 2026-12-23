@@ -17,7 +17,7 @@ test('11A2 seed contains only the supplied semester-one morning entries', () => 
   assert.equal(TIMETABLE.effectiveFrom, '2026-09-07');
   assert.equal(TIMETABLE.periodCount, 5);
   assert.equal(TIMETABLE.entries.length, 21);
-  assert.ok(TIMETABLE.entries.every(([weekday, period]) => weekday >= 1 && weekday <= 5 && period >= 1 && period <= 5));
+  assert.ok(TIMETABLE.entries.every(([weekday, period]) => weekday >= 1  && weekday <= 5  && period >= 1  && period <= 5));
   assert.ok(!TIMETABLE.entries.some(([weekday]) => weekday === 6));
 });
 

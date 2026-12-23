@@ -114,7 +114,7 @@ export class EpisodeCropBlobCache {
   get(episodeId: string, sampleKey?: string, now = Date.now()) {
     this.prune(now);
     const entry = this.entriesByEpisode.get(episodeId);
-    if (!entry || (sampleKey !== undefined && entry.sampleKey !== sampleKey)) return null;
+    if (!entry || (sampleKey !== undefined  && entry.sampleKey !== sampleKey)) return null;
     return {
       ...entry,
       bbox: [...entry.bbox] as EpisodeCropBlob['bbox'],

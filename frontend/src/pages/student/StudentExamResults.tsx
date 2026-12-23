@@ -72,14 +72,14 @@ function studentAnswerText(
   }
   if (question.type === 'multiple-choice') {
     const optionIndex = Number(rawAnswer);
-    if (Number.isInteger(optionIndex) && question.options[optionIndex] !== undefined) {
+    if (Number.isInteger(optionIndex)  && question.options[optionIndex] !== undefined) {
       return `${String.fromCharCode(65 + optionIndex)}. ${question.options[optionIndex]}`;
     }
   }
   if (question.type === 'true-false') {
     try {
       const selected: unknown = JSON.parse(rawAnswer);
-      if (selected && typeof selected === 'object' && !Array.isArray(selected)) {
+      if (selected  && typeof selected === 'object'  && !Array.isArray(selected)) {
         const values = selected as Record<string, unknown>;
         const rows = question.options.flatMap((statement, statementIndex) => {
           const value = values[String(statementIndex)];
@@ -166,11 +166,11 @@ export function StudentExamResults({
   const selectedResult = results.find((result) => result.sessionId === selectedSessionId) ?? null;
   const appealWasRegraded = Boolean(
     selectedAppeal
-    && selectedResult
-    && Date.parse(selectedResult.grade.gradedAt) > Date.parse(selectedAppeal.createdAt),
+     && selectedResult
+     && Date.parse(selectedResult.grade.gradedAt) > Date.parse(selectedAppeal.createdAt),
   );
   const shouldShowAppealStatus = Boolean(selectedAppeal)
-    && !(selectedAppeal?.status === 'pending' && appealWasRegraded);
+     && !(selectedAppeal?.status === 'pending'  && appealWasRegraded);
   const maxScore = useMemo(
     () => selectedResult?.questions.reduce((total, question) => total + question.points, 0) ?? 0,
     [selectedResult],
@@ -197,7 +197,7 @@ export function StudentExamResults({
   }, [selectedResult]);
 
   useEffect(() => {
-    if (selectedSessionId && !results.some((result) => result.sessionId === selectedSessionId)) {
+    if (selectedSessionId  && !results.some((result) => result.sessionId === selectedSessionId)) {
       setSelectedSessionId(null);
       setRevealStage('details');
     }
@@ -272,7 +272,7 @@ export function StudentExamResults({
     })).then((loadedFiles) => {
       if (!active) return;
       setFileUrls(loadedFiles.reduce<Record<string, string>>((urls, file) => {
-        if ('url' in file && typeof file.url === 'string') urls[file.key] = file.url;
+        if ('url' in file  && typeof file.url === 'string') urls[file.key] = file.url;
         return urls;
       }, {}));
       const failures = loadedFiles.flatMap((file) => ('error' in file ? [file.error] : []));
@@ -321,10 +321,10 @@ export function StudentExamResults({
     setRevealStage(readRevisions[result.sessionId] === gradeRevision(result) ? 'details' : 'intro');
   };
 
-  if (loading && results.length === 0) {
+  if (loading  && results.length === 0) {
     return <p className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">{t(language, 'studentExam.loading')}</p>;
   }
-  if (error && results.length === 0) {
+  if (error  && results.length === 0) {
     return (
       <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
         {error}
@@ -349,8 +349,8 @@ export function StudentExamResults({
           <h2 className="text-xl font-bold text-slate-900">{t(language, 'studentExam.list.title')}</h2>
           </div>
         </div>
-        {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-        {readError && <p role="alert" className="text-sm text-rose-700">{readError}</p>}
+        {error  && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+        {readError  && <p role="alert" className="text-sm text-rose-700">{readError}</p>}
         <div className="space-y-3">
           {results.map((result) => {
             const unread = readRevisions[result.sessionId] !== gradeRevision(result);
@@ -365,7 +365,7 @@ export function StudentExamResults({
                     <div className="min-w-0">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-base font-bold text-slate-900">{result.title}</span>
-                        {unread && <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">{t(language, 'studentExam.newGrade')}</span>}
+                        {unread  && <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">{t(language, 'studentExam.newGrade')}</span>}
                       </span>
                       <p className="mt-1 text-sm text-slate-500">{localizeStudentSubject(result.subject, language)} - {result.className}</p>
                       <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
@@ -431,7 +431,7 @@ export function StudentExamResults({
                   / {formatPoints(maxScore)} {t(language, 'studentExam.points')}
                 </span>
               </div>
-              {revealStage === 'actions' && (
+              {revealStage === 'actions'  && (
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
                   <button
                     type="button"
@@ -475,7 +475,7 @@ export function StudentExamResults({
           </strong>
           <span className="pb-1 text-lg font-semibold text-slate-500">/ {formatPoints(maxScore)} {t(language, 'studentExam.points')}</span>
         </div>
-        {selectedResult.grade.teacherFeedback && (
+        {selectedResult.grade.teacherFeedback  && (
           <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
             <h3 className="font-bold text-blue-950">{t(language, 'studentExam.teacherFeedback')}</h3>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedResult.grade.teacherFeedback}</p>
@@ -483,7 +483,7 @@ export function StudentExamResults({
         )}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           {selectedAppeal ? (
-            shouldShowAppealStatus && (
+            shouldShowAppealStatus  && (
             <span className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
               selectedAppeal.status === 'pending' ? 'bg-amber-50 text-amber-800'
                 : selectedAppeal.status === 'reviewed' ? 'bg-emerald-50 text-emerald-800'
@@ -502,18 +502,18 @@ export function StudentExamResults({
           )}
         </div>
       </header>
-        {fileError && <p role="alert" className="text-sm text-rose-700">{fileError}</p>}
+        {fileError  && <p role="alert" className="text-sm text-rose-700">{fileError}</p>}
 
         {groupedQuestions.map((group) => (
           <section key={group.id} className="space-y-3">
           <header className="rounded-xl bg-slate-100 px-4 py-3">
               <h3 className="text-lg font-extrabold text-blue-800">{group.title}</h3>
-            {group.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{group.description}</p>}
+            {group.description  && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{group.description}</p>}
           </header>
           {group.questions.map(({ question, index }) => {
             const score = selectedResult.grade.questionScores[question.id] ?? 0;
             const feedback = selectedResult.grade.questionFeedback[question.id];
-            const isCorrect = question.type !== 'essay' && score >= question.points;
+            const isCorrect = question.type !== 'essay'  && score >= question.points;
             return (
               <article key={question.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -552,7 +552,7 @@ export function StudentExamResults({
                     <div className="whitespace-pre-wrap text-sm leading-6 text-slate-800"><MathText text={correctAnswer(question)} /></div>
                   </div>
                 </div>
-                {selectedResult.files.some((file) => file.questionNumber === index + 1) && (
+                {selectedResult.files.some((file) => file.questionNumber === index + 1)  && (
                   <div className="mt-3 space-y-2">
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{t(language, 'studentExam.submissionImage')}</p>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -569,7 +569,7 @@ export function StudentExamResults({
                     </div>
                   </div>
                 )}
-                {selectedResult.grade.evidenceFiles.some((file) => file.questionId === question.id) && (
+                {selectedResult.grade.evidenceFiles.some((file) => file.questionId === question.id)  && (
                   <div className="mt-3 space-y-2">
                     <p className="text-xs font-bold uppercase tracking-wide text-blue-800">{t(language, 'studentExam.teacherSolution')}</p>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -586,13 +586,13 @@ export function StudentExamResults({
                     </div>
                   </div>
                 )}
-                {feedback && (
+                {feedback  && (
                   <div className="mt-3 rounded-lg border-l-4 border-amber-400 bg-amber-50 p-3">
                     <p className="text-xs font-bold uppercase tracking-wide text-amber-900">{t(language, 'studentExam.questionFeedback')}</p>
                     <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{feedback}</p>
                   </div>
                 )}
-                {question.explanation && (
+                {question.explanation  && (
                   <div className="mt-3 rounded-lg border border-slate-200 p-3">
                     <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{t(language, 'studentExam.explanation')}</p>
                     <div className="mt-1 text-sm leading-6 text-slate-700"><MathText text={question.explanation} /></div>
@@ -610,8 +610,8 @@ export function StudentExamResults({
           })}
         </section>
       ))}
-      {appealOpen && selectedResult && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !appealSubmitting) setAppealOpen(false); }}>
+      {appealOpen  && selectedResult  && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget  && !appealSubmitting) setAppealOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="student-appeal-title" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -632,7 +632,7 @@ export function StudentExamResults({
             />
             <p className="mt-1 text-right text-xs text-slate-400">{appealReason.length}/2000</p>
             <p className="mt-2 text-xs leading-5 text-slate-500">{t(language, 'studentExam.appeal.description')}</p>
-            {appealError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{appealError}</p>}
+            {appealError  && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{appealError}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" disabled={appealSubmitting} onClick={() => setAppealOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">{t(language, 'studentExam.appeal.cancel')}</button>
               <button type="button" disabled={appealSubmitting || !appealReason.trim()} onClick={() => void submitAppeal()} className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">

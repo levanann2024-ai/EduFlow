@@ -29,8 +29,8 @@ const examSections: Array<{
 }> = [
   {
     type: 'multiple-choice',
-    title: 'Phần I: Trắc nghiệm nhiều phương án chọn',
-    instruction: 'Thí sinh chọn một phương án đúng cho mỗi câu.',
+    title: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn chọn',
+    instruction: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
   },
   {
     type: 'true-false',
@@ -39,12 +39,12 @@ const examSections: Array<{
   },
   {
     type: 'short-answer',
-    title: 'Phần III: Trắc nghiệm trả lời ngắn',
-    instruction: 'Thí sinh ghi câu trả lời ngắn cho từng câu.',
+    title: 'Phần III: Câu hỏi trắc nghiệm trả ngắn',
+    instruction: 'Thí sinh trả lời từ câu 1 đến câu 4.',
   },
   {
     type: 'essay',
-    title: 'Phần IV: Tự luận',
+    title: 'Phần IV: Câu hỏi tự luận',
     instruction: 'Giáo viên chấm phần này dựa trên bài làm và hướng dẫn chấm.',
   },
 ];
@@ -132,14 +132,14 @@ function answerText(
   if (!rawAnswer) return 'Học sinh chưa trả lời câu này.';
   if (question.type === 'multiple-choice') {
     const optionIndex = Number(rawAnswer);
-    if (Number.isInteger(optionIndex) && question.options[optionIndex] !== undefined) {
+    if (Number.isInteger(optionIndex)  && question.options[optionIndex] !== undefined) {
       return `${String.fromCharCode(65 + optionIndex)}. ${question.options[optionIndex]}`;
     }
   }
   if (question.type === 'true-false') {
     try {
       const selected = JSON.parse(rawAnswer) as Record<string, string>;
-      if (selected && typeof selected === 'object' && !Array.isArray(selected)) {
+      if (selected  && typeof selected === 'object'  && !Array.isArray(selected)) {
         const statements = question.options
           .map((statement, statementIndex) => {
             const value = selected[String(statementIndex)];
@@ -252,7 +252,7 @@ export function ExamGradingWorkspace() {
         }
       } finally {
         refreshing = false;
-        if (active && initial) setLoading(false);
+        if (active  && initial) setLoading(false);
       }
     }
     void loadExams(true);
@@ -295,9 +295,9 @@ export function ExamGradingWorkspace() {
     const score = Number(scoreInputs[getQuestionId(question, index)]);
     return total + (Number.isFinite(score) ? score : 0);
   }, 0);
-  const allQuestionsScored = questions.length > 0 && questions.every((question, index) => {
+  const allQuestionsScored = questions.length > 0  && questions.every((question, index) => {
     const score = scoreInputs[getQuestionId(question, index)];
-    return score !== undefined && score.trim() !== '' && Number.isFinite(Number(score));
+    return score !== undefined  && score.trim() !== ''  && Number.isFinite(Number(score));
   });
   const gradeOutOfTen = totalPoints ? (currentTotal / totalPoints) * 10 : 0;
 
@@ -395,13 +395,13 @@ export function ExamGradingWorkspace() {
   }
 
   function updateScore(question: TeacherExamGradingQuestion, index: number, raw: string) {
-    if (raw !== '' && (!Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > question.points)) return;
+    if (raw !== ''  && (!Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > question.points)) return;
     setScoreInputs((current) => ({ ...current, [getQuestionId(question, index)]: raw }));
   }
 
   return (
     <section className="space-y-4">
-      {(error || syncError) && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error || syncError}</p>}
+      {(error || syncError)  && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error || syncError}</p>}
       <details
         data-guide-target="teacher-ai-grading-appeals"
         className="rounded-xl border border-slate-200 bg-white"
@@ -424,12 +424,12 @@ export function ExamGradingWorkspace() {
               {appealsLoading ? 'Đang tải...' : 'Làm mới phúc khảo'}
             </button>
           </div>
-          {appealsLoading && <p role="status" className="text-sm text-slate-500">Đang tải yêu cầu phúc khảo...</p>}
-          {appealsError && <p role="alert" className="text-sm font-semibold text-red-800">Không thể tải thông tin phúc khảo: {appealsError}</p>}
-          {appealsLoaded && !appealsLoading && !appealsError && appeals.length === 0 && (
+          {appealsLoading  && <p role="status" className="text-sm text-slate-500">Đang tải yêu cầu phúc khảo...</p>}
+          {appealsError  && <p role="alert" className="text-sm font-semibold text-red-800">Không thể tải thông tin phúc khảo: {appealsError}</p>}
+          {appealsLoaded  && !appealsLoading  && !appealsError  && appeals.length === 0  && (
             <p className="text-sm text-slate-500">Chưa có yêu cầu phúc khảo.</p>
           )}
-          {appealsLoaded && !appealsLoading && appeals.length > 0 && (
+          {appealsLoaded  && !appealsLoading  && appeals.length > 0  && (
             <p className="text-sm text-slate-600">Trạng thái và chi tiết hiển thị trong bài làm tương ứng.</p>
           )}
         </div>
@@ -450,7 +450,7 @@ export function ExamGradingWorkspace() {
               const graded = exam.students.filter((student) => student.grade).length;
               const pendingAppealCount = appeals.filter((appeal) => (
                 appeal.status === 'pending'
-                && exam.students.some((student) => student.sessionId === appeal.sessionId)
+                 && exam.students.some((student) => student.sessionId === appeal.sessionId)
               )).length;
               return (
                 <button
@@ -466,7 +466,7 @@ export function ExamGradingWorkspace() {
                   <span className="mt-1 block text-xs font-medium text-slate-600">
                     {submitted}/{exam.students.length} bài nộp - {graded}/{exam.students.length} bài đã chấm
                   </span>
-                  {pendingAppealCount > 0 && (
+                  {pendingAppealCount > 0  && (
                     <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-xs font-extrabold text-white">
                       <AlertTriangle className="h-3.5 w-3.5" /> {pendingAppealCount} yêu cầu phúc khảo
                     </span>
@@ -476,7 +476,7 @@ export function ExamGradingWorkspace() {
             })}
           </div>
 
-          {selectedExam && (
+          {selectedExam  && (
            <div className="flex justify-end">
              <button
                type="button"
@@ -503,7 +503,7 @@ export function ExamGradingWorkspace() {
                   <h3 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                     Bài làm của học sinh {selectedStudent.studentName}
                   </h3>
-                  {selectedStudentAppeal && (
+                  {selectedStudentAppeal  && (
                     <section
                       role={selectedStudentAppeal.status === 'pending' ? 'alert' : 'status'}
                       className={`rounded-xl border-2 p-4 shadow-md ${
@@ -521,7 +521,7 @@ export function ExamGradingWorkspace() {
                       <p className="mt-2 text-sm leading-6">
                         <strong>Lý do học sinh gửi:</strong> {selectedStudentAppeal.reason}
                       </p>
-                      {selectedStudentAppeal.teacherResponse && (
+                      {selectedStudentAppeal.teacherResponse  && (
                         <p className="mt-2 text-sm leading-6">
                           <strong>Phản hồi giáo viên:</strong> {selectedStudentAppeal.teacherResponse}
                         </p>
@@ -564,7 +564,7 @@ export function ExamGradingWorkspace() {
                       </header>
                       {section.questions.map(({ question, index }) => {
                         const answerIsWrong = isAutomaticallyGraded(question)
-                          && (selectedStudent.automaticScores[getQuestionId(question, index)] ?? 0) < question.points;
+                           && (selectedStudent.automaticScores[getQuestionId(question, index)] ?? 0) < question.points;
                         return (
                     <article key={getQuestionId(question, index)} className="rounded-xl border border-slate-200 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -579,24 +579,24 @@ export function ExamGradingWorkspace() {
                             <div className="min-w-0 flex-1">
                               <MathText text={formatAnswer(question, index)} enableGfm />
                             </div>
-                            {answerIsWrong && (
+                            {answerIsWrong  && (
                               <span className="shrink-0 font-extrabold text-rose-800">SAI</span>
                             )}
                           </div>
-                          {answerIsWrong && (
+                          {answerIsWrong  && (
                             <div className="mt-2 rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-800">
                               <span className="font-bold">Đáp án đúng: </span>
                               <MathText text={formatCorrectAnswer(question)} enableGfm />
                             </div>
                           )}
-                          {selectedStudent.sessionId && selectedExam && (
+                          {selectedStudent.sessionId  && selectedExam  && (
                             <TeacherExamSubmissionFiles
                               roomId={selectedExam.room.id}
                               sessionId={selectedStudent.sessionId}
                               files={selectedStudent.files.filter((file) => file.questionNumber === index + 1)}
                             />
                           )}
-                          {question.type === 'essay' && (
+                          {question.type === 'essay'  && (
                             <div className="mt-4 space-y-3 rounded-xl border border-amber-100 bg-amber-50/50 p-3">
                               <label className="block text-xs font-semibold text-slate-700">
                                 Lời phê câu {index + 1}
@@ -614,14 +614,14 @@ export function ExamGradingWorkspace() {
                                   ariaLabel={`Lời phê câu ${index + 1}`}
                                 />
                               </label>
-                              {selectedStudent.sessionId && selectedExam && (
+                              {selectedStudent.sessionId  && selectedExam  && (
                                 <TeacherExamSubmissionFiles
                                   roomId={selectedExam.room.id}
                                   sessionId={selectedStudent.sessionId}
                                   heading={`Ảnh minh chứng câu ${index + 1}`}
                                   files={(selectedStudent.grade?.evidenceFiles ?? []).filter((file) => (
                                     file.questionId === getQuestionId(question, index)
-                                    && !deletedEvidenceIds.includes(file.id)
+                                     && !deletedEvidenceIds.includes(file.id)
                                   ))}
                                   onRemoveFile={(fileId) => setDeletedEvidenceIds((current) => (
                                     current.includes(fileId) ? current : [...current, fileId]

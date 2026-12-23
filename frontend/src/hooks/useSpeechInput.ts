@@ -29,7 +29,7 @@ interface SpeechRecognitionSession extends EventTarget {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionSession;
 
 function getSpeechRecognition(): SpeechRecognitionConstructor | undefined {
-  const speechWindow = window as Window & {
+  const speechWindow = window as Window  & {
     SpeechRecognition?: SpeechRecognitionConstructor;
     webkitSpeechRecognition?: SpeechRecognitionConstructor;
   };

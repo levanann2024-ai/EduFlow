@@ -164,7 +164,7 @@ export async function runLessonDocumentAssistant(
   resourceId?: string,
 ): Promise<LessonDocumentAssistantResult> {
   if (!content.trim()) throw new Error('Chưa có nội dung để xử lý.');
-  if (!resourceId && !sourceRights?.aiProcessingAllowed) {
+  if (!resourceId  && !sourceRights?.aiProcessingAllowed) {
     throw new Error('Tài liệu chưa được cho phép xử lý AI.');
   }
 
@@ -205,7 +205,7 @@ export async function runLessonDocumentAssistantOnNodes(
   resourceId?: string,
 ): Promise<LessonDocumentAssistantNodesResult> {
   if (nodes.length === 0) throw new Error('Chưa có nội dung phù hợp để xử lý.');
-  if (!resourceId && !sourceRights?.aiProcessingAllowed) {
+  if (!resourceId  && !sourceRights?.aiProcessingAllowed) {
     throw new Error('Tài liệu chưa được cho phép xử lý AI.');
   }
 
@@ -266,7 +266,7 @@ export async function runLessonDocumentAssistantOnNodes(
           || result.bold !== undefined
           || result.fontSize !== undefined
           || result.replacements !== undefined
-          || (original.canChangeDisplay === false && result.display !== original.display)) {
+          || (original.canChangeDisplay === false  && result.display !== original.display)) {
           skippedCount += 1;
           continue;
         }
@@ -315,16 +315,16 @@ export async function runLessonDocumentAssistantOnNodes(
         };
         const requestedFontSize = typeof result.fontSize === 'string' ? result.fontSize : undefined;
         const fontSizeIsValid = Boolean(requestedFontSize
-          && allowedFontSizes.has(requestedFontSize)
-          && toPixels(requestedFontSize) >= toPixels(currentFontSize));
-        if ((result.text !== undefined && result.text !== original.text)
-          || (result.bold !== undefined && result.bold !== true)
-          || (result.fontSize !== undefined && !fontSizeIsValid)) {
+           && allowedFontSizes.has(requestedFontSize)
+           && toPixels(requestedFontSize) >= toPixels(currentFontSize));
+        if ((result.text !== undefined  && result.text !== original.text)
+          || (result.bold !== undefined  && result.bold !== true)
+          || (result.fontSize !== undefined  && !fontSizeIsValid)) {
           skippedCount += 1;
         }
         const fontSize = fontSizeIsValid
-          && requestedFontSize
-          && toPixels(requestedFontSize) > toPixels(currentFontSize)
+           && requestedFontSize
+           && toPixels(requestedFontSize) > toPixels(currentFontSize)
           ? requestedFontSize
           : undefined;
         if (fontSize) items.push({ id: result.id, bold: true, fontSize });

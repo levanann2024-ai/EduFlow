@@ -218,7 +218,7 @@ function OverviewPage({ schoolId, onNavigate }: { schoolId: string; onNavigate: 
     <div className="space-y-6">
       <PageHeader title="Tổng quan" description="Tình hình tổ chức trường học và những mục cần được xử lý." />
       <DataState loading={loading} error={error}>
-        {overview && <>
+        {overview  && <>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div className="flex items-center gap-3"><span className="rounded-lg bg-blue-50 p-2 text-blue-700"><CalendarDays className="h-5 w-5" /></span><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Năm học hiện hành</p><p className="mt-0.5 font-semibold text-slate-900">{overview.current_year_name || 'Chưa thiết lập'}</p></div></div>
             <button type="button" onClick={() => onNavigate('admin-years')} className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:text-blue-900">Quản lý năm học<ChevronRight className="h-4 w-4" /></button>
@@ -309,23 +309,23 @@ function AcademicYearsPage({ schoolId }: { schoolId: string }) {
     <div className="space-y-5">
       <PageHeader title="Năm học" description="Quản lý thời gian và cơ cấu lớp học theo từng năm học." action={<button type="button" onClick={() => openForm()} className="btn-primary"><Plus className="h-4 w-4" />Tạo năm học</button>} />
       <p className="text-xs text-slate-500">Năm học có dữ liệu liên quan được lưu trữ, không xóa vật lý.</p>
-      {saveError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{saveError}</p>}
+      {saveError  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{saveError}</p>}
       <DataState loading={loading} error={error} empty={!data?.years.length}>
-        {data && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[780px] text-sm">
+        {data  && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[780px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Năm học</th><th className="px-4 py-3">Ngày bắt đầu</th><th className="px-4 py-3">Ngày kết thúc</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{data.years.map((year) => <tr key={year.id} className="hover:bg-slate-50/70">
-            <td className="px-4 py-4 font-medium text-slate-900">{year.name}{year.is_current && <span className="ml-2 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">Hiện hành</span>}</td>
+            <td className="px-4 py-4 font-medium text-slate-900">{year.name}{year.is_current  && <span className="ml-2 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">Hiện hành</span>}</td>
             <td className="px-4 py-4 text-slate-600">{formatDate(year.starts_on)}</td><td className="px-4 py-4 text-slate-600">{formatDate(year.ends_on)}</td>
             <td className="px-4 py-4"><StatusBadge positive={year.status === 'active'}>{year.status === 'legacy' ? 'Dữ liệu cũ' : year.status === 'closed' ? 'Đã kết thúc' : year.status === 'active' ? 'Đang hoạt động' : 'Sắp diễn ra'}</StatusBadge></td>
             <td className="px-4 py-4 text-right"><div className="inline-flex flex-wrap justify-end gap-1">
               <button type="button" onClick={() => openForm(year)} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50">Chỉnh sửa</button>
-              {!year.is_current && year.status !== 'closed' && <button type="button" onClick={() => void setCurrent(year)} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50">Đặt hiện hành</button>}
-              {year.status !== 'closed' && <button type="button" onClick={() => void closeYear(year)} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">Đóng năm học</button>}
+              {!year.is_current  && year.status !== 'closed'  && <button type="button" onClick={() => void setCurrent(year)} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50">Đặt hiện hành</button>}
+              {year.status !== 'closed'  && <button type="button" onClick={() => void closeYear(year)} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">Đóng năm học</button>}
             </div></td>
           </tr>)}</tbody>
         </table></div></div>}
       </DataState>
-      {dialogOpen && <Modal title={editing ? 'Chỉnh sửa năm học' : 'Tạo năm học'} onClose={() => setDialogOpen(false)}>
+      {dialogOpen  && <Modal title={editing ? 'Chỉnh sửa năm học' : 'Tạo năm học'} onClose={() => setDialogOpen(false)}>
         <form onSubmit={submit} className="space-y-4">
           <label className="block text-xs font-medium text-slate-700">Tên năm học<input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className="input-field mt-1" placeholder="Ví dụ: 2027-2028" /></label>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -333,7 +333,7 @@ function AcademicYearsPage({ schoolId }: { schoolId: string }) {
             <label className="block text-xs font-medium text-slate-700">Ngày kết thúc<input required type="date" value={endsOn} onChange={(event) => setEndsOn(event.target.value)} className="input-field mt-1" /></label>
           </div>
           <label className="block text-xs font-medium text-slate-700">Trạng thái<select value={status} onChange={(event) => setStatus(event.target.value as AcademicYear['status'])} className="input-field mt-1"><option value="planned">Sắp diễn ra</option><option value="active">Đang hoạt động</option><option value="closed">Đã kết thúc</option><option value="legacy">Dữ liệu cũ</option></select></label>
-          {saveError && <p role="alert" className="text-sm text-rose-700">{saveError}</p>}
+          {saveError  && <p role="alert" className="text-sm text-rose-700">{saveError}</p>}
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setDialogOpen(false)} className="btn-ghost">Hủy</button><button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">{saving ? 'Đang lưu...' : 'Lưu'}</button></div>
         </form>
       </Modal>}
@@ -365,7 +365,7 @@ function ClassesPage({ schoolId }: { schoolId: string }) {
   const years = useMemo(() => yearsResource.data?.years ?? [], [yearsResource.data]);
 
   useEffect(() => {
-    if (!yearId && years.length) setYearId(years.find((year) => year.is_current)?.id ?? years[0].id);
+    if (!yearId  && years.length) setYearId(years.find((year) => year.is_current)?.id ?? years[0].id);
   }, [yearId, years]);
 
   const classPath = schoolId
@@ -373,13 +373,13 @@ function ClassesPage({ schoolId }: { schoolId: string }) {
     : null;
   const classesResource = useAdminResource<{ items: SchoolClass[]; total: number; page: number; pageSize: number }>(classPath);
   const detailResource = useAdminResource<{ classroom: ClassDetail }>(
-    schoolId && selectedId ? `/schools/${schoolId}/classes/${selectedId}` : null,
+    schoolId  && selectedId ? `/schools/${schoolId}/classes/${selectedId}` : null,
   );
   const selectedClass = detailResource.data?.classroom;
   const classSubjectsResource = useAdminResource<{ subjects: SchoolSubject[] }>(
-    schoolId && selectedClass ? `/schools/${schoolId}/subjects?yearId=${selectedClass.academic_year_id}` : null,
+    schoolId  && selectedClass ? `/schools/${schoolId}/subjects?yearId=${selectedClass.academic_year_id}` : null,
   );
-  const studentPath = schoolId && selectedId && detailResource.data?.classroom.academic_year_id
+  const studentPath = schoolId  && selectedId  && detailResource.data?.classroom.academic_year_id
     ? `/schools/${schoolId}/students?yearId=${detailResource.data.classroom.academic_year_id}`
     : null;
   const studentsResource = useAdminResource<{ students: Student[] }>(studentPath);
@@ -495,9 +495,9 @@ function ClassesPage({ schoolId }: { schoolId: string }) {
         <select value={yearId} onChange={(event) => { setYearId(event.target.value); setPage(1); }} className="input-field w-auto min-w-40"><option value="">Tất cả năm học</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
         <select value={grade} onChange={(event) => { setGrade(event.target.value); setPage(1); }} className="input-field w-auto min-w-36"><option value="">Tất cả khối</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
       </div>
-      {classesResource.error && <p role="alert" className="text-sm text-rose-700">{classesResource.error}</p>}
+      {classesResource.error  && <p role="alert" className="text-sm text-rose-700">{classesResource.error}</p>}
       <DataState loading={yearsResource.loading || classesResource.loading} error={yearsResource.error} empty={!classRows.length}>
-        {classesResource.data && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {classesResource.data  && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="overflow-x-auto"><table className="w-full min-w-[800px] text-sm">
             <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Tên lớp</th><th className="px-4 py-3">Khối</th><th className="px-4 py-3">Năm học</th><th className="px-4 py-3">GVCN</th><th className="px-4 py-3">Sĩ số</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{classRows.map((classroom) => <tr key={classroom.id} className="hover:bg-slate-50/70">
@@ -510,46 +510,46 @@ function ClassesPage({ schoolId }: { schoolId: string }) {
           <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500"><span>{classesResource.data.total} lớp</span><div className="flex items-center gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Trước</button><span>Trang {page} / {Math.max(1, Math.ceil(classesResource.data.total / classesResource.data.pageSize))}</span><button type="button" disabled={page >= Math.ceil(classesResource.data.total / classesResource.data.pageSize)} onClick={() => setPage((value) => value + 1)} className="rounded border border-slate-200 px-2 py-1 disabled:opacity-40">Sau</button></div></div>
         </div>}
       </DataState>
-      {selectedClass && <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {selectedClass  && <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Chi tiết lớp</p><h2 className="mt-1 text-lg font-semibold text-slate-900">{selectedClass.name} <span className="text-sm font-normal text-slate-500">· Khối {selectedClass.grade} · {selectedClass.academic_year}</span></h2></div><button type="button" onClick={() => setSelectedId('')} aria-label="Đóng chi tiết lớp" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button></div>
         <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3">{(['Tổng quan', 'Học sinh', 'Giáo viên', 'Môn học'] as const).map((item) => <button key={item} type="button" onClick={() => setTab(item)} className={`whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium ${tab === item ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{item}</button>)}</div>
         <DataState loading={detailResource.loading} error={detailResource.error}>
-          {tab === 'Tổng quan' && <div className="grid gap-4 p-4 sm:grid-cols-3"><div><p className="text-xs text-slate-500">Giáo viên chủ nhiệm</p><p className="mt-1 font-medium text-slate-900">{selectedClass.homeroom_teacher_name || 'Chưa phân công'}</p></div><div><p className="text-xs text-slate-500">Sĩ số</p><p className="mt-1 font-medium text-slate-900">{selectedClass.students.length} học sinh</p></div><div><p className="text-xs text-slate-500">Môn học đã phân công</p><p className="mt-1 font-medium text-slate-900">{selectedClass.assigned_subject_count}/{selectedClass.subject_count} môn</p></div></div>}
-          {tab === 'Học sinh' && <div className="space-y-3 p-4">
+          {tab === 'Tổng quan'  && <div className="grid gap-4 p-4 sm:grid-cols-3"><div><p className="text-xs text-slate-500">Giáo viên chủ nhiệm</p><p className="mt-1 font-medium text-slate-900">{selectedClass.homeroom_teacher_name || 'Chưa phân công'}</p></div><div><p className="text-xs text-slate-500">Sĩ số</p><p className="mt-1 font-medium text-slate-900">{selectedClass.students.length} học sinh</p></div><div><p className="text-xs text-slate-500">Môn học đã phân công</p><p className="mt-1 font-medium text-slate-900">{selectedClass.assigned_subject_count}/{selectedClass.subject_count} môn</p></div></div>}
+          {tab === 'Học sinh'  && <div className="space-y-3 p-4">
             <div className="flex justify-end"><button type="button" onClick={() => { setStudentId(''); setMembershipError(''); setDialog('student'); }} className="btn-ghost"><Plus className="h-4 w-4" />Thêm/chuyển học sinh</button></div>
-            {membershipError && <p role="alert" className="text-sm text-rose-700">{membershipError}</p>}
+            {membershipError  && <p role="alert" className="text-sm text-rose-700">{membershipError}</p>}
             {selectedClass.students.length
               ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm"><thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500"><tr><th className="px-3 py-2">Học sinh</th><th className="px-3 py-2">Mã học sinh</th><th className="px-3 py-2">Tài khoản</th><th className="px-3 py-2 text-right">Thao tác</th></tr></thead><tbody className="divide-y divide-slate-100">{selectedClass.students.map((student) => <tr key={student.user_id}><td className="px-3 py-3"><p className="font-medium text-slate-800">{student.full_name}</p><p className="text-xs text-slate-500">{student.email}</p></td><td className="px-3 py-3 text-slate-600">{student.student_number || '—'}</td><td className="px-3 py-3"><StatusBadge positive={student.account_status === 'active'}>{student.account_status === 'active' ? 'Hoạt động' : 'Tạm khóa'}</StatusBadge></td><td className="px-3 py-3 text-right"><button type="button" onClick={() => void endMembership(student)} className="rounded px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">Gỡ khỏi lớp</button></td></tr>)}</tbody></table></div>
               : <p className="rounded-lg bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Lớp chưa có học sinh.</p>}
             <p className="text-xs text-slate-500">Chuyển hoặc gỡ học sinh chỉ kết thúc thành viên lớp; bài nộp, điểm số và lịch sử được giữ nguyên.</p>
           </div>}
-          {tab === 'Giáo viên' && <div className="space-y-4 p-4">
-            <div className="rounded-lg border border-slate-100 p-3"><p className="text-xs font-medium text-slate-500">Giáo viên chủ nhiệm</p><p className="mt-1 font-medium text-slate-900">{selectedClass.homeroom_teacher_name || 'Chưa phân công'}</p><div className="mt-3 flex flex-wrap gap-2"><select value={homeroomTeacherId} onChange={(event) => setHomeroomTeacherId(event.target.value)} className="input-field w-auto min-w-64"><option value="">Chọn giáo viên đang hoạt động</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.full_name} · {teacher.email}</option>)}</select><button type="button" disabled={!homeroomTeacherId || homeroomSaving} onClick={() => void assignHomeroom()} className="btn-primary disabled:opacity-50">{homeroomSaving ? 'Đang lưu...' : 'Cập nhật GVCN'}</button>{selectedClass.homeroom_teacher_id && <button type="button" onClick={() => void endHomeroom()} className="btn-ghost">Kết thúc phân công</button>}</div>{homeroomError && <p role="alert" className="mt-2 text-sm text-rose-700">{homeroomError}</p>}</div>
+          {tab === 'Giáo viên'  && <div className="space-y-4 p-4">
+            <div className="rounded-lg border border-slate-100 p-3"><p className="text-xs font-medium text-slate-500">Giáo viên chủ nhiệm</p><p className="mt-1 font-medium text-slate-900">{selectedClass.homeroom_teacher_name || 'Chưa phân công'}</p><div className="mt-3 flex flex-wrap gap-2"><select value={homeroomTeacherId} onChange={(event) => setHomeroomTeacherId(event.target.value)} className="input-field w-auto min-w-64"><option value="">Chọn giáo viên đang hoạt động</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.full_name} · {teacher.email}</option>)}</select><button type="button" disabled={!homeroomTeacherId || homeroomSaving} onClick={() => void assignHomeroom()} className="btn-primary disabled:opacity-50">{homeroomSaving ? 'Đang lưu...' : 'Cập nhật GVCN'}</button>{selectedClass.homeroom_teacher_id  && <button type="button" onClick={() => void endHomeroom()} className="btn-ghost">Kết thúc phân công</button>}</div>{homeroomError  && <p role="alert" className="mt-2 text-sm text-rose-700">{homeroomError}</p>}</div>
             <div><p className="mb-2 text-xs font-medium text-slate-500">Giáo viên bộ môn</p>{selectedClass.teachers.length ? <div className="space-y-2">{selectedClass.teachers.map((teacher) => <div key={teacher.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2"><span className="text-sm text-slate-700">{teacher.subject_name}</span><span className="text-sm font-medium text-slate-800">{teacher.teacher_name}</span></div>)}</div> : <p className="text-sm text-slate-500">Chưa có giáo viên bộ môn được phân công.</p>}</div>
-            {selectedClass.homeroomHistory.length > 0 && <div><p className="mb-2 text-xs font-medium text-slate-500">Lịch sử GVCN</p><ul className="space-y-1 text-sm text-slate-600">{selectedClass.homeroomHistory.map((item) => <li key={`${item.teacher_user_id}-${item.created_at}`}>{item.teacher_name} · {formatDate(item.created_at)}{item.ended_at ? ` – ${formatDate(item.ended_at)}` : ' · hiện tại'}</li>)}</ul></div>}
+            {selectedClass.homeroomHistory.length > 0  && <div><p className="mb-2 text-xs font-medium text-slate-500">Lịch sử GVCN</p><ul className="space-y-1 text-sm text-slate-600">{selectedClass.homeroomHistory.map((item) => <li key={`${item.teacher_user_id}-${item.created_at}`}>{item.teacher_name} · {formatDate(item.created_at)}{item.ended_at ? ` – ${formatDate(item.ended_at)}` : ' · hiện tại'}</li>)}</ul></div>}
           </div>}
-          {tab === 'Môn học' && <div className="space-y-3 p-4">
+          {tab === 'Môn học'  && <div className="space-y-3 p-4">
             <div className="flex flex-wrap gap-2"><select value={subjectToAdd} onChange={(event) => setSubjectToAdd(event.target.value)} className="input-field w-auto min-w-56"><option value="">Chọn môn trong danh mục trường</option>{(classSubjectsResource.data?.subjects ?? []).filter((subject) => !selectedClass.subjects.some((item) => item.id === subject.id)).map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select><button type="button" disabled={!subjectToAdd} onClick={() => void addClassSubject()} className="btn-ghost disabled:opacity-50"><Plus className="h-4 w-4" />Thêm môn học</button></div>
-            {subjectError && <p role="alert" className="text-sm text-rose-700">{subjectError}</p>}
-            {classSubjectsResource.error && <p role="alert" className="text-sm text-rose-700">{classSubjectsResource.error}</p>}
+            {subjectError  && <p role="alert" className="text-sm text-rose-700">{subjectError}</p>}
+            {classSubjectsResource.error  && <p role="alert" className="text-sm text-rose-700">{classSubjectsResource.error}</p>}
             {selectedClass.subjects.length ? selectedClass.subjects.map((subject) => <div key={subject.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5"><span className="text-sm font-medium text-slate-800">{subject.name}</span><span className={`text-xs ${subject.assigned ? 'text-emerald-700' : 'text-amber-700'}`}>{subject.assigned ? 'Đã phân công' : 'Chưa phân công'}</span></div>) : <p className="text-sm text-slate-500">Chưa có môn học được tổ chức cho lớp này.</p>}
             <p className="text-xs text-slate-500">Môn đã được tổ chức không bị xóa khỏi lịch sử; hãy kết thúc phân công giáo viên riêng nếu không còn phụ trách.</p>
           </div>}
         </DataState>
       </section>}
-      {dialog === 'class' && <Modal title={editing ? 'Chỉnh sửa lớp học' : 'Tạo lớp'} onClose={() => setDialog('')}>
+      {dialog === 'class'  && <Modal title={editing ? 'Chỉnh sửa lớp học' : 'Tạo lớp'} onClose={() => setDialog('')}>
         <form onSubmit={submitClass} className="space-y-4">
           <label className="block text-xs font-medium text-slate-700">Tên lớp<input required maxLength={50} value={name} onChange={(event) => setName(event.target.value)} className="input-field mt-1" /></label>
           <div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-medium text-slate-700">Khối lớp<select value={classGrade} onChange={(event) => setClassGrade(event.target.value)} className="input-field mt-1"><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></label><label className="block text-xs font-medium text-slate-700">Năm học<select required disabled={Boolean(editing)} value={formYearId} onChange={(event) => setFormYearId(event.target.value)} className="input-field mt-1 disabled:bg-slate-50"><option value="">Chọn năm học</option>{years.filter((year) => year.status !== 'closed').map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label></div>
-          {membershipError && <p role="alert" className="text-sm text-rose-700">{membershipError}</p>}
+          {membershipError  && <p role="alert" className="text-sm text-rose-700">{membershipError}</p>}
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setDialog('')} className="btn-ghost">Hủy</button><button type="submit" className="btn-primary">Lưu</button></div>
         </form>
       </Modal>}
-      {dialog === 'student' && selectedClass && <Modal title="Thêm hoặc chuyển học sinh" onClose={() => setDialog('')}>
+      {dialog === 'student'  && selectedClass  && <Modal title="Thêm hoặc chuyển học sinh" onClose={() => setDialog('')}>
         <form onSubmit={saveMembership} className="space-y-4">
           <label className="block text-xs font-medium text-slate-700">Học sinh<select required value={studentId} onChange={(event) => setStudentId(event.target.value)} className="input-field mt-1"><option value="">Chọn học sinh đang thuộc trường</option>{studentsToAdd.map((student) => <option key={student.id} value={student.id}>{student.full_name} · {student.current_class_name ? `Đang học ${student.current_class_name}` : 'Chưa có lớp'} · {student.email}</option>)}</select></label>
           <p className="text-xs leading-5 text-slate-500">Nếu học sinh đang ở lớp khác trong cùng năm học, thành viên lớp cũ sẽ được kết thúc trước khi chuyển. Lịch sử học tập không bị xóa.</p>
-          {membershipError && <p role="alert" className="text-sm text-rose-700">{membershipError}</p>}
+          {membershipError  && <p role="alert" className="text-sm text-rose-700">{membershipError}</p>}
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setDialog('')} className="btn-ghost">Hủy</button><button type="submit" className="btn-primary">Lưu</button></div>
         </form>
       </Modal>}
@@ -569,11 +569,11 @@ function SubjectsPage({ schoolId }: { schoolId: string }) {
   const [saving, setSaving] = useState(false);
   const years = useMemo(() => yearsResource.data?.years ?? [], [yearsResource.data]);
   useEffect(() => {
-    if (!yearId && years.length) setYearId(years.find((year) => year.is_current)?.id ?? years[0].id);
+    if (!yearId  && years.length) setYearId(years.find((year) => year.is_current)?.id ?? years[0].id);
   }, [yearId, years]);
   const path = schoolId ? queryPath(`/schools/${schoolId}/subjects`, { yearId }) : null;
   const subjectsResource = useAdminResource<{ subjects: SchoolSubject[] }>(path);
-  const detailPath = schoolId && selectedId ? queryPath(`/schools/${schoolId}/subjects/${selectedId}`, { yearId }) : null;
+  const detailPath = schoolId  && selectedId ? queryPath(`/schools/${schoolId}/subjects/${selectedId}`, { yearId }) : null;
   const detailResource = useAdminResource<{ subject: SubjectDetail }>(detailPath);
 
   const openForm = (subject?: Pick<SchoolSubject, 'id' | 'name' | 'code'>) => {
@@ -608,18 +608,18 @@ function SubjectsPage({ schoolId }: { schoolId: string }) {
       <PageHeader title="Môn học" description="Danh mục môn học của trường; phân công giáo viên được quản lý riêng theo lớp." action={<button type="button" onClick={() => openForm()} className="btn-primary"><Plus className="h-4 w-4" />Thêm môn học</button>} />
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3"><label className="text-xs font-medium text-slate-600">Năm học<select value={yearId} onChange={(event) => { setYearId(event.target.value); setSelectedId(''); }} className="input-field mt-1 min-w-40"><option value="">Chọn năm học</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label><p className="text-xs text-slate-500">Số lớp và giáo viên được tính theo năm học đang chọn.</p></div>
       <DataState loading={yearsResource.loading || subjectsResource.loading} error={subjectsResource.error || yearsResource.error} empty={!subjectsResource.data?.subjects.length}>
-        {subjectsResource.data && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm">
+        {subjectsResource.data  && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Tên môn</th><th className="px-4 py-3">Mã môn</th><th className="px-4 py-3">Số lớp</th><th className="px-4 py-3">Số giáo viên</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{subjectsResource.data.subjects.map((subject) => <tr key={subject.id} className="hover:bg-slate-50/70"><td className="px-4 py-3.5 font-medium text-slate-900">{subject.name}</td><td className="px-4 py-3.5 font-mono text-xs text-slate-600">{subject.code || '—'}</td><td className="px-4 py-3.5 tabular-nums text-slate-600">{subject.class_count}</td><td className="px-4 py-3.5 tabular-nums text-slate-600">{subject.teacher_count}</td><td className="px-4 py-3.5 text-right"><button type="button" onClick={() => setSelectedId(selectedId === subject.id ? '' : subject.id)} className="rounded-lg px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-50">Chi tiết</button><button type="button" onClick={() => openForm(subject)} className="rounded-lg px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-50">Sửa</button></td></tr>)}</tbody>
         </table></div></div>}
       </DataState>
-      {selectedId && detailResource.data?.subject && <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {selectedId  && detailResource.data?.subject  && <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Chi tiết môn học · {years.find((year) => year.id === yearId)?.name || 'Năm học'}</p><h2 className="mt-1 font-semibold text-slate-900">{detailResource.data.subject.name} <span className="font-mono text-xs font-normal text-slate-500">{detailResource.data.subject.code || '—'}</span></h2></div><button type="button" onClick={() => openForm(detailResource.data?.subject)} className="btn-ghost">Chỉnh sửa danh mục</button></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Lớp</th><th className="px-4 py-3">Giáo viên được phân công</th><th className="px-4 py-3">Trạng thái phân công</th></tr></thead><tbody className="divide-y divide-slate-100">{detailResource.data.subject.classes.map((item) => <tr key={`${item.class_id}-${item.teacher_user_id ?? 'unassigned'}`}><td className="px-4 py-3 font-medium text-slate-900">{item.class_name} · Khối {item.grade}</td><td className="px-4 py-3 text-slate-700">{item.teacher_name || 'Chưa phân công'}</td><td className={`px-4 py-3 text-xs ${item.assigned ? 'text-emerald-700' : 'font-medium text-amber-700'}`}>{item.assigned ? 'Đã phân công' : 'Chưa phân công'}</td></tr>)}{detailResource.data.subject.classes.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-slate-500">Chưa có lớp tổ chức môn học này trong năm học đã chọn.</td></tr>}</tbody></table></div>
-        {detailResource.error && <p role="alert" className="p-3 text-sm text-rose-700">{detailResource.error}</p>}
+        <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Lớp</th><th className="px-4 py-3">Giáo viên được phân công</th><th className="px-4 py-3">Trạng thái phân công</th></tr></thead><tbody className="divide-y divide-slate-100">{detailResource.data.subject.classes.map((item) => <tr key={`${item.class_id}-${item.teacher_user_id ?? 'unassigned'}`}><td className="px-4 py-3 font-medium text-slate-900">{item.class_name} · Khối {item.grade}</td><td className="px-4 py-3 text-slate-700">{item.teacher_name || 'Chưa phân công'}</td><td className={`px-4 py-3 text-xs ${item.assigned ? 'text-emerald-700' : 'font-medium text-amber-700'}`}>{item.assigned ? 'Đã phân công' : 'Chưa phân công'}</td></tr>)}{detailResource.data.subject.classes.length === 0  && <tr><td colSpan={3} className="px-4 py-8 text-center text-slate-500">Chưa có lớp tổ chức môn học này trong năm học đã chọn.</td></tr>}</tbody></table></div>
+        {detailResource.error  && <p role="alert" className="p-3 text-sm text-rose-700">{detailResource.error}</p>}
       </section>}
-      {dialogOpen && <Modal title={editing ? 'Chỉnh sửa môn học' : 'Thêm môn học'} onClose={() => setDialogOpen(false)}>
-        <form onSubmit={submit} className="space-y-4"><label className="block text-xs font-medium text-slate-700">Tên môn<input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className="input-field mt-1" /></label><label className="block text-xs font-medium text-slate-700">Mã môn<input required maxLength={32} value={code} onChange={(event) => setCode(event.target.value)} className="input-field mt-1" /></label>{saveError && <p role="alert" className="text-sm text-rose-700">{saveError}</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setDialogOpen(false)} className="btn-ghost">Hủy</button><button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">{saving ? 'Đang lưu...' : 'Lưu'}</button></div></form>
+      {dialogOpen  && <Modal title={editing ? 'Chỉnh sửa môn học' : 'Thêm môn học'} onClose={() => setDialogOpen(false)}>
+        <form onSubmit={submit} className="space-y-4"><label className="block text-xs font-medium text-slate-700">Tên môn<input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className="input-field mt-1" /></label><label className="block text-xs font-medium text-slate-700">Mã môn<input required maxLength={32} value={code} onChange={(event) => setCode(event.target.value)} className="input-field mt-1" /></label>{saveError  && <p role="alert" className="text-sm text-rose-700">{saveError}</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setDialogOpen(false)} className="btn-ghost">Hủy</button><button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">{saving ? 'Đang lưu...' : 'Lưu'}</button></div></form>
       </Modal>}
     </div>
   );
@@ -642,7 +642,7 @@ function AssignmentsPage({ schoolId }: { schoolId: string }) {
   const [saving, setSaving] = useState(false);
   const years = useMemo(() => yearsResource.data?.years ?? [], [yearsResource.data]);
   useEffect(() => {
-    if (!yearId && years.length) setYearId(years.find((year) => year.is_current)?.id ?? years[0].id);
+    if (!yearId  && years.length) setYearId(years.find((year) => year.is_current)?.id ?? years[0].id);
   }, [yearId, years]);
   const classesPath = schoolId ? queryPath(`/schools/${schoolId}/classes`, { yearId, pageSize: '100' }) : null;
   const classesResource = useAdminResource<{ items: SchoolClass[] }>(classesPath);
@@ -665,7 +665,7 @@ function AssignmentsPage({ schoolId }: { schoolId: string }) {
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const editing = dialog && typeof dialog === 'object' ? dialog : null;
+    const editing = dialog  && typeof dialog === 'object' ? dialog : null;
     setSaving(true);
     setMutationError('');
     try {
@@ -715,15 +715,15 @@ function AssignmentsPage({ schoolId }: { schoolId: string }) {
         <select value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="input-field w-auto min-w-36"><option value="">Tất cả môn học</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
         <select value={teacherId} onChange={(event) => setTeacherId(event.target.value)} className="input-field w-auto min-w-36"><option value="">Tất cả giáo viên</option>{teachers.map((item) => <option key={item.id} value={item.id}>{item.full_name}</option>)}</select>
       </div>
-      {mutationError && <p role="alert" className="text-sm text-rose-700">{mutationError}</p>}
+      {mutationError  && <p role="alert" className="text-sm text-rose-700">{mutationError}</p>}
       <DataState loading={yearsResource.loading || classesResource.loading || subjectsResource.loading || assignmentsResource.loading} error={assignmentsResource.error || yearsResource.error} empty={!filtered.length}>
-        {assignmentsResource.data && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[740px] text-sm">
+        {assignmentsResource.data  && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[740px] text-sm">
           <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Lớp</th><th className="px-4 py-3">Môn học</th><th className="px-4 py-3">Giáo viên</th><th className="px-4 py-3">Loại phân công</th><th className="px-4 py-3">Năm học</th><th className="px-4 py-3 text-right">Thao tác</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{filtered.map((item) => <tr key={item.id} className="hover:bg-slate-50/70"><td className="px-4 py-3.5 font-semibold text-slate-900">{item.class_name}</td><td className="px-4 py-3.5 text-slate-700">{item.subject_name}</td><td className="px-4 py-3.5 text-slate-700">{item.teacher_name}</td><td className="px-4 py-3.5 text-slate-600">Bộ môn</td><td className="px-4 py-3.5 text-slate-600">{item.academic_year}</td><td className="px-4 py-3.5 text-right"><button type="button" onClick={() => { setDialog(item); setReplacementTeacherId(item.teacher_user_id); setMutationError(''); }} className="rounded-lg px-2 py-1.5 font-medium text-blue-700 hover:bg-blue-50">Sửa</button><button type="button" onClick={() => void revoke(item)} className="rounded-lg px-2 py-1.5 font-medium text-rose-700 hover:bg-rose-50">Gỡ</button></td></tr>)}</tbody>
         </table></div><div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">{filtered.length} phân công hiển thị</div></div>}
       </DataState>
       <p className="text-xs text-slate-500">GVCN là quan hệ riêng, không hiển thị như phân công bộ môn. Thay đổi và gỡ phân công đều lưu lịch sử.</p>
-      {dialog && <Modal title={typeof dialog === 'object' ? `Đổi giáo viên · ${dialog.class_name} · ${dialog.subject_name}` : 'Tạo phân công'} onClose={() => setDialog(null)}>
+      {dialog  && <Modal title={typeof dialog === 'object' ? `Đổi giáo viên · ${dialog.class_name} · ${dialog.subject_name}` : 'Tạo phân công'} onClose={() => setDialog(null)}>
         <form onSubmit={save} className="space-y-4">
           {typeof dialog === 'object'
             ? <label className="block text-xs font-medium text-slate-700">Giáo viên<select required value={replacementTeacherId} onChange={(event) => setReplacementTeacherId(event.target.value)} className="input-field mt-1"><option value="">Chọn giáo viên đang hoạt động</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.full_name} · {teacher.email}</option>)}</select></label>
@@ -733,7 +733,7 @@ function AssignmentsPage({ schoolId }: { schoolId: string }) {
               <label className="block text-xs font-medium text-slate-700">Môn học<select required value={newSubjectId} onChange={(event) => setNewSubjectId(event.target.value)} className="input-field mt-1"><option value="">Chọn môn học</option>{subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label className="block text-xs font-medium text-slate-700">Giáo viên<select required value={newTeacherId} onChange={(event) => setNewTeacherId(event.target.value)} className="input-field mt-1"><option value="">Chọn giáo viên đang hoạt động</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.full_name} · {teacher.email}</option>)}</select></label>
             </>}
-          {mutationError && <p role="alert" className="text-sm text-rose-700">{mutationError}</p>}
+          {mutationError  && <p role="alert" className="text-sm text-rose-700">{mutationError}</p>}
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setDialog(null)} className="btn-ghost">Hủy</button><button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">{saving ? 'Đang lưu...' : 'Lưu'}</button></div>
         </form>
       </Modal>}

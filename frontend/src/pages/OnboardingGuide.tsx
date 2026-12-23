@@ -27,9 +27,9 @@ const EMPTY_GUIDE_STEPS: GuideStep[] = [];
 function isVisible(element: HTMLElement) {
   const style = window.getComputedStyle(element);
   return element.isConnected
-    && element.getClientRects().length > 0
-    && style.display !== 'none'
-    && style.visibility !== 'hidden';
+     && element.getClientRects().length > 0
+     && style.display !== 'none'
+     && style.visibility !== 'hidden';
 }
 
 function findTarget(targetName: string) {
@@ -75,7 +75,7 @@ function getContextualStepIndex(steps: GuideStep[]) {
     });
 
     if (stepScore > bestScore + 0.06
-      || (Math.abs(stepScore - bestScore) <= 0.06 && index < bestIndex)) {
+      || (Math.abs(stepScore - bestScore) <= 0.06  && index < bestIndex)) {
       bestIndex = index;
       bestScore = stepScore;
     }
@@ -150,13 +150,13 @@ function panelPositionForTarget(
       0,
       Math.min(top + panelHeight, target.top + target.height) - Math.max(top, target.top),
     );
-    if (overlapWidth > 0 && overlapHeight > 0) return [];
+    if (overlapWidth > 0  && overlapHeight > 0) return [];
 
     const overlapsPanel = occupiedPanels.some((panel) => (
       left < panel.right
-      && left + panelWidth > panel.left
-      && top < panel.bottom
-      && top + panelHeight > panel.top
+       && left + panelWidth > panel.left
+       && top < panel.bottom
+       && top + panelHeight > panel.top
     ));
     if (overlapsPanel) return [];
 
@@ -247,15 +247,15 @@ function getDownArrowLine(target: TargetBounds, panel: DOMRect): ArrowLine {
 }
 
 function equalCallouts(first: LocatedCallout[], second: LocatedCallout[]) {
-  return first.length === second.length && first.every((callout, index) => {
+  return first.length === second.length  && first.every((callout, index) => {
     const next = second[index];
     return callout.element === next.element
-      && callout.annotation.target === next.annotation.target
-      && callout.annotation.text === next.annotation.text
-      && callout.bounds.top === next.bounds.top
-      && callout.bounds.left === next.bounds.left
-      && callout.bounds.width === next.bounds.width
-      && callout.bounds.height === next.bounds.height;
+       && callout.annotation.target === next.annotation.target
+       && callout.annotation.text === next.annotation.text
+       && callout.bounds.top === next.bounds.top
+       && callout.bounds.left === next.bounds.left
+       && callout.bounds.width === next.bounds.width
+       && callout.bounds.height === next.bounds.height;
   });
 }
 
@@ -322,17 +322,17 @@ export function OnboardingGuide({
     () => currentStep.annotations ?? [{ target: currentStep.target, text: currentStep.purpose }],
     [currentStep],
   );
-  const pinPanelOnScroll = role === 'lecturer' && page === 'exam-monitor';
+  const pinPanelOnScroll = role === 'lecturer'  && page === 'exam-monitor';
   const compactConfirmationPanel = currentStep.target === 'teacher-exam-wizard-summary-info';
   const compactEvidencePanel = currentStep.target === 'teacher-exam-monitor-phone-demo-image';
   const compactWizardPanel = role === 'lecturer'
-    && page === 'exam-monitor'
-    && currentStep.target.startsWith('teacher-exam-wizard-');
+     && page === 'exam-monitor'
+     && currentStep.target.startsWith('teacher-exam-wizard-');
   const compactMonitorPanel = pinPanelOnScroll;
   const compactTourPanel = compactConfirmationPanel || compactEvidencePanel || compactWizardPanel || compactMonitorPanel;
-  const floatingCalloutMode = role === 'student' && page === 'ai-chat'
-    && getViewportSize().width > 900
-    && annotations.some((annotation) => annotation.arrowDirection === 'down');
+  const floatingCalloutMode = role === 'student'  && page === 'ai-chat'
+     && getViewportSize().width > 900
+     && annotations.some((annotation) => annotation.arrowDirection === 'down');
   const previousActionTarget = currentStep.previousActionTarget
     ? findTarget(currentStep.previousActionTarget)
     : null;
@@ -442,14 +442,14 @@ export function OnboardingGuide({
         ? findTarget(advanceCallout.annotation.nextActionTarget)
         : advanceCallout.element)
       : null;
-    if (advanceCallout && actionTarget) {
+    if (advanceCallout  && actionTarget) {
       if (!actionTarget.matches(':disabled, [aria-disabled="true"]')) actionTarget.click();
       return;
     }
 
     if (role === 'lecturer'
-      && page === 'exam-monitor'
-      && currentStep.target === 'teacher-exam-wizard-summary-info') {
+       && page === 'exam-monitor'
+       && currentStep.target === 'teacher-exam-wizard-summary-info') {
       roomTourPreviewActiveRef.current = true;
       window.dispatchEvent(new Event('teacher-exam-room-tour-preview'));
     }
@@ -461,15 +461,15 @@ export function OnboardingGuide({
 
     if (
       role === 'lecturer'
-      && page === 'exam-monitor'
-      && currentStep.target === 'teacher-exam-monitor-room'
-      && roomTourPreviewActiveRef.current
+       && page === 'exam-monitor'
+       && currentStep.target === 'teacher-exam-monitor-room'
+       && roomTourPreviewActiveRef.current
     ) {
       roomTourPreviewActiveRef.current = false;
       window.dispatchEvent(new Event('teacher-exam-room-tour-preview-back'));
     } else if (currentStep.previousActionTarget) {
       const actionTarget = findTarget(currentStep.previousActionTarget);
-      if (actionTarget && !actionTarget.matches(':disabled, [aria-disabled="true"]')) {
+      if (actionTarget  && !actionTarget.matches(':disabled, [aria-disabled="true"]')) {
         actionTarget.click();
       }
     }
@@ -502,7 +502,7 @@ export function OnboardingGuide({
       )];
       const primaryTarget = foundTargets[0]?.element ?? null;
 
-      if (primaryTarget && primaryTarget !== lastPrimaryTarget) {
+      if (primaryTarget  && primaryTarget !== lastPrimaryTarget) {
         lastPrimaryTarget = primaryTarget;
         primaryTarget.scrollIntoView({
           block: getViewportSize().width <= 640 ? 'start' : 'nearest',
@@ -523,11 +523,11 @@ export function OnboardingGuide({
       setLocatedCallouts((previous) => equalCallouts(previous, nextCallouts) ? previous : nextCallouts);
       setAdditionalSpotlights((previous) => (
         previous.length === nextSpotlights.length
-        && previous.every((bounds, index) => (
+         && previous.every((bounds, index) => (
           bounds.top === nextSpotlights[index].top
-          && bounds.left === nextSpotlights[index].left
-          && bounds.width === nextSpotlights[index].width
-          && bounds.height === nextSpotlights[index].height
+           && bounds.left === nextSpotlights[index].left
+           && bounds.width === nextSpotlights[index].width
+           && bounds.height === nextSpotlights[index].height
         ))
           ? previous
           : nextSpotlights
@@ -582,11 +582,11 @@ export function OnboardingGuide({
       const pinnedPosition = pinnedPanelPositionRef.current;
       if (
         pinPanelOnScroll
-        && pinnedPosition?.stepIndex === stepIndex
-        && pinnedPosition.viewportWidth === viewportWidth
-        && pinnedPosition.viewportHeight === currentViewportHeight
-        && pinnedPosition.panelWidth === panelWidth
-        && pinnedPosition.panelHeight === panelHeight
+         && pinnedPosition?.stepIndex === stepIndex
+         && pinnedPosition.viewportWidth === viewportWidth
+         && pinnedPosition.viewportHeight === currentViewportHeight
+         && pinnedPosition.panelWidth === panelWidth
+         && pinnedPosition.panelHeight === panelHeight
       ) {
         return;
       }
@@ -684,9 +684,9 @@ export function OnboardingGuide({
     });
     setAnnotationPositions((previous) => (
       previous.length === nextPositions.length
-      && previous.every((position, index) => (
+       && previous.every((position, index) => (
         position?.top === nextPositions[index]?.top
-        && position?.left === nextPositions[index]?.left
+         && position?.left === nextPositions[index]?.left
       ))
         ? previous
         : nextPositions
@@ -698,7 +698,7 @@ export function OnboardingGuide({
       const messagePanel = calloutMessageRefs.current[index];
       if (!messagePanel || callout.annotation.visualOnly) return [];
       const panelRect = messagePanel.getBoundingClientRect();
-      if (callout.annotation.arrowDirection === 'down' && floatingCalloutMode) {
+      if (callout.annotation.arrowDirection === 'down'  && floatingCalloutMode) {
         return [getDownArrowLine(callout.bounds, panelRect)];
       }
       const separation = index - (locatedCallouts.length - 1) / 2;
@@ -725,7 +725,7 @@ export function OnboardingGuide({
     };
     const isAllowedInteraction = (target: EventTarget | null) => (
       target instanceof Node
-      && interactiveTargets.some((element) => element === target || element.contains(target))
+       && interactiveTargets.some((element) => element === target || element.contains(target))
     );
     const onPointerDown = (event: PointerEvent) => {
       if (panelRef.current?.contains(event.target as Node)) return;
@@ -743,8 +743,8 @@ export function OnboardingGuide({
         markAllowedInteraction();
         const callout = locatedCallouts.find(({ element, annotation }) => (
           annotation.interactive
-          && annotation.advanceOnInteraction
-          && (element === event.target || element.contains(event.target as Node))
+           && annotation.advanceOnInteraction
+           && (element === event.target || element.contains(event.target as Node))
         ));
         if (callout) {
           const interactionPage = pageAtOpenRef.current;
@@ -765,7 +765,7 @@ export function OnboardingGuide({
     };
     const onFocusIn = (event: FocusEvent) => {
       if (panelRef.current?.contains(event.target as Node) || isAllowedInteraction(event.target)) return;
-      if (root?.contains(event.target as Node) && event.target instanceof HTMLElement) {
+      if (root?.contains(event.target as Node)  && event.target instanceof HTMLElement) {
         event.stopImmediatePropagation();
         event.target.blur();
         closeButtonRef.current?.focus();
@@ -802,10 +802,10 @@ export function OnboardingGuide({
           return;
         }
         const activeIndex = focusable.indexOf(document.activeElement as HTMLElement);
-        if (event.shiftKey && activeIndex <= 0) {
+        if (event.shiftKey  && activeIndex <= 0) {
           event.preventDefault();
           focusable[focusable.length - 1].focus();
-        } else if (!event.shiftKey && activeIndex === focusable.length - 1) {
+        } else if (!event.shiftKey  && activeIndex === focusable.length - 1) {
           event.preventDefault();
           focusable[0].focus();
         } else if (activeIndex === -1) {
@@ -816,9 +816,9 @@ export function OnboardingGuide({
       }
 
       if (!panel.contains(document.activeElement)) return;
-      if (event.key === 'ArrowRight' && stepIndex < steps.length - 1) {
+      if (event.key === 'ArrowRight'  && stepIndex < steps.length - 1) {
         setStepIndex((index) => index + 1);
-      } else if (event.key === 'ArrowLeft' && stepIndex > 0) {
+      } else if (event.key === 'ArrowLeft'  && stepIndex > 0) {
         retreat();
       }
     };
@@ -918,7 +918,7 @@ export function OnboardingGuide({
           }}
         />
       ))}
-      {arrowLines.length > 0 && (
+      {arrowLines.length > 0  && (
         <svg aria-hidden="true" className="pointer-events-none fixed inset-0 z-[132] h-full w-full overflow-visible">
           <defs>
             <marker id="onboarding-arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
@@ -938,7 +938,7 @@ export function OnboardingGuide({
           ))}
         </svg>
       )}
-      {showPanel && <aside
+      {showPanel  && <aside
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -984,7 +984,7 @@ export function OnboardingGuide({
           </button>
         </header>
         <div className={`overflow-y-auto bg-slate-50/70 ${compactTourPanel ? 'px-3 py-2' : 'px-4 py-4'}`}>
-          {!floatingCalloutMode && (
+          {!floatingCalloutMode  && (
             <div aria-live="polite" className={compactWizardPanel ? 'space-y-2' : compactTourPanel ? 'space-y-0.5' : 'space-y-2'}>
               {(locatedCallouts.length
                 ? locatedCallouts
@@ -1006,17 +1006,17 @@ export function OnboardingGuide({
               ))}
             </div>
           )}
-          {targetUnavailable && (
+          {targetUnavailable  && (
             <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-5 text-amber-900">
               {locatedCallouts.length
                 ? 'Một số mục chưa hiển thị; có thể tiếp tục với các mục đang được làm nổi bật.'
                 : 'Mục này chưa hiển thị hoặc không đủ chỗ để làm nổi bật. Bạn vẫn có thể xem tiếp hướng dẫn.'}
             </p>
           )}
-          {storageError && <p role="status" className="mt-3 text-sm leading-5 text-amber-800">{storageError}</p>}
+          {storageError  && <p role="status" className="mt-3 text-sm leading-5 text-amber-800">{storageError}</p>}
         </div>
         <footer className={`flex shrink-0 items-center justify-between border-t border-slate-100 bg-white ${compactMonitorPanel ? 'gap-1 px-2 py-2' : compactTourPanel ? 'gap-3 px-3 py-2' : 'gap-3 px-4 py-3'}`}>
-          {!compactEvidencePanel && (
+          {!compactEvidencePanel  && (
             <button type="button" onClick={dismiss} className={`${compactMonitorPanel ? 'text-xs' : 'text-sm'} font-medium text-slate-500 underline underline-offset-2`}>
               Bỏ qua
             </button>
@@ -1041,13 +1041,13 @@ export function OnboardingGuide({
             </button>
           </div>
         </footer>
-        {storageError && (
+        {storageError  && (
           <button type="button" onClick={onCloseWithoutSaving} className="border-t border-amber-100 px-4 py-2 text-sm font-medium text-slate-600 underline underline-offset-2">
             Đóng, không lưu
           </button>
         )}
       </aside>}
-      {floatingCalloutMode && locatedCallouts.map((callout, index) => {
+      {floatingCalloutMode  && locatedCallouts.map((callout, index) => {
         const position = annotationPositions[index];
         const width = callout.annotation.calloutWidth ?? 200;
         const fallbackLeft = clamp(

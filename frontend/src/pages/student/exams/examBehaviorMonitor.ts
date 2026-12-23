@@ -217,15 +217,15 @@ export async function startExamBehaviorMonitor({
   const isPhonePausedForQr = () => phoneQrExpiry > Date.now();
 
   const isPhoneDetectionAvailable = () => active
-    && phoneEnabled
-    && !phoneStatePersistenceFailed
-    && !faceProcessingFailed
-    && !isPhonePausedForQr()
-    && !phoneEssayCameraActive
-    && document.visibilityState !== 'hidden'
-    && videoTrack?.readyState === 'live'
-    && faceVideo?.readyState !== undefined
-    && faceVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+     && phoneEnabled
+     && !phoneStatePersistenceFailed
+     && !faceProcessingFailed
+     && !isPhonePausedForQr()
+     && !phoneEssayCameraActive
+     && document.visibilityState !== 'hidden'
+     && videoTrack?.readyState === 'live'
+     && faceVideo?.readyState !== undefined
+     && faceVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
 
   const reportPhoneStatus = (error?: string) => {
     if (!phoneDetectionPrototype) return;
@@ -279,9 +279,9 @@ export async function startExamBehaviorMonitor({
     while (phoneFrameStats.size > 10) {
       const completedFrame = [...phoneFrameStats.entries()].find(([, stats]) => (
         stats.pending === 0
-        && stats.crop_failed_unconfirmed === 0
-        && stats.delivery_unconfirmed === 0
-        && stats.cancelled_before_delivery === 0
+         && stats.crop_failed_unconfirmed === 0
+         && stats.delivery_unconfirmed === 0
+         && stats.cancelled_before_delivery === 0
       ));
       if (!completedFrame) return;
       phoneFrameStats.delete(completedFrame[0]);
@@ -424,7 +424,7 @@ export async function startExamBehaviorMonitor({
 
   const ensurePhoneModel = async () => {
     if (!phoneDetectionPrototype || !phoneEnabled || isPhonePausedForQr() || phoneEssayCameraActive) return;
-    if (phoneModel && (phoneDetectionMode === 'live' || phoneHandModel)) {
+    if (phoneModel  && (phoneDetectionMode === 'live' || phoneHandModel)) {
       reportPhoneStatus();
       return;
     }
@@ -432,7 +432,7 @@ export async function startExamBehaviorMonitor({
 
     reportPhoneStatus();
     const loadPromise = Promise.resolve().then(async () => {
-      if (monitorFace && !(await waitForFaceIdle())) {
+      if (monitorFace  && !(await waitForFaceIdle())) {
         throw new Error('Face Mesh đang bận quá lâu; detector đã dừng để tránh xung đột tài nguyên.');
       }
       if (!active || !phoneEnabled) return;
@@ -448,7 +448,7 @@ export async function startExamBehaviorMonitor({
         phoneModelBackend = loaded.backend;
         reportPhoneMetrics();
       }
-      if (phoneDetectionMode !== 'live' && !phoneHandModel) {
+      if (phoneDetectionMode !== 'live'  && !phoneHandModel) {
         try {
           const handLoaded = await loadLabHandLandmarker();
           if (!active || !phoneEnabled) {
@@ -480,7 +480,7 @@ export async function startExamBehaviorMonitor({
       }
       reportPhoneStatus();
     }).catch((error: unknown) => {
-      if (active && phoneEnabled) {
+      if (active  && phoneEnabled) {
         stopPhoneDetection(
           'error',
           error instanceof Error ? error.message : 'Không thể tải COCO-SSD Lite.',
@@ -488,7 +488,7 @@ export async function startExamBehaviorMonitor({
       }
     }).finally(() => {
       if (phoneModelLoading === loadPromise) phoneModelLoading = null;
-      if (phoneEnabled && active) reportPhoneStatus();
+      if (phoneEnabled  && active) reportPhoneStatus();
     });
     phoneModelLoading = loadPromise;
     return loadPromise;
@@ -518,14 +518,14 @@ export async function startExamBehaviorMonitor({
 
   const setPhoneQrExpiry = (expiresAt: string | null) => {
     const parsedExpiry = expiresAt ? Date.parse(expiresAt) : 0;
-    const validExpiry = Number.isFinite(parsedExpiry) && parsedExpiry > Date.now() ? parsedExpiry : 0;
+    const validExpiry = Number.isFinite(parsedExpiry)  && parsedExpiry > Date.now() ? parsedExpiry : 0;
     if (phoneQrExpiry === validExpiry) return;
     phoneQrExpiry = validExpiry;
     phoneGeneration += 1;
     phoneLastInferenceAt = performance.now();
     resetPhoneCandidate();
     reportPhoneStatus();
-    if (phoneEnabled && validExpiry === 0) void ensurePhoneModel();
+    if (phoneEnabled  && validExpiry === 0) void ensurePhoneModel();
   };
 
   const setPhoneEssayCameraActive = (activeCapture: boolean) => {
@@ -535,7 +535,7 @@ export async function startExamBehaviorMonitor({
     phoneLastInferenceAt = performance.now();
     resetPhoneCandidate();
     reportPhoneStatus();
-    if (phoneEnabled && !activeCapture) void ensurePhoneModel();
+    if (phoneEnabled  && !activeCapture) void ensurePhoneModel();
   };
 
   const createPhoneDetectionControls = () => {
@@ -570,7 +570,7 @@ export async function startExamBehaviorMonitor({
     cropFrame: typeof import('./phoneDetectionPrototype').cropPhoneEvidence,
   ) => {
     for (const episode of phoneEpisodeManager.getEpisodes()) {
-      if (episode.state !== 'NEW' && episode.state !== 'CANDIDATE') continue;
+      if (episode.state !== 'NEW'  && episode.state !== 'CANDIDATE') continue;
       const sample = episode.bestSample;
       if (sample.frameId !== frameId) continue;
       const sampleKey = `${sample.frameId}:${sample.sourceIndex}`;
@@ -603,7 +603,7 @@ export async function startExamBehaviorMonitor({
           image,
         }, observedAt);
         metadata.cropMs = cropMs;
-        if (previous && previous.sampleKey !== sampleKey) {
+        if (previous  && previous.sampleKey !== sampleKey) {
           phoneEpisodeCropMetadata.delete(previous.sampleKey);
         }
         phoneEpisodeCropFailures.delete(episode.id);
@@ -686,7 +686,7 @@ export async function startExamBehaviorMonitor({
     const crop = phoneEpisodeCropCache.get(episode.id, sampleKey);
     if (!crop) {
       let failure = phoneEpisodeCropFailures.get(episode.id);
-      if (!failure && phoneEpisodeCropMetadata.has(sampleKey)) {
+      if (!failure  && phoneEpisodeCropMetadata.has(sampleKey)) {
         failure = {
           sampleKey,
           reason: 'Best crop expired or was evicted before it could be queued.',
@@ -694,7 +694,7 @@ export async function startExamBehaviorMonitor({
         };
         phoneEpisodeCropFailures.set(episode.id, failure);
       }
-      if (failure && failure.sampleKey === sampleKey) {
+      if (failure  && failure.sampleKey === sampleKey) {
         await reportEpisodeCropFailure(episode.id, failure, episode, generation);
       }
       return;
@@ -811,7 +811,7 @@ export async function startExamBehaviorMonitor({
     generation: number,
     cropFrame: typeof import('./phoneDetectionPrototype').cropPhoneEvidence,
   ) => {
-    if (phoneDetectionMode === 'episode-live' && !phoneHandModel) {
+    if (phoneDetectionMode === 'episode-live'  && !phoneHandModel) {
       stopPhoneDetection('error', 'Hand Landmarker is required for episode classification but is unavailable.');
       return;
     }
@@ -822,7 +822,7 @@ export async function startExamBehaviorMonitor({
     let handCount: number | null = null;
     let handInferenceMs: number | null = null;
 
-    if (phoneHandModel && result.phonePredictions.length > 0) {
+    if (phoneHandModel  && result.phonePredictions.length > 0) {
       const handStartedAt = performance.now();
       try {
         phoneHandTimestamp = Math.max(performance.now(), phoneHandTimestamp + 1);
@@ -1014,8 +1014,8 @@ export async function startExamBehaviorMonitor({
 
   const processPhoneFrame = async () => {
     if (!isPhoneDetectionAvailable() || !phoneModel
-      || (phoneDetectionMode !== 'live' && phoneModelLoading)
-      || (phoneDetectionMode === 'episode-live' && !phoneHandModel)
+      || (phoneDetectionMode !== 'live'  && phoneModelLoading)
+      || (phoneDetectionMode === 'episode-live'  && !phoneHandModel)
       || performance.now() - phoneLastInferenceAt < PHONE_DETECTION_INTERVAL_MS) return;
     if (faceProcessing) {
       phoneFaceBusySkipCount += 1;
@@ -1032,7 +1032,7 @@ export async function startExamBehaviorMonitor({
     const generation = phoneGeneration;
     try {
       if (phoneDetectionMode !== 'episode-shadow'
-        && phoneSubmissionQueue.outstandingCount >= PHONE_QUEUE_CAPACITY) {
+         && phoneSubmissionQueue.outstandingCount >= PHONE_QUEUE_CAPACITY) {
         phoneQueueBackpressurePaused = true;
         phoneQueueBackpressurePauseCount += 1;
         publishPhoneDebug();
@@ -1184,7 +1184,7 @@ export async function startExamBehaviorMonitor({
             );
           }, (started) => finish({
             crop_failed_unconfirmed: 1,
-            ...(started && deliveryStarted
+            ...(started  && deliveryStarted
               ? { delivery_unconfirmed: 1 }
               : { cancelled_before_delivery: 1 }),
           }));
@@ -1310,9 +1310,9 @@ export async function startExamBehaviorMonitor({
               () => finish({ crop_failed_unconfirmed: 1, delivery_unconfirmed: 1 }));
             } else {
               const cancelledBeforeDelivery = typeof error === 'object'
-                && error !== null
-                && 'code' in error
-                && error.code === 'OBJECT_CHECK_CANCELLED_BEFORE_DELIVERY';
+                 && error !== null
+                 && 'code' in error
+                 && error.code === 'OBJECT_CHECK_CANCELLED_BEFORE_DELIVERY';
               finish(cancelledBeforeDelivery
                 ? { cancelled_before_delivery: 1 }
                 : { delivery_unconfirmed: 1 });
@@ -1325,7 +1325,7 @@ export async function startExamBehaviorMonitor({
           }
           }, (started) => finish({
             ...(cropFailureDetected ? { crop_failed_unconfirmed: 1 } : {}),
-            ...(started && deliveryStarted
+            ...(started  && deliveryStarted
               ? { delivery_unconfirmed: 1 }
               : { cancelled_before_delivery: 1 }),
           }));
@@ -1366,7 +1366,7 @@ export async function startExamBehaviorMonitor({
       };
       publishPhoneDebug();
     } catch (error: unknown) {
-      if (generation === phoneGeneration && phoneEnabled) {
+      if (generation === phoneGeneration  && phoneEnabled) {
         stopPhoneDetection(
           'error',
           error instanceof Error ? error.message : 'Lỗi inference COCO-SSD Lite.',
@@ -1524,7 +1524,7 @@ export async function startExamBehaviorMonitor({
           const reviewThresholdMet = eventType === 'face_missing'
             ? isFaceMissingLongerThanThreshold(durationSeconds)
             : durationSeconds >= 3;
-          if (reviewThresholdMet && !faceCondition.sent) {
+          if (reviewThresholdMet  && !faceCondition.sent) {
             faceCondition.sent = true;
             sendEvent(eventType, faceCondition.startedAt, durationSeconds);
           }
@@ -1535,14 +1535,14 @@ export async function startExamBehaviorMonitor({
 
         const processFaceFrame = async () => {
           if (!active || faceProcessingFailed) return;
-          if (!faceResultsReceived && Date.now() - faceStartedAt >= 10_000) {
+          if (!faceResultsReceived  && Date.now() - faceStartedAt >= 10_000) {
             faceProcessingFailed = true;
             reportFailure('Bộ nhận diện khuôn mặt không phản hồi', new Error('Không nhận được kết quả từ webcam trong 10 giây.'));
             return;
           }
-          if (document.visibilityState !== 'hidden' && !faceProcessing && !phoneInferenceProcessing
-            && !phoneModelLoading && faceVideo
-            && faceVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          if (document.visibilityState !== 'hidden'  && !faceProcessing  && !phoneInferenceProcessing
+             && !phoneModelLoading  && faceVideo
+             && faceVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
             faceProcessing = true;
             try {
               await faceMesh?.send({ image: faceVideo });

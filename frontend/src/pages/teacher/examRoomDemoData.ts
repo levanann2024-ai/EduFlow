@@ -130,7 +130,7 @@ function makeSampleRoom({
 }): ExamRoomRecord {
   const classRoom = demoClasses.find((item) => item.id === classId) ?? demoClasses[0];
   const starts = new Date(Date.now() + startsInMinutes * 60_000);
-  const students = demoStudents.filter((student) => student.classId === classId && student.status === 'active');
+  const students = demoStudents.filter((student) => student.classId === classId  && student.status === 'active');
   return {
     id,
     code,

@@ -11,6 +11,6 @@ export function isLabCandidate(
   filter: LabCandidateFilter,
 ) {
   return (!filter.classFilterEnabled || filter.selectedClasses.has(prediction.className))
-    && prediction.confidence !== null
-    && prediction.confidence >= filter.confidenceThreshold;
+     && prediction.confidence !== null
+     && prediction.confidence >= filter.confidenceThreshold;
 }

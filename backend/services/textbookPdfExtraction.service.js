@@ -61,7 +61,7 @@ function groupTextItems(items) {
     const text = cleanValue(item.str);
     if (!text) continue;
     const y = Array.isArray(item.transform) ? item.transform[5] : null;
-    if (!lines.length || (Number.isFinite(y) && Number.isFinite(currentY) && Math.abs(y - currentY) > 2)) {
+    if (!lines.length || (Number.isFinite(y)  && Number.isFinite(currentY)  && Math.abs(y - currentY) > 2)) {
       lines.push(text);
     } else {
       lines[lines.length - 1] = `${lines[lines.length - 1]} ${text}`;
@@ -79,8 +79,8 @@ function priorityPages(pages) {
     let priority = Number.POSITIVE_INFINITY;
     if (number === 1) priority = 0;
     else if (number === 2) priority = 1;
-    else if (lastPage > 2 && number === lastPage - 1) priority = 2;
-    else if (number === 3 && lastPage <= 4) priority = 2;
+    else if (lastPage > 2  && number === lastPage - 1) priority = 2;
+    else if (number === 3  && lastPage <= 4) priority = 2;
     else if (number === lastPage) priority = 3;
     if (/(?:mục lục|table of contents|contents|tác giả|chủ biên|nhà xuất bản|bản quyền|copyright|license|all rights reserved)/iu.test(page.text)) {
       priority = Math.min(priority, 5 + number / 10000);
@@ -106,12 +106,12 @@ function labeledValue(pages, labelPattern) {
       const match = lines[index].match(labelPattern);
       if (!match) continue;
       const inline = cleanValue(match[1]);
-      if (inline && inline.length <= 200) {
+      if (inline  && inline.length <= 200) {
         return { value: inline, source: page.source, method: page.method, page: page.page };
       }
       const next = cleanValue(lines[index + 1]);
-      if (next && next.length <= 200
-        && !/^(?:nhà xuất bản|nxb|tác giả|chủ biên|bản quyền|copyright|license|all rights reserved)\b/iu.test(next)) {
+      if (next  && next.length <= 200
+         && !/^(?:nhà xuất bản|nxb|tác giả|chủ biên|bản quyền|copyright|license|all rights reserved)\b/iu.test(next)) {
         return { value: next, source: page.source, method: page.method, page: page.page };
       }
     }
@@ -135,7 +135,7 @@ function differsByAtMostOneCharacter(first, second) {
   let firstIndex = 0;
   let secondIndex = 0;
   let differences = 0;
-  while (firstIndex < first.length && secondIndex < second.length) {
+  while (firstIndex < first.length  && secondIndex < second.length) {
     if (first[firstIndex] === second[secondIndex]) {
       firstIndex += 1;
       secondIndex += 1;
@@ -174,8 +174,8 @@ function subjectInLine(line, allowOcrCorrection = false) {
     const subject = SUBJECTS.find((candidate) => {
       const normalizedSubject = normalizeMatchText(candidate);
       return !normalizedSubject.includes(' ')
-        && normalizedSubject.length >= 4
-        && differsByAtMostOneCharacter(word, normalizedSubject);
+         && normalizedSubject.length >= 4
+         && differsByAtMostOneCharacter(word, normalizedSubject);
     });
     if (subject) return { subject, index: offset, length: word.length };
     offset += word.length + 1;
@@ -211,7 +211,7 @@ function subjectAndGradeValue(pages, preferredSubject = null) {
   for (const page of pages) {
     for (const line of page.text.split(/\r?\n/).map(cleanValue).filter(Boolean)) {
       const match = subjectInLine(line, true);
-      if (!match || (preferredSubject && match.subject !== preferredSubject)) continue;
+      if (!match || (preferredSubject  && match.subject !== preferredSubject)) continue;
       const followingText = normalizeMatchText(line).slice(match.index + match.length);
       const grade = followingText.match(/(?:^|\s)(6|7|8|9|10|11|12)\b/u)?.[1];
       if (grade) {
@@ -271,7 +271,7 @@ function authorCreditValue(pages) {
       const roleIndex = line.search(/[（(]/u);
       if (roleIndex < 0) continue;
       const name = cleanValue(line.slice(0, roleIndex));
-      if (name && name.length <= 120) {
+      if (name  && name.length <= 120) {
         return {
           value: `${name} (${role.label})`,
           source: page.source,
@@ -303,7 +303,7 @@ function publisherValue(pages) {
 
 function isFilenameLikeTitle(value) {
   const normalized = normalizeMatchText(value);
-  return /(?:^|\s)sgk(?:\s|$)/u.test(normalized) && /[-_]/u.test(value);
+  return /(?:^|\s)sgk(?:\s|$)/u.test(normalized)  && /[-_]/u.test(value);
 }
 
 function regexValue(pages, pattern, mapValue = (match) => match[1]) {
@@ -337,16 +337,16 @@ function recognizeFields(pdfInfo, pages, extractedAt) {
   const metadataTitle = cleanValue(pdfInfo.Title);
   const subject = subjectValue(frontPages) ?? subjectValue(ordered);
   const subjectAndGrade = subjectAndGradeValue(ordered, subject?.value);
-  const title = metadataTitle && !isFilenameLikeTitle(metadataTitle)
+  const title = metadataTitle  && !isFilenameLikeTitle(metadataTitle)
     ? { value: metadataTitle, source: 'pdf_metadata', method: 'document_info_title', page: null }
     : labeledValue(frontPages, /^(?:tên sách|title)\s*[:：\-–]?\s*(.*)$/iu)
       ?? subjectAndGrade
       ?? frontPages.slice(0, 3).map((page) => {
         const line = page.text.split(/\r?\n/).map(cleanValue).find((value) => (
-          value.length >= 3 && value.length <= 200
-          && (page.source !== 'ocr' || normalizeMatchText(value).split(' ').some((word) => word.length >= 3))
-          && !/^(?:bộ giáo dục|nhà xuất bản|nxb|tác giả|chủ biên|author|editor|publisher|lớp\s+\d+|tập\s+\d+|\d+)$/iu.test(value)
-          && !/^(?:bo giao duc(?: va dao tao)?|nha xuat ban|tac gia|chu bien|lop\s+\d+|tap\s+\w+|\d+)$/iu.test(normalizeMatchText(value))
+          value.length >= 3  && value.length <= 200
+           && (page.source !== 'ocr' || normalizeMatchText(value).split(' ').some((word) => word.length >= 3))
+           && !/^(?:bộ giáo dục|nhà xuất bản|nxb|tác giả|chủ biên|author|editor|publisher|lớp\s+\d+|tập\s+\d+|\d+)$/iu.test(value)
+           && !/^(?:bo giao duc(?: va dao tao)?|nha xuat ban|tac gia|chu bien|lop\s+\d+|tap\s+\w+|\d+)$/iu.test(normalizeMatchText(value))
         ));
         return line ? { value: line, source: page.source, method: page.method, page: page.page } : null;
       }).find(Boolean) ?? null;
@@ -502,7 +502,7 @@ async function extractTextbookPdfMetadata(buffer, { recognizePages = recognizePd
       extractorVersion: EXTRACTOR_VERSION,
     };
   } catch (error) {
-    if (error instanceof Error && /PDF vượt quá giới hạn|Tệp không phải PDF/u.test(error.message)) throw error;
+    if (error instanceof Error  && /PDF vượt quá giới hạn|Tệp không phải PDF/u.test(error.message)) throw error;
     throw new Error('Không thể đọc PDF. Kiểm tra tệp rồi thử lại.', { cause: error });
   } finally {
     await loadingTask?.destroy();
@@ -519,9 +519,9 @@ function confirmTextbookMetadataFields(extractedFields, submitted) {
     }
     const requiresConfirmation = field === 'author' || field === 'publisher';
     const confirmed = requiresConfirmation
-      && Boolean(value.trim())
-      && submitted.confirmedFields?.[field] === true;
-    if (requiresConfirmation && value.trim() && !confirmed) {
+       && Boolean(value.trim())
+       && submitted.confirmedFields?.[field] === true;
+    if (requiresConfirmation  && value.trim()  && !confirmed) {
       throw new Error(`Cần xác nhận trường metadata "${field}".`);
     }
     values[field] = value.trim();

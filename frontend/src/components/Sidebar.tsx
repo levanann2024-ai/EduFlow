@@ -77,7 +77,7 @@ function getMobileDisplayName(value: string) {
   const nameParts = value.trim().split(/\s+/).filter(Boolean);
   if (nameParts.length === 0) return 'Người dùng';
   const lastName = nameParts[nameParts.length - 1];
-  if (lastName.toLocaleLowerCase('vi') === 'anh' && nameParts.length > 1) {
+  if (lastName.toLocaleLowerCase('vi') === 'anh'  && nameParts.length > 1) {
     return nameParts.slice(-2).join(' ');
   }
   return lastName;
@@ -159,10 +159,10 @@ const menus: Record<Role, MenuSection[]> = {
       { id: 'analytics', label: 'Phân tích lớp' },
     ] },
     { label: 'Giảng dạy', items: [
-      { id: 'exams', label: 'Câu hỏi & đề thi' },
+      { id: 'exams', label: 'Câu hỏi  & đề thi' },
       { id: 'lessons', label: 'Tài liệu bài giảng' },
     ] },
-    { label: 'Chấm & theo dõi', items: [
+    { label: 'Chấm  & theo dõi', items: [
       { id: 'ai-grading', label: 'Chấm bài' },
       { id: 'exam-monitor', label: 'Giám sát phòng thi' },
     ] },
@@ -172,7 +172,7 @@ const menus: Record<Role, MenuSection[]> = {
     ] },
     { label: 'Tiện ích', items: [
       { id: 'saved', label: 'Đã lưu' },
-      { id: 'feedback', label: 'Liên hệ & góp ý' },
+      { id: 'feedback', label: 'Liên hệ  & góp ý' },
     ] },
   ],
   student: [
@@ -192,7 +192,7 @@ const menus: Record<Role, MenuSection[]> = {
     ] },
     { label: 'Tiện ích', items: [
       { id: 'saved', label: 'Đã lưu' },
-      { id: 'feedback', label: 'Liên hệ & góp ý' },
+      { id: 'feedback', label: 'Liên hệ  & góp ý' },
     ] },
   ],
   admin: [
@@ -226,7 +226,7 @@ const englishMenuLabels: Partial<Record<Page, string>> = {
   'question-bank': 'Question Bank',
   'saved-assignments': 'Saved Assignments',
   lessons: 'Lesson Library',
-  exams: 'Questions & Exams',
+  exams: 'Questions  & Exams',
   'exam-monitor': 'Exam Monitoring',
   'ai-grading': 'Grading',
   'ai-practice': 'AI Practice',
@@ -238,7 +238,7 @@ const englishMenuLabels: Partial<Record<Page, string>> = {
   'my-results': 'Learning Results',
   leaderboard: 'Leaderboard',
   saved: 'Saved',
-  feedback: 'Contact & Feedback',
+  feedback: 'Contact  & Feedback',
   users: 'User Management',
   notifications: 'Notifications',
   settings: 'Settings',
@@ -256,7 +256,7 @@ const englishSectionLabels: Record<string, string> = {
   'Tổng quan': 'Overview',
   'Giảng dạy': 'Teaching',
   'Lớp học': 'Classes',
-  'Chấm & theo dõi': 'Grading & Monitoring',
+  'Chấm  & theo dõi': 'Grading  & Monitoring',
   'Trợ lý AI': 'AI Assistant',
   'Hỗ trợ': 'Support',
   'Học tập': 'Learning',
@@ -278,7 +278,7 @@ function sectionLabel(language: AppLanguage, label: string) {
 
 function isMenuItemActive(role: Role, item: MenuItem, current: Page) {
   if (current === item.id) return true;
-  if (role === 'student' && item.id === 'ai-learning') return current === 'ai-chat' || current === 'ai-practice';
+  if (role === 'student'  && item.id === 'ai-learning') return current === 'ai-chat' || current === 'ai-practice';
   if (role !== 'lecturer') return false;
   if (item.id === 'exams') return current === 'question-bank' || current === 'saved-assignments';
   return false;
@@ -336,7 +336,7 @@ function useNewMenuBadges(role: Role, userId: string, current: Page) {
   }, [current, loaded, markSeen, role]);
 
   return {
-    isNew: (page: Page) => loaded && hasNewBadgePage(role, page) && !seenItems.has(page),
+    isNew: (page: Page) => loaded  && hasNewBadgePage(role, page)  && !seenItems.has(page),
     markSeen,
   };
 }
@@ -377,7 +377,7 @@ function LanguageFlag({ country }: { country: 'vn' | 'gb' }) {
   );
 }
 
-export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggleCollapsed, language = 'vi' }: SidebarProps & { language?: AppLanguage }) {
+export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggleCollapsed, language = 'vi' }: SidebarProps  & { language?: AppLanguage }) {
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const newMenuBadges = useNewMenuBadges(role, userId, current);
   const [iconOnlyViewport, setIconOnlyViewport] = useState(
@@ -409,15 +409,15 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
       <div className={`flex shrink-0 items-center border-b border-slate-800 py-4 ${iconOnly ? 'justify-center px-2' : tightSpacingViewport ? 'justify-between gap-1.5 px-2' : 'justify-between px-4'}`}>
         <div className={`flex min-w-0 items-center ${tightSpacingViewport ? 'gap-1.5' : 'gap-2'}`}>
           <img src="/eduflow-mark.png" alt="" className="h-10 w-10 shrink-0 rounded-xl object-contain" />
-          {!iconOnly && <span className="truncate font-semibold text-slate-100 text-base tracking-tight">EduFlow</span>}
+          {!iconOnly  && <span className="truncate font-semibold text-slate-100 text-base tracking-tight">EduFlow</span>}
         </div>
-        {!iconOnly && (
+        {!iconOnly  && (
           <button type="button" onClick={onToggleCollapsed} aria-label={language === 'en' ? 'Collapse navigation' : 'Thu gọn thanh điều hướng'} title={language === 'en' ? 'Collapse navigation' : 'Thu gọn thanh điều hướng'} className={`shrink-0 rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white ${tightSpacingViewport ? 'p-1.5' : 'p-2'}`}>
             <PanelLeftClose className="h-4 w-4" />
           </button>
         )}
       </div>
-      {collapsed && (
+      {collapsed  && (
         <button type="button" onClick={onToggleCollapsed} aria-label={language === 'en' ? 'Expand navigation' : 'Mở rộng thanh điều hướng'} title={language === 'en' ? 'Expand navigation' : 'Mở rộng thanh điều hướng'} className="mx-auto mt-2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
           <PanelLeftOpen className="h-4 w-4" />
         </button>
@@ -427,12 +427,12 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
       <nav data-guide-target="navigation" aria-label="Điều hướng chính" className={`flex-1 space-y-1 overflow-y-auto py-3 ${iconOnly ? 'px-2' : tightSpacingViewport ? 'px-1.5' : 'px-3'}`}>
         {sections.map((section, sectionIndex) => {
           const sectionId = `sidebar-section-${sectionIndex}`;
-          const sectionExpanded = iconOnly || (role !== 'lecturer' && role !== 'student')
+          const sectionExpanded = iconOnly || (role !== 'lecturer'  && role !== 'student')
             || expandedSections[section.label] === true;
           const sectionActive = section.items.some((item) => isMenuItemActive(role, item, current));
           return (
           <section key={section.label} className="mb-4">
-            {!iconOnly && (role === 'lecturer' || role === 'student' ? (
+            {!iconOnly  && (role === 'lecturer' || role === 'student' ? (
               <button
                 type="button"
                 data-guide-target={`navigation-section-${sectionIndex}`}
@@ -463,7 +463,7 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
                 return (
                   <button
                     key={item.id}
-                    data-guide-target={iconOnly && itemIndex === 0 ? `navigation-section-${sectionIndex}` : undefined}
+                    data-guide-target={iconOnly  && itemIndex === 0 ? `navigation-section-${sectionIndex}` : undefined}
                     onClick={() => {
                       newMenuBadges.markSeen(item.id);
                       onNavigate(item.id);
@@ -479,9 +479,9 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
                     }`}
                   >
                     <Icon className={`w-[18px] h-[18px] shrink-0 ${highlight ? 'text-violet-400' : ''}`} />
-                    {!iconOnly && <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{menuLabel(language, item.id, item.label)}</span>}
-                    {isNew && !iconOnly && <NewItemBadge />}
-                    {isNew && iconOnly && <span className="absolute -right-1 -top-1"><NewItemBadge compact /></span>}
+                    {!iconOnly  && <span className="min-w-0 flex-1 truncate whitespace-nowrap leading-5">{menuLabel(language, item.id, item.label)}</span>}
+                    {isNew  && !iconOnly  && <NewItemBadge />}
+                    {isNew  && iconOnly  && <span className="absolute -right-1 -top-1"><NewItemBadge compact /></span>}
                   </button>
                 );
               })}
@@ -495,16 +495,16 @@ export function Sidebar({ current, onNavigate, role, userId, collapsed, onToggle
       <div className={`shrink-0 border-t border-slate-800 bg-slate-900 py-3 ${iconOnly ? 'px-2' : tightSpacingViewport ? 'px-1.5' : 'px-3'}`}>
         <button data-guide-target="navigation-settings" onClick={() => { newMenuBadges.markSeen('settings'); onNavigate('settings'); }} title={iconOnly ? (language === 'en' ? 'Settings' : 'Cài đặt') : undefined} aria-label={iconOnly ? (language === 'en' ? 'Settings' : 'Cài đặt') : undefined} className={`nav-item relative flex w-full items-center rounded-lg py-2 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800/50 hover:text-slate-200 ${iconOnly ? 'justify-center px-2' : tightSpacingViewport ? 'gap-1.5 px-1.5' : 'gap-3 px-3'}`}>
           <Settings className="w-[18px] h-[18px]" />
-          {!iconOnly && <span className="min-w-0 flex-1 truncate">{language === 'en' ? 'Settings' : 'Cài đặt'}</span>}
-          {newMenuBadges.isNew('settings') && !iconOnly && <NewItemBadge />}
-          {newMenuBadges.isNew('settings') && iconOnly && <span className="absolute -right-1 -top-1"><NewItemBadge compact /></span>}
+          {!iconOnly  && <span className="min-w-0 flex-1 truncate">{language === 'en' ? 'Settings' : 'Cài đặt'}</span>}
+          {newMenuBadges.isNew('settings')  && !iconOnly  && <NewItemBadge />}
+          {newMenuBadges.isNew('settings')  && iconOnly  && <span className="absolute -right-1 -top-1"><NewItemBadge compact /></span>}
         </button>
       </div>
     </aside>
   );
 }
 
-export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }: Pick<SidebarProps, 'current' | 'onNavigate' | 'role' | 'userId'> & { language?: AppLanguage }) {
+export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }: Pick<SidebarProps, 'current' | 'onNavigate' | 'role' | 'userId'>  & { language?: AppLanguage }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const newMenuBadges = useNewMenuBadges(role, userId, current);
   const mobilePageIds: Record<Role, Page[]> = {
@@ -516,7 +516,7 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
   const items = mobilePageIds[role].map((id) => allItems.find((item) => item.id === id)).filter((item): item is MenuItem => item !== undefined);
   return (
     <>
-      {menuOpen && (
+      {menuOpen  && (
         <div className="md:hidden fixed inset-0 z-[65]" onClick={() => setMenuOpen(false)}>
           <div className="absolute inset-0 bg-slate-950/30" />
           <nav
@@ -543,7 +543,7 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
                     >
                       <Icon className={`h-[18px] w-[18px] shrink-0 ${item.highlight ? 'text-violet-500' : ''}`} />
                       <span className="flex-1">{menuLabel(language, item.id, item.label)}</span>
-                      {newMenuBadges.isNew(item.id) && <NewItemBadge />}
+                      {newMenuBadges.isNew(item.id)  && <NewItemBadge />}
                     </button>
                   );
                 })}
@@ -562,7 +562,7 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
               >
                 <Settings className="h-[18px] w-[18px] shrink-0 text-slate-500" />
                 <span className="flex-1">{language === 'en' ? 'Settings' : 'Cài đặt'}</span>
-                {newMenuBadges.isNew('settings') && <NewItemBadge />}
+                {newMenuBadges.isNew('settings')  && <NewItemBadge />}
               </button>
             </section>
           </nav>
@@ -588,7 +588,7 @@ export function MobileNav({ current, onNavigate, role, userId, language = 'vi' }
             <span className="truncate max-w-[72px]">{language === 'en'
               ? menuLabel(language, item.id, item.label).split(' ')[0]
               : item.id === 'ai-learning' ? 'AI học tập' : item.label.split(' ')[0]}</span>
-            {newMenuBadges.isNew(item.id) && <span className="absolute right-0 top-0"><NewItemBadge compact /></span>}
+            {newMenuBadges.isNew(item.id)  && <span className="absolute right-0 top-0"><NewItemBadge compact /></span>}
           </button>
           );
         })}
@@ -657,7 +657,7 @@ export function TopBar({
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
-      } else if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+      } else if (document.fullscreenEnabled  && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen();
       } else {
         showToast(
@@ -713,8 +713,8 @@ export function TopBar({
     : [];
   const activateSearchItem = (item: (typeof searchItems)[number]) => {
     if (userId) recordRecentSearch(userId, searchQuery.trim() || item.label);
-    if ('action' in item && item.action === 'resources' && item.subjectCode) onOpenResources?.(item.subjectCode);
-    else if ('action' in item && item.action === 'assignments' && item.subjectCode) onOpenAssignments?.(item.subjectCode);
+    if ('action' in item  && item.action === 'resources'  && item.subjectCode) onOpenResources?.(item.subjectCode);
+    else if ('action' in item  && item.action === 'assignments'  && item.subjectCode) onOpenAssignments?.(item.subjectCode);
     else if (item.page) onNavigate(item.page);
     setSearchQuery('');
     setSearchOpen(false);
@@ -726,7 +726,7 @@ export function TopBar({
       activateSearchItem(firstMatch);
       return;
     }
-    if (normalizedSearch && onAskAI) {
+    if (normalizedSearch  && onAskAI) {
       if (userId) recordRecentSearch(userId, searchQuery);
       onAskAI(searchQuery.trim());
       setSearchQuery('');
@@ -735,7 +735,7 @@ export function TopBar({
   };
   return (
     <header className={`relative z-30 flex w-full flex-nowrap items-center gap-3 border-b border-slate-200 bg-white px-1 py-2 shadow-sm sm:px-2 ${isFullWidthBar ? 'mb-4 h-16 rounded-b-2xl px-4 sm:px-6' : '-mt-1 mb-3 h-14 bg-white/90 backdrop-blur'}`}>
-      {(isStudent || isLecturer) && (
+      {(isStudent || isLecturer)  && (
         <form onSubmit={handleSearchSubmit} role="search" className="relative order-1 min-w-0 w-full max-w-[440px] flex-1">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -745,13 +745,13 @@ export function TopBar({
             onFocus={() => setSearchOpen(true)}
             onKeyDown={(event) => { if (event.key === 'Escape') setSearchOpen(false); }}
             aria-label={language === 'en' ? 'Search lessons, resources, and questions' : 'Tìm kiếm bài học, tài liệu, câu hỏi'}
-            aria-expanded={searchOpen && normalizedSearch.length > 0}
+            aria-expanded={searchOpen  && normalizedSearch.length > 0}
             placeholder={language === 'en'
               ? isLecturer ? 'Search classes, lessons, and exams...' : 'Search lessons, resources, and questions...'
               : isLecturer ? 'Tìm lớp học, bài giảng, đề thi...' : 'Tìm kiếm bài học, tài liệu, câu hỏi...'}
             className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
           />
-          {searchOpen && normalizedSearch && (
+          {searchOpen  && normalizedSearch  && (
             <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
               {matchingSearchItems.length > 0 ? matchingSearchItems.map((item) => (
                 <button
@@ -766,7 +766,7 @@ export function TopBar({
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
                 </button>
-              )              ) : isStudent && onAskAI ? (
+              )              ) : isStudent  && onAskAI ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -787,7 +787,7 @@ export function TopBar({
         </form>
       )}
       <div className="order-2 ml-auto flex shrink-0 items-center gap-2">
-        {isStudent && onLanguageChange && (
+        {isStudent  && onLanguageChange  && (
           <div role="group" aria-label={language === 'en' ? 'Choose language' : 'Chọn ngôn ngữ'} className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 md:flex">
             <button
               type="button"
@@ -813,13 +813,13 @@ export function TopBar({
         )}
         <button onClick={onNotifications} aria-label={language === 'en' ? 'Open notifications' : 'Mở thông báo'} className="relative rounded-lg border border-slate-200 bg-white p-1.5 transition-colors hover:bg-slate-50">
           <Bell className="h-4 w-4 text-slate-500" />
-          {unreadNotificationCount > 0 && (
+          {unreadNotificationCount > 0  && (
             <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[0.625rem] font-bold leading-none text-white">
               {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
             </span>
           )}
         </button>
-        {(isStudent || isLecturer) && (
+        {(isStudent || isLecturer)  && (
           <button
             type="button"
             onClick={onShowGuide}
@@ -831,7 +831,7 @@ export function TopBar({
             <CircleHelp className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
-        {isFullWidthBar && (
+        {isFullWidthBar  && (
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
@@ -873,7 +873,7 @@ export function TopBar({
             ) : (
               <>
                 <button type="button" role="menuitem" onClick={() => onNavigate('profile')} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
-                  <UserRound className="h-4 w-4 text-slate-400" /> {language === 'en' ? 'Profile & activity' : 'Hồ sơ & hoạt động'}
+                  <UserRound className="h-4 w-4 text-slate-400" /> {language === 'en' ? 'Profile  & activity' : 'Hồ sơ  & hoạt động'}
                 </button>
                 <button type="button" role="menuitem" onClick={() => onNavigate('settings')} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50">
                   <Settings className="h-4 w-4 text-slate-400" /> {language === 'en' ? 'Settings' : 'Cài đặt'}
@@ -945,19 +945,19 @@ export function NotificationDrawer({
           </div>
         </div>
         <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
-          {error && (
+          {error  && (
             <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
-          {loading && notifications.length === 0 && (
+          {loading  && notifications.length === 0  && (
             <div role="status" className="flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm font-medium text-slate-600 shadow-sm">
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-700" />
               {language === 'en' ? 'Loading your updates…' : 'Đang tải cập nhật…'}
             </div>
           )}
-          {!loading && notifications.length === 0 && !error && (
+          {!loading  && notifications.length === 0  && !error  && (
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-8 text-center shadow-sm">
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                 <Bell className="h-5 w-5" />

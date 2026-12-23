@@ -36,33 +36,33 @@ function cleanFeedback(value, students) {
   text = text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[đã ẩn]');
   for (const student of students) {
     if (student.fullName) {
-      text = text.replace(new RegExp(student.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[đã ẩn]');
+      text = text.replace(new RegExp(student.fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$ &'), 'gi'), '[đã ẩn]');
     }
     if (student.email) {
-      text = text.replace(new RegExp(student.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[đã ẩn]');
+      text = text.replace(new RegExp(student.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$ &'), 'gi'), '[đã ẩn]');
     }
   }
   return text;
 }
 
 function validateGeneratedAnalysis(value, studentKeys) {
-  const isText = (item) => typeof item === 'string' && item.trim().length > 0;
+  const isText = (item) => typeof item === 'string'  && item.trim().length > 0;
   if (!value || typeof value !== 'object' || Array.isArray(value)
     || !isText(value.classOverview)
     || !isText(value.learningAdvice)
     || !Array.isArray(value.strengths) || value.strengths.length > 6 || !value.strengths.every(isText)
     || !Array.isArray(value.focusAreas) || value.focusAreas.length > 6 || !value.focusAreas.every(isText)
     || !Array.isArray(value.studentInsights) || value.studentInsights.length > studentKeys.size
-    || !value.studentInsights.every((item) => item && typeof item === 'object'
-      && studentKeys.has(item.studentKey)
-      && ['support', 'steady', 'strong'].includes(item.level)
-      && isText(item.insight)
-      && Array.isArray(item.evidence) && item.evidence.length > 0 && item.evidence.every(isText))
+    || !value.studentInsights.every((item) => item  && typeof item === 'object'
+       && studentKeys.has(item.studentKey)
+       && ['support', 'steady', 'strong'].includes(item.level)
+       && isText(item.insight)
+       && Array.isArray(item.evidence)  && item.evidence.length > 0  && item.evidence.every(isText))
     || new Set(value.studentInsights.map((item) => item.studentKey)).size !== value.studentInsights.length
     || !Array.isArray(value.recommendations) || value.recommendations.length > 6
-    || !value.recommendations.every((item) => item && typeof item === 'object'
-      && RECOMMENDATION_TYPES.has(item.type)
-      && isText(item.title) && isText(item.action) && isText(item.reason))
+    || !value.recommendations.every((item) => item  && typeof item === 'object'
+       && RECOMMENDATION_TYPES.has(item.type)
+       && isText(item.title)  && isText(item.action)  && isText(item.reason))
     || !Array.isArray(value.limitations) || !value.limitations.every(isText)) {
     throw analysisError(502, 'SCHOOL_PROGRESS_AI_INVALID', 'AI trả về cấu trúc phân tích không hợp lệ.');
   }
@@ -143,7 +143,7 @@ function createTeacherProgressAnalysisService({
         grades: student.grades,
         confirmedAverage: currentTbm,
         previousTbm,
-        tbmChange: currentTbm !== null && previousTbm !== null
+        tbmChange: currentTbm !== null  && previousTbm !== null
           ? Number((currentTbm - previousTbm).toFixed(2))
           : null,
         tbmComparisonBasis: previousHistoryAverage !== null
@@ -164,7 +164,7 @@ function createTeacherProgressAnalysisService({
       submittedCount: assignment.submittedCount,
       studentCount: assignment.studentCount,
       feedback: (submittedByAssignment.get(assignment.id) ?? [])
-        .filter((submission) => submission.gradedAt && (submission.teacherFeedback || Object.keys(submission.questionFeedback ?? {}).length))
+        .filter((submission) => submission.gradedAt  && (submission.teacherFeedback || Object.keys(submission.questionFeedback ?? {}).length))
         .map((submission) => ({
           studentKey: studentKeys.get(submission.studentId),
           score: submission.score,
@@ -190,7 +190,7 @@ function createTeacherProgressAnalysisService({
       crossSubjectSummary = homeroomSummary.subjects.map((subject) => {
         const scores = homeroomSummary.students
           .map((student) => student.averages[subject])
-          .filter((score) => typeof score === 'number' && Number.isFinite(score));
+          .filter((score) => typeof score === 'number'  && Number.isFinite(score));
         return {
           subject,
           classAverage: scores.length

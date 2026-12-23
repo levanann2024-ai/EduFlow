@@ -144,7 +144,7 @@ function stateFor(document) {
 function findNode(document, type, predicate = () => true) {
   let match;
   document.descendants((node, pos) => {
-    if (!match && node.type.name === type && predicate(node)) {
+    if (!match  && node.type.name === type  && predicate(node)) {
       match = { node, pos };
       return false;
     }
@@ -305,7 +305,7 @@ test('selected multi-line content is sent in one AI request and only that slice 
 
   try {
     const request = createLessonSelectionAssistantRequest(state, markdownManager);
-    assert.match(request.markdown, /lim\(x -&gt; x0\+\)/);
+    assert.match(request.markdown, /lim\(x - &gt; x0\+\)/);
     assert.match(request.markdown, /Phân số: a\/b/);
     assert.match(request.markdown, /sqrt\(x\^2\)/);
     assert.match(request.markdown, /sum\(k=1\.\.n\) k/);
@@ -421,7 +421,7 @@ test('block math and trailing punctuation from AI remain valid inside a selected
   const updated = state.apply(transaction).doc;
   let repairedListItem;
   updated.descendants((node) => {
-    if (node.type.name === 'listItem' && node.childCount === 3) repairedListItem = node;
+    if (node.type.name === 'listItem'  && node.childCount === 3) repairedListItem = node;
   });
 
   assert.ok(repairedListItem);
@@ -943,7 +943,7 @@ test('lesson document AI timeout returns an explicit error and does not produce 
 });
 
 test('normalizing styled inline HTML after Markdown parsing creates editable formula nodes', () => {
-  const markdown = '<p><span style="font-family: &quot;Google Sans Text&quot;, sans-serif !important">$(\\omega t + \\varphi)$ : phase</span></p>'
+  const markdown = '<p><span style="font-family:  &quot;Google Sans Text &quot;, sans-serif !important">$(\\omega t + \\varphi)$ : phase</span></p>'
     + '<p>Inline $x^2 + 1$ and display $$x = 2\\cos(4\\pi t)$$</p>';
   const parsed = markdownManager.parse(markdown);
   const normalized = normalizeLessonEditorMath(parsed);

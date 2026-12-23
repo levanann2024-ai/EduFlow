@@ -20,10 +20,10 @@ export function readEduFlowHistoryEntry(state: unknown): EduFlowHistoryEntry | n
   const entry = (state as Record<string, unknown>)[EDUFLOW_HISTORY_KEY];
   if (!entry || typeof entry !== 'object') return null;
   const candidate = entry as Record<string, unknown>;
-  if ((candidate.role !== 'student' && candidate.role !== 'lecturer' && candidate.role !== 'admin')
+  if ((candidate.role !== 'student'  && candidate.role !== 'lecturer'  && candidate.role !== 'admin')
     || typeof candidate.page !== 'string'
     || typeof candidate.path !== 'string'
-    || (candidate.parentPath !== undefined && typeof candidate.parentPath !== 'string')) {
+    || (candidate.parentPath !== undefined  && typeof candidate.parentPath !== 'string')) {
     return null;
   }
   return {
@@ -42,7 +42,7 @@ function createHistoryState(
   parentPath?: string,
 ) {
   const currentState = history.state;
-  const baseState = currentState && typeof currentState === 'object' && !Array.isArray(currentState)
+  const baseState = currentState  && typeof currentState === 'object'  && !Array.isArray(currentState)
     ? currentState as Record<string, unknown>
     : {};
   return {
@@ -71,7 +71,7 @@ export function pushAppHistoryRoute(
   dashboardPath: string,
 ) {
   const currentEntry = readEduFlowHistoryEntry(history.state);
-  const parentPath = currentEntry?.role === role && currentEntry.path === currentPath
+  const parentPath = currentEntry?.role === role  && currentEntry.path === currentPath
     ? currentPath
     : dashboardPath;
   history.pushState(createHistoryState(history, role, page, path, parentPath), '', path);
@@ -85,7 +85,7 @@ export function ensureAppHistoryRoute(
   dashboardPath: string,
 ) {
   const currentEntry = readEduFlowHistoryEntry(history.state);
-  if (currentEntry?.role === role && currentEntry.page === page && currentEntry.path === path) return;
+  if (currentEntry?.role === role  && currentEntry.page === page  && currentEntry.path === path) return;
   if (page === 'dashboard') {
     history.replaceState(createHistoryState(history, role, page, path), '', path);
     return;

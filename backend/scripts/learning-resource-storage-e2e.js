@@ -79,8 +79,8 @@ async function applyMigration(client) {
   const checksum = hashContent(sql.replace(/\r\n/g, '\n'));
 
   if (existing) {
-    if (existing.checksum && existing.checksum !== checksum
-      && existing.checksum !== hashContent(sql.replace(/\r\n|\n/g, '\r\n'))) {
+    if (existing.checksum  && existing.checksum !== checksum
+       && existing.checksum !== hashContent(sql.replace(/\r\n|\n/g, '\r\n'))) {
       throw new Error(`Stopped: checksum mismatch for ${MIGRATION_NAME}.`);
     }
     return { applied: false, migration: MIGRATION_NAME };
@@ -98,7 +98,7 @@ async function applyMigration(client) {
       [MIGRATION_NAME],
     );
     if (alreadyApplied.rowCount) {
-      if (alreadyApplied.rows[0].checksum && alreadyApplied.rows[0].checksum !== checksum) {
+      if (alreadyApplied.rows[0].checksum  && alreadyApplied.rows[0].checksum !== checksum) {
         throw new Error(`Stopped: checksum mismatch for ${MIGRATION_NAME}.`);
       }
       await client.query('COMMIT');
@@ -174,7 +174,7 @@ async function backfillBlobTable(client, tableName) {
         const blobBytes = Buffer.from(existing.rows[0].content);
         if (hashContent(blobBytes) !== digest
           || Number(existing.rows[0].size_bytes) !== blobBytes.length
-          || (row.content && !Buffer.from(row.content).equals(blobBytes))) {
+          || (row.content  && !Buffer.from(row.content).equals(blobBytes))) {
           throw new Error(`Backfill stopped: content mismatch for ${tableName}.${row.id}.`);
         }
       } else {
@@ -185,7 +185,7 @@ async function backfillBlobTable(client, tableName) {
         blobId = stored.id;
         digest = stored.digest;
       }
-      if (row.content_sha256 && row.content_sha256 !== digest) {
+      if (row.content_sha256  && row.content_sha256 !== digest) {
         throw new Error(`Backfill stopped: SHA-256 mismatch for ${tableName}.${row.id}.`);
       }
       if (row.content) sourceBytes += row.content.length;
@@ -218,8 +218,8 @@ function lessonAssetIds(document, prefix) {
   const ids = new Set();
   const visit = (node) => {
     if (!node || typeof node !== 'object') return;
-    if (node.type === 'image' && typeof node.attrs?.src === 'string'
-      && node.attrs.src.startsWith(prefix)) {
+    if (node.type === 'image'  && typeof node.attrs?.src === 'string'
+       && node.attrs.src.startsWith(prefix)) {
       const id = node.attrs.src.slice(prefix.length);
       if (!UUID_PATTERN.test(id)) throw new Error('Snapshot backfill stopped: invalid lesson image ID.');
       ids.add(id);
@@ -289,7 +289,7 @@ async function backfillResourceSnapshots(client) {
           content: version.content,
           editorDocument: version.editor_document,
         });
-        if (version.content_sha256 && version.content_sha256 !== contentSha256) {
+        if (version.content_sha256  && version.content_sha256 !== contentSha256) {
           throw new Error(`Snapshot backfill stopped: resource version ${version.id} has a different content hash.`);
         }
         await client.query(
@@ -320,9 +320,9 @@ async function backfillResourceSnapshots(client) {
       });
       if (!snapshot
         || snapshot.content_sha256 !== contentSha256
-        || (version.content_sha256 && version.content_sha256 !== contentSha256)
-        || (version.content !== null && version.content !== undefined
-          && (version.content !== snapshot.content
+        || (version.content_sha256  && version.content_sha256 !== contentSha256)
+        || (version.content !== null  && version.content !== undefined
+           && (version.content !== snapshot.content
             || hashContent(version.editor_document) !== hashContent(snapshot.editor_document)))
         || snapshot.file_id !== version.file_id) {
         throw new Error(`Snapshot backfill stopped: resource version ${version.id} did not verify.`);
@@ -503,7 +503,7 @@ async function verifyBlobTables(client) {
         if (digest !== blob.rows[0].content_sha256
           || digest !== row.content_sha256
           || Number(blob.rows[0].size_bytes) !== bytes.length
-          || (row.content && !Buffer.from(row.content).equals(bytes))) {
+          || (row.content  && !Buffer.from(row.content).equals(bytes))) {
           throw new Error(`Verification failed: hash/bytes mismatch for ${tableName}.${row.id}.`);
         }
         contentBytes += row.content ? row.content.length : 0;
@@ -618,10 +618,10 @@ async function verifyBlobTables(client) {
       editorDocument: row.snapshot_editor_document,
     });
     if (digest !== row.content_sha256
-      || (row.version_content_sha256 && row.version_content_sha256 !== digest)) {
+      || (row.version_content_sha256  && row.version_content_sha256 !== digest)) {
       throw new Error('Verification failed: a lesson-resource content snapshot hash does not match.');
     }
-    if (row.version_content !== null && hashContent({
+    if (row.version_content !== null  && hashContent({
       content: row.version_content,
       editorDocument: row.version_editor_document,
     }) !== digest) {

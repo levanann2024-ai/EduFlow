@@ -38,7 +38,7 @@ test('real server returns readable CORS errors for oversized imports', async () 
     });
   } finally {
     child.kill();
-    if (child.exitCode === null && child.signalCode === null) {
+    if (child.exitCode === null  && child.signalCode === null) {
       await new Promise((resolve) => child.once('exit', resolve));
     }
   }

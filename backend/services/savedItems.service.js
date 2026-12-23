@@ -21,10 +21,10 @@ function allowedTypes(auth) {
 }
 
 function validString(value, max, nonempty = false) {
-  return typeof value === 'string' && value.length <= max
-    && (!nonempty || Boolean(value.trim()))
-    && !/[\u0000-\u001f\u007f]/.test(value)
-    && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value);
+  return typeof value === 'string'  && value.length <= max
+     && (!nonempty || Boolean(value.trim()))
+     && !/[\u0000-\u001f\u007f]/.test(value)
+     && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value);
 }
 
 function validateKey(auth, type, id) {
@@ -41,12 +41,12 @@ function validateJson(value, depth = 0) {
     }
   } else if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw invalid('Dữ liệu mục đã lưu không hợp lệ.');
-  } else if (value && typeof value === 'object') {
+  } else if (value  && typeof value === 'object') {
     for (const [key, child] of Object.entries(value)) {
       validateJson(key, depth + 1);
       validateJson(child, depth + 1);
     }
-  } else if (value !== null && typeof value !== 'boolean') {
+  } else if (value !== null  && typeof value !== 'boolean') {
     throw invalid('Dữ liệu mục đã lưu không hợp lệ.');
   }
 }
@@ -57,47 +57,47 @@ function validateTimestamp(value) {
   if (!match) return false;
   const [, year, month, day, hour, minute, second, zone] = match;
   const days = new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
-  return Number(year) >= 100 && Number(month) >= 1 && Number(month) <= 12
-    && Number(day) >= 1 && Number(day) <= days
-    && Number(hour) <= 23 && Number(minute) <= 59 && Number(second) <= 59
-    && (zone === 'Z' || (Number(zone.slice(1, 3)) <= 23 && Number(zone.slice(4, 6)) <= 59))
-    && Number.isFinite(Date.parse(value))
-    && new Date(value).getUTCFullYear() >= 1 && new Date(value).getUTCFullYear() <= 9999;
+  return Number(year) >= 100  && Number(month) >= 1  && Number(month) <= 12
+     && Number(day) >= 1  && Number(day) <= days
+     && Number(hour) <= 23  && Number(minute) <= 59  && Number(second) <= 59
+     && (zone === 'Z' || (Number(zone.slice(1, 3)) <= 23  && Number(zone.slice(4, 6)) <= 59))
+     && Number.isFinite(Date.parse(value))
+     && new Date(value).getUTCFullYear() >= 1  && new Date(value).getUTCFullYear() <= 9999;
 }
 
 function validQuizQuestion(question) {
-  return question !== null && typeof question === 'object' && !Array.isArray(question)
-    && typeof question.id === 'string'
-    && typeof question.question === 'string'
-    && Array.isArray(question.options) && question.options.every((option) => typeof option === 'string')
-    && Number.isInteger(question.correctIndex)
-    && typeof question.explanation === 'string'
-    && ['easy', 'medium', 'hard'].includes(question.difficulty)
-    && (question.type === undefined || ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(question.type))
-    && (question.correctAnswer === undefined || typeof question.correctAnswer === 'string')
-    && (question.correctAnswers === undefined || (Array.isArray(question.correctAnswers)
-      && question.correctAnswers.every((answer) => typeof answer === 'boolean')))
-    && (question.points === undefined || (typeof question.points === 'number' && Number.isFinite(question.points)));
+  return question !== null  && typeof question === 'object'  && !Array.isArray(question)
+     && typeof question.id === 'string'
+     && typeof question.question === 'string'
+     && Array.isArray(question.options)  && question.options.every((option) => typeof option === 'string')
+     && Number.isInteger(question.correctIndex)
+     && typeof question.explanation === 'string'
+     && ['easy', 'medium', 'hard'].includes(question.difficulty)
+     && (question.type === undefined || ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(question.type))
+     && (question.correctAnswer === undefined || typeof question.correctAnswer === 'string')
+     && (question.correctAnswers === undefined || (Array.isArray(question.correctAnswers)
+       && question.correctAnswers.every((answer) => typeof answer === 'boolean')))
+     && (question.points === undefined || (typeof question.points === 'number'  && Number.isFinite(question.points)));
 }
 
 function validateTypePayload(auth, item) {
   const isString = (value) => typeof value === 'string';
   const required = {
-    quiz: () => isString(item.topic) && typeof item.questionCount === 'number'
-      && Number.isFinite(item.questionCount) && ['practice', 'test'].includes(item.mode)
-      && Array.isArray(item.questions) && item.questions.every(validQuizQuestion),
-    answer: () => isString(item.question) && isString(item.answer)
-      && (item.conversationId === undefined || isString(item.conversationId)),
+    quiz: () => isString(item.topic)  && typeof item.questionCount === 'number'
+       && Number.isFinite(item.questionCount)  && ['practice', 'test'].includes(item.mode)
+       && Array.isArray(item.questions)  && item.questions.every(validQuizQuestion),
+    answer: () => isString(item.question)  && isString(item.answer)
+       && (item.conversationId === undefined || isString(item.conversationId)),
     resource: () => true,
-    question: () => isString(item.setId) && validQuizQuestion(item.question),
+    question: () => isString(item.setId)  && validQuizQuestion(item.question),
     exam: () => auth.role === 'lecturer'
       ? isString(item.assessmentId)
-      : validString(item.sessionId, 240, true) && item.sessionId === item.id
-        && validString(item.classId, 240, true),
+      : validString(item.sessionId, 240, true)  && item.sessionId === item.id
+         && validString(item.classId, 240, true),
     assignment: () => auth.role === 'lecturer'
       ? isString(item.assessmentId)
-      : validString(item.assignmentId, 240, true) && item.assignmentId === item.id,
-    lesson: () => isString(item.content) && isString(item.grade),
+      : validString(item.assignmentId, 240, true)  && item.assignmentId === item.id,
+    lesson: () => isString(item.content)  && isString(item.grade),
   };
   if (!required[item.type]()) throw invalid(`Dữ liệu cho loại "${item.type}" không hợp lệ.`);
 }

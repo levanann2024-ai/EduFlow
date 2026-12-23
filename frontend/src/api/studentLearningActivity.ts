@@ -22,7 +22,7 @@ export async function recordStudentLearningActivity(activityType: StudentLearnin
   });
   const body: unknown = await response.json();
   if (!response.ok || !isRecord(body) || body.success !== true) {
-    throw new Error(isRecord(body) && typeof body.message === 'string'
+    throw new Error(isRecord(body)  && typeof body.message === 'string'
       ? body.message
       : 'Không thể ghi nhận hoạt động học tập.');
   }
@@ -40,7 +40,7 @@ export async function getStudentWeeklyActivity(): Promise<StudentWeeklyActivity>
     || !Number.isInteger(body.activityCount)
     || body.activeDays !== days.filter((day) => day.count > 0).length
     || body.activityCount !== days.reduce((total, day) => total + day.count, 0)) {
-    throw new Error(isRecord(body) && typeof body.message === 'string'
+    throw new Error(isRecord(body)  && typeof body.message === 'string'
       ? body.message
       : 'Dữ liệu hoạt động học tập không hợp lệ.');
   }
@@ -53,12 +53,12 @@ export async function getStudentWeeklyActivity(): Promise<StudentWeeklyActivity>
 
 function isWeeklyActivityDay(value: unknown): value is StudentWeeklyActivity['days'][number] {
   return isRecord(value)
-    && typeof value.date === 'string'
-    && /^\d{4}-\d{2}-\d{2}$/.test(value.date)
-    && Number.isInteger(value.count)
-    && Number(value.count) >= 0;
+     && typeof value.date === 'string'
+     && /^\d{4}-\d{2}-\d{2}$/.test(value.date)
+     && Number.isInteger(value.count)
+     && Number(value.count) >= 0;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === 'object'  && value !== null  && !Array.isArray(value);
 }

@@ -50,11 +50,11 @@ function validateImageAttachment(file) {
     throw historyError(400, 'AI_CHAT_INVALID_IMAGE', 'Ảnh phải là JPEG, PNG hoặc WebP và không vượt quá 5 MB.');
   }
   const validSignature = mimeType === 'image/jpeg'
-    ? content[0] === 0xff && content[1] === 0xd8 && content[2] === 0xff
+    ? content[0] === 0xff  && content[1] === 0xd8  && content[2] === 0xff
     : mimeType === 'image/png'
       ? content.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
       : content.subarray(0, 4).toString('ascii') === 'RIFF'
-        && content.subarray(8, 12).toString('ascii') === 'WEBP';
+         && content.subarray(8, 12).toString('ascii') === 'WEBP';
   if (!validSignature) {
     throw historyError(400, 'AI_CHAT_INVALID_IMAGE', 'Nội dung ảnh không khớp với định dạng tệp.');
   }
@@ -312,7 +312,7 @@ async function saveConversationTurn(auth, {
     validateConversationId(generationOutputId);
   }
   if (typeof createConversation !== 'boolean'
-    || (createConversation && !generationRunId)) {
+    || (createConversation  && !generationRunId)) {
     throw historyError(400, 'AI_CHAT_INVALID_CONVERSATION', 'Chỉ có thể khởi tạo cuộc trò chuyện cùng một generation run.');
   }
   const client = await getPool().connect();
@@ -398,7 +398,7 @@ async function saveConversationTurn(auth, {
             || savedUser.image_mime_type !== imageAttachment.mimeType
             || savedUser.image_name !== imageAttachment.fileName
           : savedUser.image_content !== null)
-        || (generationRunId && (savedUser.generation_run_id !== generationRunId
+        || (generationRunId  && (savedUser.generation_run_id !== generationRunId
           || savedAssistant.generation_run_id !== generationRunId
           || savedAssistant.generation_output_id !== generationOutputId))) {
         throw historyError(409, 'AI_CHAT_IDEMPOTENCY_CONFLICT', 'The message IDs already belong to different conversation content.');

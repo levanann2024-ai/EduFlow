@@ -13,8 +13,8 @@ test('wraps bare LaTeX formulas in delimiters for KaTeX rendering', () => {
 
 test('renders incomplete LaTeX array rows as a Markdown table', () => {
   const source = String.raw`Mẫu số liệu như sau:
-\hline [0; 1) & [1; 2) & [2; 3) \\
-\hline 5 & 12 & 15 \\
+\hline [0; 1)  & [1; 2)  & [2; 3) \\
+\hline 5  & 12  & 15 \\
 \hline \end{array}$$ Nhóm chứa mốt là:`;
   const result = normalizeGeneratedQuestionText(source);
 

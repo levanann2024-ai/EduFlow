@@ -83,7 +83,7 @@ export function AIGradingEngine() {
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Bài làm của {selected.student}</p>
             <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-slate-800">{selected.answer}</pre>
           </div>
-          {imagePreview && <img src={imagePreview} alt={`Bài viết tay của ${selected.student}`} className="mt-4 max-h-72 w-full rounded-xl border border-slate-200 object-contain" />}
+          {imagePreview  && <img src={imagePreview} alt={`Bài viết tay của ${selected.student}`} className="mt-4 max-h-72 w-full rounded-xl border border-slate-200 object-contain" />}
           <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm font-medium text-slate-600 hover:border-violet-400 hover:bg-violet-50/50">
             <Upload className="h-4 w-4" />
             {imageName || 'Tải ảnh bài viết tay'}

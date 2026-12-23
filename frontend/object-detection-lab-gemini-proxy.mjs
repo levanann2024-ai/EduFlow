@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 export function parseGeminiApiKeyFromEnv(contents) {
   const parsed = dotenv.parse(contents);
   const key = parsed.GEMINI_API_KEY;
-  return typeof key === 'string' && key.trim() ? key.trim() : undefined;
+  return typeof key === 'string'  && key.trim() ? key.trim() : undefined;
 }
 
 function loadGeminiApiKeyFromEnvFile() {
@@ -66,7 +66,7 @@ function sendJson(response, status, body, origin) {
 
 async function readJpegBody(request, maxBytes) {
   const contentLength = Number(request.headers['content-length']);
-  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+  if (Number.isFinite(contentLength)  && contentLength > maxBytes) {
     throw new ProxyRequestError(413, 'IMAGE_TOO_LARGE', `JPEG exceeds the ${maxBytes}-byte limit.`);
   }
 
@@ -107,14 +107,14 @@ export function createGeminiLabProxyServer({
     const requestOrigin = typeof origin === 'string' ? origin : undefined;
     const path = new URL(request.url ?? '/', `http://${LAB_GEMINI_PROXY_HOST}`).pathname;
 
-    if (requestOrigin && requestOrigin !== LAB_GEMINI_PROXY_ORIGIN) {
+    if (requestOrigin  && requestOrigin !== LAB_GEMINI_PROXY_ORIGIN) {
       sendJson(response, 403, {
         error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Only the Object Detection Lab origin is allowed.' },
       });
       return;
     }
 
-    if (request.method === 'OPTIONS' && ['/classify-crop', '/validate-crop'].includes(path)) {
+    if (request.method === 'OPTIONS'  && ['/classify-crop', '/validate-crop'].includes(path)) {
       if (requestOrigin !== LAB_GEMINI_PROXY_ORIGIN) {
         sendJson(response, 403, {
           error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Only the Object Detection Lab origin is allowed.' },
@@ -132,7 +132,7 @@ export function createGeminiLabProxyServer({
       return;
     }
 
-    if (request.method === 'GET' && path === '/health') {
+    if (request.method === 'GET'  && path === '/health') {
       sendJson(response, 200, {
         status: 'ok',
         model: 'gemini-3.6-flash',
@@ -142,7 +142,7 @@ export function createGeminiLabProxyServer({
       return;
     }
 
-    if (request.method === 'POST' && path === '/validate-crop') {
+    if (request.method === 'POST'  && path === '/validate-crop') {
       if (requestOrigin !== LAB_GEMINI_PROXY_ORIGIN) {
         sendJson(response, 403, {
           error: { code: 'ORIGIN_NOT_ALLOWED', message: 'A request from the Object Detection Lab is required.' },
@@ -215,7 +215,7 @@ export function createGeminiLabProxyServer({
         : Number.isInteger(error?.status) ? error.status : 502;
       const code = error instanceof ProxyRequestError
         ? error.code
-        : typeof error?.code === 'string' && /^GEMINI_[A-Z_]+$/.test(error.code)
+        : typeof error?.code === 'string'  && /^GEMINI_[A-Z_]+$/.test(error.code)
           ? error.code
           : 'GEMINI_CLASSIFICATION_FAILED';
       const message = error instanceof ProxyRequestError
@@ -228,7 +228,7 @@ export function createGeminiLabProxyServer({
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1]  && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const server = createGeminiLabProxyServer();
   server.on('error', (error) => {
     process.stderr.write(`Object Detection Lab Gemini proxy failed to bind: ${error.code ?? 'server error'}\n`);

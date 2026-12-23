@@ -106,14 +106,14 @@ function StudentScoreChart({ points }: { points: ScorePoint[] }) {
           );
         })}
         <g clipPath={`url(#${chartViewport.clipId})`}>
-        {plottedPoints.length > 1 && (
+        {plottedPoints.length > 1  && (
           <polyline points={linePoints} fill="none" stroke="#6366f1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         )}
         {plottedPoints.map((point, index) => {
           const label = point.label.length > 14 ? `${point.label.slice(0, 12)}…` : point.label;
           const valueLabelY = point.y - 14 >= top + 8 ? point.y - 14 : point.y + 25;
           const recordedAt = point.recordedAt ? new Date(point.recordedAt) : null;
-          const dateLabel = recordedAt && !Number.isNaN(recordedAt.getTime())
+          const dateLabel = recordedAt  && !Number.isNaN(recordedAt.getTime())
             ? recordedAt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
             : label;
           return (
@@ -208,7 +208,7 @@ export function ClassAnalytics() {
     return homeroomSummary.subjects.map((item) => {
       const scores = homeroomSummary.students
         .map((student) => student.averages[item])
-        .filter((score): score is number => typeof score === 'number' && Number.isFinite(score));
+        .filter((score): score is number => typeof score === 'number'  && Number.isFinite(score));
       return {
         subject: item,
         classAverage: scores.length
@@ -223,7 +223,7 @@ export function ClassAnalytics() {
     if (scoreMode === 'assignment') {
       const assignmentPoints = recentAssignments
         .flatMap((assignment): ScorePoint[] => {
-          return typeof assignment.score === 'number' && Number.isFinite(assignment.score)
+          return typeof assignment.score === 'number'  && Number.isFinite(assignment.score)
             ? [{
               label: assignment.title,
               value: assignment.score,
@@ -293,7 +293,7 @@ export function ClassAnalytics() {
         if (!active) return;
         setSubjects(items);
         const homeroomSubject = selectedClass?.homeroom_subject;
-        setSubject(homeroomSubject && items.includes(homeroomSubject) ? homeroomSubject : items[0] ?? '');
+        setSubject(homeroomSubject  && items.includes(homeroomSubject) ? homeroomSubject : items[0] ?? '');
       })
       .catch((requestError: unknown) => {
         if (active) setError(requestError instanceof Error ? requestError.message : 'Không thể tải môn học được phân công.');
@@ -342,8 +342,8 @@ export function ClassAnalytics() {
         }
         const matchingRooms = rooms.filter((room) => (
           room.classIds.includes(selectedClass.id)
-          && room.examSnapshot.subject === subject
-          && semesterForExamStart(room.startsAt) === semester
+           && room.examSnapshot.subject === subject
+           && semesterForExamStart(room.startsAt) === semester
         ));
         return Promise.all(matchingRooms.map((room) => getTeacherExamRoomGrading(room.id)));
       })
@@ -415,7 +415,7 @@ export function ClassAnalytics() {
   }, [selectedClass, semester]);
 
   useEffect(() => {
-    if (students.length > 0 && !students.some((student) => student.id === selectedStudentId)) {
+    if (students.length > 0  && !students.some((student) => student.id === selectedStudentId)) {
       setSelectedStudentId(students[0].id);
     }
   }, [selectedStudentId, students]);
@@ -510,7 +510,7 @@ export function ClassAnalytics() {
         </div>
       </header>
 
-      {error && (
+      {error  && (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}
         </div>
@@ -547,13 +547,13 @@ export function ClassAnalytics() {
             ))}
           </div>
 
-          {selectedClass?.is_homeroom && (
+          {selectedClass?.is_homeroom  && (
             <section className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold text-indigo-950">Điểm trung bình các môn trong lớp chủ nhiệm</h2>
                 <span className="text-xs text-slate-500">{selectedClass.academic_year} - {semester}</span>
               </div>
-              {homeroomError && (
+              {homeroomError  && (
                 <div role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
                   {homeroomError}
                 </div>
@@ -583,12 +583,12 @@ export function ClassAnalytics() {
             </section>
           )}
 
-          {analysisError && (
+          {analysisError  && (
             <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{analysisError}
             </div>
           )}
-          {analysis && (
+          {analysis  && (
             <section className="space-y-4 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-blue-50 p-4 shadow-sm sm:p-5">
               <header className="flex items-start gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-200">
@@ -597,7 +597,7 @@ export function ClassAnalytics() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-extrabold text-slate-950">Góc nhìn AI về tiến độ lớp</h2>
-                    {analysis.scope.isHomeroom && (
+                    {analysis.scope.isHomeroom  && (
                       <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-800">Lớp chủ nhiệm - liên môn</span>
                     )}
                   </div>
@@ -618,9 +618,9 @@ export function ClassAnalytics() {
                 </article>
               </div>
 
-              {(analysis.analysis.strengths.length > 0 || analysis.analysis.focusAreas.length > 0) && (
+              {(analysis.analysis.strengths.length > 0 || analysis.analysis.focusAreas.length > 0)  && (
                 <div className="grid gap-3 md:grid-cols-2">
-                  {analysis.analysis.strengths.length > 0 && (
+                  {analysis.analysis.strengths.length > 0  && (
                     <article className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4">
                       <h3 className="flex items-center gap-2 font-bold text-emerald-900"><BookOpenCheck className="h-4 w-4" /> Điểm lớp đang làm tốt</h3>
                       <ul className="mt-2 space-y-2 text-sm leading-5 text-emerald-950">
@@ -628,7 +628,7 @@ export function ClassAnalytics() {
                       </ul>
                     </article>
                   )}
-                  {analysis.analysis.focusAreas.length > 0 && (
+                  {analysis.analysis.focusAreas.length > 0  && (
                     <article className="rounded-xl border border-amber-200 bg-amber-50/80 p-4">
                       <h3 className="flex items-center gap-2 font-bold text-amber-950"><TriangleAlert className="h-4 w-4" /> Cần quan tâm</h3>
                       <ul className="mt-2 space-y-2 text-sm leading-5 text-amber-950">
@@ -639,7 +639,7 @@ export function ClassAnalytics() {
                 </div>
               )}
 
-              {analysis.analysis.studentInsights.length > 0 && (
+              {analysis.analysis.studentInsights.length > 0  && (
                 <section className="rounded-xl border border-slate-200 bg-white/90 p-4">
                   <h3 className="flex items-center gap-2 font-bold text-slate-900"><Users className="h-4 w-4 text-indigo-600" /> Học sinh cần lưu ý</h3>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -659,7 +659,7 @@ export function ClassAnalytics() {
                 </section>
               )}
 
-              {analysis.analysis.recommendations.length > 0 && (
+              {analysis.analysis.recommendations.length > 0  && (
                 <section>
                   <h3 className="flex items-center gap-2 font-bold text-slate-900"><Lightbulb className="h-4 w-4 text-amber-500" /> Gợi ý bước tiếp theo</h3>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -716,13 +716,13 @@ export function ClassAnalytics() {
                       </button>
                     </div>
                   </div>
-                  {scoreMode === 'assignment' && (loadingAssignments || loadingExamResults) ? (
+                  {scoreMode === 'assignment'  && (loadingAssignments || loadingExamResults) ? (
                     <p role="status" className="flex min-h-72 items-center justify-center gap-2 text-sm text-slate-500">
                       <LoaderCircle className="h-4 w-4 animate-spin" /> Đang tải điểm bài tập và bài thi...
                     </p>
-                  ) : scoreMode === 'assignment' && assignmentError ? (
+                  ) : scoreMode === 'assignment'  && assignmentError ? (
                     <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{assignmentError}</p>
-                  ) : selectedClass?.is_homeroom && scoreMode === 'subject' && loadingHomeroomSummary ? (
+                  ) : selectedClass?.is_homeroom  && scoreMode === 'subject'  && loadingHomeroomSummary ? (
                     <p role="status" className="flex min-h-72 items-center justify-center gap-2 text-sm text-slate-500">
                       <LoaderCircle className="h-4 w-4 animate-spin" /> Đang tải điểm các môn...
                     </p>
@@ -735,10 +735,10 @@ export function ClassAnalytics() {
                         : 'Chưa có lịch sử điểm TBM của học sinh trong học kỳ này.'}
                     </p>
                   )}
-                  {scoreMode === 'assignment' && !loadingAssignments && !assignmentError && (
+                  {scoreMode === 'assignment'  && !loadingAssignments  && !assignmentError  && (
                     <p className="mt-2 text-xs text-slate-500">Bài tập đã chấm và bài thi đã công bố điểm được hiển thị theo thang điểm 10.</p>
                   )}
-                  {scoreMode === 'assignment' && examResultsError && (
+                  {scoreMode === 'assignment'  && examResultsError  && (
                     <p role="alert" className="mt-2 text-xs text-rose-700">Không thể tải điểm bài thi: {examResultsError}</p>
                   )}
                 </div>

@@ -45,7 +45,7 @@ function Sources({
     <ul className="mt-2 space-y-2">
       {sources.map((source, index) => {
         const hiddenResource = source.sourceKind === 'library_resource'
-          && (!source.resource || source.currentRights?.status === 'unavailable');
+           && (!source.resource || source.currentRights?.status === 'unavailable');
         const sourceUrl = safeProvenanceSourceUrl(source.sourceUrl);
         const resource = source.resource;
         const resourceTitle = typeof resource?.title === 'string' ? resource.title : null;
@@ -87,14 +87,14 @@ function Sources({
                   Loại nguồn: {provenanceSourceKindLabel(source.sourceKind)}
                   {resourceSourceType ? ` · ${resourceSourceType}` : ''}
                 </p>
-                {source.citation && (
+                {source.citation  && (
                   <p className="mt-1 text-slate-600">Nội dung được tham chiếu: {source.citation}</p>
                 )}
-                {(source.author || resourceAuthor) && <p className="mt-1 text-slate-600">Tác giả: {source.author ?? resourceAuthor}</p>}
-                {showLicense && (source.licenseType || resourceLicense) && (
+                {(source.author || resourceAuthor)  && <p className="mt-1 text-slate-600">Tác giả: {source.author ?? resourceAuthor}</p>}
+                {showLicense  && (source.licenseType || resourceLicense)  && (
                   <p className="mt-1 text-slate-600">Giấy phép khai báo: {source.licenseType ?? resourceLicense}</p>
                 )}
-                {(sourceUrl || resourceUrl) && (
+                {(sourceUrl || resourceUrl)  && (
                   <a
                     href={sourceUrl ?? safeProvenanceSourceUrl(resourceUrl) ?? undefined}
                     target="_blank"
@@ -124,7 +124,7 @@ function assessmentSources(
         ? source.resource.sourceUrl
         : null;
       const sourceUrl = safeProvenanceSourceUrl(source.sourceUrl ?? resourceSourceUrl);
-      const key = source.sourceKind === 'google_search_grounding' && sourceUrl
+      const key = source.sourceKind === 'google_search_grounding'  && sourceUrl
         ? `grounding:${provenanceSourceHost(sourceUrl) ?? sourceUrl}`
         : sourceUrl ?? source.sourceClaimId
         ?? `${source.sourceKind}:${source.resource?.id ?? source.title ?? ''}`;
@@ -168,7 +168,7 @@ function questionRevisionLabel(
         ? 'Giáo viên soạn ban đầu'
         : 'Giáo viên chỉnh sửa';
   }
-  if (version.changeKind === 'copied' && hasGeneration) return 'AI tạo nội dung ban đầu';
+  if (version.changeKind === 'copied'  && hasGeneration) return 'AI tạo nội dung ban đầu';
   return provenanceChangeKindLabel(version.changeKind);
 }
 
@@ -183,21 +183,21 @@ function QuestionVersionContent({ content }: { content: Record<string, unknown> 
       : '';
   return (
     <div className="mt-2 space-y-1 text-sm text-slate-700">
-      {typeof content.question === 'string' && <MathText compact text={content.question} />}
-      {options.length > 0 && (
+      {typeof content.question === 'string'  && <MathText compact text={content.question} />}
+      {options.length > 0  && (
         <ol className="list-inside list-[upper-alpha] space-y-0.5">
           {options.map((option, index) => (
             <li key={`${index}-${option}`}><MathText compact text={option} /></li>
           ))}
         </ol>
       )}
-      {answer && (
+      {answer  && (
         <div className="flex flex-wrap items-baseline gap-1">
           <span className="font-medium">Đáp án:</span>
           <MathText compact text={answer} />
         </div>
       )}
-      {typeof content.explanation === 'string' && content.explanation && (
+      {typeof content.explanation === 'string'  && content.explanation  && (
         <div>
           <span className="font-medium">Giải thích:</span>
           <MathText compact text={content.explanation} />
@@ -364,7 +364,7 @@ export function ProvenancePanel({
 
   const openPanel = () => {
     setOpen(true);
-    if (!loaded && !loading) void loadInitial();
+    if (!loaded  && !loading) void loadInitial();
   };
   const closePanel = () => {
     setOpen(false);
@@ -383,7 +383,7 @@ export function ProvenancePanel({
   const firstDraftRevision = draftTimelineRevisions.find((revision) => revision.revisionNo === 1);
   const draftOrigin = provenanceOriginLabel(draftHasAiOrigin, firstDraftRevision?.changeKind);
   const draftTimeline = [
-    ...(draftGeneration && !draftTimelineRevisions.some((revision) => revision.changeKind === 'ai_generated')
+    ...(draftGeneration  && !draftTimelineRevisions.some((revision) => revision.changeKind === 'ai_generated')
       ? [{
         key: 'ai-origin',
         label: 'AI tạo nội dung ban đầu',
@@ -417,7 +417,7 @@ export function ProvenancePanel({
   ));
   const assessmentHasManualQuestions = assessmentQuestions.some((question) => !question.generation);
   const assessmentHasEditedQuestions = assessmentQuestions.some((question) => (
-    question.generation && question.changeKind === 'user_edited'
+    question.generation  && question.changeKind === 'user_edited'
   ));
   const assessmentOrigin = assessmentHasGeneration
     ? [
@@ -446,9 +446,9 @@ export function ProvenancePanel({
         onClick={openPanel}
         className="w-full cursor-pointer px-4 py-3 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
       >
-        Nguồn gốc &amp; lịch sử
+        Nguồn gốc & lịch sử
       </button>
-      {open && createPortal(
+      {open  && createPortal(
         <div className="fixed inset-0 z-[120] bg-slate-950/50">
           <section
             role="dialog"
@@ -458,10 +458,10 @@ export function ProvenancePanel({
           >
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
               <h2 id={dialogTitleId} className="text-base font-semibold text-slate-900">
-                Nguồn gốc &amp; lịch sử
+                Nguồn gốc & lịch sử
               </h2>
               <div className="flex items-center gap-2">
-                {loaded && !loading && (
+                {loaded  && !loading  && (
                   <button
                     type="button"
                     onClick={() => void loadInitial()}
@@ -481,16 +481,16 @@ export function ProvenancePanel({
               </div>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
-        {loading && <p role="status" className="text-sm text-slate-500">Đang tải nguồn gốc và lịch sử...</p>}
-        {error && (
+        {loading  && <p role="status" className="text-sm text-slate-500">Đang tải nguồn gốc và lịch sử...</p>}
+        {error  && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
             <span>{error}</span>
             <button type="button" onClick={() => { setLoaded(false); void loadInitial(); }} className="font-semibold underline">Thử lại</button>
           </div>
         )}
-        {draft && (
+        {draft  && (
           <section aria-label="Nguồn gốc và lịch sử bài giảng" className="space-y-4">
-            {draft.rights.reviewRequired && (
+            {draft.rights.reviewRequired  && (
               <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 Cần giáo viên xem xét lại thông tin quyền sử dụng nguồn.
               </p>
@@ -498,7 +498,7 @@ export function ProvenancePanel({
             <section className="rounded-lg border border-slate-200 p-3">
               <h3 className="text-sm font-semibold text-slate-800">Nguồn tạo</h3>
               <p className="mt-1 text-sm text-slate-700">{draftOrigin}</p>
-              {draftHasAiOrigin && (
+              {draftHasAiOrigin  && (
                 <p className="mt-1 text-xs text-slate-500">
                   Generation AI được liên kết với nội dung này; liên kết đó không xác minh quyền tác giả.
                 </p>
@@ -526,7 +526,7 @@ export function ProvenancePanel({
                   ))}
                 </ol>
               )}
-              {draftHistory?.nextBeforeRevisionNo !== null && draftHistory?.nextBeforeRevisionNo !== undefined && (
+              {draftHistory?.nextBeforeRevisionNo !== null  && draftHistory?.nextBeforeRevisionNo !== undefined  && (
                 <button type="button" disabled={pageLoading} onClick={() => void loadMoreDraftRevisions()} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                   {pageLoading ? 'Đang tải...' : 'Tải các lần lưu cũ hơn'}
                 </button>
@@ -549,7 +549,7 @@ export function ProvenancePanel({
                         </p>
                         <p className="mt-1 text-xs text-slate-500">{formatProvenanceDate(version.createdAt)}</p>
                       </div>
-                      {onRestoreDraft && (
+                      {onRestoreDraft  && (
                         <button
                           type="button"
                           disabled={restoringDraftRevisionId !== null}
@@ -588,7 +588,7 @@ export function ProvenancePanel({
                 showLicense={false}
               />
               {draft.sources.length === 0
-                && draft.generation?.sourceStatus === 'no_grounded_sources' && (
+                 && draft.generation?.sourceStatus === 'no_grounded_sources'  && (
                   <p className="mt-1 text-sm text-slate-500">
                     Google Search grounding không trả về trang web cụ thể để trích dẫn.
                   </p>
@@ -596,9 +596,9 @@ export function ProvenancePanel({
             </section>
           </section>
         )}
-        {assessment && (
+        {assessment  && (
           <section aria-label="Nguồn gốc bài kiểm tra" className="space-y-3">
-            {assessment.artifact.rights.reviewRequired && (
+            {assessment.artifact.rights.reviewRequired  && (
               <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 Cần giáo viên xem xét lại thông tin quyền sử dụng nguồn.
               </p>
@@ -620,7 +620,7 @@ export function ProvenancePanel({
                         </p>
                         <p className="mt-1 text-xs text-slate-500">{formatProvenanceDate(version.createdAt)}</p>
                       </div>
-                      {onRestoreAssessment && (
+                      {onRestoreAssessment  && (
                         <button
                           type="button"
                           disabled={restoringAssessmentVersionId !== null}
@@ -679,7 +679,7 @@ export function ProvenancePanel({
                       <p className="mt-1 text-sm text-slate-700">
                         {questionOriginLabel(question)}
                       </p>
-                      {question.pendingReady && (
+                      {question.pendingReady  && (
                         <p className="mt-1 text-xs text-amber-700">
                           Có thay đổi chưa ghi thành phiên bản sẵn sàng; chỉ lưu lịch sử khi giáo viên xác nhận sẵn sàng sử dụng.
                         </p>
@@ -715,7 +715,7 @@ export function ProvenancePanel({
                     </li>
                   ))}
                 </ol>}
-              {assessment.membership.nextAfterPosition !== null && (
+              {assessment.membership.nextAfterPosition !== null  && (
                 <button type="button" disabled={pageLoading} onClick={() => void loadMoreQuestions()} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                   {pageLoading ? 'Đang tải...' : 'Tải câu hỏi tiếp theo'}
                 </button>
@@ -723,7 +723,7 @@ export function ProvenancePanel({
             </div>
           </section>
         )}
-        {loaded && !loading && !draft && !assessment && !error && (
+        {loaded  && !loading  && !draft  && !assessment  && !error  && (
           <p className="text-sm text-slate-500">Chưa có thông tin nguồn gốc để hiển thị.</p>
         )}
             </div>

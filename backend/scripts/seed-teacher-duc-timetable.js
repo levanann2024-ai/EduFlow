@@ -78,7 +78,7 @@ async function seedTeacherTimetable(client) {
     );
     const schools = schoolResult.rows.filter((school) => {
       const name = normalizeText(school.name);
-      return name.includes('tranphu') && name.includes('hoankiem');
+      return name.includes('tranphu')  && name.includes('hoankiem');
     });
     if (schools.length !== 1) {
       throw new Error(`Expected exactly one active Trần Phú Hoàn Kiếm school; found ${schools.length}.`);

@@ -7,7 +7,7 @@ function questionType(question) {
 }
 
 function questionId(question, index) {
-  return typeof question.id === 'string' && question.id ? question.id : `question-${index + 1}`;
+  return typeof question.id === 'string'  && question.id ? question.id : `question-${index + 1}`;
 }
 
 function normalizeAnswer(value) {
@@ -46,7 +46,7 @@ function answersMatch(studentAnswer, acceptedAnswers) {
   if (studentNumber === null) return false;
   return accepted.some((answer) => {
     const expectedNumber = numericAnswer(answer);
-    return expectedNumber !== null && Math.abs(studentNumber - expectedNumber) < 1e-9;
+    return expectedNumber !== null  && Math.abs(studentNumber - expectedNumber) < 1e-9;
   });
 }
 
@@ -67,7 +67,7 @@ function automaticQuestionScore(question, index, answers) {
       || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= question.options.length) {
       throw new Error(`Câu trắc nghiệm ${index + 1} thiếu đáp án đúng hợp lệ.`);
     }
-    return { questionId: key, score: answer !== '' && Number(answer) === correctIndex ? question.points : 0 };
+    return { questionId: key, score: answer !== ''  && Number(answer) === correctIndex ? question.points : 0 };
   }
   if (type === 'true-false') {
     if (!Array.isArray(question.options) || question.options.length !== 4
@@ -79,7 +79,7 @@ function automaticQuestionScore(question, index, answers) {
     if (answer) {
       try {
         const parsed = JSON.parse(answer);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) submittedAnswers = parsed;
+        if (parsed  && typeof parsed === 'object'  && !Array.isArray(parsed)) submittedAnswers = parsed;
       } catch {
         submittedAnswers = {};
       }
@@ -95,7 +95,7 @@ function automaticQuestionScore(question, index, answers) {
   }
   return {
     questionId: key,
-    score: answer && answersMatch(answer, question.correctAnswer) ? question.points : 0,
+    score: answer  && answersMatch(answer, question.correctAnswer) ? question.points : 0,
   };
 }
 

@@ -26,7 +26,7 @@ export function Analytics({ role }: AnalyticsProps) {
           </div>
           <div className="card p-4 bg-white">
             <p className="text-2xl font-bold text-slate-900 tabular-nums">358</p>
-            <p className="text-sm text-slate-500 mt-0.5">Tài liệu & Giáo án</p>
+            <p className="text-sm text-slate-500 mt-0.5">Tài liệu  & Giáo án</p>
           </div>
           <div className="card p-4 bg-white">
             <p className="text-2xl font-bold text-slate-900 tabular-nums">18,450</p>
@@ -34,7 +34,7 @@ export function Analytics({ role }: AnalyticsProps) {
           </div>
         </div>
 
-        {/* Biểu đồ & Tình trạng hệ thống */}
+        {/* Biểu đồ  & Tình trạng hệ thống */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="card p-5 bg-white lg:col-span-2">
             <h3 className="font-semibold text-slate-900 text-sm mb-3">Mức độ sử dụng tính năng AI toàn hệ thống</h3>
@@ -50,7 +50,7 @@ export function Analytics({ role }: AnalyticsProps) {
               </div>
               <div>
                 <div className="flex justify-between text-sm text-slate-600 mb-1">
-                  <span>Soạn giáo án & Slide tự động</span>
+                  <span>Soạn giáo án  & Slide tự động</span>
                   <span className="font-semibold">22% (4,050 lượt)</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">

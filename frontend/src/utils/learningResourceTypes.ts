@@ -27,7 +27,7 @@ export type LearningResourceType = typeof learningResourceTypes[number]['value']
 
 export function isLearningResourceType(value: unknown): value is LearningResourceType {
   return typeof value === 'string'
-    && learningResourceTypes.some((item) => item.value === value);
+     && learningResourceTypes.some((item) => item.value === value);
 }
 
 export function getLearningResourceType(type: string) {

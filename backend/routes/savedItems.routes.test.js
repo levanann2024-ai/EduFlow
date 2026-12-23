@@ -22,7 +22,7 @@ function dbQuery(map, sql, values = []) {
   commands.push(sql);
   if (sql.includes('FROM auth_sessions')) {
     const user = users[values[1]];
-    return { rows: user && values[0] === `session-${values[1]}` ? [{
+    return { rows: user  && values[0] === `session-${values[1]}` ? [{
       ...user, id: values[1], admin_scope: 'system', must_change_password: false,
       profile_completed_at: new Date(),
     }] : [] };
@@ -30,13 +30,13 @@ function dbQuery(map, sql, values = []) {
   if (sql.includes('INSERT INTO saved_items')) {
     if (values[2] === failInsert) throw new Error('injected database failure');
     const k = key(values[0], values[1], values[2]);
-    if (sql.includes('DO NOTHING') && map.has(k)) return { rows: [], rowCount: 0 };
+    if (sql.includes('DO NOTHING')  && map.has(k)) return { rows: [], rowCount: 0 };
     const payload = JSON.parse(values[4]);
     map.set(k, { user: values[0], type: values[1], id: values[2], payload });
     return { rows: [{ payload }], rowCount: 1 };
   }
   if (sql.includes('SELECT payload FROM saved_items')) {
-    const rows = [...map.values()].filter((row) => row.user === values[0] && values[1].includes(row.type))
+    const rows = [...map.values()].filter((row) => row.user === values[0]  && values[1].includes(row.type))
       .sort((a, b) => Date.parse(b.payload.savedAt) - Date.parse(a.payload.savedAt)
         || a.type.localeCompare(b.type) || a.id.localeCompare(b.id));
     return { rows: rows.map(({ payload }) => ({ payload })) };

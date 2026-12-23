@@ -42,7 +42,7 @@ async function findTarget(client) {
   );
   const matchingSchools = activeSchools.rows.filter(({ name }) => {
     const normalizedName = normalizeSchoolName(name);
-    return normalizedName.includes('tranphu') && normalizedName.includes('hoankiem');
+    return normalizedName.includes('tranphu')  && normalizedName.includes('hoankiem');
   });
   if (matchingSchools.length !== 1) {
     throw new Error(`Expected exactly one active school matching ${SCHOOL_NAME_PATTERN}; found ${matchingSchools.length}.`);
@@ -134,7 +134,7 @@ async function ensureTeacher(client, teacher, schoolId) {
       FOR UPDATE`,
     [user.id],
   );
-  if (profileResult.rowCount && profileResult.rows[0].school_id !== schoolId) {
+  if (profileResult.rowCount  && profileResult.rows[0].school_id !== schoolId) {
     throw new Error(`Placeholder teacher ${teacher.name} already has a profile in another school.`);
   }
   if (!profileResult.rowCount) {
@@ -262,7 +262,7 @@ async function seedClassTeachers(client) {
       [classroom.id, school.id, chemistryCatalogSubject.id],
     );
     if (chemistryAssignment.rowCount
-      && chemistryAssignment.rows[0].teacher_user_id !== homeroom.teacher_user_id) {
+       && chemistryAssignment.rows[0].teacher_user_id !== homeroom.teacher_user_id) {
       throw new Error(`Subject ${chemistrySubject} is already assigned to a different teacher.`);
     }
     if (!chemistryAssignment.rowCount) {

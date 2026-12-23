@@ -231,7 +231,7 @@ export function StudentProfile({
       const recentActivities = [...assignmentItems, ...recentRoomItems, ...gradingItems]
         .sort((first, second) => Date.parse(second.date ?? '') - Date.parse(first.date ?? ''))
         .filter((item, index, items) => items.findIndex((candidate) => (
-          candidate.title === item.title && candidate.icon === item.icon
+          candidate.title === item.title  && candidate.icon === item.icon
         )) === index)
         .slice(0, 1);
       setTeacherActivities(recentActivities);
@@ -291,7 +291,7 @@ export function StudentProfile({
   return (
     <main className={`mx-auto space-y-5 pb-8 ${isTeacher ? 'max-w-6xl' : 'max-w-5xl'}`}>
 
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+      {error  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       <AccountProfileSection
         user={user}
@@ -361,7 +361,7 @@ export function StudentProfile({
                   </div>
                 ) : <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-2.5 text-sm text-slate-500">{activityLoading ? 'Đang tải môn học...' : 'Chưa có dữ liệu môn học.'}</p>}
               </div>
-              {teacherSchools.length > 0 && (
+              {teacherSchools.length > 0  && (
                 <div className="rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-blue-200">
                   <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
                     <Building2 className="h-4 w-4 text-emerald-600" />Trường
@@ -377,7 +377,7 @@ export function StudentProfile({
           </section>
         </>
       ) : (
-        user.isDemo && (
+        user.isDemo  && (
           <section aria-label={t(language, 'studentProfile.parentCode')} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-4 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -394,7 +394,7 @@ export function StudentProfile({
       )}
 
       <div className={isTeacher ? '' : 'grid gap-5 lg:grid-cols-[1.05fr_0.95fr]'}>
-      {!isTeacher && <section data-guide-target="shared-profile-activity" aria-labelledby="learning-journey-title" className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-5 shadow-sm sm:p-6">
+      {!isTeacher  && <section data-guide-target="shared-profile-activity" aria-labelledby="learning-journey-title" className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><Activity className="h-5 w-5" /></span>
@@ -450,14 +450,14 @@ export function StudentProfile({
           </p>
         )}
       </section>}
-      {!isTeacher && <section aria-labelledby="recent-activity-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      {!isTeacher  && <section aria-labelledby="recent-activity-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Activity className="h-5 w-5" /></span>
           <div>
             <h2 id="recent-activity-title" className="text-lg font-bold text-slate-900">{isTeacher ? 'Công việc giảng dạy' : t(language, 'studentProfile.recentActivity')}</h2>
           </div>
         </div>
-        {activityError && <p role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{activityError}</p>}
+        {activityError  && <p role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{activityError}</p>}
         {activityLoading ? (
           <p role="status" className="py-6 text-center text-sm text-slate-500">{t(language, 'studentProfile.loadingActivity')}</p>
         ) : isTeacher ? (

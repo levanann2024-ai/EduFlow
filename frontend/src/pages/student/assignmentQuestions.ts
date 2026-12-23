@@ -19,7 +19,7 @@ export function isAnswerAlreadyNormalized(answer: string): boolean {
   const formattedMath = answer.match(formattedMathPattern);
   const remainingText = answer.replace(formattedMathPattern, ' ');
   if (formattedMath?.length) return !rawMathNotationPattern.test(remainingText);
-  return unicodeMathNotationPattern.test(remainingText) && !rawMathNotationPattern.test(remainingText);
+  return unicodeMathNotationPattern.test(remainingText)  && !rawMathNotationPattern.test(remainingText);
 }
 
 export function getAnswersToNormalize(
@@ -27,7 +27,7 @@ export function getAnswersToNormalize(
   alreadyNormalizedIndexes: ReadonlySet<number>,
 ): Array<{ index: number; answer: string }> {
   return answers.flatMap((answer, index) => (
-    answer.trim() && !alreadyNormalizedIndexes.has(index) && !isAnswerAlreadyNormalized(answer)
+    answer.trim()  && !alreadyNormalizedIndexes.has(index)  && !isAnswerAlreadyNormalized(answer)
       ? [{ index, answer }]
       : []
   ));

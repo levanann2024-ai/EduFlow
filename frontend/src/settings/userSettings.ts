@@ -33,7 +33,7 @@ const STUDY_PREFERENCES_KEY = 'eduflow.student.preferences';
 const TEACHER_PREFERENCES_KEY = 'eduflow.teacher.preferences';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  return value !== null  && typeof value === 'object'  && !Array.isArray(value);
 }
 
 function validBackground(value: unknown): value is BackgroundPreset {
@@ -42,10 +42,10 @@ function validBackground(value: unknown): value is BackgroundPreset {
 
 function validFontScalePercent(value: unknown): value is number {
   return typeof value === 'number'
-    && Number.isInteger(value)
-    && value >= MIN_FONT_SCALE_PERCENT
-    && value <= MAX_FONT_SCALE_PERCENT
-    && (value - MIN_FONT_SCALE_PERCENT) % FONT_SCALE_STEP_PERCENT === 0;
+     && Number.isInteger(value)
+     && value >= MIN_FONT_SCALE_PERCENT
+     && value <= MAX_FONT_SCALE_PERCENT
+     && (value - MIN_FONT_SCALE_PERCENT) % FONT_SCALE_STEP_PERCENT === 0;
 }
 
 function validExplanationStyle(value: unknown): value is ExplanationStyle {
@@ -80,14 +80,14 @@ export function readUserSettings(userId: string, role: Role): { settings: UserSe
       throw new Error('Ảnh đại diện hoặc địa chỉ nền đã lưu vượt quá giới hạn.');
     }
 
-    if (settings.avatar && !isSafeImageUrl(settings.avatar)) {
+    if (settings.avatar  && !isSafeImageUrl(settings.avatar)) {
       throw new Error('Ảnh đại diện đã lưu không đúng định dạng.');
     }
-    if (settings.backgroundUrl && !isSafeImageUrl(settings.backgroundUrl)) {
+    if (settings.backgroundUrl  && !isSafeImageUrl(settings.backgroundUrl)) {
       throw new Error('Địa chỉ ảnh nền đã lưu không hợp lệ.');
     }
 
-    if (!hasUserSettings && (role === 'student' || role === 'lecturer')) {
+    if (!hasUserSettings  && (role === 'student' || role === 'lecturer')) {
       const legacy = localStorage.getItem(role === 'student' ? STUDY_PREFERENCES_KEY : TEACHER_PREFERENCES_KEY);
       if (legacy) {
         const parsed: unknown = JSON.parse(legacy);
@@ -156,7 +156,7 @@ export function isSafeImageUrl(value: string) {
   }
   try {
     const url = new URL(value);
-    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password;
+    return (url.protocol === 'https:' || url.protocol === 'http:')  && !url.username  && !url.password;
   } catch {
     return false;
   }
@@ -211,7 +211,7 @@ export const backgroundPresets: Array<{
 ];
 
 export function backgroundStyle(settings: UserSettings): CSSProperties {
-  if (settings.background === 'custom' && settings.backgroundUrl && isSafeImageUrl(settings.backgroundUrl)) {
+  if (settings.background === 'custom'  && settings.backgroundUrl  && isSafeImageUrl(settings.backgroundUrl)) {
     return {
       backgroundImage: `linear-gradient(rgba(248,250,252,.90), rgba(248,250,252,.90)), url("${settings.backgroundUrl.replace(/["\\\n\r]/g, '')}")`,
       backgroundAttachment: 'fixed',

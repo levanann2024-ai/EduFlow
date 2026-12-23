@@ -68,10 +68,10 @@ function normalizeLearningResourceRights(input = {}) {
   }
 
   if (rights.ai_processing_allowed
-    && (rights.copyright_status !== 'teacher_declared'
+     && (rights.copyright_status !== 'teacher_declared'
       || !AI_ELIGIBLE_SOURCE_TYPES.has(rights.source_type)
       || (rights.source_type !== 'self_authored'
-        && (!rights.license_type.trim() || (!rights.source_url.trim() && !rights.rights_notes.trim()))))) {
+         && (!rights.license_type.trim() || (!rights.source_url.trim()  && !rights.rights_notes.trim()))))) {
     throw rightsError('Chỉ bật xử lý AI khi đã khai báo căn cứ quyền sử dụng phù hợp.');
   }
 

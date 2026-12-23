@@ -11,7 +11,7 @@ export async function withIsolatedMediaPipeGlobals<T>(
       originalDescriptors.set(name, descriptor);
 
       if (!descriptor) continue;
-      if (!descriptor.configurable && (!('value' in descriptor) || !descriptor.writable)) {
+      if (!descriptor.configurable  && (!('value' in descriptor) || !descriptor.writable)) {
         throw new Error(`Cannot isolate the existing MediaPipe global "${name}".`);
       }
 
@@ -37,7 +37,7 @@ export async function withIsolatedMediaPipeGlobals<T>(
       const current = Object.getOwnPropertyDescriptor(globalThis, name);
       if (current?.configurable) {
         Reflect.deleteProperty(globalThis, name);
-      } else if (current && 'value' in current && current.writable) {
+      } else if (current  && 'value' in current  && current.writable) {
         Reflect.set(globalThis, name, undefined);
       }
     }

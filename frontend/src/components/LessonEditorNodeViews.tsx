@@ -169,8 +169,8 @@ export function LessonImageView({ node, editor, selected, updateAttributes }: No
           style={{ width: width ? '100%' : 'auto' }}
         />
       )}
-      {caption && !editor.isEditable && <figcaption>{caption}</figcaption>}
-      {editor.isEditable && (
+      {caption  && !editor.isEditable  && <figcaption>{caption}</figcaption>}
+      {editor.isEditable  && (
         <>
           <input
             className="lesson-image-caption"
@@ -186,7 +186,7 @@ export function LessonImageView({ node, editor, selected, updateAttributes }: No
             placeholder="Thêm chú thích ảnh..."
             aria-label="Chú thích ảnh"
           />
-          {selected && (
+          {selected  && (
             <button
               type="button"
               className="lesson-image-resize-handle"

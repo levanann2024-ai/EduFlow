@@ -25,8 +25,8 @@ export class SpeechActivityTracker {
     if (!Number.isFinite(timestamp)) throw new Error('Speech activity timestamp must be finite.');
 
     const completed = this.startedAt !== null
-      && this.lastVoiceAt !== null
-      && timestamp - this.lastVoiceAt > this.silenceGapMs
+       && this.lastVoiceAt !== null
+       && timestamp - this.lastVoiceAt > this.silenceGapMs
       ? this.finish()
       : null;
 

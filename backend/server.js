@@ -28,14 +28,14 @@ if (!Number.isInteger(trustedProxyHops) || trustedProxyHops < 0) {
 }
 app.set('trust proxy', trustedProxyHops);
 
-if (process.env.NODE_ENV === 'production' && process.env.EDUFLOW_DEMO_MODE === 'true') {
+if (process.env.NODE_ENV === 'production'  && process.env.EDUFLOW_DEMO_MODE === 'true') {
   throw new Error('EDUFLOW_DEMO_MODE cannot be enabled in production.');
 }
 
 app.use((req, res, next) => {
   const allowedOrigins = getAllowedOrigins();
   const origin = req.get('origin');
-  if (origin && allowedOrigins.includes(origin)) {
+  if (origin  && allowedOrigins.includes(origin)) {
     res.header('Access-Control-Allow-Origin', origin);
     res.header('Vary', 'Origin');
     res.header('Access-Control-Allow-Credentials', 'true');
@@ -48,7 +48,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use((error, req, res, next) => {
-  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+  if (error instanceof SyntaxError  && error.status === 400  && 'body' in error) {
     return res.status(400).json({
       success: false,
       message: 'Request body phải là JSON hợp lệ.',

@@ -52,7 +52,7 @@ function cookieOptions() {
     throw new Error('AUTH_COOKIE_SAME_SITE must be lax, strict, or none.');
   }
   const secure = process.env.NODE_ENV === 'production' || process.env.AUTH_COOKIE_SECURE === 'true';
-  if (sameSite === 'none' && !secure) {
+  if (sameSite === 'none'  && !secure) {
     throw new Error('AUTH_COOKIE_SECURE=true is required with SameSite=None.');
   }
   return {
@@ -184,7 +184,7 @@ router.post('/invitations/accept', requireTrustedOrigin, loginLimiter, asyncRout
 
 router.post('/invitations', requireTrustedOrigin, requireAuth, requireAccountReady, requireRole('admin'), asyncRoute(async (req, res) => {
   const { email, role, schoolId } = req.body ?? {};
-  if (role === 'admin' && !isPrimarySystemAdmin(req.auth)) {
+  if (role === 'admin'  && !isPrimarySystemAdmin(req.auth)) {
     return res.status(403).json({ success: false, message: 'Chỉ quản trị viên chính được quản lý tài khoản quản trị viên trường.' });
   }
   if (typeof email !== 'string' || email.length > 254) {

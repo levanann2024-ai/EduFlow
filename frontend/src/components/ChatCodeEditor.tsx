@@ -8,7 +8,7 @@ import { indentUnit } from '@codemirror/language';
 import { oneDark } from '@codemirror/theme-one-dark';
 
 const chatCodeTheme = EditorView.theme({
-  '&': {
+  ' &': {
     backgroundColor: '#2b2d31',
     color: '#dbdee1',
     fontSize: '14px',

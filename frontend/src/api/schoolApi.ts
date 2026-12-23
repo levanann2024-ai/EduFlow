@@ -303,7 +303,7 @@ function isHomeroomGradeSummary(
     const averages = student.averages;
     return subjects.every((subject) => (
       averages[subject] === null
-      || (typeof averages[subject] === 'number' && Number.isFinite(averages[subject]))
+      || (typeof averages[subject] === 'number'  && Number.isFinite(averages[subject]))
     ));
   });
 }
@@ -734,7 +734,7 @@ export class SchoolApiError extends Error {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === 'object'  && value !== null  && !Array.isArray(value);
 }
 
 function isNullableString(value: unknown): value is string | null {
@@ -743,139 +743,139 @@ function isNullableString(value: unknown): value is string | null {
 
 function isProvenanceGeneration(value: unknown): value is ProvenanceGeneration | null {
   return value === null || (isRecord(value)
-    && typeof value.runId === 'string'
-    && typeof value.attemptId === 'string'
-    && typeof value.attemptNo === 'number'
-    && typeof value.outputId === 'string'
-    && typeof value.outputKey === 'string'
-    && typeof value.endpoint === 'string'
-    && typeof value.runStatus === 'string'
-    && typeof value.attemptStatus === 'string'
-    && typeof value.manifestHash === 'string'
-    && (value.sourceStatus === undefined || value.sourceStatus === null
+     && typeof value.runId === 'string'
+     && typeof value.attemptId === 'string'
+     && typeof value.attemptNo === 'number'
+     && typeof value.outputId === 'string'
+     && typeof value.outputKey === 'string'
+     && typeof value.endpoint === 'string'
+     && typeof value.runStatus === 'string'
+     && typeof value.attemptStatus === 'string'
+     && typeof value.manifestHash === 'string'
+     && (value.sourceStatus === undefined || value.sourceStatus === null
       || value.sourceStatus === 'grounded'
       || value.sourceStatus === 'no_grounded_sources'
       || value.sourceStatus === 'not_requested')
-    && typeof value.revisionId === 'string'
-    && (value.generatedAt === undefined || typeof value.generatedAt === 'string'));
+     && typeof value.revisionId === 'string'
+     && (value.generatedAt === undefined || typeof value.generatedAt === 'string'));
 }
 
 function isProvenanceRelation(value: unknown): value is ProvenanceRelation {
   return isRecord(value)
-    && typeof value.type === 'string'
-    && typeof value.sourceRevisionId === 'string'
-    && typeof value.revisionNo === 'number'
-    && typeof value.changeKind === 'string'
-    && typeof value.provenanceStatus === 'string';
+     && typeof value.type === 'string'
+     && typeof value.sourceRevisionId === 'string'
+     && typeof value.revisionNo === 'number'
+     && typeof value.changeKind === 'string'
+     && typeof value.provenanceStatus === 'string';
 }
 
 function isProvenanceSource(value: unknown): value is ProvenanceSource {
-  return isRecord(value) && typeof value.sourceKind === 'string';
+  return isRecord(value)  && typeof value.sourceKind === 'string';
 }
 
 function isProvenanceRevision(value: unknown): value is ProvenanceRevision {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.revisionNo === 'number'
-    && typeof value.createdAt === 'string'
-    && isNullableString(value.createdBy)
-    && typeof value.changeKind === 'string'
-    && typeof value.provenanceStatus === 'string'
-    && isNullableString(value.contentHash)
-    && (value.metadata === undefined || isRecord(value.metadata))
-    && (value.contentSnapshot === undefined || isRecord(value.contentSnapshot))
-    && isNullableString(value.parentRevisionId)
-    && Array.isArray(value.relations) && value.relations.every(isProvenanceRelation)
-    && isProvenanceGeneration(value.generation)
-    && (value.sources === undefined || (Array.isArray(value.sources) && value.sources.every(isProvenanceSource)));
+     && typeof value.id === 'string'
+     && typeof value.revisionNo === 'number'
+     && typeof value.createdAt === 'string'
+     && isNullableString(value.createdBy)
+     && typeof value.changeKind === 'string'
+     && typeof value.provenanceStatus === 'string'
+     && isNullableString(value.contentHash)
+     && (value.metadata === undefined || isRecord(value.metadata))
+     && (value.contentSnapshot === undefined || isRecord(value.contentSnapshot))
+     && isNullableString(value.parentRevisionId)
+     && Array.isArray(value.relations)  && value.relations.every(isProvenanceRelation)
+     && isProvenanceGeneration(value.generation)
+     && (value.sources === undefined || (Array.isArray(value.sources)  && value.sources.every(isProvenanceSource)));
 }
 
 function isTeacherLessonDraftProvenance(value: unknown): value is TeacherLessonDraftProvenance {
   return isRecord(value)
-    && value.success === true
-    && isRecord(value.artifact)
-    && typeof value.artifact.status === 'string'
-    && typeof value.artifact.updatedAt === 'string'
-    && (value.currentRevision === null || isProvenanceRevision(value.currentRevision))
-    && isProvenanceGeneration(value.generation)
-    && Array.isArray(value.sources) && value.sources.every(isProvenanceSource)
-    && isRecord(value.rights) && typeof value.rights.reviewRequired === 'boolean';
+     && value.success === true
+     && isRecord(value.artifact)
+     && typeof value.artifact.status === 'string'
+     && typeof value.artifact.updatedAt === 'string'
+     && (value.currentRevision === null || isProvenanceRevision(value.currentRevision))
+     && isProvenanceGeneration(value.generation)
+     && Array.isArray(value.sources)  && value.sources.every(isProvenanceSource)
+     && isRecord(value.rights)  && typeof value.rights.reviewRequired === 'boolean';
 }
 
 function isTeacherLessonDraftRevisionHistory(value: unknown): value is TeacherLessonDraftRevisionHistory {
   return isRecord(value)
-    && value.success === true
-    && isNullableString(value.currentRevisionId)
-    && Array.isArray(value.revisions) && value.revisions.every(isProvenanceRevision)
-    && (typeof value.nextBeforeRevisionNo === 'number' || value.nextBeforeRevisionNo === null);
+     && value.success === true
+     && isNullableString(value.currentRevisionId)
+     && Array.isArray(value.revisions)  && value.revisions.every(isProvenanceRevision)
+     && (typeof value.nextBeforeRevisionNo === 'number' || value.nextBeforeRevisionNo === null);
 }
 
 function isTeacherAssessmentProvenance(value: unknown): value is TeacherAssessmentProvenance {
   return isRecord(value)
-    && value.success === true
-    && isRecord(value.artifact)
-    && typeof value.artifact.status === 'string'
-    && typeof value.artifact.updatedAt === 'string'
-    && isRecord(value.artifact.rights)
-    && typeof value.artifact.rights.reviewRequired === 'boolean'
-    && isRecord(value.assessment)
-    && typeof value.assessment.itemId === 'string'
-    && isNullableString(value.assessment.currentRevisionId)
-    && (typeof value.assessment.revisionNo === 'number' || value.assessment.revisionNo === null)
-    && isNullableString(value.assessment.changeKind)
-    && isNullableString(value.assessment.provenanceStatus)
-    && isNullableString(value.assessment.contentHash)
-    && isRecord(value.assessment.metadata)
-    && Array.isArray(value.assessment.relations) && value.assessment.relations.every(isProvenanceRelation)
-    && isProvenanceGeneration(value.assessment.generation)
-    && Array.isArray(value.assessment.sources) && value.assessment.sources.every(isProvenanceSource)
-    && (value.assessment.versions === undefined
-      || (Array.isArray(value.assessment.versions) && value.assessment.versions.every((version) => (
+     && value.success === true
+     && isRecord(value.artifact)
+     && typeof value.artifact.status === 'string'
+     && typeof value.artifact.updatedAt === 'string'
+     && isRecord(value.artifact.rights)
+     && typeof value.artifact.rights.reviewRequired === 'boolean'
+     && isRecord(value.assessment)
+     && typeof value.assessment.itemId === 'string'
+     && isNullableString(value.assessment.currentRevisionId)
+     && (typeof value.assessment.revisionNo === 'number' || value.assessment.revisionNo === null)
+     && isNullableString(value.assessment.changeKind)
+     && isNullableString(value.assessment.provenanceStatus)
+     && isNullableString(value.assessment.contentHash)
+     && isRecord(value.assessment.metadata)
+     && Array.isArray(value.assessment.relations)  && value.assessment.relations.every(isProvenanceRelation)
+     && isProvenanceGeneration(value.assessment.generation)
+     && Array.isArray(value.assessment.sources)  && value.assessment.sources.every(isProvenanceSource)
+     && (value.assessment.versions === undefined
+      || (Array.isArray(value.assessment.versions)  && value.assessment.versions.every((version) => (
         isRecord(version)
-        && typeof version.revisionId === 'string'
-        && typeof version.revisionNo === 'number'
-        && typeof version.title === 'string'
-        && isRecord(version.payload)
-        && Array.isArray(version.sections)
-        && typeof version.createdAt === 'string'
+         && typeof version.revisionId === 'string'
+         && typeof version.revisionNo === 'number'
+         && typeof version.title === 'string'
+         && isRecord(version.payload)
+         && Array.isArray(version.sections)
+         && typeof version.createdAt === 'string'
       ))))
-    && isRecord(value.assessment.rights)
-    && typeof value.assessment.rights.reviewRequired === 'boolean'
-    && isRecord(value.membership)
-    && typeof value.membership.total === 'number'
-    && Array.isArray(value.membership.questions)
-    && value.membership.questions.every((question) => isRecord(question)
-      && typeof question.position === 'number'
-      && typeof question.itemId === 'string'
-      && typeof question.revisionId === 'string'
-      && typeof question.revisionNo === 'number'
-      && typeof question.createdAt === 'string'
-      && typeof question.changeKind === 'string'
-      && typeof question.provenanceStatus === 'string'
-      && Array.isArray(question.relations) && question.relations.every(isProvenanceRelation)
-      && isProvenanceGeneration(question.generation)
-      && Array.isArray(question.sources) && question.sources.every(isProvenanceSource)
-      && Array.isArray(question.readyVersions) && question.readyVersions.every((version) => (
+     && isRecord(value.assessment.rights)
+     && typeof value.assessment.rights.reviewRequired === 'boolean'
+     && isRecord(value.membership)
+     && typeof value.membership.total === 'number'
+     && Array.isArray(value.membership.questions)
+     && value.membership.questions.every((question) => isRecord(question)
+       && typeof question.position === 'number'
+       && typeof question.itemId === 'string'
+       && typeof question.revisionId === 'string'
+       && typeof question.revisionNo === 'number'
+       && typeof question.createdAt === 'string'
+       && typeof question.changeKind === 'string'
+       && typeof question.provenanceStatus === 'string'
+       && Array.isArray(question.relations)  && question.relations.every(isProvenanceRelation)
+       && isProvenanceGeneration(question.generation)
+       && Array.isArray(question.sources)  && question.sources.every(isProvenanceSource)
+       && Array.isArray(question.readyVersions)  && question.readyVersions.every((version) => (
         isRecord(version)
-        && typeof version.revisionId === 'string'
-        && (typeof version.readyVersionNo === 'number' || version.readyVersionNo === null)
-        && typeof version.revisionNo === 'number'
-        && typeof version.createdAt === 'string'
-        && typeof version.changeKind === 'string'
-        && isRecord(version.content)
-        && typeof version.content.question === 'string'
+         && typeof version.revisionId === 'string'
+         && (typeof version.readyVersionNo === 'number' || version.readyVersionNo === null)
+         && typeof version.revisionNo === 'number'
+         && typeof version.createdAt === 'string'
+         && typeof version.changeKind === 'string'
+         && isRecord(version.content)
+         && typeof version.content.question === 'string'
       ))
-      && typeof question.pendingReady === 'boolean')
-    && (typeof value.membership.nextAfterPosition === 'number' || value.membership.nextAfterPosition === null);
+       && typeof question.pendingReady === 'boolean')
+     && (typeof value.membership.nextAfterPosition === 'number' || value.membership.nextAfterPosition === null);
 }
 
 function isQuestionIllustration(value: unknown): value is { dataUrl: string; alt: string } {
   return isRecord(value)
-    && typeof value.dataUrl === 'string'
-    && value.dataUrl.length <= 28_000
-    && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.dataUrl)
-    && typeof value.alt === 'string'
-    && value.alt.length <= 300;
+     && typeof value.dataUrl === 'string'
+     && value.dataUrl.length <= 28_000
+     && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.dataUrl)
+     && typeof value.alt === 'string'
+     && value.alt.length <= 300;
 }
 
 function getAcademicYearWeekNumber(academicYear: string, weekStart?: string): number | null {
@@ -904,35 +904,35 @@ function normalizeTimetableEntry(entry: unknown): unknown {
     type: homework || exam ? 'lesson' : legacyType,
     hasHomework: entry.hasHomework === undefined ? homework : entry.hasHomework,
     homeworkTitle: entry.homeworkTitle === undefined
-      ? homework && typeof entry.title === 'string' ? entry.title : ''
+      ? homework  && typeof entry.title === 'string' ? entry.title : ''
       : entry.homeworkTitle,
     homeworkDueAt: entry.homeworkDueAt === undefined
-      ? homework && (typeof entry.dueAt === 'string' || entry.dueAt === null) ? entry.dueAt : null
+      ? homework  && (typeof entry.dueAt === 'string' || entry.dueAt === null) ? entry.dueAt : null
       : entry.homeworkDueAt,
     hasExam: entry.hasExam === undefined ? exam : entry.hasExam,
     examTitle: entry.examTitle === undefined
-      ? exam && typeof entry.title === 'string' ? entry.title : ''
+      ? exam  && typeof entry.title === 'string' ? entry.title : ''
       : entry.examTitle,
     examStartsAt: entry.examStartsAt === undefined
-      ? exam && (typeof entry.dueAt === 'string' || entry.dueAt === null) ? entry.dueAt : null
+      ? exam  && (typeof entry.dueAt === 'string' || entry.dueAt === null) ? entry.dueAt : null
       : entry.examStartsAt,
     hasExamReturn: entry.hasExamReturn === undefined ? examReturn : entry.hasExamReturn,
     examReturnNote: entry.examReturnNote === undefined
-      ? examReturn && typeof entry.title === 'string' ? entry.title : ''
+      ? examReturn  && typeof entry.title === 'string' ? entry.title : ''
       : entry.examReturnNote,
     examReturnAt: entry.examReturnAt === undefined
-      ? examReturn && (typeof entry.dueAt === 'string' || entry.dueAt === null) ? entry.dueAt : null
+      ? examReturn  && (typeof entry.dueAt === 'string' || entry.dueAt === null) ? entry.dueAt : null
       : entry.examReturnAt,
   };
 }
 
 function isNumberRecord(value: unknown): value is Record<string, number> {
   return isRecord(value)
-    && Object.values(value).every((item) => typeof item === 'number' && Number.isFinite(item));
+     && Object.values(value).every((item) => typeof item === 'number'  && Number.isFinite(item));
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {
-  return isRecord(value) && Object.values(value).every((item) => typeof item === 'string');
+  return isRecord(value)  && Object.values(value).every((item) => typeof item === 'string');
 }
 
 async function readResponse(response: Response): Promise<Record<string, unknown>> {
@@ -960,30 +960,30 @@ async function readResponse(response: Response): Promise<Record<string, unknown>
 
 function isSchoolClass(value: unknown): value is SchoolClass {
   return isRecord(value)
-    && ['id', 'school_id', 'code', 'name', 'grade', 'academic_year', 'status', 'school_name']
+     && ['id', 'school_id', 'code', 'name', 'grade', 'academic_year', 'status', 'school_name']
       .every((field) => typeof value[field] === 'string')
-    && typeof value.is_homeroom === 'boolean'
-    && (typeof value.homeroom_subject === 'string' || value.homeroom_subject === null)
-    && (value.student_count === undefined || (typeof value.student_count === 'number' && Number.isInteger(value.student_count) && value.student_count >= 0))
-    && (value.class_average === undefined || value.class_average === null || (typeof value.class_average === 'number' && Number.isFinite(value.class_average)))
-    && (value.pending_assignment_count === undefined || (typeof value.pending_assignment_count === 'number' && Number.isInteger(value.pending_assignment_count) && value.pending_assignment_count >= 0))
-    && (value.subjects === undefined || (
+     && typeof value.is_homeroom === 'boolean'
+     && (typeof value.homeroom_subject === 'string' || value.homeroom_subject === null)
+     && (value.student_count === undefined || (typeof value.student_count === 'number'  && Number.isInteger(value.student_count)  && value.student_count >= 0))
+     && (value.class_average === undefined || value.class_average === null || (typeof value.class_average === 'number'  && Number.isFinite(value.class_average)))
+     && (value.pending_assignment_count === undefined || (typeof value.pending_assignment_count === 'number'  && Number.isInteger(value.pending_assignment_count)  && value.pending_assignment_count >= 0))
+     && (value.subjects === undefined || (
       Array.isArray(value.subjects)
-      && value.subjects.every((subject) => isRecord(subject)
-        && typeof subject.subject === 'string'
-        && (typeof subject.teacherName === 'string' || subject.teacherName === null)
-        && (subject.teacherGender === undefined || subject.teacherGender === null
+       && value.subjects.every((subject) => isRecord(subject)
+         && typeof subject.subject === 'string'
+         && (typeof subject.teacherName === 'string' || subject.teacherName === null)
+         && (subject.teacherGender === undefined || subject.teacherGender === null
           || ['female', 'male', 'other', 'unspecified'].includes(String(subject.teacherGender))))
     ));
 }
 
 function isClassStudent(value: unknown): value is ClassStudent {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.fullName === 'string'
-    && typeof value.email === 'string'
-    && (typeof value.grade === 'string' || value.grade === null)
-    && (typeof value.studentNumber === 'string' || value.studentNumber === null);
+     && typeof value.id === 'string'
+     && typeof value.fullName === 'string'
+     && typeof value.email === 'string'
+     && (typeof value.grade === 'string' || value.grade === null)
+     && (typeof value.studentNumber === 'string' || value.studentNumber === null);
 }
 
 export async function listClasses(): Promise<SchoolClass[]> {
@@ -1004,7 +1004,7 @@ export async function listTeacherAssessments<T extends TeacherAssessmentRecord>(
   );
   const body = await readResponse(response);
   if (!Array.isArray(body.assessments) || !body.assessments.every((assessment) => (
-    isRecord(assessment) && typeof assessment.id === 'string'
+    isRecord(assessment)  && typeof assessment.id === 'string'
   ))) {
     throw new Error('Phản hồi danh sách nội dung đã lưu không đúng định dạng.');
   }
@@ -1107,10 +1107,10 @@ export async function listTeacherAssessmentContentVersions(
   }
   return body.versions.flatMap((version): TeacherAssessmentContentVersion[] => (
     isRecord(version)
-      && typeof version.id === 'string'
-      && typeof version.revisionNo === 'number'
-      && typeof version.title === 'string'
-      && typeof version.createdAt === 'string'
+       && typeof version.id === 'string'
+       && typeof version.revisionNo === 'number'
+       && typeof version.title === 'string'
+       && typeof version.createdAt === 'string'
       ? [{
         id: version.id,
         revisionNo: version.revisionNo,
@@ -1141,7 +1141,7 @@ export async function listTeacherExamRooms<T extends { id: string }>(): Promise<
   const response = await authenticatedFetch('/api/teacher/exam-rooms', { method: 'GET' });
   const body = await readResponse(response);
   if (!Array.isArray(body.rooms) || !body.rooms.every((room) => (
-    isRecord(room) && typeof room.id === 'string'
+    isRecord(room)  && typeof room.id === 'string'
   ))) {
     throw new Error('Phản hồi danh sách phòng thi không đúng định dạng.');
   }
@@ -1203,32 +1203,32 @@ function isTeacherExamObjectCheck(value: unknown): value is TeacherExamObjectChe
   if (!isRecord(value) || !isRecord(value.bbox)) return false;
   const bbox = value.bbox;
   return typeof value.id === 'string'
-    && typeof value.eventId === 'string'
-    && typeof value.detectedAt === 'string'
-    && typeof value.detectorLabel === 'string'
-    && (value.detectorScore === null || typeof value.detectorScore === 'number')
-    && ['x', 'y', 'width', 'height'].every((key) => (
+     && typeof value.eventId === 'string'
+     && typeof value.detectedAt === 'string'
+     && typeof value.detectorLabel === 'string'
+     && (value.detectorScore === null || typeof value.detectorScore === 'number')
+     && ['x', 'y', 'width', 'height'].every((key) => (
       bbox[key] === null || typeof bbox[key] === 'number'
     ))
-    && (bbox.frameWidth === null || typeof bbox.frameWidth === 'number' || bbox.frameWidth === undefined)
-    && (bbox.frameHeight === null || typeof bbox.frameHeight === 'number' || bbox.frameHeight === undefined)
-    && (bbox.frameId === undefined || typeof bbox.frameId === 'string')
-    && (bbox.detectionIndex === undefined || Number.isInteger(bbox.detectionIndex))
-    && (bbox.frameDetectedCount === undefined || Number.isInteger(bbox.frameDetectedCount))
-    && (bbox.frameQueuedCount === undefined || Number.isInteger(bbox.frameQueuedCount))
-    && (bbox.queuedForCrop === undefined || typeof bbox.queuedForCrop === 'boolean')
-    && (bbox.coordinateSpace === 'pixels' || bbox.coordinateSpace === 'normalized' || bbox.coordinateSpace === undefined)
-    && typeof value.durationMs === 'number'
-    && ['detectionMs', 'cropMs', 'geminiMs'].every((key) => (
+     && (bbox.frameWidth === null || typeof bbox.frameWidth === 'number' || bbox.frameWidth === undefined)
+     && (bbox.frameHeight === null || typeof bbox.frameHeight === 'number' || bbox.frameHeight === undefined)
+     && (bbox.frameId === undefined || typeof bbox.frameId === 'string')
+     && (bbox.detectionIndex === undefined || Number.isInteger(bbox.detectionIndex))
+     && (bbox.frameDetectedCount === undefined || Number.isInteger(bbox.frameDetectedCount))
+     && (bbox.frameQueuedCount === undefined || Number.isInteger(bbox.frameQueuedCount))
+     && (bbox.queuedForCrop === undefined || typeof bbox.queuedForCrop === 'boolean')
+     && (bbox.coordinateSpace === 'pixels' || bbox.coordinateSpace === 'normalized' || bbox.coordinateSpace === undefined)
+     && typeof value.durationMs === 'number'
+     && ['detectionMs', 'cropMs', 'geminiMs'].every((key) => (
       value[key] === null || typeof value[key] === 'number'
     ))
-    && (value.classification === null || ['PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'].includes(String(value.classification)))
-    && (value.confidence === null || typeof value.confidence === 'number')
-    && (value.reason === null || typeof value.reason === 'string')
-    && ['PENDING_REVIEW', 'REVIEWED', 'NOT_REQUIRED'].includes(String(value.reviewStatus))
-    && ['queued', 'processing', 'complete', 'failed'].includes(String(value.status))
-    && typeof value.hasEvidence === 'boolean'
-    && (value.errorCode === null || typeof value.errorCode === 'string');
+     && (value.classification === null || ['PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'].includes(String(value.classification)))
+     && (value.confidence === null || typeof value.confidence === 'number')
+     && (value.reason === null || typeof value.reason === 'string')
+     && ['PENDING_REVIEW', 'REVIEWED', 'NOT_REQUIRED'].includes(String(value.reviewStatus))
+     && ['queued', 'processing', 'complete', 'failed'].includes(String(value.status))
+     && typeof value.hasEvidence === 'boolean'
+     && (value.errorCode === null || typeof value.errorCode === 'string');
 }
 
 export async function listTeacherExamObjectChecks(
@@ -1276,7 +1276,7 @@ export async function terminateTeacherExamSessionForPhoneAlert(
   if (body.status !== 'terminated'
     || !Array.isArray(body.eventIds)
     || !body.eventIds.every((id) => typeof id === 'string')
-    || (body.terminatedAt !== undefined && typeof body.terminatedAt !== 'string')) {
+    || (body.terminatedAt !== undefined  && typeof body.terminatedAt !== 'string')) {
     throw new Error('Phản hồi kết thúc phiên thi không đúng định dạng.');
   }
   return {
@@ -1304,7 +1304,7 @@ export async function listTeacherExamRoomIds(): Promise<string[]> {
   const response = await authenticatedFetch('/api/teacher/exam-rooms?idsOnly=true', { method: 'GET' });
   const body = await readResponse(response);
   if (!Array.isArray(body.rooms) || !body.rooms.every((room) => (
-    isRecord(room) && typeof room.id === 'string'
+    isRecord(room)  && typeof room.id === 'string'
   ))) {
     throw new Error('Phản hồi danh sách mã phòng thi không đúng định dạng.');
   }
@@ -1382,80 +1382,80 @@ export interface TeacherExamGradingStudent {
 
 function isTeacherExamSubmissionFile(value: unknown): value is TeacherExamSubmissionFile {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && Number.isInteger(value.questionNumber)
-    && typeof value.name === 'string'
-    && typeof value.mediaType === 'string'
-    && typeof value.sizeBytes === 'number';
+     && typeof value.id === 'string'
+     && Number.isInteger(value.questionNumber)
+     && typeof value.name === 'string'
+     && typeof value.mediaType === 'string'
+     && typeof value.sizeBytes === 'number';
 }
 
 function isTeacherExamGradingStudent(value: unknown): value is TeacherExamGradingStudent {
   return isRecord(value)
-    && typeof value.studentId === 'string'
-    && typeof value.studentName === 'string'
-    && typeof value.className === 'string'
-    && (typeof value.sessionId === 'string' || value.sessionId === null)
-    && ['not-started', 'in-progress', 'review', 'submitted'].includes(String(value.status))
-    && (typeof value.submittedAt === 'string' || value.submittedAt === null)
-    && isRecord(value.answers)
-    && Object.values(value.answers).every((answer) => typeof answer === 'string')
-    && Array.isArray(value.files)
-    && value.files.every(isTeacherExamSubmissionFile)
-    && isRecord(value.automaticScores)
-    && Object.values(value.automaticScores).every((score) => typeof score === 'number')
-    && (value.grade === null || isTeacherExamSessionGrade(value.grade));
+     && typeof value.studentId === 'string'
+     && typeof value.studentName === 'string'
+     && typeof value.className === 'string'
+     && (typeof value.sessionId === 'string' || value.sessionId === null)
+     && ['not-started', 'in-progress', 'review', 'submitted'].includes(String(value.status))
+     && (typeof value.submittedAt === 'string' || value.submittedAt === null)
+     && isRecord(value.answers)
+     && Object.values(value.answers).every((answer) => typeof answer === 'string')
+     && Array.isArray(value.files)
+     && value.files.every(isTeacherExamSubmissionFile)
+     && isRecord(value.automaticScores)
+     && Object.values(value.automaticScores).every((score) => typeof score === 'number')
+     && (value.grade === null || isTeacherExamSessionGrade(value.grade));
 }
 
 function isTeacherExamGradingRoom(value: unknown): value is TeacherExamGradingRoom {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.code === 'string'
-    && typeof value.title === 'string'
-    && typeof value.status === 'string'
-    && typeof value.startsAt === 'string'
-    && Array.isArray(value.classIds)
-    && value.classIds.every((id) => typeof id === 'string')
-    && Array.isArray(value.classNames)
-    && value.classNames.every((name) => typeof name === 'string')
-    && isRecord(value.examSnapshot)
-    && typeof value.examSnapshot.subject === 'string'
-    && Array.isArray(value.examSnapshot.questions)
-    && value.examSnapshot.questions.every((question) => (
+     && typeof value.id === 'string'
+     && typeof value.code === 'string'
+     && typeof value.title === 'string'
+     && typeof value.status === 'string'
+     && typeof value.startsAt === 'string'
+     && Array.isArray(value.classIds)
+     && value.classIds.every((id) => typeof id === 'string')
+     && Array.isArray(value.classNames)
+     && value.classNames.every((name) => typeof name === 'string')
+     && isRecord(value.examSnapshot)
+     && typeof value.examSnapshot.subject === 'string'
+     && Array.isArray(value.examSnapshot.questions)
+     && value.examSnapshot.questions.every((question) => (
       isRecord(question)
-      && typeof question.id === 'string'
-      && ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(question.type))
-      && typeof question.question === 'string'
-      && Array.isArray(question.options)
-      && question.options.every((option) => typeof option === 'string')
-      && typeof question.correctIndex === 'number'
-      && typeof question.correctAnswer === 'string'
-      && (question.correctAnswers === undefined || (
+       && typeof question.id === 'string'
+       && ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(question.type))
+       && typeof question.question === 'string'
+       && Array.isArray(question.options)
+       && question.options.every((option) => typeof option === 'string')
+       && typeof question.correctIndex === 'number'
+       && typeof question.correctAnswer === 'string'
+       && (question.correctAnswers === undefined || (
         Array.isArray(question.correctAnswers)
-        && question.correctAnswers.every((answer) => typeof answer === 'boolean')
+         && question.correctAnswers.every((answer) => typeof answer === 'boolean')
       ))
-      && typeof question.points === 'number'
+       && typeof question.points === 'number'
     ));
 }
 
 function isTeacherExamSessionGrade(value: unknown): value is TeacherExamSessionGrade {
   return isRecord(value)
-    && isRecord(value.questionScores)
-    && Object.values(value.questionScores).every((score) => typeof score === 'number')
-    && isRecord(value.questionFeedback)
-    && Object.values(value.questionFeedback).every((feedback) => typeof feedback === 'string')
-    && typeof value.totalScore === 'number'
-    && typeof value.teacherFeedback === 'string'
-    && Array.isArray(value.evidenceFiles)
-    && value.evidenceFiles.every((file) => (
+     && isRecord(value.questionScores)
+     && Object.values(value.questionScores).every((score) => typeof score === 'number')
+     && isRecord(value.questionFeedback)
+     && Object.values(value.questionFeedback).every((feedback) => typeof feedback === 'string')
+     && typeof value.totalScore === 'number'
+     && typeof value.teacherFeedback === 'string'
+     && Array.isArray(value.evidenceFiles)
+     && value.evidenceFiles.every((file) => (
       isRecord(file)
-      && typeof file.id === 'string'
-      && typeof file.questionId === 'string'
-      && typeof file.name === 'string'
-      && typeof file.mediaType === 'string'
-      && typeof file.sizeBytes === 'number'
+       && typeof file.id === 'string'
+       && typeof file.questionId === 'string'
+       && typeof file.name === 'string'
+       && typeof file.mediaType === 'string'
+       && typeof file.sizeBytes === 'number'
     ))
-    && typeof value.gradedAt === 'string'
-    && (typeof value.publishedAt === 'string' || value.publishedAt === null);
+     && typeof value.gradedAt === 'string'
+     && (typeof value.publishedAt === 'string' || value.publishedAt === null);
 }
 
 export async function getTeacherExamRoomGrading(
@@ -1658,26 +1658,26 @@ function isStudentExamRoom(value: unknown): value is StudentExamRoom {
   return ['shuffleQuestions', 'allowBackNavigation', 'allowEarlySubmit', 'requireCamera', 'requireMicrophone',
     'monitorFace', 'monitorSpeech', 'monitorObjectCheck',
     'monitorTabSwitch', 'monitorConnection'].every((key) => typeof settings[key] === 'boolean')
-    && Number.isInteger(settings.warningThreshold)
-    && ['scheduled', 'open', 'closed', 'completed'].includes(String(value.status))
-    && value.examSnapshot.questions.every((question) => isRecord(question)
-      && typeof question.id === 'string'
-      && ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(question.type))
-      && typeof question.question === 'string'
-      && Array.isArray(question.options)
-      && question.options.every((option) => typeof option === 'string')
-      && typeof question.points === 'number'
-      && (question.illustration === undefined || isQuestionIllustration(question.illustration))
-      && typeof question.sectionId === 'string'
-      && typeof question.sectionTitle === 'string'
-      && typeof question.sectionDescription === 'string')
-    && Array.isArray(value.examSnapshot.sections)
-    && value.examSnapshot.sections.every((section) => isRecord(section)
-      && typeof section.id === 'string'
-      && typeof section.title === 'string'
-      && typeof section.description === 'string'
-      && Array.isArray(section.questionIds)
-      && section.questionIds.every((id) => typeof id === 'string'));
+     && Number.isInteger(settings.warningThreshold)
+     && ['scheduled', 'open', 'closed', 'completed'].includes(String(value.status))
+     && value.examSnapshot.questions.every((question) => isRecord(question)
+       && typeof question.id === 'string'
+       && ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(question.type))
+       && typeof question.question === 'string'
+       && Array.isArray(question.options)
+       && question.options.every((option) => typeof option === 'string')
+       && typeof question.points === 'number'
+       && (question.illustration === undefined || isQuestionIllustration(question.illustration))
+       && typeof question.sectionId === 'string'
+       && typeof question.sectionTitle === 'string'
+       && typeof question.sectionDescription === 'string')
+     && Array.isArray(value.examSnapshot.sections)
+     && value.examSnapshot.sections.every((section) => isRecord(section)
+       && typeof section.id === 'string'
+       && typeof section.title === 'string'
+       && typeof section.description === 'string'
+       && Array.isArray(section.questionIds)
+       && section.questionIds.every((id) => typeof id === 'string'));
 }
 
 export async function listStudentExamRooms(): Promise<StudentExamRoom[]> {
@@ -1758,17 +1758,17 @@ export interface ExamAppeal {
 
 function isExamAppeal(value: unknown): value is ExamAppeal {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.sessionId === 'string'
-    && typeof value.examTitle === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.className === 'string'
-    && (typeof value.studentName === 'string' || value.studentName === null)
-    && typeof value.reason === 'string'
-    && ['pending', 'reviewed', 'rejected'].includes(String(value.status))
-    && typeof value.teacherResponse === 'string'
-    && typeof value.createdAt === 'string'
-    && (typeof value.reviewedAt === 'string' || value.reviewedAt === null);
+     && typeof value.id === 'string'
+     && typeof value.sessionId === 'string'
+     && typeof value.examTitle === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.className === 'string'
+     && (typeof value.studentName === 'string' || value.studentName === null)
+     && typeof value.reason === 'string'
+     && ['pending', 'reviewed', 'rejected'].includes(String(value.status))
+     && typeof value.teacherResponse === 'string'
+     && typeof value.createdAt === 'string'
+     && (typeof value.reviewedAt === 'string' || value.reviewedAt === null);
 }
 
 export async function listStudentExamAppeals(): Promise<ExamAppeal[]> {
@@ -1816,63 +1816,63 @@ export async function reviewTeacherExamAppeal(
 
 function isStudentExamResult(value: unknown): value is StudentExamResult {
   return isRecord(value)
-    && typeof value.sessionId === 'string'
-    && typeof value.roomId === 'string'
-    && typeof value.roomCode === 'string'
-    && typeof value.title === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.classId === 'string'
-    && typeof value.className === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.startsAt === 'string'
-    && (value.semester === undefined
+     && typeof value.sessionId === 'string'
+     && typeof value.roomId === 'string'
+     && typeof value.roomCode === 'string'
+     && typeof value.title === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.classId === 'string'
+     && typeof value.className === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.startsAt === 'string'
+     && (value.semester === undefined
       || value.semester === 'Kỳ 1'
       || value.semester === 'Kỳ 2'
       || value.semester === null)
-    && (typeof value.submittedAt === 'string' || value.submittedAt === null)
-    && isRecord(value.answers)
-    && Object.values(value.answers).every((answer) => typeof answer === 'string')
-    && Array.isArray(value.files)
-    && value.files.every((file) => isRecord(file)
-      && typeof file.id === 'string'
-      && Number.isInteger(file.questionNumber)
-      && typeof file.name === 'string'
-      && typeof file.mediaType === 'string'
-      && typeof file.sizeBytes === 'number')
-    && Array.isArray(value.questions)
-    && value.questions.every((question) => isRecord(question)
-      && typeof question.id === 'string'
-      && ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(question.type))
-      && typeof question.question === 'string'
-      && Array.isArray(question.options)
-      && question.options.every((option) => typeof option === 'string')
-      && typeof question.correctIndex === 'number'
-      && typeof question.correctAnswer === 'string'
-      && (question.correctAnswers === undefined || (
+     && (typeof value.submittedAt === 'string' || value.submittedAt === null)
+     && isRecord(value.answers)
+     && Object.values(value.answers).every((answer) => typeof answer === 'string')
+     && Array.isArray(value.files)
+     && value.files.every((file) => isRecord(file)
+       && typeof file.id === 'string'
+       && Number.isInteger(file.questionNumber)
+       && typeof file.name === 'string'
+       && typeof file.mediaType === 'string'
+       && typeof file.sizeBytes === 'number')
+     && Array.isArray(value.questions)
+     && value.questions.every((question) => isRecord(question)
+       && typeof question.id === 'string'
+       && ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(question.type))
+       && typeof question.question === 'string'
+       && Array.isArray(question.options)
+       && question.options.every((option) => typeof option === 'string')
+       && typeof question.correctIndex === 'number'
+       && typeof question.correctAnswer === 'string'
+       && (question.correctAnswers === undefined || (
         Array.isArray(question.correctAnswers)
-        && question.correctAnswers.every((answer) => typeof answer === 'boolean')
+         && question.correctAnswers.every((answer) => typeof answer === 'boolean')
       ))
-      && typeof question.explanation === 'string'
-      && typeof question.points === 'number'
-      && typeof question.sectionId === 'string'
-      && typeof question.sectionTitle === 'string'
-      && typeof question.sectionDescription === 'string')
-    && isRecord(value.grade)
-    && isRecord(value.grade.questionScores)
-    && Object.values(value.grade.questionScores).every((score) => typeof score === 'number')
-    && isRecord(value.grade.questionFeedback)
-    && Object.values(value.grade.questionFeedback).every((feedback) => typeof feedback === 'string')
-    && typeof value.grade.totalScore === 'number'
-    && typeof value.grade.teacherFeedback === 'string'
-    && Array.isArray(value.grade.evidenceFiles)
-    && value.grade.evidenceFiles.every((file) => isRecord(file)
-      && typeof file.id === 'string'
-      && typeof file.questionId === 'string'
-      && typeof file.name === 'string'
-      && typeof file.mediaType === 'string'
-      && typeof file.sizeBytes === 'number')
-    && typeof value.grade.gradedAt === 'string'
-    && typeof value.grade.isRead === 'boolean';
+       && typeof question.explanation === 'string'
+       && typeof question.points === 'number'
+       && typeof question.sectionId === 'string'
+       && typeof question.sectionTitle === 'string'
+       && typeof question.sectionDescription === 'string')
+     && isRecord(value.grade)
+     && isRecord(value.grade.questionScores)
+     && Object.values(value.grade.questionScores).every((score) => typeof score === 'number')
+     && isRecord(value.grade.questionFeedback)
+     && Object.values(value.grade.questionFeedback).every((feedback) => typeof feedback === 'string')
+     && typeof value.grade.totalScore === 'number'
+     && typeof value.grade.teacherFeedback === 'string'
+     && Array.isArray(value.grade.evidenceFiles)
+     && value.grade.evidenceFiles.every((file) => isRecord(file)
+       && typeof file.id === 'string'
+       && typeof file.questionId === 'string'
+       && typeof file.name === 'string'
+       && typeof file.mediaType === 'string'
+       && typeof file.sizeBytes === 'number')
+     && typeof value.grade.gradedAt === 'string'
+     && typeof value.grade.isRead === 'boolean';
 }
 
 export async function listStudentExamResults(): Promise<StudentExamResult[]> {
@@ -2019,15 +2019,15 @@ function blobToBase64(blob: Blob) {
 
 function isStudentExamObjectCheckEvent(value: unknown): value is StudentExamObjectCheckEvent {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.eventId === 'string'
-    && ['queued', 'processing', 'complete', 'failed'].includes(String(value.status))
-    && (value.classification === null || ['PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'].includes(String(value.classification)))
-    && (value.confidence === null || typeof value.confidence === 'number')
-    && (value.reason === null || typeof value.reason === 'string')
-    && ['PENDING_REVIEW', 'REVIEWED', 'NOT_REQUIRED'].includes(String(value.reviewStatus))
-    && (value.errorCode === null || typeof value.errorCode === 'string')
-    && (value.sessionStatus === undefined
+     && typeof value.id === 'string'
+     && typeof value.eventId === 'string'
+     && ['queued', 'processing', 'complete', 'failed'].includes(String(value.status))
+     && (value.classification === null || ['PHONE', 'CALCULATOR', 'OTHER', 'UNCERTAIN'].includes(String(value.classification)))
+     && (value.confidence === null || typeof value.confidence === 'number')
+     && (value.reason === null || typeof value.reason === 'string')
+     && ['PENDING_REVIEW', 'REVIEWED', 'NOT_REQUIRED'].includes(String(value.reviewStatus))
+     && (value.errorCode === null || typeof value.errorCode === 'string')
+     && (value.sessionStatus === undefined
       || ['in-progress', 'review', 'submitted', 'terminated'].includes(String(value.sessionStatus)));
 }
 
@@ -2365,17 +2365,17 @@ export async function getClassGradebook(
 
 function isClassGradebookSummary(value: unknown): value is ClassGradebookSummary {
   return isRecord(value)
-    && (value.average === null || (typeof value.average === 'number' && Number.isFinite(value.average)))
-    && Number.isInteger(value.gradedStudents)
-    && Array.isArray(value.concerns)
-    && value.concerns.every((concern) => isRecord(concern)
-      && typeof concern.studentId === 'string'
-      && typeof concern.studentName === 'string'
-      && typeof concern.average === 'number'
-      && Number.isFinite(concern.average)
-      && (concern.previousAverage === null
-        || (typeof concern.previousAverage === 'number' && Number.isFinite(concern.previousAverage)))
-      && (concern.kind === 'low' || concern.kind === 'declining'));
+     && (value.average === null || (typeof value.average === 'number'  && Number.isFinite(value.average)))
+     && Number.isInteger(value.gradedStudents)
+     && Array.isArray(value.concerns)
+     && value.concerns.every((concern) => isRecord(concern)
+       && typeof concern.studentId === 'string'
+       && typeof concern.studentName === 'string'
+       && typeof concern.average === 'number'
+       && Number.isFinite(concern.average)
+       && (concern.previousAverage === null
+        || (typeof concern.previousAverage === 'number'  && Number.isFinite(concern.previousAverage)))
+       && (concern.kind === 'low' || concern.kind === 'declining'));
 }
 
 export async function getClassGradebookSummary(
@@ -2398,27 +2398,27 @@ export async function getClassGradebookSummary(
 
 function isTeacherProgressAnalysis(value: unknown): value is TeacherProgressAnalysis {
   return isRecord(value)
-    && typeof value.classOverview === 'string'
-    && typeof value.learningAdvice === 'string'
-    && Array.isArray(value.strengths)
-    && value.strengths.every((item) => typeof item === 'string')
-    && Array.isArray(value.focusAreas)
-    && value.focusAreas.every((item) => typeof item === 'string')
-    && Array.isArray(value.studentInsights)
-    && value.studentInsights.every((item) => isRecord(item)
-      && typeof item.studentKey === 'string'
-      && ['support', 'steady', 'strong'].includes(String(item.level))
-      && typeof item.insight === 'string'
-      && Array.isArray(item.evidence)
-      && item.evidence.every((evidence) => typeof evidence === 'string'))
-    && Array.isArray(value.recommendations)
-    && value.recommendations.every((item) => isRecord(item)
-      && ['assignment', 'exam', 'review', 'classroom'].includes(String(item.type))
-      && typeof item.title === 'string'
-      && typeof item.action === 'string'
-      && typeof item.reason === 'string')
-    && Array.isArray(value.limitations)
-    && value.limitations.every((item) => typeof item === 'string');
+     && typeof value.classOverview === 'string'
+     && typeof value.learningAdvice === 'string'
+     && Array.isArray(value.strengths)
+     && value.strengths.every((item) => typeof item === 'string')
+     && Array.isArray(value.focusAreas)
+     && value.focusAreas.every((item) => typeof item === 'string')
+     && Array.isArray(value.studentInsights)
+     && value.studentInsights.every((item) => isRecord(item)
+       && typeof item.studentKey === 'string'
+       && ['support', 'steady', 'strong'].includes(String(item.level))
+       && typeof item.insight === 'string'
+       && Array.isArray(item.evidence)
+       && item.evidence.every((evidence) => typeof evidence === 'string'))
+     && Array.isArray(value.recommendations)
+     && value.recommendations.every((item) => isRecord(item)
+       && ['assignment', 'exam', 'review', 'classroom'].includes(String(item.type))
+       && typeof item.title === 'string'
+       && typeof item.action === 'string'
+       && typeof item.reason === 'string')
+     && Array.isArray(value.limitations)
+     && value.limitations.every((item) => typeof item === 'string');
 }
 
 export async function analyzeTeacherClassProgress(
@@ -2441,11 +2441,11 @@ export async function analyzeTeacherClassProgress(
     || typeof body.scope.semester !== 'string'
     || typeof body.scope.subject !== 'string'
     || typeof body.scope.isHomeroom !== 'boolean'
-    || (body.crossSubjectSummary !== null && (!Array.isArray(body.crossSubjectSummary)
+    || (body.crossSubjectSummary !== null  && (!Array.isArray(body.crossSubjectSummary)
       || !body.crossSubjectSummary.every((item) => isRecord(item)
-        && typeof item.subject === 'string'
-        && isNumberOrNull(item.classAverage)
-        && typeof item.studentsWithGrades === 'number')))
+         && typeof item.subject === 'string'
+         && isNumberOrNull(item.classAverage)
+         && typeof item.studentsWithGrades === 'number')))
     || !Array.isArray(body.students)
     || !isTeacherProgressAnalysis(body.analysis)) {
     throw new Error('Phản hồi phân tích tiến độ lớp không đúng định dạng.');
@@ -2502,37 +2502,37 @@ export async function getHomeroomClassGradeSummary(
 }
 
 function isNumberOrNull(value: unknown): value is number | null {
-  return value === null || (typeof value === 'number' && Number.isFinite(value));
+  return value === null || (typeof value === 'number'  && Number.isFinite(value));
 }
 
 function isTermGrades(value: unknown): value is TermGrades {
   return isRecord(value)
-    && Array.isArray(value.regular)
-    && value.regular.length === 4
-    && value.regular.every(isNumberOrNull)
-    && isNumberOrNull(value.midterm)
-    && isNumberOrNull(value.final);
+     && Array.isArray(value.regular)
+     && value.regular.length === 4
+     && value.regular.every(isNumberOrNull)
+     && isNumberOrNull(value.midterm)
+     && isNumberOrNull(value.final);
 }
 
 function isGradebookStudent(value: unknown): value is GradebookStudent {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.fullName === 'string'
-    && typeof value.email === 'string'
-    && (typeof value.grade === 'string' || value.grade === null)
-    && (typeof value.studentNumber === 'string' || value.studentNumber === null)
-    && isTermGrades(value.grades)
-    && isNumberOrNull(value.confirmedAverage)
-    && isNumberOrNull(value.previousConfirmedAverage)
-    && Array.isArray(value.averageHistory)
-    && value.averageHistory.every((snapshot) => isRecord(snapshot)
-      && typeof snapshot.average === 'number'
-      && Number.isFinite(snapshot.average)
-      && typeof snapshot.recordedAt === 'string')
-    && isRecord(value.assignments)
-    && typeof value.assignments.total === 'number'
-    && typeof value.assignments.submitted === 'number'
-    && typeof value.assignments.overdueMissing === 'number';
+     && typeof value.id === 'string'
+     && typeof value.fullName === 'string'
+     && typeof value.email === 'string'
+     && (typeof value.grade === 'string' || value.grade === null)
+     && (typeof value.studentNumber === 'string' || value.studentNumber === null)
+     && isTermGrades(value.grades)
+     && isNumberOrNull(value.confirmedAverage)
+     && isNumberOrNull(value.previousConfirmedAverage)
+     && Array.isArray(value.averageHistory)
+     && value.averageHistory.every((snapshot) => isRecord(snapshot)
+       && typeof snapshot.average === 'number'
+       && Number.isFinite(snapshot.average)
+       && typeof snapshot.recordedAt === 'string')
+     && isRecord(value.assignments)
+     && typeof value.assignments.total === 'number'
+     && typeof value.assignments.submitted === 'number'
+     && typeof value.assignments.overdueMissing === 'number';
 }
 
 async function parseAssignmentResponse(response: Response): Promise<Record<string, unknown>> {
@@ -2542,88 +2542,88 @@ async function parseAssignmentResponse(response: Response): Promise<Record<strin
 
 function isClassAssignment(value: unknown): value is ClassAssignment {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && typeof value.descriptionPreview === 'string'
-    && typeof value.description === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.dueAt === 'string'
-    && (value.createdAt === undefined || typeof value.createdAt === 'string')
-    && typeof value.studentCount === 'number'
-    && typeof value.submittedCount === 'number'
-    && Array.isArray(value.students)
-    && value.students.every((student) => isRecord(student)
-      && typeof student.id === 'string'
-      && typeof student.fullName === 'string'
-      && (student.submittedAt === null || typeof student.submittedAt === 'string')
-      && (student.score === null || (typeof student.score === 'number' && Number.isFinite(student.score)))
-      && (student.gradedAt === null || typeof student.gradedAt === 'string'));
+     && typeof value.id === 'string'
+     && typeof value.title === 'string'
+     && typeof value.descriptionPreview === 'string'
+     && typeof value.description === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.dueAt === 'string'
+     && (value.createdAt === undefined || typeof value.createdAt === 'string')
+     && typeof value.studentCount === 'number'
+     && typeof value.submittedCount === 'number'
+     && Array.isArray(value.students)
+     && value.students.every((student) => isRecord(student)
+       && typeof student.id === 'string'
+       && typeof student.fullName === 'string'
+       && (student.submittedAt === null || typeof student.submittedAt === 'string')
+       && (student.score === null || (typeof student.score === 'number'  && Number.isFinite(student.score)))
+       && (student.gradedAt === null || typeof student.gradedAt === 'string'));
 }
 
 function isClassAssignmentSummary(value: unknown): value is ClassAssignmentSummary {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.dueAt === 'string'
-    && (value.createdAt === undefined || typeof value.createdAt === 'string')
-    && typeof value.studentCount === 'number'
-    && typeof value.submittedCount === 'number'
-    && typeof value.gradedCount === 'number'
-    && typeof value.ungradedCount === 'number'
-    && (value.latestUngradedSubmissionAt === null || typeof value.latestUngradedSubmissionAt === 'string')
-    && (value.latestGradedAt === null || typeof value.latestGradedAt === 'string');
+     && typeof value.id === 'string'
+     && typeof value.title === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.dueAt === 'string'
+     && (value.createdAt === undefined || typeof value.createdAt === 'string')
+     && typeof value.studentCount === 'number'
+     && typeof value.submittedCount === 'number'
+     && typeof value.gradedCount === 'number'
+     && typeof value.ungradedCount === 'number'
+     && (value.latestUngradedSubmissionAt === null || typeof value.latestUngradedSubmissionAt === 'string')
+     && (value.latestGradedAt === null || typeof value.latestGradedAt === 'string');
 }
 
 function isAssignmentSubmission(value: unknown): value is AssignmentSubmission {
   return isRecord(value)
-    && typeof value.studentId === 'string'
-    && typeof value.studentName === 'string'
-    && (value.responseText === null || typeof value.responseText === 'string')
-    && Array.isArray(value.files)
-    && value.files.every(isAssignmentSubmissionFile)
-    && (value.submittedAt === null || typeof value.submittedAt === 'string')
-    && (value.score === null || (typeof value.score === 'number' && Number.isFinite(value.score)))
-    && typeof value.teacherFeedback === 'string'
-    && isNumberRecord(value.questionScores)
-    && isStringRecord(value.questionFeedback)
-    && (value.gradedAt === null || typeof value.gradedAt === 'string')
+     && typeof value.studentId === 'string'
+     && typeof value.studentName === 'string'
+     && (value.responseText === null || typeof value.responseText === 'string')
+     && Array.isArray(value.files)
+     && value.files.every(isAssignmentSubmissionFile)
+     && (value.submittedAt === null || typeof value.submittedAt === 'string')
+     && (value.score === null || (typeof value.score === 'number'  && Number.isFinite(value.score)))
+     && typeof value.teacherFeedback === 'string'
+     && isNumberRecord(value.questionScores)
+     && isStringRecord(value.questionFeedback)
+     && (value.gradedAt === null || typeof value.gradedAt === 'string')
 }
 
 function isAssignmentSubmissionSummary(value: unknown): value is AssignmentSubmissionSummary {
   return isRecord(value)
-    && typeof value.studentId === 'string'
-    && typeof value.studentName === 'string'
-    && (value.submittedAt === null || typeof value.submittedAt === 'string')
-    && (value.score === null || (typeof value.score === 'number' && Number.isFinite(value.score)))
-    && (value.gradedAt === null || typeof value.gradedAt === 'string');
+     && typeof value.studentId === 'string'
+     && typeof value.studentName === 'string'
+     && (value.submittedAt === null || typeof value.submittedAt === 'string')
+     && (value.score === null || (typeof value.score === 'number'  && Number.isFinite(value.score)))
+     && (value.gradedAt === null || typeof value.gradedAt === 'string');
 }
 
 function isAssignmentSubmissionFile(value: unknown): value is AssignmentSubmissionFile {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.name === 'string'
-    && typeof value.mediaType === 'string'
-    && typeof value.sizeBytes === 'number';
+     && typeof value.id === 'string'
+     && typeof value.name === 'string'
+     && typeof value.mediaType === 'string'
+     && typeof value.sizeBytes === 'number';
 }
 
 function isSubmittedAssignmentResult(value: unknown): value is SubmittedAssignmentResult {
   return isRecord(value)
-    && typeof value.assignmentId === 'string'
-    && typeof value.responseText === 'string'
-    && typeof value.submittedAt === 'string'
-    && Array.isArray(value.files)
-    && value.files.every(isAssignmentSubmissionFile);
+     && typeof value.assignmentId === 'string'
+     && typeof value.responseText === 'string'
+     && typeof value.submittedAt === 'string'
+     && Array.isArray(value.files)
+     && value.files.every(isAssignmentSubmissionFile);
 }
 
 export async function saveStudentGrades(
@@ -2647,7 +2647,7 @@ export async function saveStudentGrades(
     },
   );
   const body = await readResponse(response);
-  if (body.average !== null && (typeof body.average !== 'number' || !Number.isFinite(body.average))) {
+  if (body.average !== null  && (typeof body.average !== 'number' || !Number.isFinite(body.average))) {
     throw new Error('Phản hồi điểm TBM đã lưu không đúng định dạng.');
   }
   return body.average;
@@ -2678,8 +2678,8 @@ export async function saveClassGradebook(
   const body = await readResponse(response);
   if (!Array.isArray(body.saved) || !body.saved.every((item) => (
     isRecord(item)
-    && typeof item.studentId === 'string'
-    && isNumberOrNull(item.average)
+     && typeof item.studentId === 'string'
+     && isNumberOrNull(item.average)
   ))) {
     throw new Error('Phản hồi lưu bảng điểm không đúng định dạng.');
   }
@@ -2737,13 +2737,13 @@ export async function listClassStudentAssignmentSummaries(
   const body = await parseAssignmentResponse(response);
   if (!Array.isArray(body.assignments) || !body.assignments.every((assignment) => (
     isRecord(assignment)
-    && typeof assignment.id === 'string'
-    && typeof assignment.title === 'string'
-    && typeof assignment.subject === 'string'
-    && typeof assignment.dueAt === 'string'
-    && (assignment.submittedAt === null || typeof assignment.submittedAt === 'string')
-    && (assignment.score === null || (typeof assignment.score === 'number' && Number.isFinite(assignment.score)))
-    && (assignment.gradedAt === null || typeof assignment.gradedAt === 'string')
+     && typeof assignment.id === 'string'
+     && typeof assignment.title === 'string'
+     && typeof assignment.subject === 'string'
+     && typeof assignment.dueAt === 'string'
+     && (assignment.submittedAt === null || typeof assignment.submittedAt === 'string')
+     && (assignment.score === null || (typeof assignment.score === 'number'  && Number.isFinite(assignment.score)))
+     && (assignment.gradedAt === null || typeof assignment.gradedAt === 'string')
   ))) {
     throw new Error('Phản hồi tiến độ bài tập học sinh không đúng định dạng.');
   }
@@ -3020,58 +3020,58 @@ type RawClassLearningResourceSummary = Omit<RawClassLearningResource, 'content' 
 
 function isLearningResourceFile(value: unknown): value is LearningResourceFile {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.name === 'string'
-    && typeof value.mediaType === 'string'
-    && typeof value.sizeBytes === 'number';
+     && typeof value.id === 'string'
+     && typeof value.name === 'string'
+     && typeof value.mediaType === 'string'
+     && typeof value.sizeBytes === 'number';
 }
 
 function isClassLearningResource(value: unknown): value is RawClassLearningResource {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.class_id === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academic_year === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.title === 'string'
-    && isLearningResourceType(value.resource_type)
-    && typeof value.resource_type_custom === 'string'
-    && typeof value.link_url === 'string'
-    && typeof value.content === 'string'
-    && (value.editor_document === null || isLessonEditorDocument(value.editor_document))
-    && typeof value.note === 'string'
-    && isLearningResourceRights(value)
-    && typeof value.created_at === 'string'
-    && Array.isArray(value.files)
-    && value.files.every(isLearningResourceFile)
-    && (value.textbook_metadata === undefined
+     && typeof value.id === 'string'
+     && typeof value.class_id === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academic_year === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.title === 'string'
+     && isLearningResourceType(value.resource_type)
+     && typeof value.resource_type_custom === 'string'
+     && typeof value.link_url === 'string'
+     && typeof value.content === 'string'
+     && (value.editor_document === null || isLessonEditorDocument(value.editor_document))
+     && typeof value.note === 'string'
+     && isLearningResourceRights(value)
+     && typeof value.created_at === 'string'
+     && Array.isArray(value.files)
+     && value.files.every(isLearningResourceFile)
+     && (value.textbook_metadata === undefined
       || value.textbook_metadata === null
       || isTextbookMetadataRecord(value.textbook_metadata));
 }
 
 function isClassLearningResourceSummary(value: unknown): value is RawClassLearningResourceSummary {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.class_id === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academic_year === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.title === 'string'
-    && isLearningResourceType(value.resource_type)
-    && typeof value.resource_type_custom === 'string'
-    && typeof value.link_url === 'string'
-    && typeof value.note === 'string'
-    && isLearningResourceRights(value)
-    && typeof value.created_at === 'string'
-    && Array.isArray(value.files)
-    && value.files.every(isLearningResourceFile)
-    && (value.textbook_metadata === undefined
+     && typeof value.id === 'string'
+     && typeof value.class_id === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academic_year === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.title === 'string'
+     && isLearningResourceType(value.resource_type)
+     && typeof value.resource_type_custom === 'string'
+     && typeof value.link_url === 'string'
+     && typeof value.note === 'string'
+     && isLearningResourceRights(value)
+     && typeof value.created_at === 'string'
+     && Array.isArray(value.files)
+     && value.files.every(isLearningResourceFile)
+     && (value.textbook_metadata === undefined
       || value.textbook_metadata === null
       || isTextbookMetadataRecord(value.textbook_metadata));
 }
@@ -3082,20 +3082,20 @@ const textbookFields: TextbookMetadataField[] = [
 
 function isTextbookMetadataEvidence(value: unknown): value is TextbookMetadataEvidence {
   return isRecord(value)
-    && (value.extractedValue === null || typeof value.extractedValue === 'string')
-    && typeof value.finalValue === 'string'
-    && ['pdf_metadata', 'pdf_text', 'ocr', 'teacher', 'none'].includes(String(value.source))
-    && typeof value.method === 'string'
-    && (value.page === null || (Number.isInteger(value.page) && Number(value.page) > 0))
-    && ['system_found', 'teacher_edited', 'teacher_confirmed', 'unverified'].includes(String(value.status))
-    && (value.extractedAt === null || typeof value.extractedAt === 'string')
-    && typeof value.extractorVersion === 'string'
-    && (value.finalSource === null || typeof value.finalSource === 'string')
-    && typeof value.confirmed === 'boolean';
+     && (value.extractedValue === null || typeof value.extractedValue === 'string')
+     && typeof value.finalValue === 'string'
+     && ['pdf_metadata', 'pdf_text', 'ocr', 'teacher', 'none'].includes(String(value.source))
+     && typeof value.method === 'string'
+     && (value.page === null || (Number.isInteger(value.page)  && Number(value.page) > 0))
+     && ['system_found', 'teacher_edited', 'teacher_confirmed', 'unverified'].includes(String(value.status))
+     && (value.extractedAt === null || typeof value.extractedAt === 'string')
+     && typeof value.extractorVersion === 'string'
+     && (value.finalSource === null || typeof value.finalSource === 'string')
+     && typeof value.confirmed === 'boolean';
 }
 
 function isTextbookMetadataFields(value: unknown): value is TextbookMetadataFields {
-  return isRecord(value) && textbookFields.every((field) => isTextbookMetadataEvidence(value[field]));
+  return isRecord(value)  && textbookFields.every((field) => isTextbookMetadataEvidence(value[field]));
 }
 
 function isTextbookMetadataPreview(value: unknown): value is TextbookMetadataPreview {
@@ -3105,7 +3105,7 @@ function isTextbookMetadataPreview(value: unknown): value is TextbookMetadataPre
     || typeof value.pageCount !== 'number'
     || !Number.isInteger(value.pageCount)
     || !Array.isArray(value.ocrPages)
-    || !value.ocrPages.every((page) => Number.isInteger(page) && page > 0)
+    || !value.ocrPages.every((page) => Number.isInteger(page)  && page > 0)
     || typeof value.extractorVersion !== 'string') {
     return false;
   }
@@ -3116,8 +3116,8 @@ function isTextbookMetadataPreview(value: unknown): value is TextbookMetadataPre
 
 function isTextbookMetadataRecord(value: unknown): value is TextbookMetadataRecord {
   return isRecord(value)
-    && typeof value.fileId === 'string'
-    && isTextbookMetadataPreview(value.metadata);
+     && typeof value.fileId === 'string'
+     && isTextbookMetadataPreview(value.metadata);
 }
 
 function isLearningResourceRights(value: Record<string, unknown>): boolean {
@@ -3130,13 +3130,13 @@ function isLearningResourceRights(value: Record<string, unknown>): boolean {
   const rightsNotes = value.rights_notes ?? value.rightsNotes;
   return ['unknown', 'self_authored', 'open_license', 'licensed', 'third_party_basis', 'external_link']
     .includes(String(sourceType))
-    && typeof value.author === 'string'
-    && typeof sourceUrl === 'string'
-    && typeof licenseType === 'string'
-    && ['unknown', 'teacher_declared'].includes(String(copyrightStatus))
-    && ['personal', 'class'].includes(String(accessScope))
-    && typeof aiProcessingAllowed === 'boolean'
-    && typeof rightsNotes === 'string';
+     && typeof value.author === 'string'
+     && typeof sourceUrl === 'string'
+     && typeof licenseType === 'string'
+     && ['unknown', 'teacher_declared'].includes(String(copyrightStatus))
+     && ['personal', 'class'].includes(String(accessScope))
+     && typeof aiProcessingAllowed === 'boolean'
+     && typeof rightsNotes === 'string';
 }
 
 function mapClassLearningResource(value: RawClassLearningResource): ClassLearningResource {
@@ -3261,7 +3261,7 @@ export async function listClassLearningResourceChapters(
   );
   const body = await readResponse(response);
   if (!Array.isArray(body.chapters)
-    || !body.chapters.every((chapter) => typeof chapter === 'string' && chapter.trim())) {
+    || !body.chapters.every((chapter) => typeof chapter === 'string'  && chapter.trim())) {
     throw new Error('Phản hồi danh sách chương lớp không đúng định dạng.');
   }
   return body.chapters;
@@ -3386,7 +3386,7 @@ export async function createClassLearningResource(
     content: string;
     note: string;
     editorDraftId?: string;
-  } & Partial<LearningResourceRightsInput>,
+  }  & Partial<LearningResourceRightsInput>,
 ): Promise<void> {
   const response = await authenticatedFetch(`/api/classes/${encodeURIComponent(classId)}/resources`, {
     method: 'POST',
@@ -3427,17 +3427,17 @@ export interface TeacherLessonDraftContentVersion {
 
 function isTeacherLessonDraft(value: unknown): value is TeacherLessonDraft {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && isLessonEditorDocument(value.editor_document)
-    && typeof value.updated_at === 'string'
-    && (value.generation === undefined || value.generation === null
+     && typeof value.id === 'string'
+     && typeof value.title === 'string'
+     && isLessonEditorDocument(value.editor_document)
+     && typeof value.updated_at === 'string'
+     && (value.generation === undefined || value.generation === null
       || (isRecord(value.generation)
-        && typeof value.generation.runId === 'string'
-        && typeof value.generation.attemptId === 'string'
-        && typeof value.generation.outputId === 'string'
-        && typeof value.generation.revisionId === 'string'
-        && typeof value.generation.manifestHash === 'string'));
+         && typeof value.generation.runId === 'string'
+         && typeof value.generation.attemptId === 'string'
+         && typeof value.generation.outputId === 'string'
+         && typeof value.generation.revisionId === 'string'
+         && typeof value.generation.manifestHash === 'string'));
 }
 
 export async function getTeacherLessonDraft(draftId: string): Promise<TeacherLessonDraft> {
@@ -3464,11 +3464,11 @@ export async function listTeacherLessonDraftContentVersions(
   for (const version of body.versions) {
     if (!(
       isRecord(version)
-      && typeof version.revisionId === 'string'
-      && typeof version.revisionNo === 'number'
-      && typeof version.title === 'string'
-      && isLessonEditorDocument(version.editorDocument)
-      && typeof version.createdAt === 'string'
+       && typeof version.revisionId === 'string'
+       && typeof version.revisionNo === 'number'
+       && typeof version.title === 'string'
+       && isLessonEditorDocument(version.editorDocument)
+       && typeof version.createdAt === 'string'
     )) {
       throw new Error('Phản hồi lịch sử phiên bản bài giảng không hợp lệ.');
     }
@@ -3562,7 +3562,7 @@ export async function updateClassLearningResource(
     fileName?: string;
     file?: File;
     editorDocument?: LessonEditorDocument;
-  } & Partial<LearningResourceRightsInput>,
+  }  & Partial<LearningResourceRightsInput>,
 ): Promise<void> {
   const formData = new FormData();
   formData.set('academicYear', input.academicYear);
@@ -3646,7 +3646,7 @@ export async function uploadClassLearningResource(
     note: string;
     file: File;
     textbookMetadata?: TextbookMetadataSubmission;
-  } & Partial<LearningResourceRightsInput>,
+  }  & Partial<LearningResourceRightsInput>,
 ): Promise<void> {
   const formData = new FormData();
   formData.set('academicYear', input.academicYear);
@@ -3676,7 +3676,7 @@ export async function uploadClassLearningResource(
   });
   const body = await readResponse(response);
   if (input.textbookMetadata
-    && (!isRecord(body.resource) || !isTextbookMetadataRecord(body.resource.textbookMetadata))) {
+     && (!isRecord(body.resource) || !isTextbookMetadataRecord(body.resource.textbookMetadata))) {
     throw new Error('Phản hồi tải sách giáo khoa thiếu metadata đã lưu.');
   }
 }
@@ -3695,9 +3695,9 @@ export async function listClassLearningResourceFileVersions(
   }
   return body.versions.filter((version): version is LearningResourceFileVersion => (
     isRecord(version)
-    && typeof version.versionNo === 'number'
-    && typeof version.changeKind === 'string'
-    && typeof version.capturedAt === 'string'
+     && typeof version.versionNo === 'number'
+     && typeof version.changeKind === 'string'
+     && typeof version.capturedAt === 'string'
   )) as LearningResourceFileVersion[];
 }
 
@@ -3720,7 +3720,7 @@ export async function listClassLearningResourceContentVersions(
       || typeof version.title !== 'string'
       || typeof version.content !== 'string'
       || typeof version.createdAt !== 'string'
-      || (version.editorDocument !== null && !isLessonEditorDocument(version.editorDocument))) {
+      || (version.editorDocument !== null  && !isLessonEditorDocument(version.editorDocument))) {
       return [];
     }
     return [{
@@ -3755,8 +3755,17 @@ export async function restoreClassLearningResourceContentVersion(
 export async function downloadEduFlowPdf(input: {
   kind: 'lesson' | 'quiz' | 'exam';
   title: string;
+  examTitle?: string;
+  academicYear?: string;
+  subject?: string;
+  grade?: string;
+  durationMinutes?: number;
+  code?: string;
   sections?: Array<{ title: string; text: string }>;
   questions?: Array<{
+    type?: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay';
+    sectionTitle?: string;
+    sectionDescription?: string;
     question: string;
     options: string[];
     answer: string;
@@ -3773,7 +3782,7 @@ export async function downloadEduFlowPdf(input: {
     let message = 'Không thể tạo tệp PDF.';
     try {
       const body: unknown = await response.json();
-      if (isRecord(body) && typeof body.message === 'string') message = body.message;
+      if (isRecord(body)  && typeof body.message === 'string') message = body.message;
     } catch {
       // Keep the default export error.
     }
@@ -3797,7 +3806,7 @@ export async function downloadClassLearningResourceFile(resourceId: string, file
     let message = 'Không thể tải tệp tài liệu.';
     try {
       const body: unknown = await response.json();
-      if (isRecord(body) && typeof body.message === 'string') message = body.message;
+      if (isRecord(body)  && typeof body.message === 'string') message = body.message;
     } catch {
       throw new Error(message);
     }
@@ -3823,7 +3832,7 @@ export async function downloadClassAssignmentSubmissionFile(
     let message = 'Không thể tải tệp bài nộp.';
     try {
       const body: unknown = await response.json();
-      if (isRecord(body) && typeof body.message === 'string') message = body.message;
+      if (isRecord(body)  && typeof body.message === 'string') message = body.message;
     } catch {
       throw new Error(message);
     }
@@ -3834,80 +3843,80 @@ export async function downloadClassAssignmentSubmissionFile(
 
 function isStudentAssignment(value: unknown): value is StudentAssignment {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && typeof value.description === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.dueAt === 'string'
-    && (value.createdAt === undefined || typeof value.createdAt === 'string')
-    && typeof value.classId === 'string'
-    && typeof value.className === 'string'
-    && typeof value.classCode === 'string'
-    && typeof value.teacherName === 'string'
-    && (value.responseText === null || typeof value.responseText === 'string')
-    && Array.isArray(value.files)
-    && value.files.every(isAssignmentSubmissionFile)
-    && (value.submittedAt === null || typeof value.submittedAt === 'string')
-    && (value.score === null || (typeof value.score === 'number' && Number.isFinite(value.score)))
-    && typeof value.teacherFeedback === 'string'
-    && isNumberRecord(value.questionScores)
-    && isStringRecord(value.questionFeedback)
-    && (value.gradedAt === null || typeof value.gradedAt === 'string');
+     && typeof value.id === 'string'
+     && typeof value.title === 'string'
+     && typeof value.description === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.dueAt === 'string'
+     && (value.createdAt === undefined || typeof value.createdAt === 'string')
+     && typeof value.classId === 'string'
+     && typeof value.className === 'string'
+     && typeof value.classCode === 'string'
+     && typeof value.teacherName === 'string'
+     && (value.responseText === null || typeof value.responseText === 'string')
+     && Array.isArray(value.files)
+     && value.files.every(isAssignmentSubmissionFile)
+     && (value.submittedAt === null || typeof value.submittedAt === 'string')
+     && (value.score === null || (typeof value.score === 'number'  && Number.isFinite(value.score)))
+     && typeof value.teacherFeedback === 'string'
+     && isNumberRecord(value.questionScores)
+     && isStringRecord(value.questionFeedback)
+     && (value.gradedAt === null || typeof value.gradedAt === 'string');
 }
 
 function isStudentLearningResource(value: unknown): value is StudentLearningResource {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.classId === 'string'
-    && typeof value.className === 'string'
-    && typeof value.classCode === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.title === 'string'
-    && isLearningResourceType(value.resourceType)
-    && typeof value.resourceTypeCustom === 'string'
-    && typeof value.linkUrl === 'string'
-    && typeof value.content === 'string'
-    && (value.editorDocument === null || isLessonEditorDocument(value.editorDocument))
-    && typeof value.note === 'string'
-    && isLearningResourceRights(value)
-    && typeof value.createdAt === 'string'
-    && typeof value.teacherName === 'string'
-    && Array.isArray(value.files)
-    && value.files.every(isLearningResourceFile);
+     && typeof value.id === 'string'
+     && typeof value.classId === 'string'
+     && typeof value.className === 'string'
+     && typeof value.classCode === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.title === 'string'
+     && isLearningResourceType(value.resourceType)
+     && typeof value.resourceTypeCustom === 'string'
+     && typeof value.linkUrl === 'string'
+     && typeof value.content === 'string'
+     && (value.editorDocument === null || isLessonEditorDocument(value.editorDocument))
+     && typeof value.note === 'string'
+     && isLearningResourceRights(value)
+     && typeof value.createdAt === 'string'
+     && typeof value.teacherName === 'string'
+     && Array.isArray(value.files)
+     && value.files.every(isLearningResourceFile);
 }
 
 function isStudentLearningResourceSummary(value: unknown): value is StudentLearningResourceSummary {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.classId === 'string'
-    && typeof value.className === 'string'
-    && typeof value.classCode === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.title === 'string'
-    && isLearningResourceType(value.resourceType)
-    && typeof value.resourceTypeCustom === 'string'
-    && typeof value.linkUrl === 'string'
-    && typeof value.note === 'string'
-    && isLearningResourceRights(value)
-    && typeof value.createdAt === 'string'
-    && typeof value.teacherName === 'string'
-    && Array.isArray(value.files)
-    && value.files.every(isLearningResourceFile);
+     && typeof value.id === 'string'
+     && typeof value.classId === 'string'
+     && typeof value.className === 'string'
+     && typeof value.classCode === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.title === 'string'
+     && isLearningResourceType(value.resourceType)
+     && typeof value.resourceTypeCustom === 'string'
+     && typeof value.linkUrl === 'string'
+     && typeof value.note === 'string'
+     && isLearningResourceRights(value)
+     && typeof value.createdAt === 'string'
+     && typeof value.teacherName === 'string'
+     && Array.isArray(value.files)
+     && value.files.every(isLearningResourceFile);
 }
 
 export async function listStudentLearningResources(): Promise<StudentLearningResource[]> {
@@ -3942,41 +3951,41 @@ export async function getStudentLearningResource(resourceId: string): Promise<St
 
 function isStudentTimetableResponse(value: unknown): value is StudentTimetableResponse {
   return isRecord(value)
-    && (value.weekNumber === null || (Number.isInteger(value.weekNumber) && Number(value.weekNumber) >= 1))
-    && (value.classroom === null || (isRecord(value.classroom)
-      && typeof value.classroom.id === 'string'
-      && typeof value.classroom.code === 'string'
-      && typeof value.classroom.name === 'string'
-      && typeof value.classroom.academicYear === 'string'))
-    && (value.timetable === null || (isRecord(value.timetable)
-      && (value.timetable.semester === 'Kỳ 1' || value.timetable.semester === 'Kỳ 2')
-      && (value.timetable.session === 'morning' || value.timetable.session === 'afternoon')
-      && typeof value.timetable.effectiveFrom === 'string'
-      && Number.isInteger(value.timetable.periodCount)
-      && Number(value.timetable.periodCount) >= 1
-      && Number(value.timetable.periodCount) <= 10
-      && Array.isArray(value.timetable.entries)
-      && value.timetable.entries.every((entry) => isRecord(entry)
-        && Number.isInteger(entry.weekday)
-        && Number(entry.weekday) >= 1
-        && Number(entry.weekday) <= 6
-        && Number.isInteger(entry.period)
-        && Number(entry.period) >= 1
-        && Number(entry.period) <= 10
-        && typeof entry.subject === 'string'
-        && (entry.type === undefined || ['lesson', 'makeup', 'homework', 'exam', 'exam_return', 'cancelled'].includes(String(entry.type)))
-        && (entry.title === undefined || typeof entry.title === 'string')
-        && (entry.topic === undefined || typeof entry.topic === 'string')
-        && (entry.dueAt === undefined || entry.dueAt === null || typeof entry.dueAt === 'string')
-        && (entry.hasHomework === undefined || typeof entry.hasHomework === 'boolean')
-        && (entry.homeworkTitle === undefined || typeof entry.homeworkTitle === 'string')
-        && (entry.homeworkDueAt === undefined || entry.homeworkDueAt === null || typeof entry.homeworkDueAt === 'string')
-        && (entry.hasExam === undefined || typeof entry.hasExam === 'boolean')
-        && (entry.examTitle === undefined || typeof entry.examTitle === 'string')
-        && (entry.examStartsAt === undefined || entry.examStartsAt === null || typeof entry.examStartsAt === 'string')
-        && (entry.hasExamReturn === undefined || typeof entry.hasExamReturn === 'boolean')
-        && (entry.examReturnNote === undefined || typeof entry.examReturnNote === 'string')
-        && (entry.examReturnAt === undefined || entry.examReturnAt === null || typeof entry.examReturnAt === 'string'))));
+     && (value.weekNumber === null || (Number.isInteger(value.weekNumber)  && Number(value.weekNumber) >= 1))
+     && (value.classroom === null || (isRecord(value.classroom)
+       && typeof value.classroom.id === 'string'
+       && typeof value.classroom.code === 'string'
+       && typeof value.classroom.name === 'string'
+       && typeof value.classroom.academicYear === 'string'))
+     && (value.timetable === null || (isRecord(value.timetable)
+       && (value.timetable.semester === 'Kỳ 1' || value.timetable.semester === 'Kỳ 2')
+       && (value.timetable.session === 'morning' || value.timetable.session === 'afternoon')
+       && typeof value.timetable.effectiveFrom === 'string'
+       && Number.isInteger(value.timetable.periodCount)
+       && Number(value.timetable.periodCount) >= 1
+       && Number(value.timetable.periodCount) <= 10
+       && Array.isArray(value.timetable.entries)
+       && value.timetable.entries.every((entry) => isRecord(entry)
+         && Number.isInteger(entry.weekday)
+         && Number(entry.weekday) >= 1
+         && Number(entry.weekday) <= 6
+         && Number.isInteger(entry.period)
+         && Number(entry.period) >= 1
+         && Number(entry.period) <= 10
+         && typeof entry.subject === 'string'
+         && (entry.type === undefined || ['lesson', 'makeup', 'homework', 'exam', 'exam_return', 'cancelled'].includes(String(entry.type)))
+         && (entry.title === undefined || typeof entry.title === 'string')
+         && (entry.topic === undefined || typeof entry.topic === 'string')
+         && (entry.dueAt === undefined || entry.dueAt === null || typeof entry.dueAt === 'string')
+         && (entry.hasHomework === undefined || typeof entry.hasHomework === 'boolean')
+         && (entry.homeworkTitle === undefined || typeof entry.homeworkTitle === 'string')
+         && (entry.homeworkDueAt === undefined || entry.homeworkDueAt === null || typeof entry.homeworkDueAt === 'string')
+         && (entry.hasExam === undefined || typeof entry.hasExam === 'boolean')
+         && (entry.examTitle === undefined || typeof entry.examTitle === 'string')
+         && (entry.examStartsAt === undefined || entry.examStartsAt === null || typeof entry.examStartsAt === 'string')
+         && (entry.hasExamReturn === undefined || typeof entry.hasExamReturn === 'boolean')
+         && (entry.examReturnNote === undefined || typeof entry.examReturnNote === 'string')
+         && (entry.examReturnAt === undefined || entry.examReturnAt === null || typeof entry.examReturnAt === 'string'))));
 }
 
 export async function getStudentTimetable(
@@ -3990,10 +3999,10 @@ export async function getStudentTimetable(
     { method: 'GET' },
   );
   const body = await readResponse(response);
-  const academicYear = isRecord(body.classroom) && typeof body.classroom.academicYear === 'string'
+  const academicYear = isRecord(body.classroom)  && typeof body.classroom.academicYear === 'string'
     ? body.classroom.academicYear
     : '';
-  const timetable = isRecord(body.timetable) && Array.isArray(body.timetable.entries)
+  const timetable = isRecord(body.timetable)  && Array.isArray(body.timetable.entries)
     ? { ...body.timetable, entries: body.timetable.entries.map(normalizeTimetableEntry) }
     : body.timetable;
   const result = {
@@ -4046,63 +4055,63 @@ export async function generateStudentTimetableSuggestion(input: {
 function isTeacherTimetableResponse(value: unknown): value is TeacherTimetableResponse {
   const validEntryTypes = ['lesson', 'makeup', 'homework', 'exam', 'exam_return', 'cancelled'];
   return isRecord(value)
-    && (value.weekNumber === null || (Number.isInteger(value.weekNumber) && Number(value.weekNumber) >= 1))
-    && Array.isArray(value.classes)
-    && value.classes.every((item) => isRecord(item)
-      && typeof item.id === 'string'
-      && typeof item.code === 'string'
-      && typeof item.name === 'string'
-      && typeof item.grade === 'string'
-      && typeof item.academicYear === 'string'
-      && typeof item.isHomeroom === 'boolean'
-      && Array.isArray(item.subjects)
-      && item.subjects.every((subject) => typeof subject === 'string'))
-    && (value.timetable === null || (isRecord(value.timetable)
-      && typeof value.timetable.id === 'string'
-      && typeof value.timetable.academicYear === 'string'
-      && (value.timetable.semester === 'Kỳ 1' || value.timetable.semester === 'Kỳ 2')
-      && typeof value.timetable.weekStart === 'string'
-      && (value.timetable.session === 'morning' || value.timetable.session === 'afternoon')
-      && Number.isInteger(value.timetable.periodCount)
-      && (value.timetable.status === 'draft' || value.timetable.status === 'published')
-      && typeof value.timetable.isEstimated === 'boolean'
-      && typeof value.timetable.isTemplate === 'boolean'
-      && typeof value.timetable.dailyNote === 'string'))
-    && Array.isArray(value.entries)
-    && value.entries.every((entry) => isRecord(entry)
-      && Number.isInteger(entry.weekday)
-      && Number(entry.weekday) >= 1
-      && Number(entry.weekday) <= 6
-      && Number.isInteger(entry.period)
-      && Number(entry.period) >= 1
-      && typeof entry.classId === 'string'
-      && typeof entry.classCode === 'string'
-      && typeof entry.className === 'string'
-      && typeof entry.isHomeroom === 'boolean'
-      && typeof entry.subject === 'string'
-      && validEntryTypes.includes(String(entry.type))
-      && typeof entry.title === 'string'
-      && typeof entry.topic === 'string'
-      && (entry.dueAt === null || typeof entry.dueAt === 'string')
-      && typeof entry.hasHomework === 'boolean'
-      && typeof entry.homeworkTitle === 'string'
-      && (entry.homeworkDueAt === null || typeof entry.homeworkDueAt === 'string')
-      && typeof entry.hasExam === 'boolean'
-      && typeof entry.examTitle === 'string'
-      && (entry.examStartsAt === null || typeof entry.examStartsAt === 'string')
-      && typeof entry.hasExamReturn === 'boolean'
-      && typeof entry.examReturnNote === 'string'
-      && (entry.examReturnAt === null || typeof entry.examReturnAt === 'string'))
-    && Array.isArray(value.upcomingWork)
-    && value.upcomingWork.every((item) => isRecord(item)
-      && typeof item.id === 'string'
-      && typeof item.title === 'string'
-      && typeof item.subject === 'string'
-      && typeof item.dueAt === 'string'
-      && typeof item.classId === 'string'
-      && typeof item.classCode === 'string'
-      && Number.isInteger(item.submittedCount)
-      && Number.isInteger(item.ungradedCount));
+     && (value.weekNumber === null || (Number.isInteger(value.weekNumber)  && Number(value.weekNumber) >= 1))
+     && Array.isArray(value.classes)
+     && value.classes.every((item) => isRecord(item)
+       && typeof item.id === 'string'
+       && typeof item.code === 'string'
+       && typeof item.name === 'string'
+       && typeof item.grade === 'string'
+       && typeof item.academicYear === 'string'
+       && typeof item.isHomeroom === 'boolean'
+       && Array.isArray(item.subjects)
+       && item.subjects.every((subject) => typeof subject === 'string'))
+     && (value.timetable === null || (isRecord(value.timetable)
+       && typeof value.timetable.id === 'string'
+       && typeof value.timetable.academicYear === 'string'
+       && (value.timetable.semester === 'Kỳ 1' || value.timetable.semester === 'Kỳ 2')
+       && typeof value.timetable.weekStart === 'string'
+       && (value.timetable.session === 'morning' || value.timetable.session === 'afternoon')
+       && Number.isInteger(value.timetable.periodCount)
+       && (value.timetable.status === 'draft' || value.timetable.status === 'published')
+       && typeof value.timetable.isEstimated === 'boolean'
+       && typeof value.timetable.isTemplate === 'boolean'
+       && typeof value.timetable.dailyNote === 'string'))
+     && Array.isArray(value.entries)
+     && value.entries.every((entry) => isRecord(entry)
+       && Number.isInteger(entry.weekday)
+       && Number(entry.weekday) >= 1
+       && Number(entry.weekday) <= 6
+       && Number.isInteger(entry.period)
+       && Number(entry.period) >= 1
+       && typeof entry.classId === 'string'
+       && typeof entry.classCode === 'string'
+       && typeof entry.className === 'string'
+       && typeof entry.isHomeroom === 'boolean'
+       && typeof entry.subject === 'string'
+       && validEntryTypes.includes(String(entry.type))
+       && typeof entry.title === 'string'
+       && typeof entry.topic === 'string'
+       && (entry.dueAt === null || typeof entry.dueAt === 'string')
+       && typeof entry.hasHomework === 'boolean'
+       && typeof entry.homeworkTitle === 'string'
+       && (entry.homeworkDueAt === null || typeof entry.homeworkDueAt === 'string')
+       && typeof entry.hasExam === 'boolean'
+       && typeof entry.examTitle === 'string'
+       && (entry.examStartsAt === null || typeof entry.examStartsAt === 'string')
+       && typeof entry.hasExamReturn === 'boolean'
+       && typeof entry.examReturnNote === 'string'
+       && (entry.examReturnAt === null || typeof entry.examReturnAt === 'string'))
+     && Array.isArray(value.upcomingWork)
+     && value.upcomingWork.every((item) => isRecord(item)
+       && typeof item.id === 'string'
+       && typeof item.title === 'string'
+       && typeof item.subject === 'string'
+       && typeof item.dueAt === 'string'
+       && typeof item.classId === 'string'
+       && typeof item.classCode === 'string'
+       && Number.isInteger(item.submittedCount)
+       && Number.isInteger(item.ungradedCount));
 }
 
 export async function getTeacherTimetable(
@@ -4206,23 +4215,23 @@ export async function listStudentAssignments(): Promise<StudentAssignment[]> {
 
 function isStudentAssignmentSummary(value: unknown): value is StudentAssignmentSummary {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.semester === 'string'
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && (value.period === null || typeof value.period === 'string')
-    && typeof value.dueAt === 'string'
-    && (value.createdAt === undefined || typeof value.createdAt === 'string')
-    && typeof value.classId === 'string'
-    && typeof value.className === 'string'
-    && typeof value.classCode === 'string'
-    && typeof value.teacherName === 'string'
-    && (value.submittedAt === null || typeof value.submittedAt === 'string')
-    && (value.score === null || (typeof value.score === 'number' && Number.isFinite(value.score)))
-    && (value.gradedAt === null || typeof value.gradedAt === 'string');
+     && typeof value.id === 'string'
+     && typeof value.title === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.semester === 'string'
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && (value.period === null || typeof value.period === 'string')
+     && typeof value.dueAt === 'string'
+     && (value.createdAt === undefined || typeof value.createdAt === 'string')
+     && typeof value.classId === 'string'
+     && typeof value.className === 'string'
+     && typeof value.classCode === 'string'
+     && typeof value.teacherName === 'string'
+     && (value.submittedAt === null || typeof value.submittedAt === 'string')
+     && (value.score === null || (typeof value.score === 'number'  && Number.isFinite(value.score)))
+     && (value.gradedAt === null || typeof value.gradedAt === 'string');
 }
 
 export async function listStudentAssignmentSummaries(signal?: AbortSignal): Promise<StudentAssignmentSummary[]> {
@@ -4248,13 +4257,13 @@ export async function getStudentAssignment(assignmentId: string, signal?: AbortS
 
 function isStudentAssignmentNotificationSummary(value: unknown): value is StudentAssignmentNotificationSummary {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.classCode === 'string'
-    && typeof value.createdAt === 'string'
-    && typeof value.dueAt === 'string'
-    && (value.submittedAt === null || typeof value.submittedAt === 'string');
+     && typeof value.id === 'string'
+     && typeof value.title === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.classCode === 'string'
+     && typeof value.createdAt === 'string'
+     && typeof value.dueAt === 'string'
+     && (value.submittedAt === null || typeof value.submittedAt === 'string');
 }
 
 export async function listStudentAssignmentNotificationSummaries(): Promise<StudentAssignmentNotificationSummary[]> {
@@ -4268,25 +4277,25 @@ export async function listStudentAssignmentNotificationSummaries(): Promise<Stud
 
 function isStudentSubjectAverage(value: unknown): value is StudentSubjectAverage {
   return isRecord(value)
-    && typeof value.classId === 'string'
-    && typeof value.className === 'string'
-    && typeof value.classCode === 'string'
-    && typeof value.academicYear === 'string'
-    && typeof value.subject === 'string'
-    && (value.average === null || (typeof value.average === 'number' && Number.isFinite(value.average)))
-    && (value.regularScores === undefined
+     && typeof value.classId === 'string'
+     && typeof value.className === 'string'
+     && typeof value.classCode === 'string'
+     && typeof value.academicYear === 'string'
+     && typeof value.subject === 'string'
+     && (value.average === null || (typeof value.average === 'number'  && Number.isFinite(value.average)))
+     && (value.regularScores === undefined
       || (Array.isArray(value.regularScores)
-        && value.regularScores.length === 4
-        && value.regularScores.every(isNumberOrNull)))
-    && (value.previousAverage === null
-      || (typeof value.previousAverage === 'number' && Number.isFinite(value.previousAverage)))
-    && (value.averageHistory === undefined
-      || (Array.isArray(value.averageHistory) && value.averageHistory.every((snapshot) => (
+         && value.regularScores.length === 4
+         && value.regularScores.every(isNumberOrNull)))
+     && (value.previousAverage === null
+      || (typeof value.previousAverage === 'number'  && Number.isFinite(value.previousAverage)))
+     && (value.averageHistory === undefined
+      || (Array.isArray(value.averageHistory)  && value.averageHistory.every((snapshot) => (
         isRecord(snapshot)
-        && typeof snapshot.average === 'number'
-        && Number.isFinite(snapshot.average)
-        && typeof snapshot.recordedAt === 'string'
-        && !Number.isNaN(Date.parse(snapshot.recordedAt))
+         && typeof snapshot.average === 'number'
+         && Number.isFinite(snapshot.average)
+         && typeof snapshot.recordedAt === 'string'
+         && !Number.isNaN(Date.parse(snapshot.recordedAt))
       ))));
 }
 
@@ -4302,92 +4311,92 @@ export async function listStudentSubjectAverages(semester: string): Promise<Stud
 
 function isStudentProgressClass(value: unknown): value is StudentProgressClass {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.name === 'string'
-    && typeof value.code === 'string'
-    && typeof value.grade === 'string'
-    && typeof value.academicYear === 'string'
-    && Array.isArray(value.subjects)
-    && value.subjects.every((subject) => typeof subject === 'string');
+     && typeof value.id === 'string'
+     && typeof value.name === 'string'
+     && typeof value.code === 'string'
+     && typeof value.grade === 'string'
+     && typeof value.academicYear === 'string'
+     && Array.isArray(value.subjects)
+     && value.subjects.every((subject) => typeof subject === 'string');
 }
 
 function isStudentProgressAverage(value: unknown): value is StudentProgressAverage {
   return isRecord(value)
-    && isStudentSubjectAverage(value)
-    && (value.semester === 'Kỳ 1' || value.semester === 'Kỳ 2');
+     && isStudentSubjectAverage(value)
+     && (value.semester === 'Kỳ 1' || value.semester === 'Kỳ 2');
 }
 
 function isStudentProgressResource(value: unknown): value is StudentProgressResource {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.classId === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.academicYear === 'string'
-    && (value.semester === 'Kỳ 1' || value.semester === 'Kỳ 2')
-    && typeof value.chapter === 'string'
-    && typeof value.lesson === 'string'
-    && typeof value.title === 'string';
+     && typeof value.id === 'string'
+     && typeof value.classId === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.academicYear === 'string'
+     && (value.semester === 'Kỳ 1' || value.semester === 'Kỳ 2')
+     && typeof value.chapter === 'string'
+     && typeof value.lesson === 'string'
+     && typeof value.title === 'string';
 }
 
 function isStudentProgressData(value: unknown): value is StudentProgressData {
   return isRecord(value)
-    && isRecord(value.scope)
-    && (typeof value.scope.classId === 'string' || value.scope.classId === null)
-    && (typeof value.scope.academicYear === 'string' || value.scope.academicYear === null)
-    && (value.scope.semester === null
+     && isRecord(value.scope)
+     && (typeof value.scope.classId === 'string' || value.scope.classId === null)
+     && (typeof value.scope.academicYear === 'string' || value.scope.academicYear === null)
+     && (value.scope.semester === null
       || value.scope.semester === 'Kỳ 1'
       || value.scope.semester === 'Kỳ 2'
       || value.scope.semester === 'Cả năm')
-    && (typeof value.scope.subject === 'string' || value.scope.subject === null)
-    && Array.isArray(value.classes)
-    && value.classes.every(isStudentProgressClass)
-    && Array.isArray(value.officialAverages)
-    && value.officialAverages.every(isStudentProgressAverage)
-    && Array.isArray(value.assignments)
-    && value.assignments.every(isStudentAssignment)
-    && Array.isArray(value.examResults)
-    && value.examResults.every(isStudentExamResult)
-    && Array.isArray(value.upcomingExams)
-    && value.upcomingExams.every((exam) => isRecord(exam)
-      && typeof exam.id === 'string'
-      && Array.isArray(exam.classIds)
-      && exam.classIds.every((id) => typeof id === 'string')
-      && typeof exam.title === 'string'
-      && typeof exam.subject === 'string'
-      && typeof exam.startsAt === 'string')
-    && Array.isArray(value.resources)
-    && value.resources.every(isStudentProgressResource)
-    && isRecord(value.academicCalendar)
-    && value.academicCalendar.available === false
-    && typeof value.academicCalendar.message === 'string';
+     && (typeof value.scope.subject === 'string' || value.scope.subject === null)
+     && Array.isArray(value.classes)
+     && value.classes.every(isStudentProgressClass)
+     && Array.isArray(value.officialAverages)
+     && value.officialAverages.every(isStudentProgressAverage)
+     && Array.isArray(value.assignments)
+     && value.assignments.every(isStudentAssignment)
+     && Array.isArray(value.examResults)
+     && value.examResults.every(isStudentExamResult)
+     && Array.isArray(value.upcomingExams)
+     && value.upcomingExams.every((exam) => isRecord(exam)
+       && typeof exam.id === 'string'
+       && Array.isArray(exam.classIds)
+       && exam.classIds.every((id) => typeof id === 'string')
+       && typeof exam.title === 'string'
+       && typeof exam.subject === 'string'
+       && typeof exam.startsAt === 'string')
+     && Array.isArray(value.resources)
+     && value.resources.every(isStudentProgressResource)
+     && isRecord(value.academicCalendar)
+     && value.academicCalendar.available === false
+     && typeof value.academicCalendar.message === 'string';
 }
 
 function isStudentProgressAnalysis(value: unknown): value is StudentProgressAnalysis {
   const isEvidenceList = (items: unknown) => Array.isArray(items)
-    && items.every((id) => typeof id === 'string');
+     && items.every((id) => typeof id === 'string');
   const isTextEvidenceItem = (item: unknown, fields: string[]) => isRecord(item)
-    && fields.every((field) => typeof item[field] === 'string')
-    && isEvidenceList(item.evidenceIds);
+     && fields.every((field) => typeof item[field] === 'string')
+     && isEvidenceList(item.evidenceIds);
   return isRecord(value)
-    && isRecord(value.overview)
-    && typeof value.overview.text === 'string'
-    && isEvidenceList(value.overview.evidenceIds)
-    && Array.isArray(value.strengths)
-    && value.strengths.every((item) => isTextEvidenceItem(item, ['text']))
-    && Array.isArray(value.focusAreas)
-    && value.focusAreas.every((item) => isTextEvidenceItem(item, ['topic', 'text']))
-    && Array.isArray(value.recommendations)
-    && value.recommendations.every((item) => isRecord(item)
-      && ['high', 'medium', 'low'].includes(String(item.priority))
-      && typeof item.action === 'string'
-      && isEvidenceList(item.evidenceIds)
-      && isEvidenceList(item.resourceIds))
-    && Array.isArray(value.roadmap)
-    && value.roadmap.every((item) => isTextEvidenceItem(item, ['stage', 'goal', 'evaluation'])
-      && Array.isArray(item.actions)
-      && item.actions.every((action: unknown) => typeof action === 'string'))
-    && Array.isArray(value.limitations)
-    && value.limitations.every((item) => typeof item === 'string');
+     && isRecord(value.overview)
+     && typeof value.overview.text === 'string'
+     && isEvidenceList(value.overview.evidenceIds)
+     && Array.isArray(value.strengths)
+     && value.strengths.every((item) => isTextEvidenceItem(item, ['text']))
+     && Array.isArray(value.focusAreas)
+     && value.focusAreas.every((item) => isTextEvidenceItem(item, ['topic', 'text']))
+     && Array.isArray(value.recommendations)
+     && value.recommendations.every((item) => isRecord(item)
+       && ['high', 'medium', 'low'].includes(String(item.priority))
+       && typeof item.action === 'string'
+       && isEvidenceList(item.evidenceIds)
+       && isEvidenceList(item.resourceIds))
+     && Array.isArray(value.roadmap)
+     && value.roadmap.every((item) => isTextEvidenceItem(item, ['stage', 'goal', 'evaluation'])
+       && Array.isArray(item.actions)
+       && item.actions.every((action: unknown) => typeof action === 'string'))
+     && Array.isArray(value.limitations)
+     && value.limitations.every((item) => typeof item === 'string');
 }
 
 export async function getStudentProgress(): Promise<StudentProgressData> {
@@ -4422,8 +4431,8 @@ export async function analyzeStudentProgress(
     window.clearTimeout(timeout);
   }
   if (body.status === 'insufficient-data'
-    && typeof body.message === 'string'
-    && body.analysis === null) {
+     && typeof body.message === 'string'
+     && body.analysis === null) {
     return { status: 'insufficient-data', message: body.message, analysis: null };
   }
   if (body.status !== 'analyzed'

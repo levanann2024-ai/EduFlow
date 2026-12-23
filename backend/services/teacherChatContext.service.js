@@ -74,7 +74,7 @@ function mapTimetable(schedule) {
 function summarizeGradebook(classroom, subject, semester, rows) {
   const averages = rows
     .map((row) => row.confirmedAverage)
-    .filter((average) => typeof average === 'number' && Number.isFinite(average));
+    .filter((average) => typeof average === 'number'  && Number.isFinite(average));
   const enrolledCount = rows.length;
   const aggregate = {
     className: classroom.name,

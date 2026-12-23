@@ -346,8 +346,8 @@ test('grounded question generation enables Google Search and returns source cita
   await assert.rejects(
     generateGroundedJson({ type: 'questions', prompt: 'No source', schema: 'questions' }),
     (error) => error.statusCode === 422
-      && error.code === 'AI_GROUNDING_SOURCES_NOT_FOUND'
-      && /biology grade 11 semester 1/.test(error.message),
+       && error.code === 'AI_GROUNDING_SOURCES_NOT_FOUND'
+       && /biology grade 11 semester 1/.test(error.message),
   );
 });
 

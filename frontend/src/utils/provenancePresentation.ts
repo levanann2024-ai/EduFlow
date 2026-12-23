@@ -52,7 +52,7 @@ const RESOURCE_SOURCE_TYPE_LABELS: Record<string, string> = {
 };
 
 export function provenanceSourcesEmptyLabel(manifestHash: string | null | undefined) {
-  const hasCompleteInputManifest = typeof manifestHash === 'string' && /^[a-f0-9]{64}$/.test(manifestHash);
+  const hasCompleteInputManifest = typeof manifestHash === 'string'  && /^[a-f0-9]{64}$/.test(manifestHash);
   return hasCompleteInputManifest
     ? 'Không sử dụng tài liệu tham chiếu'
     : 'Chưa ghi nhận thông tin tài liệu đầu vào';
@@ -90,7 +90,7 @@ export function provenanceTimelineLabel(
   hasGeneration: boolean,
 ) {
   if (changeKind === 'user_edited') {
-    return !hasGeneration && revisionNo === 1
+    return !hasGeneration  && revisionNo === 1
       ? 'Giáo viên tự soạn nội dung ban đầu'
       : 'Giáo viên chỉnh sửa';
   }
@@ -104,7 +104,7 @@ export function displayableProvenanceMetadata(metadata: Record<string, unknown> 
   if (!metadata) return [];
   return Object.entries(metadata).filter(([key, value]) => (
     DISPLAYABLE_METADATA_KEYS.has(key.toLowerCase())
-    && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+     && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
   ));
 }
 

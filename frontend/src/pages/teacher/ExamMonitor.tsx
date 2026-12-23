@@ -99,7 +99,7 @@ function effectiveRoomStatus(room: ExamRoomRecord, now: number): ExamRoomStatus 
   const startsAt = new Date(room.startsAt).getTime();
   if (!Number.isFinite(startsAt)) return room.status;
   if (now >= startsAt + room.durationMinutes * 60_000) return 'completed';
-  if (now < startsAt && (room.status === 'scheduled' || room.status === 'open')) return 'scheduled';
+  if (now < startsAt  && (room.status === 'scheduled' || room.status === 'open')) return 'scheduled';
   return room.status === 'scheduled' ? 'open' : room.status;
 }
 
@@ -239,7 +239,7 @@ export function ExamMonitor({
       const matchesSearch = !normalizedQuery
         || room.title.toLocaleLowerCase('vi').includes(normalizedQuery)
         || room.code.toLocaleLowerCase('vi').includes(normalizedQuery);
-      return matchesStatus && matchesSearch;
+      return matchesStatus  && matchesSearch;
     });
   }, [effectiveRooms, roomFilter, roomSearch]);
   const roomStatusCounts = {
@@ -450,7 +450,7 @@ export function ExamMonitor({
           <div>
             <h4 className="font-bold text-slate-950">
               {title}
-              {event.classification && event.confidence !== null
+              {event.classification  && event.confidence !== null
                 ? ` · ${Math.round(event.confidence * 100)}%`
                 : ''}
             </h4>
@@ -464,13 +464,13 @@ export function ExamMonitor({
             {reviewStatusLabel}
           </span>
         </div>
-        {event.reason && (
+        {event.reason  && (
           <details open={selectedRoom?.isDemo} className="mt-3 rounded-lg bg-white/80 p-3">
             <summary className="cursor-pointer font-semibold text-slate-800">Nhận xét</summary>
             <p className="mt-2 text-sm leading-6 text-slate-700">{event.reason}</p>
           </details>
         )}
-        {event.hasEvidence && selectedRoom && selectedSession && (
+        {event.hasEvidence  && selectedRoom  && selectedSession  && (
           <button
             type="button"
             disabled={evidenceLoadingId !== null}
@@ -502,8 +502,8 @@ export function ExamMonitor({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={() => { setSelectedRoomId(null); setSelectedSessionId(null); }} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"><ArrowLeft className="h-4 w-4" /> Danh sách phòng</button>
           <div className="flex flex-wrap gap-2">
-            {selectedRoom.status === 'draft' && <button type="button" onClick={() => onEditDraft(selectedRoom)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-white">Tiếp tục cấu hình</button>}
-            {canStart && <button type="button" onClick={() => updateStatus(selectedRoom, 'open')} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"><Play className="h-4 w-4" /> Mở phòng</button>}
+            {selectedRoom.status === 'draft'  && <button type="button" onClick={() => onEditDraft(selectedRoom)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-white">Tiếp tục cấu hình</button>}
+            {canStart  && <button type="button" onClick={() => updateStatus(selectedRoom, 'open')} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"><Play className="h-4 w-4" /> Mở phòng</button>}
           </div>
         </div>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -523,7 +523,7 @@ export function ExamMonitor({
             {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setDetailTab(tab.id)} data-guide-target={tab.id === 'events' ? 'teacher-exam-monitor-events-tab' : undefined} className={`rounded-t-lg border-b-2 px-3 py-2.5 text-sm font-semibold ${detailTab === tab.id ? 'border-blue-700 text-blue-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>{tab.label}</button>)}
           </nav>
 
-          {detailTab === 'overview' && (
+          {detailTab === 'overview'  && (
             <div className="space-y-4 p-4 sm:p-5">
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <article className="rounded-xl border border-blue-100 bg-blue-50/70 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-blue-800"><Users className="h-4 w-4" /> Học sinh tham gia</div><p className="mt-2 text-2xl font-black text-slate-950">{selectedRoom.sessions.filter((session) => session.status !== 'not-started').length}<span className="text-base font-semibold text-slate-500"> / {selectedRoom.studentCount}</span></p></article>
@@ -575,7 +575,7 @@ export function ExamMonitor({
                               <span className="font-semibold leading-6 text-slate-900">{section.title}</span>
                               <span className="shrink-0 rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-700">{section.questionCount} câu</span>
                             </div>
-                            {section.description && <p className="mt-2 text-sm leading-6 text-slate-600">{section.description}</p>}
+                            {section.description  && <p className="mt-2 text-sm leading-6 text-slate-600">{section.description}</p>}
                           </li>
                         ))}
                       </ul>
@@ -616,7 +616,7 @@ export function ExamMonitor({
             </div>
           )}
 
-          {detailTab === 'monitor' && (
+          {detailTab === 'monitor'  && (
             <section className="p-4">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-slate-900">Danh sách phiên</h2><select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value as SessionFilter)} className="input-field w-auto"><option value="all">Mọi trạng thái</option>{Object.entries(sessionStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
               {visibleSessions.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Chưa có phiên ở trạng thái này.</p> : (
@@ -669,7 +669,7 @@ export function ExamMonitor({
             </section>
           )}
 
-          {detailTab === 'events' && (
+          {detailTab === 'events'  && (
             <section className="space-y-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 data-guide-target="teacher-exam-monitor-review" className="font-semibold text-slate-900">Nhật ký học sinh</h2>
@@ -727,7 +727,7 @@ export function ExamMonitor({
                             </span>
                           </div>
                         </div>
-                        {behaviorLogs.length > 0 && (
+                        {behaviorLogs.length > 0  && (
                           <ul className="mt-2 space-y-1 border-t border-current/10 pt-2 text-sm">
                             {summarizeExamBehaviorLogs(behaviorLogs).map((summary) => (
                               <li key={summary.eventType} className="flex flex-wrap justify-between gap-2">
@@ -736,7 +736,7 @@ export function ExamMonitor({
                             ))}
                           </ul>
                         )}
-                        {session.events.length > 0 && (
+                        {session.events.length > 0  && (
                           <details className="mt-2 border-t border-current/10 pt-2 text-sm">
                             <summary className="cursor-pointer font-semibold">Sự kiện khác · {session.events.length}</summary>
                             <ul className="mt-2 space-y-2">
@@ -749,7 +749,7 @@ export function ExamMonitor({
                             </ul>
                           </details>
                         )}
-                        {session.status !== 'not-started' && (hasLogs || hasAlerts || requiresReview) && (
+                        {session.status !== 'not-started'  && (hasLogs || hasAlerts || requiresReview)  && (
                           <div className="mt-3 flex justify-end">
                             <button
                               type="button"
@@ -776,7 +776,7 @@ export function ExamMonitor({
           )}
         </section>
 
-        {selectedSession && (
+        {selectedSession  && (
           <div className="fixed inset-0 z-[75] flex justify-end bg-slate-950/35" onClick={() => setSelectedSessionId(null)}>
             <aside role="dialog" aria-modal="true" aria-label={`Nhật ký học sinh của ${selectedSession.studentName}`} onClick={(event) => event.stopPropagation()} className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
               <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
@@ -817,7 +817,7 @@ export function ExamMonitor({
                       ))}
                     </ul>
                   ) : <p className="rounded-xl border border-dashed border-slate-300 p-4 text-base text-slate-600">Chưa ghi nhận hoạt động bất thường.</p>}
-                  {selectedSession.events.length > 0 && (
+                  {selectedSession.events.length > 0  && (
                     <details className="rounded-xl border border-slate-200 bg-white p-4">
                       <summary className="cursor-pointer text-base font-semibold text-slate-800">
                         Sự kiện khác · {selectedSession.events.length}
@@ -839,7 +839,7 @@ export function ExamMonitor({
                     <h3 className="text-lg font-bold text-slate-950">Kiểm tra vật thể</h3>
                     <p className="mt-1 text-sm leading-6 text-slate-600">Thông tin hỗ trợ giáo viên xem xét, không phải kết luận vi phạm.</p>
                   </div>
-                  {activePhoneAlert && (
+                  {activePhoneAlert  && (
                     <div role="alert" aria-live="assertive" className="rounded-xl border-4 border-red-500 bg-red-700 p-4 text-white shadow-lg">
                       <p className="text-base font-black tracking-wide">
                         CẢNH BÁO: Hai lần phân loại liên tiếp là PHONE
@@ -871,8 +871,8 @@ export function ExamMonitor({
                       </div>
                     </div>
                   )}
-                  {objectCheckError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{objectCheckError}</p>}
-                  {visibleObjectChecks.length > 0 && (
+                  {objectCheckError  && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{objectCheckError}</p>}
+                  {visibleObjectChecks.length > 0  && (
                     <div className="flex flex-wrap gap-2" aria-label="Tổng hợp kết quả">
                       {([
                         ['Điện thoại', objectCheckSummary.phone, 'bg-rose-100 text-rose-900'],
@@ -895,7 +895,7 @@ export function ExamMonitor({
                         {visibleObjectChecks.slice(0, 5).map(renderObjectCheck)}
                       </div>
                     )}
-                  {selectedRoom.isDemo && visibleObjectChecks.length > 0 && (
+                  {selectedRoom.isDemo  && visibleObjectChecks.length > 0  && (
                     <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
                       Kết quả và ảnh trong phòng mẫu chỉ để minh họa, không phải dữ liệu của học sinh.
                     </p>
@@ -905,7 +905,7 @@ export function ExamMonitor({
             </aside>
           </div>
         )}
-        {selectedEvidence && (
+        {selectedEvidence  && (
           <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-labelledby="object-evidence-title">
             <section className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-xl bg-white p-4 shadow-2xl">
               <header className="mb-3 flex items-center justify-between gap-3">
@@ -916,9 +916,9 @@ export function ExamMonitor({
                   <X className="h-5 w-5" />
                 </button>
               </header>
-            {selectedEvidence.loading && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Đang tải ảnh crop…</p>}
-            {selectedEvidence.error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{selectedEvidence.error}</p>}
-            {selectedEvidence.url && (
+            {selectedEvidence.loading  && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Đang tải ảnh crop…</p>}
+            {selectedEvidence.error  && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{selectedEvidence.error}</p>}
+            {selectedEvidence.url  && (
               <>
                 <img
                   src={selectedEvidence.url}
@@ -930,7 +930,7 @@ export function ExamMonitor({
                     : current)}
                   className="max-h-[72vh] w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
                 />
-                {selectedRoom?.isDemo && <p className="mt-2 text-sm text-slate-600">Ảnh minh họa, không phải ảnh của học sinh.</p>}
+                {selectedRoom?.isDemo  && <p className="mt-2 text-sm text-slate-600">Ảnh minh họa, không phải ảnh của học sinh.</p>}
                 <a href={selectedEvidence.url} download={selectedRoom?.isDemo ? 'demo-phone-evidence.png' : `exam-object-${selectedEvidence.eventId}.jpg`} className="mt-3 inline-flex rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
                   Tải ảnh crop
                 </a>
@@ -1002,7 +1002,7 @@ export function ExamMonitor({
               const ended = room.status === 'completed' || room.status === 'closed';
               const active = room.status === 'open';
               const startsAt = new Date(room.startsAt).getTime();
-              const hasStarted = Number.isFinite(startsAt) && now >= startsAt;
+              const hasStarted = Number.isFinite(startsAt)  && now >= startsAt;
               const countdownTarget = !ended
                 ? hasStarted ? startsAt + room.durationMinutes * 60_000 : startsAt
                 : null;
@@ -1019,7 +1019,7 @@ export function ExamMonitor({
                     <span><Clock3 className="mr-1 inline h-3.5 w-3.5" />{room.durationMinutes} phút ({examTimeRange(room.startsAt, room.durationMinutes)})</span>
                     <span><Users className="mr-1 inline h-3.5 w-3.5" />{activeCount} đang làm - {submittedCount}/{room.studentCount} nộp</span>
                   </div>
-                  {countdownTarget !== null && Number.isFinite(countdownTarget) && (
+                  {countdownTarget !== null  && Number.isFinite(countdownTarget)  && (
                     <div className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-center">
                       <p className={`text-xs font-semibold ${hasStarted ? 'text-emerald-700' : 'text-blue-700'}`}>
                         {hasStarted ? 'Thời gian làm bài còn' : 'Mở phòng sau'}

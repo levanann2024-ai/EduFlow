@@ -777,7 +777,7 @@ function splitMigrationStatements(sql) {
     }
     if (blockComment) {
       statement += character;
-      if (character === '*' && next === '/') {
+      if (character === '*'  && next === '/') {
         statement += next;
         index += 1;
         blockComment = false;
@@ -796,7 +796,7 @@ function splitMigrationStatements(sql) {
     }
     if (quote) {
       statement += character;
-      if (character === quote && next === quote) {
+      if (character === quote  && next === quote) {
         statement += next;
         index += 1;
       } else if (character === quote) {
@@ -804,13 +804,13 @@ function splitMigrationStatements(sql) {
       }
       continue;
     }
-    if (character === '-' && next === '-') {
+    if (character === '-'  && next === '-') {
       statement += character + next;
       index += 1;
       lineComment = true;
       continue;
     }
-    if (character === '/' && next === '*') {
+    if (character === '/'  && next === '*') {
       statement += character + next;
       index += 1;
       blockComment = true;
@@ -970,7 +970,7 @@ async function applyMigrations(client, { schemaName = 'public', through = null }
       if (checksum === null) continue;
       const migration = MIGRATIONS.find((item) => item.name === name);
       const sql = fs.readFileSync(migration.file, 'utf8');
-      if (checksum !== migrationChecksum(sql) && checksum !== crlfMigrationChecksum(sql)) {
+      if (checksum !== migrationChecksum(sql)  && checksum !== crlfMigrationChecksum(sql)) {
         throw new Error(`Migration stopped: checksum mismatch for ${name}.`);
       }
     }
@@ -1023,7 +1023,7 @@ async function applyMigrations(client, { schemaName = 'public', through = null }
     } catch {
       console.error('Migration rollback could not be confirmed.');
     }
-    if (error instanceof Error && error.message.startsWith('Migration stopped')) {
+    if (error instanceof Error  && error.message.startsWith('Migration stopped')) {
       throw error;
     }
     const code = typeof error?.code === 'string' ? ` (PostgreSQL code ${error.code})` : '';

@@ -73,7 +73,7 @@
         stream.getTracks().forEach((track) => track.stop());
 
         const predictions = mapObjectDetections(result.detections, canvas.width, canvas.height);
-        const valid = predictions.filter((prediction) => prediction.boundingBoxValid && prediction.bbox);
+        const valid = predictions.filter((prediction) => prediction.boundingBoxValid  && prediction.bbox);
         const invalid = predictions.length - valid.length;
         const frameId = crypto.randomUUID();
         const maxGeminiBatch = 3;
@@ -87,7 +87,7 @@
           frameId,
           detectionIndex: prediction.sourceIndex,
           detectorLabel: prediction.className,
-          state: prediction.boundingBoxValid && prediction.bbox ? 'awaiting_queue' : 'invalid_bbox',
+          state: prediction.boundingBoxValid  && prediction.bbox ? 'awaiting_queue' : 'invalid_bbox',
           cropMs: null,
           eventId: null,
         }));
@@ -135,7 +135,7 @@
 
         const validBoxAuditComplete = boxAudit.filter((item) => (
           predictions.some((prediction) => prediction.sourceIndex === item.detectionIndex
-            && prediction.boundingBoxValid && prediction.bbox)
+             && prediction.boundingBoxValid  && prediction.bbox)
         )).every((item) => ['crop_succeeded', 'crop_failed'].includes(item.state));
         if (cropCandidates.length === 0) {
           output.textContent = JSON.stringify({
@@ -189,8 +189,8 @@
         }
         const terminalValidBoxAuditCount = boxAudit.filter((item) => (
           predictions.some((prediction) => prediction.sourceIndex === item.detectionIndex
-            && prediction.boundingBoxValid && prediction.bbox)
-          && ['crop_succeeded_not_submitted_by_test_batch_cap', 'gemini_batch_submitted', 'backend_rejected', 'crop_failed'].includes(item.state)
+             && prediction.boundingBoxValid  && prediction.bbox)
+           && ['crop_succeeded_not_submitted_by_test_batch_cap', 'gemini_batch_submitted', 'backend_rejected', 'crop_failed'].includes(item.state)
         )).length;
         const auditCountsByState = Object.fromEntries(
           [...new Set(boxAudit.map((item) => item.state))].map((state) => [

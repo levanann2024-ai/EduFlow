@@ -49,20 +49,20 @@ export function mapObjectDetections(
       ? [box.originX, box.originY, box.width, box.height]
       : null;
     const boundingBoxValid = bbox !== null
-      && bbox.every(Number.isFinite)
-      && bbox[0] >= 0
-      && bbox[1] >= 0
-      && bbox[2] > 0
-      && bbox[3] > 0
-      && bbox[0] + bbox[2] <= frameWidth
-      && bbox[1] + bbox[3] <= frameHeight;
+       && bbox.every(Number.isFinite)
+       && bbox[0] >= 0
+       && bbox[1] >= 0
+       && bbox[2] > 0
+       && bbox[3] > 0
+       && bbox[0] + bbox[2] <= frameWidth
+       && bbox[1] + bbox[3] <= frameHeight;
 
     return {
       sourceIndex,
-      className: typeof category?.categoryName === 'string' && category.categoryName.length > 0
+      className: typeof category?.categoryName === 'string'  && category.categoryName.length > 0
         ? category.categoryName
         : 'unknown',
-      confidence: typeof category?.score === 'number' && Number.isFinite(category.score)
+      confidence: typeof category?.score === 'number'  && Number.isFinite(category.score)
         ? category.score
         : null,
       bbox,
@@ -79,12 +79,12 @@ export function mapCocoSsdDetections(
   return detections.map((detection, sourceIndex) => {
     const bbox: ObjectBoundingBox = [...detection.bbox];
     const boundingBoxValid = bbox.every(Number.isFinite)
-      && bbox[0] >= 0
-      && bbox[1] >= 0
-      && bbox[2] > 0
-      && bbox[3] > 0
-      && bbox[0] + bbox[2] <= frameWidth
-      && bbox[1] + bbox[3] <= frameHeight;
+       && bbox[0] >= 0
+       && bbox[1] >= 0
+       && bbox[2] > 0
+       && bbox[3] > 0
+       && bbox[0] + bbox[2] <= frameWidth
+       && bbox[1] + bbox[3] <= frameHeight;
 
     return {
       sourceIndex,
@@ -100,7 +100,7 @@ export function getSubmittableDetectionAssignments<T extends { prediction: Objec
   assignments: T[],
 ): T[] {
   return assignments.filter(({ prediction }) => (
-    prediction.boundingBoxValid && prediction.bbox !== null
+    prediction.boundingBoxValid  && prediction.bbox !== null
   ));
 }
 
@@ -136,7 +136,7 @@ export function createBoundedTaskQueue(
   let active = 0;
   let accepting = true;
 
-  const isIdle = () => pending.length === 0 && blocked.length === 0 && active === 0;
+  const isIdle = () => pending.length === 0  && blocked.length === 0  && active === 0;
   const notifyCancelled = (task: QueueTask, started: boolean) => {
     if (task.cancelNotified) return;
     task.cancelNotified = true;
@@ -159,7 +159,7 @@ export function createBoundedTaskQueue(
     }
   };
   const promoteBlockedTasks = () => {
-    while (active + pending.length < maxOutstanding && blocked.length > 0) {
+    while (active + pending.length < maxOutstanding  && blocked.length > 0) {
       const next = blocked.shift();
       if (!next) continue;
       next.state = 'pending';
@@ -173,7 +173,7 @@ export function createBoundedTaskQueue(
     resolveIdleWaiters();
   };
   const pump = () => {
-    while (active < concurrency && pending.length > 0) {
+    while (active < concurrency  && pending.length > 0) {
       const task = pending.shift();
       if (!task) continue;
       active += 1;
@@ -210,7 +210,7 @@ export function createBoundedTaskQueue(
           reject(new Error('Object detection queue is closed.'));
           return;
         }
-        if (active + pending.length >= maxOutstanding && blocked.length >= maxBlockedWaiters) {
+        if (active + pending.length >= maxOutstanding  && blocked.length >= maxBlockedWaiters) {
           const error = new Error('Object detection queue waiter capacity was reached; this detection was not admitted.');
           Object.assign(error, { code: 'OBJECT_DETECTION_QUEUE_WAIT_LIMIT' });
           reject(error);
@@ -332,7 +332,7 @@ export function updateObjectTracks(
       .map((track) => ({ track, overlap: intersectionOverUnion(track.bbox, bbox) }))
       .sort((left, right) => right.overlap - left.overlap)[0];
 
-    if (match && match.overlap >= iouThreshold) {
+    if (match  && match.overlap >= iouThreshold) {
       matchedTrackIds.add(match.track.id);
       const track = {
         ...match.track,
@@ -423,7 +423,7 @@ export function reportInvalidDetectionBoxes<T extends { prediction: ObjectDetect
 ) {
   let reported = 0;
   for (const { prediction } of assignments) {
-    if (prediction.boundingBoxValid && prediction.bbox) continue;
+    if (prediction.boundingBoxValid  && prediction.bbox) continue;
     let reason = 'missing-bounding-box';
     if (prediction.bbox) {
       const crop = getExactCropRect(prediction.bbox, frameWidth, frameHeight);

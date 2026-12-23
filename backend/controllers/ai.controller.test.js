@@ -506,7 +506,7 @@ function createChatProvenanceMock() {
     createGenerationRun: async (input) => {
       calls.runs.push(input);
       let run = runs.get(input.idempotencyKey);
-      if (run && run.requestHash !== input.requestHash) {
+      if (run  && run.requestHash !== input.requestHash) {
         const error = new Error('Idempotency identity mismatch');
         error.statusCode = 409;
         throw error;
@@ -639,9 +639,9 @@ test('lecturer question generation records its manifest before the provider and 
       calls.push('manifest');
       assert.ok(inputs.length > 0);
       assert.ok(inputs.every((input) => input.inputKind === 'user_prompt'
-        && input.resolutionId === '10000000-0000-4000-8000-000000000004'
-        && input.includedContentHash.length === 64
-        && input.contentLengthBytes > 0));
+         && input.resolutionId === '10000000-0000-4000-8000-000000000004'
+         && input.includedContentHash.length === 64
+         && input.contentLengthBytes > 0));
       return { providerCallClaimed: true, manifestHash: 'a'.repeat(64) };
     },
     completeGenerationAttempt: async ({ outputs, responseMetadata }) => {
@@ -889,7 +889,7 @@ function createImageProvenanceMock({ failImagePersistence = false } = {}) {
     createGenerationRun: async (input) => {
       const id = input.endpoint === 'questions' ? ids.questionRun : ids.imageRun;
       const existing = runs.get(id);
-      if (existing && existing.requestHash !== input.requestHash) {
+      if (existing  && existing.requestHash !== input.requestHash) {
         throw new Error('Idempotency conflict');
       }
       runs.set(id, { ...input, id, status: existing?.status ?? 'pending' });
@@ -922,7 +922,7 @@ function createImageProvenanceMock({ failImagePersistence = false } = {}) {
     },
     completeGenerationAttempt: async ({ runId, attemptId, outputs: inputs }) => {
       const attempt = attempts.get(attemptId);
-      if (runId === ids.imageRun && failImagePersistence) {
+      if (runId === ids.imageRun  && failImagePersistence) {
         throw new Error('Mock image provenance persistence failure');
       }
       attempt.status = 'succeeded';
@@ -974,7 +974,7 @@ function createImageProvenanceMock({ failImagePersistence = false } = {}) {
     failGenerationAttempt: async (input) => {
       failedAttempts.push(input);
       const attempt = attempts.get(input.attemptId);
-      if (attempt && attempt.status !== 'succeeded') attempt.status = 'failed';
+      if (attempt  && attempt.status !== 'succeeded') attempt.status = 'failed';
     },
   };
   return { service, ids, attempts, outputs, manifestInputs, failedAttempts, getProviderClaims: () => providerClaims };
@@ -1499,7 +1499,7 @@ test('lesson-plan generation records a separate manifest and attempt for each pr
   assert.equal(calls.filter(([kind]) => kind === 'manifest').length, 2);
   assert.equal(calls.filter(([kind]) => kind === 'failed').length, 1);
   assert.ok(calls.find(([kind, attemptId]) => (
-    kind === 'manifest' && attemptId === '10000000-0000-4000-8000-000000000022'
+    kind === 'manifest'  && attemptId === '10000000-0000-4000-8000-000000000022'
   ))[2].every((input) => input.inputKind === 'user_prompt'));
 });
 
@@ -1770,7 +1770,7 @@ test('student chat records application-context records without placing personal 
   assert.equal(response.statusCode, 200);
   assert.match(generatedPrompt, /private-assignment-id/);
   assert.ok(provenance.calls.resolutions.some((item) =>
-    item.sourceKind === 'application_context' && item.contextType === 'student.assignments'));
+    item.sourceKind === 'application_context'  && item.contextType === 'student.assignments'));
   assert.ok(provenance.calls.manifests[0].inputs.some((input) =>
     input.inputKind === 'application_context'));
   assert.doesNotMatch(JSON.stringify(provenance.calls), /private-assignment-id/);

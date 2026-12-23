@@ -81,7 +81,7 @@ const emptyVietnameseReadingDetails: VietnameseReadingDetails = {
 const defaultVietnameseCounts = { recognition: 2, comprehension: 2, application: 1 };
 
 function normalizeVietnameseReadingDetails(value: unknown): VietnameseReadingDetails {
-  const source = value && typeof value === 'object' && !Array.isArray(value)
+  const source = value  && typeof value === 'object'  && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};
   return vietnameseReadingFields.reduce((details, { key }) => ({
@@ -166,13 +166,13 @@ interface GeneratedAssessmentDraft {
 const assessmentDraftKey = (type: AssessmentType) => `eduflow.teacher.ai-assessment-preview.${type}`;
 
 function createAssessmentId() {
-  return `assessment-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+  return `assessment-${typeof crypto !== 'undefined'  && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 }
 
 function createOperationKey() {
-  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+  return typeof crypto !== 'undefined'  && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
@@ -188,21 +188,21 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
       typeof draft.topic !== 'string'
       || typeof draft.grade !== 'string'
       || !Array.isArray(draft.questions)
-      || !draft.questions.every((question) => question && typeof question.question === 'string' && Array.isArray(question.options))
+      || !draft.questions.every((question) => question  && typeof question.question === 'string'  && Array.isArray(question.options))
       || draft.questions.some((question) => (
         containsUndefinedPlaceholder(question.question)
-        || question.options.some((option) => typeof option === 'string' && containsUndefinedPlaceholder(option))
-        || (typeof question.correctAnswer === 'string' && containsUndefinedPlaceholder(question.correctAnswer))
-        || (typeof question.explanation === 'string' && containsUndefinedPlaceholder(question.explanation))
+        || question.options.some((option) => typeof option === 'string'  && containsUndefinedPlaceholder(option))
+        || (typeof question.correctAnswer === 'string'  && containsUndefinedPlaceholder(question.correctAnswer))
+        || (typeof question.explanation === 'string'  && containsUndefinedPlaceholder(question.explanation))
       ))
     ) return null;
     const hasSectionSelectionSettings = typeof draft.includeReading === 'boolean'
       || typeof draft.includeWriting === 'boolean';
     const hasLegacyEnglishDefaults = draft.englishDefaultsApplied !== true
-      && draft.subject === 'Tiếng Anh'
-      && draft.numQuestions === 5;
+       && draft.subject === 'Tiếng Anh'
+       && draft.numQuestions === 5;
     return {
-      id: typeof draft.id === 'string' && draft.id.trim() ? draft.id : createAssessmentId(),
+      id: typeof draft.id === 'string'  && draft.id.trim() ? draft.id : createAssessmentId(),
       topic: draft.topic,
       subject: typeof draft.subject === 'string' ? draft.subject : '',
       readingMode: draft.readingMode === 'details' || draft.readingMode === 'full-text'
@@ -235,16 +235,16 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
       sourceReferences: Array.isArray(draft.sourceReferences)
         ? draft.sourceReferences.filter((source): source is SourceReference => (
           Boolean(source)
-          && typeof source.title === 'string'
-          && typeof source.url === 'string'
-          && source.url.startsWith('https://')
+           && typeof source.title === 'string'
+           && typeof source.url === 'string'
+           && source.url.startsWith('https://')
         ))
         : [],
       questions: draft.questions.map((question, index) => ({
         ...question,
         id: typeof question.id === 'string' ? question.id : `restored-question-${index}`,
         options: question.options.map((option) => String(option ?? '')),
-        correctIndex: typeof question.correctIndex === 'number' && Number.isInteger(question.correctIndex)
+        correctIndex: typeof question.correctIndex === 'number'  && Number.isInteger(question.correctIndex)
           ? Math.min(Math.max(question.correctIndex, 0), Math.max(question.options.length - 1, 0))
           : 0,
         explanation: typeof question.explanation === 'string' ? question.explanation : '',
@@ -255,8 +255,8 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
       imageWarnings: Array.isArray(draft.imageWarnings)
         ? draft.imageWarnings.filter((warning): warning is { questionId: string; status: string } => (
           Boolean(warning)
-          && typeof warning.questionId === 'string'
-          && typeof warning.status === 'string'
+           && typeof warning.questionId === 'string'
+           && typeof warning.status === 'string'
         ))
         : [],
     };
@@ -273,13 +273,13 @@ const practiceFormats: { value: PracticeFormat; label: string }[] = [
   { value: 'multiple-choice', label: 'Trắc nghiệm' },
   { value: 'true-false', label: 'Đúng / Sai' },
   { value: 'short-answer', label: 'Trả lời ngắn' },
-  { value: 'essay', label: 'Tự luận' },
+  { value: 'essay', label: 'Câu hỏi tự luận' },
 ];
 const questionTypeLabels: Record<GeneratedQuestionType, string> = {
   'multiple-choice': 'Trắc nghiệm',
   'true-false': 'Đúng / Sai',
   'short-answer': 'Trả lời ngắn',
-  essay: 'Tự luận',
+  essay: 'Câu hỏi tự luận',
 };
 
 function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion {
@@ -295,7 +295,7 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
     throw new Error(`Câu ${index + 1} chứa chỗ trống "undefined" do AI trả về. Hãy tạo lại đề.`);
   }
   const rawOptions = raw.options ?? raw.choices;
-  if (rawOptions !== undefined && (!Array.isArray(rawOptions) || !rawOptions.every((option) => typeof option === 'string'))) {
+  if (rawOptions !== undefined  && (!Array.isArray(rawOptions) || !rawOptions.every((option) => typeof option === 'string'))) {
     throw new Error(`Câu ${index + 1} có danh sách phương án không hợp lệ.`);
   }
   const options = Array.isArray(rawOptions) ? rawOptions : [];
@@ -303,7 +303,7 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
     throw new Error(`Câu ${index + 1} có phương án chứa chỗ trống "undefined". Hãy tạo lại đề.`);
   }
   const rawType = raw.type ?? raw.questionType;
-  const inferredType = rawType === undefined && options.length === 4
+  const inferredType = rawType === undefined  && options.length === 4
     ? 'multiple-choice'
     : rawType;
   if (!['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(inferredType))) {
@@ -321,20 +321,20 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
   }
   const rawIndex = raw.correctIndex;
   const answerIndex = answerText ? options.indexOf(answerText) : -1;
-  const correctIndex = typeof rawIndex === 'number' && Number.isInteger(rawIndex)
+  const correctIndex = typeof rawIndex === 'number'  && Number.isInteger(rawIndex)
     ? rawIndex
     : answerIndex;
   const rawCorrectAnswers = raw.correctAnswers;
   const correctAnswers = Array.isArray(rawCorrectAnswers)
-    && rawCorrectAnswers.every((item) => typeof item === 'boolean')
+     && rawCorrectAnswers.every((item) => typeof item === 'boolean')
     ? rawCorrectAnswers as boolean[]
     : undefined;
   const rawIllustration = raw.illustration;
-  const illustration = rawIllustration && typeof rawIllustration === 'object' && !Array.isArray(rawIllustration)
+  const illustration = rawIllustration  && typeof rawIllustration === 'object'  && !Array.isArray(rawIllustration)
     ? rawIllustration as Record<string, unknown>
     : null;
   if (rawIllustration !== undefined
-    && (!illustration
+     && (!illustration
       || typeof illustration.dataUrl !== 'string'
       || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(illustration.dataUrl)
       || typeof illustration.alt !== 'string'
@@ -349,22 +349,22 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
       : type === 'short-answer' ? 0.5
         : 2;
   const difficultyMultiplier = difficulty === 'easy' ? 0.75 : difficulty === 'hard' ? 1.5 : 1;
-  const points = typeof raw.points === 'number' && Number.isFinite(raw.points) && raw.points > 0
+  const points = typeof raw.points === 'number'  && Number.isFinite(raw.points)  && raw.points > 0
     ? raw.points
     : Math.max(0.25, Math.round(basePoints * difficultyMultiplier * 4) / 4);
 
-  if (type === 'multiple-choice' && (options.length !== 4 || correctIndex < 0 || correctIndex >= options.length)) {
+  if (type === 'multiple-choice'  && (options.length !== 4 || correctIndex < 0 || correctIndex >= options.length)) {
     throw new Error(`Câu ${index + 1} trắc nghiệm cần 4 phương án và đáp án đúng hợp lệ.`);
   }
-  if (type === 'true-false' && (options.length !== 4 || correctAnswers?.length !== 4)) {
+  if (type === 'true-false'  && (options.length !== 4 || correctAnswers?.length !== 4)) {
     throw new Error(`Câu ${index + 1} đúng/sai cần 4 nhận định và 4 đáp án đúng/sai.`);
   }
-  if ((type === 'short-answer' || type === 'essay') && !answerText.trim()) {
+  if ((type === 'short-answer' || type === 'essay')  && !answerText.trim()) {
     throw new Error(`Câu ${index + 1} dạng ${questionTypeLabel(type)} thiếu đáp án tham khảo.`);
   }
 
   return {
-    id: typeof raw.id === 'string' && raw.id ? raw.id : `generated-question-${index + 1}`,
+    id: typeof raw.id === 'string'  && raw.id ? raw.id : `generated-question-${index + 1}`,
     type,
     question: questionText,
     options: options as string[],
@@ -510,7 +510,7 @@ function VietnameseWritingInputs({
 }) {
   return (
     <div className="space-y-3">
-      {writingFormat === 'paragraph-and-essay' && (
+      {writingFormat === 'paragraph-and-essay'  && (
         <label className="block text-sm font-medium text-slate-700">
           Câu 1 - Viết đoạn văn
           <textarea
@@ -647,7 +647,7 @@ export function AIQuizGenerator({
     setHydratedDraftType(assessmentType);
     setError('');
     setExpandedId(null);
-    if (assessmentType === 'practice' && subject !== 'Tiếng Anh') {
+    if (assessmentType === 'practice'  && subject !== 'Tiếng Anh') {
       setNumQuestions((current) => Math.min(10, Math.max(5, current)));
     }
   }, [assessmentType, assignedSubjects, subject]);
@@ -655,10 +655,10 @@ export function AIQuizGenerator({
   const draftHydrated = !assessmentType || hydratedDraftType === assessmentType;
   const isVietnamese = subject === 'Ngữ văn';
   const isEnglish = subject === 'Tiếng Anh';
-  const hasReadingSection = assessmentType === 'official' && isVietnamese ? true : includeReading;
-  const hasWritingSection = assessmentType === 'official' && isVietnamese ? true : includeWriting;
+  const hasReadingSection = assessmentType === 'official'  && isVietnamese ? true : includeReading;
+  const hasWritingSection = assessmentType === 'official'  && isVietnamese ? true : includeWriting;
   const subjectExamples = getAISubjectExamples(subject);
-  const assessmentTopic = assessmentType && isVietnamese
+  const assessmentTopic = assessmentType  && isVietnamese
     ? readingMode === 'details'
       ? vietnameseReadingFields
         .map(({ key, label }) => readingDetails[key].trim() ? `${label}: ${readingDetails[key]}` : '')
@@ -687,7 +687,7 @@ export function AIQuizGenerator({
     ...(hasReadingSection ? [0.5, 0.5, 1, 1, 1] : []),
     ...(hasWritingSection ? writingFormat === 'paragraph-and-essay' ? [2, 4] : [6] : []),
   ];
-  const vietnamesePointScale = hasReadingSection && hasWritingSection
+  const vietnamesePointScale = hasReadingSection  && hasWritingSection
     ? 1
     : vietnameseBasePoints.length
       ? 10 / vietnameseBasePoints.reduce((total, points) => total + points, 0)
@@ -713,22 +713,22 @@ export function AIQuizGenerator({
     essay: generalCounts.essay,
   };
   const totalSectionPoints = Object.values(sectionPoints).reduce((total, points) => total + points, 0);
-  const sectionPointsValid = Object.values(sectionPoints).every((points) => Number.isFinite(points) && points >= 0)
-    && Math.abs(totalSectionPoints - 10) < 0.000001
-    && Object.entries(sectionPoints).every(([type, points]) => (
+  const sectionPointsValid = Object.values(sectionPoints).every((points) => Number.isFinite(points)  && points >= 0)
+     && Math.abs(totalSectionPoints - 10) < 0.000001
+     && Object.entries(sectionPoints).every(([type, points]) => (
       sectionCounts[type as GeneratedQuestionType] > 0 ? points > 0 : points === 0
     ));
   const generatedStructureMatches = Object.entries(sectionCounts).every(([type, count]) => (
     questions.filter((question) => (question.type ?? 'multiple-choice') === type).length === count
   ));
-  const distributedQuestions = examMode && !isVietnamese && !isEnglish
+  const distributedQuestions = examMode  && !isVietnamese  && !isEnglish
     ? distributeQuestionPoints(questions, sectionPoints)
     : questions;
-  const examQuestionLimitExceeded = examMode && totalExamQuestions > 50;
+  const examQuestionLimitExceeded = examMode  && totalExamQuestions > 50;
   const vietnamesePracticeQuestionCountInvalid = assessmentType === 'practice'
-    && isVietnamese
-    && (totalExamQuestions < 1 || totalExamQuestions > 10);
-  const requestedQuestionCount = assessmentType === 'practice' && isVietnamese
+     && isVietnamese
+     && (totalExamQuestions < 1 || totalExamQuestions > 10);
+  const requestedQuestionCount = assessmentType === 'practice'  && isVietnamese
     ? totalExamQuestions
     : examMode || isEnglish ? totalExamQuestions : numQuestions;
   const examStructure = isVietnamese
@@ -746,7 +746,7 @@ export function AIQuizGenerator({
         `Trắc nghiệm ABCD: ${generalCounts.multipleChoice} câu`,
         `Đúng / Sai (4 ý mỗi câu): ${generalCounts.trueFalse} câu`,
         `Trả lời ngắn: ${generalCounts.shortAnswer} câu`,
-        `Tự luận: ${generalCounts.essay} câu`,
+        `Câu hỏi tự luận: ${generalCounts.essay} câu`,
       ];
   const setCount = <T extends Record<string, number>>(
     setter: Dispatch<SetStateAction<T>>,
@@ -811,7 +811,7 @@ export function AIQuizGenerator({
   };
 
   const cancelEditingQuestion = () => {
-    if (editingQuestionId && originalQuestion) {
+    if (editingQuestionId  && originalQuestion) {
       const restoredQuestions = questions.map((question) => (
         question.id === editingQuestionId ? originalQuestion : question
       ));
@@ -823,16 +823,16 @@ export function AIQuizGenerator({
 
   const handleGenerate = async () => {
     if (
-      !(assessmentType && isVietnamese && !hasReadingSection)
-      && !assessmentTopic.trim()
-      && !(examMode && !isVietnamese && writtenSection.trim())
+      !(assessmentType  && isVietnamese  && !hasReadingSection)
+       && !assessmentTopic.trim()
+       && !(examMode  && !isVietnamese  && writtenSection.trim())
     ) return;
-    if (examMode && !isVietnamese && !isEnglish && !sectionPointsValid) {
+    if (examMode  && !isVietnamese  && !isEnglish  && !sectionPointsValid) {
       setError('Tổng điểm các phần phải bằng 10; phần có câu hỏi phải có điểm, phần trống phải đặt 0.');
       return;
     }
     setGenerating(true);
-    const retryPendingRequest = Boolean(generationRequest && !generation && questions.length === 0);
+    const retryPendingRequest = Boolean(generationRequest  && !generation  && questions.length === 0);
     const generatedAssessmentId = retryPendingRequest ? assessmentId : createAssessmentId();
     let requestKeys = retryPendingRequest
       ? generationRequest!
@@ -861,7 +861,7 @@ export function AIQuizGenerator({
     try {
       const requestTopic = assessmentType === 'practice'
         ? [
-          `Bài tập tự luyện môn ${subject}.${hasReadingSection && assessmentTopic.trim() ? `\nThông tin bài đọc hiểu:\n${assessmentTopic}` : ''}`,
+          `Bài tập tự luyện môn ${subject}.${hasReadingSection  && assessmentTopic.trim() ? `\nThông tin bài đọc hiểu:\n${assessmentTopic}` : ''}`,
           isVietnamese ? [
             hasReadingSection
               ? `Phần I: Đọc hiểu gồm ${vietnameseCounts.recognition} câu mức độ nhận biết, ${vietnameseCounts.comprehension} câu mức độ thông hiểu, ${vietnameseCounts.application} câu mức độ vận dụng.`
@@ -869,9 +869,9 @@ export function AIQuizGenerator({
             hasWritingSection
               ? `Phần II: Viết gồm ${writingFormat === 'paragraph-and-essay' ? 'một câu viết đoạn văn và một câu viết bài văn' : 'một câu viết bài văn'}.`
               : 'Không tạo Phần II: Viết.',
-            'Tất cả câu đều là tự luận; không tạo trắc nghiệm ABCD, đúng/sai hoặc trả lời ngắn.',
+            'Tất cả câu đều là Câu hỏi tự luận; không tạo trắc nghiệm ABCD, đúng/sai hoặc trả lời ngắn.',
             'Đánh số câu liên tục trong từng phần. Không gộp nhiều câu vào một câu hỏi.',
-            hasReadingSection && assessmentTopic.trim()
+            hasReadingSection  && assessmentTopic.trim()
               ? `Thông tin bài đọc hiểu do giáo viên cung cấp:\n${assessmentTopic}\nDùng đúng thông tin ở từng trường; không tự suy diễn hoặc bịa nhan đề, tác giả, nguồn trích dẫn, xuất xứ hay vị trí. Nếu giáo viên cung cấp đoạn trích hoặc toàn văn, giữ nguyên từng chữ, dấu câu và cách viết; không sửa, rút gọn, diễn đạt lại hoặc thêm nội dung. Nếu đầu ra có phần văn bản/ngữ liệu, chép đầy đủ nguyên văn nội dung được cung cấp. Câu hỏi và đáp án đọc hiểu phải dựa trên chính văn bản đó.`
               : hasReadingSection ? 'Tìm nguồn đọc hiểu đáng tin cậy trên web; nếu không xác minh được văn bản/nguồn phù hợp thì không suy đoán hoặc tự viết thay văn bản.' : '',
             hasWritingSection
@@ -882,21 +882,21 @@ export function AIQuizGenerator({
             hasWritingSection ? vietnameseWritingInstructions : '',
           ].join('\n') : '',
         ].filter(Boolean).join('\n')
-        : examMode && isVietnamese
+        : examMode  && isVietnamese
           ? [
             `Đề kiểm tra chính thức môn Ngữ văn luôn gồm đủ hai phần. Phần I: Đọc hiểu. Thông tin bài đọc hiểu:\n${assessmentTopic}`,
             hasReadingSection
-              ? 'Phần I: Đọc hiểu gồm đúng 5 câu tự luận: câu 1-2 mức độ nhận biết; câu 3-4 mức độ thông hiểu; câu 5 mức độ vận dụng.'
+              ? 'Phần I: Đọc hiểu gồm đúng 5 câu Câu hỏi tự luận: câu 1-2 mức độ nhận biết; câu 3-4 mức độ thông hiểu; câu 5 mức độ vận dụng.'
               : 'Không tạo Phần I: Đọc hiểu.',
             hasWritingSection
               ? `Phần II: Viết gồm ${writingFormat === 'paragraph-and-essay' ? 'một yêu cầu viết đoạn văn và một yêu cầu viết bài văn' : 'một yêu cầu viết bài văn'}.`
               : 'Không tạo Phần II: Viết.',
-            'Tất cả câu đều là tự luận, tuyệt đối không tạo trắc nghiệm ABCD, đúng/sai hoặc trả lời ngắn.',
-            hasReadingSection && assessmentTopic.trim()
+            'Tất cả câu đều là Câu hỏi tự luận, tuyệt đối không tạo trắc nghiệm ABCD, đúng/sai hoặc trả lời ngắn.',
+            hasReadingSection  && assessmentTopic.trim()
               ? `Thông tin bài đọc hiểu do giáo viên cung cấp:\n${assessmentTopic}\nDùng đúng thông tin ở từng trường; không tự suy diễn hoặc bịa nhan đề, tác giả, nguồn trích dẫn, xuất xứ hay vị trí. Nếu giáo viên cung cấp đoạn trích hoặc toàn văn, giữ nguyên từng chữ, dấu câu và cách viết; không sửa, rút gọn, diễn đạt lại hoặc thêm nội dung. Nếu đầu ra có phần văn bản/ngữ liệu, chép đầy đủ nguyên văn nội dung được cung cấp. Câu hỏi và đáp án đọc hiểu phải dựa trên chính văn bản đó.`
               : hasReadingSection ? 'Tìm nguồn đọc hiểu đáng tin cậy trên web; nếu không xác minh được văn bản/nguồn phù hợp thì không suy đoán hoặc tự viết thay văn bản.' : '',
             'Không ghi số câu hoặc tên phần ở đầu trường question; ứng dụng sẽ gắn nhãn phần, số câu và mức độ.',
-            hasReadingSection && hasWritingSection
+            hasReadingSection  && hasWritingSection
               ? 'Tổng điểm đề là 10: Phần I Đọc hiểu 4 điểm, Phần II Viết 6 điểm. Ứng dụng sẽ gán điểm cụ thể cho từng câu.'
               : 'Tổng điểm của phần được chọn là 10. Ứng dụng sẽ gán điểm cụ thể cho từng câu.',
             hasWritingSection
@@ -911,15 +911,15 @@ export function AIQuizGenerator({
           `Nội dung/chủ đề của đề: ${assessmentTopic.trim()}`,
           `Cấu trúc đề yêu cầu: ${examStructure.join('; ')}.`,
           isEnglish ? 'Đảm bảo câu hỏi theo đúng thứ tự từng dạng, nội dung tiếng Anh phù hợp chương trình phổ thông Việt Nam.' : '',
-          !isVietnamese && !isEnglish ? 'Tạo câu hỏi theo đúng nội dung và cơ cấu từng phần nêu trên.' : '',
+          !isVietnamese  && !isEnglish ? 'Tạo câu hỏi theo đúng nội dung và cơ cấu từng phần nêu trên.' : '',
         ].filter(Boolean).join('\n')
         : topic;
-      const quantity = assessmentType === 'practice' && isVietnamese
+      const quantity = assessmentType === 'practice'  && isVietnamese
         ? totalExamQuestions
         : examMode ? totalExamQuestions : numQuestions;
-      const examQuestionStructure = examMode && isVietnamese
+      const examQuestionStructure = examMode  && isVietnamese
         ? [{ type: 'essay' as const, count: quantity }]
-        : examMode && !isEnglish
+        : examMode  && !isEnglish
           ? [
           { type: 'multiple-choice', count: generalCounts.multipleChoice },
           { type: 'true-false', count: generalCounts.trueFalse },
@@ -933,7 +933,7 @@ export function AIQuizGenerator({
           ? Array(quantity).fill('essay')
         : examMode
           ? Array(quantity).fill('multiple-choice')
-          : assessmentType === 'practice' && practiceFormat === 'free'
+          : assessmentType === 'practice'  && practiceFormat === 'free'
             ? []
             : Array(quantity).fill(assessmentType === 'practice' ? practiceFormat as GeneratedQuestionType : 'multiple-choice');
       const requestPayload = {
@@ -949,7 +949,7 @@ export function AIQuizGenerator({
         subject,
         ...(examQuestionStructure ? { questionStructure: examQuestionStructure } : {}),
         useWebGrounding,
-        generateImages: generateImages && examMode && isMathematicsSubject(subject),
+        generateImages: generateImages  && examMode  && isMathematicsSubject(subject),
       };
       const sendGenerationRequest = (payload: typeof requestPayload) => authenticatedFetch('/api/ai/questions', {
         method: 'POST',
@@ -967,7 +967,7 @@ export function AIQuizGenerator({
         generation?: QuestionGenerationResult;
         imageWarnings?: Array<{ questionId: string; status: string }>;
       } = await response.json();
-      if (!response.ok && result.code === 'PROVENANCE_IDEMPOTENCY_CONFLICT') {
+      if (!response.ok  && result.code === 'PROVENANCE_IDEMPOTENCY_CONFLICT') {
         requestKeys = {
           idempotencyKey: createOperationKey(),
           attemptIdempotencyKey: createOperationKey(),
@@ -1041,7 +1041,7 @@ export function AIQuizGenerator({
         throw new Error(`AI trả về ${result.data.length} câu, trong khi yêu cầu ${quantity} câu. Hãy thử tạo lại.`);
       }
       let normalizedQuestions = result.data.map(normalizeGeneratedQuestion);
-      if (generateImages && examMode && isMathematicsSubject(subject)) {
+      if (generateImages  && examMode  && isMathematicsSubject(subject)) {
         const questionsWithImages = normalizedQuestions.filter((question) => question.illustration);
         if (questionsWithImages.length === 0 || questionsWithImages.length > 3) {
           throw new Error('Không nhận được số ảnh minh họa hợp lệ từ AI. Hãy thử tạo lại đề.');
@@ -1060,17 +1060,17 @@ export function AIQuizGenerator({
           );
         }
       }
-      if (examMode && !isVietnamese && !isEnglish) {
+      if (examMode  && !isVietnamese  && !isEnglish) {
         normalizedQuestions = distributeQuestionPoints(normalizedQuestions, sectionPoints);
       }
-      if (examMode && isVietnamese) {
+      if (examMode  && isVietnamese) {
         const labels = vietnameseQuestionLabels(vietnameseCountsForAssessment, writingFormat, hasReadingSection, hasWritingSection);
         normalizedQuestions = normalizedQuestions.map((question, index) => ({
           ...question,
           question: `${labels[index]}: ${question.question}`,
           points: vietnameseQuestionPoints[index],
         }));
-      } else if (assessmentType === 'practice' && isVietnamese) {
+      } else if (assessmentType === 'practice'  && isVietnamese) {
         const labels = vietnameseQuestionLabels(vietnameseCountsForAssessment, writingFormat, hasReadingSection, hasWritingSection);
         normalizedQuestions = normalizedQuestions.map((question, index) => ({
           ...question,
@@ -1133,7 +1133,7 @@ export function AIQuizGenerator({
     id: assessmentId,
     ...(title ? { title } : {}),
     topic: assessmentTopic.trim()
-      || (isVietnamese && hasWritingSection ? vietnameseWritingInstructions.slice(0, 80) : '')
+      || (isVietnamese  && hasWritingSection ? vietnameseWritingInstructions.slice(0, 80) : '')
       || (examMode ? writtenSection.trim().slice(0, 80) : topic),
     subject,
     grade,
@@ -1143,7 +1143,7 @@ export function AIQuizGenerator({
     ...(examMode ? {
       durationMinutes: null,
       structureSummary: examStructure,
-      sectionPoints: !isVietnamese && !isEnglish ? sectionPoints : undefined,
+      sectionPoints: !isVietnamese  && !isEnglish ? sectionPoints : undefined,
       writtenSection: hasWritingSection ? vietnameseWritingInstructions || writtenSection : '',
     } : {}),
   });
@@ -1214,7 +1214,7 @@ export function AIQuizGenerator({
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      {imageWarnings.length > 0 && (
+      {imageWarnings.length > 0  && (
         <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Câu hỏi đã được tạo và giữ lại. {imageWarnings.some((warning) => warning.status === 'provenance_recovery_required')
             ? 'Một ảnh đã tạo nhưng chưa được lưu an toàn, nên ảnh đó không được gắn vào câu hỏi.'
@@ -1226,7 +1226,7 @@ export function AIQuizGenerator({
         <div className="lg:col-span-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <div data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-4">
 
-            {assessmentType && (
+            {assessmentType  && (
               <div className="mb-4 space-y-3 border-b border-slate-100 pb-4">
                 <fieldset>
                   <legend className="mb-2 text-xs font-semibold text-slate-700">Loại đề</legend>
@@ -1256,7 +1256,7 @@ export function AIQuizGenerator({
                     {['Khối 10', 'Khối 11', 'Khối 12'].map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </label>
-                {assessmentType === 'practice' && !isVietnamese && (
+                {assessmentType === 'practice'  && !isVietnamese  && (
                   <fieldset>
                     <legend className="mb-2 text-xs font-semibold text-slate-700">Hình thức bài tập</legend>
                     <div className="flex flex-wrap gap-1.5">
@@ -1280,7 +1280,7 @@ export function AIQuizGenerator({
             )}
 
             <div className="space-y-3.5">
-              {!assessmentType && <div>
+              {!assessmentType  && <div>
                 <label className="text-sm font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5 text-slate-400" />
                   Môn học
@@ -1303,7 +1303,7 @@ export function AIQuizGenerator({
                 </select>
               </div>}
 
-              {assessmentType && assignedSubjects.length > 1 && (
+              {assessmentType  && assignedSubjects.length > 1  && (
                 <label className="block min-w-0 text-xs font-medium text-slate-600">Môn được phân công
                   <select
                     value={subject}
@@ -1324,7 +1324,7 @@ export function AIQuizGenerator({
                 </label>
               )}
 
-              {assessmentType === 'practice' && isVietnamese && (
+              {assessmentType === 'practice'  && isVietnamese  && (
                 <div className="grid gap-2 rounded-lg border border-blue-100 bg-blue-50/40 p-3 sm:grid-cols-2">
                   <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
                     <input
@@ -1355,7 +1355,7 @@ export function AIQuizGenerator({
                 </div>
               )}
 
-              {!examMode && !assessmentType && <div>
+              {!examMode  && !assessmentType  && <div>
                 <label className="text-sm font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
                   <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
                   Khối lớp
@@ -1365,12 +1365,12 @@ export function AIQuizGenerator({
                 </select>
               </div>}
 
-              {assessmentType && isVietnamese && !hasReadingSection ? null : <div>
+              {assessmentType  && isVietnamese  && !hasReadingSection ? null : <div>
                 <label className="mb-2 flex items-center gap-2 text-base font-semibold text-slate-700">
                   <Target className="h-4 w-4 text-slate-400" />
-                  {assessmentType && isVietnamese ? 'Thông tin bài đọc hiểu' : 'Chủ đề / Nội dung'}
+                  {assessmentType  && isVietnamese ? 'Thông tin bài đọc hiểu' : 'Chủ đề / Nội dung'}
                 </label>
-                {assessmentType && isVietnamese ? (
+                {assessmentType  && isVietnamese ? (
                   <VietnameseReadingInput
                     mode={readingMode}
                     details={readingDetails}
@@ -1405,7 +1405,7 @@ export function AIQuizGenerator({
                 )}
               </div>}
 
-              {assessmentType && isVietnamese && (
+              {assessmentType  && isVietnamese  && (
                 <section className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-slate-800">
@@ -1413,7 +1413,7 @@ export function AIQuizGenerator({
                     </h4>
                     <span className="text-xs font-semibold text-blue-700">{requestedQuestionCount} câu</span>
                   </div>
-                  {hasReadingSection && <div>
+                  {hasReadingSection  && <div>
                     <p className="text-sm font-semibold text-slate-800">Phần I: Đọc hiểu</p>
                     {assessmentType === 'official' ? (
                       <div className="mt-1 space-y-1 text-sm text-slate-600">
@@ -1451,7 +1451,7 @@ export function AIQuizGenerator({
                       </div>
                     )}
                   </div>}
-                  {hasWritingSection && <fieldset className="border-t border-blue-100 pt-2">
+                  {hasWritingSection  && <fieldset className="border-t border-blue-100 pt-2">
                     <legend className="mb-1.5 text-sm font-semibold text-slate-800">Phần II: Viết</legend>
                     {([
                       ['paragraph-and-essay', 'Viết đoạn văn + bài văn'],
@@ -1475,12 +1475,12 @@ export function AIQuizGenerator({
                       </label>
                     ))}
                   </fieldset>}
-                  {vietnamesePracticeQuestionCountInvalid && (
+                  {vietnamesePracticeQuestionCountInvalid  && (
                     <p role="alert" className="text-xs font-medium text-rose-700">
                       Chọn ít nhất một phần và thiết lập tổng cộng 1-10 câu. Hiện có {totalExamQuestions} câu.
                     </p>
                   )}
-                  {hasWritingSection && <div className="border-t border-blue-100 pt-2">
+                  {hasWritingSection  && <div className="border-t border-blue-100 pt-2">
                     <p className="mb-2 text-sm font-semibold text-slate-700">Thông tin phần đoạn/bài văn</p>
                     <VietnameseWritingInputs
                       writingFormat={writingFormat}
@@ -1500,7 +1500,7 @@ export function AIQuizGenerator({
                 </section>
               )}
 
-              {assessmentType === 'official' && !isVietnamese && (
+              {assessmentType === 'official'  && !isVietnamese  && (
                 <div className="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-slate-800">Cấu trúc đề</h4>
@@ -1572,7 +1572,7 @@ export function AIQuizGenerator({
                           ['multipleChoice', 'Trắc nghiệm ABCD'],
                           ['trueFalse', 'Đúng / Sai - 4 ý a, b, c, d mỗi câu'],
                           ['shortAnswer', 'Trả lời ngắn'],
-                          ['essay', 'Tự luận'],
+                          ['essay', 'Câu hỏi tự luận'],
                         ] as const).map(([key, label]) => (
                           <label key={key} className="flex items-center justify-between gap-3 text-sm text-slate-700">
                             {label}
@@ -1591,7 +1591,7 @@ export function AIQuizGenerator({
                           ['multiple-choice', 'Phần I - Trắc nghiệm ABCD'],
                           ['true-false', 'Phần II - Đúng / Sai'],
                           ['short-answer', 'Phần III - Trả lời ngắn'],
-                          ['essay', 'Phần IV - Tự luận'],
+                          ['essay', 'Phần IV - Câu hỏi tự luận'],
                         ] as const).map(([type, label]) => (
                           <label key={type} className="grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-2 text-xs text-slate-700">
                             <span>{label} <span className="text-slate-400">({sectionCounts[type]} câu - {sectionCounts[type] ? (sectionPoints[type] / sectionCounts[type]).toFixed(2) : '0.00'} điểm/câu)</span></span>
@@ -1610,12 +1610,12 @@ export function AIQuizGenerator({
                             />
                           </label>
                         ))}
-                        {!sectionPointsValid && (
+                        {!sectionPointsValid  && (
                           <p className="text-xs font-medium text-rose-700">
                             Tổng điểm phải bằng 10; phần có câu hỏi cần điểm lớn hơn 0 và phần trống cần đặt 0.
                           </p>
                         )}
-                        {questions.length > 0 && !generatedStructureMatches && (
+                        {questions.length > 0  && !generatedStructureMatches  && (
                           <p className="text-xs font-medium text-rose-700">
                             Số câu đã thay đổi; hãy tạo lại đề trước khi lưu.
                           </p>
@@ -1626,7 +1626,7 @@ export function AIQuizGenerator({
                 </div>
               )}
 
-              {!examMode && !assessmentType && <div>
+              {!examMode  && !assessmentType  && <div>
                 <label className="text-sm font-medium text-slate-600 mb-1.5 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-slate-400" />
                   Mức độ khó
@@ -1646,36 +1646,36 @@ export function AIQuizGenerator({
                 </div>
               </div>}
 
-              {!examMode && (!assessmentType || (assessmentType === 'practice' && !isVietnamese)) && <div>
+              {!examMode  && (!assessmentType || (assessmentType === 'practice'  && !isVietnamese))  && <div>
                 <label className="text-sm font-medium text-slate-600 mb-1.5 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-slate-400" />
-                    Số câu {isEnglish && <span className="text-xs font-normal text-slate-400">(mặc định 40 trắc nghiệm)</span>}
-                    {assessmentType === 'practice' && !isEnglish && <span className="text-xs font-normal text-slate-400">(5–10)</span>}
+                    Số câu {isEnglish  && <span className="text-xs font-normal text-slate-400">(mặc định 40 trắc nghiệm)</span>}
+                    {assessmentType === 'practice'  && !isEnglish  && <span className="text-xs font-normal text-slate-400">(5–10)</span>}
                   </span>
                   <span className="text-blue-600 font-semibold tabular-nums">{numQuestions}</span>
                 </label>
                 <input
                   type="range"
-                  min={assessmentType === 'practice' && !isEnglish ? 5 : isEnglish ? 1 : 3}
-                  max={assessmentType === 'practice' && !isEnglish ? 10 : isEnglish ? 50 : 15}
+                  min={assessmentType === 'practice'  && !isEnglish ? 5 : isEnglish ? 1 : 3}
+                  max={assessmentType === 'practice'  && !isEnglish ? 10 : isEnglish ? 50 : 15}
                   value={numQuestions}
                   onChange={(e) => setNumQuestions(Number(e.target.value))}
                   className="w-full accent-blue-600 cursor-pointer"
                 />
                 <div className="flex justify-between text-sm text-slate-400 mt-0.5">
-                  <span>{assessmentType === 'practice' && !isEnglish ? 5 : isEnglish ? 1 : 3}</span>
-                  <span>{assessmentType === 'practice' && !isEnglish ? 10 : isEnglish ? 50 : 15}</span>
+                  <span>{assessmentType === 'practice'  && !isEnglish ? 5 : isEnglish ? 1 : 3}</span>
+                  <span>{assessmentType === 'practice'  && !isEnglish ? 10 : isEnglish ? 50 : 15}</span>
                 </div>
               </div>}
 
-              {examQuestionLimitExceeded && <p role="alert" className="text-sm text-rose-700">Đề thi tối đa 50 câu. Hãy giảm số câu trong cấu trúc đề.</p>}
-              {examMode && isMathematicsSubject(subject) && (
+              {examQuestionLimitExceeded  && <p role="alert" className="text-sm text-rose-700">Đề thi tối đa 50 câu. Hãy giảm số câu trong cấu trúc đề.</p>}
+              {examMode  && isMathematicsSubject(subject)  && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                   <label className="flex cursor-pointer items-start gap-2 text-sm font-medium text-slate-800">
                     <input
                       type="checkbox"
-                      checked={draftHydrated && generateImages}
+                      checked={draftHydrated  && generateImages}
                       disabled={generating || !draftHydrated}
                       onChange={(event) => {
                         const enabled = event.target.checked;
@@ -1703,7 +1703,7 @@ export function AIQuizGenerator({
                   Bật để Gemini tra cứu và ghi tối đa 3 link nguồn; tắt để AI tự tạo theo chủ đề/nội dung bạn nhập.
                 </p>
               </div>
-              <button data-guide-target="teacher-lesson-builder-generate" onClick={handleGenerate} disabled={!draftHydrated || (!(assessmentType && isVietnamese && !hasReadingSection) && !assessmentTopic.trim() && !(examMode && !isVietnamese && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese && !isEnglish && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+              <button data-guide-target="teacher-lesson-builder-generate" onClick={handleGenerate} disabled={!draftHydrated || (!(assessmentType  && isVietnamese  && !hasReadingSection)  && !assessmentTopic.trim()  && !(examMode  && !isVietnamese  && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode  && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese  && !isEnglish  && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 {generating ? (
                   <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Đang tạo...</>
                 ) : (
@@ -1720,10 +1720,10 @@ export function AIQuizGenerator({
             <h3 className="text-sm font-semibold text-slate-800">
               {assessmentType === 'official' ? 'Xem trước bài kiểm tra chính thức' : assessmentType === 'practice' ? 'Xem trước bài tập tự luyện' : 'Kết quả tạo câu hỏi'}
             </h3>
-            {assessmentType &&             <span className="text-xs text-slate-500">{requestedQuestionCount} câu</span>}
+            {assessmentType  &&             <span className="text-xs text-slate-500">{requestedQuestionCount} câu</span>}
           </div>
           {generating ? (
-            <GeneratingSkeleton num={requestedQuestionCount} generateImages={generateImages && examMode && isMathematicsSubject(subject)} />
+            <GeneratingSkeleton num={requestedQuestionCount} generateImages={generateImages  && examMode  && isMathematicsSubject(subject)} />
           ) : error ? (
             <div className="card p-10 text-center text-sm text-rose-600">{error}</div>
           ) : questions.length > 0 ? (
@@ -1750,7 +1750,7 @@ export function AIQuizGenerator({
                     <Download className="w-3.5 h-3.5" /> Xuất PDF
                   </button>
                   <button
-                    disabled={!draftHydrated || (examMode && !isVietnamese && !isEnglish && (!sectionPointsValid || !generatedStructureMatches))}
+                    disabled={!draftHydrated || (examMode  && !isVietnamese  && !isEnglish  && (!sectionPointsValid || !generatedStructureMatches))}
                     onClick={beginSaving}
                     data-guide-target="teacher-lesson-builder-save"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1782,15 +1782,15 @@ export function AIQuizGenerator({
                 )}
               </section>
 
-              {examMode && isVietnamese && (
+              {examMode  && isVietnamese  && (
                 <div className="card grid gap-2 p-3 text-xs sm:grid-cols-2">
-                  {hasReadingSection && (
+                  {hasReadingSection  && (
                     <div>
                       <p className="font-semibold text-slate-800">Phần I: Đọc hiểu - {vietnameseReadingPointTotal.toFixed(2)} điểm</p>
                       <p className="mt-1 text-slate-600">Câu 1-2: nhận biết · Câu 3-4: thông hiểu · Câu 5: vận dụng</p>
                     </div>
                   )}
-                  {hasWritingSection && (
+                  {hasWritingSection  && (
                     <div>
                       <p className="font-semibold text-slate-800">Phần II: Viết - {vietnameseWritingPointTotal.toFixed(2)} điểm</p>
                       <p className="mt-1 text-slate-600">
@@ -1818,7 +1818,7 @@ export function AIQuizGenerator({
                           <div className="mb-2 flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <p className="mb-1 text-[0.6875rem] font-semibold text-blue-700">
-                                {questionTypeLabel(q.type)}{examMode && ` - ${Number(displayedQuestion.points?.toFixed(2) ?? 0)} điểm`}
+                                {questionTypeLabel(q.type)}{examMode  && ` - ${Number(displayedQuestion.points?.toFixed(2) ?? 0)} điểm`}
                               </p>
                               {editing ? (
                                 <div className="mt-2">
@@ -1838,7 +1838,7 @@ export function AIQuizGenerator({
                               )}
                             </div>
                           </div>
-                          {q.illustration && (
+                          {q.illustration  && (
                             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5">
                               <img
                                 src={q.illustration.dataUrl}
@@ -1857,7 +1857,7 @@ export function AIQuizGenerator({
                               </div>
                             </div>
                           )}
-                          {q.type === 'multiple-choice' && <div className="mt-2.5 space-y-1.5">
+                          {q.type === 'multiple-choice'  && <div className="mt-2.5 space-y-1.5">
                             {q.options.map((opt, j) => (
                               editing ? (
                                 <div key={j} className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50/40 p-2.5">
@@ -1897,27 +1897,27 @@ export function AIQuizGenerator({
                               <div
                                 key={j}
                                 className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm border transition-colors ${
-                                  expanded && j === q.correctIndex
+                                  expanded  && j === q.correctIndex
                                     ? 'bg-green-50 border-green-200'
                                     : 'bg-slate-50 border-transparent'
                                 }`}
                               >
                                 <span className={`w-5 h-5 rounded flex items-center justify-center text-sm font-semibold shrink-0 ${
-                                  expanded && j === q.correctIndex ? 'bg-green-600 text-white' : 'bg-slate-200 text-slate-500'
+                                  expanded  && j === q.correctIndex ? 'bg-green-600 text-white' : 'bg-slate-200 text-slate-500'
                                 }`}>
                                   {String.fromCharCode(65 + j)}
                                 </span>
                                 <MathText
                                   text={opt}
                                   enableGfm
-                                  className={`min-w-0 flex-1 ${expanded && j === q.correctIndex ? 'text-green-800 font-medium' : 'text-slate-600'}`}
+                                  className={`min-w-0 flex-1 ${expanded  && j === q.correctIndex ? 'text-green-800 font-medium' : 'text-slate-600'}`}
                                 />
-                                {expanded && j === q.correctIndex && <Check className="w-3.5 h-3.5 text-green-600 ml-auto" />}
+                                {expanded  && j === q.correctIndex  && <Check className="w-3.5 h-3.5 text-green-600 ml-auto" />}
                               </div>
                               )
                             ))}
                           </div>}
-                          {q.type === 'true-false' && <div className="mt-2.5 space-y-1.5">
+                          {q.type === 'true-false'  && <div className="mt-2.5 space-y-1.5">
                             {q.options.map((statement, statementIndex) => editing ? (
                               <div key={statementIndex} className="flex items-center gap-2 rounded-md border border-blue-100 bg-blue-50/40 p-2.5">
                                 <span className="shrink-0 text-sm font-semibold text-slate-500">{String.fromCharCode(97 + statementIndex)}.</span>
@@ -1963,16 +1963,16 @@ export function AIQuizGenerator({
                               }`}>
                                 <span className="shrink-0 font-semibold text-slate-500">{String.fromCharCode(97 + statementIndex)}.</span>
                                 <MathText text={statement} enableGfm className="min-w-0 flex-1 text-slate-700" />
-                                {expanded && <span className="shrink-0 text-xs font-semibold">{q.correctAnswers?.[statementIndex] ? 'Đúng' : 'Sai'}</span>}
+                                {expanded  && <span className="shrink-0 text-xs font-semibold">{q.correctAnswers?.[statementIndex] ? 'Đúng' : 'Sai'}</span>}
                               </div>
                             ))}
                           </div>}
 
-                          {expanded && (
+                          {expanded  && (
                             <div className="mt-2.5 p-3 rounded-md bg-amber-50 border border-amber-100 animate-fadeIn">
                               {editing ? (
                                 <div className="space-y-3">
-                                  {q.type !== 'multiple-choice' && q.type !== 'true-false' && (
+                                  {q.type !== 'multiple-choice'  && q.type !== 'true-false'  && (
                                     <label className="block space-y-1.5 text-sm font-semibold text-amber-800">
                                       Đáp án tham khảo
                                       <MathAnswerEditor
@@ -2002,7 +2002,7 @@ export function AIQuizGenerator({
                                 <div className="flex items-start gap-2">
                                   <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
                                   <div>
-                                    {q.type !== 'multiple-choice' && q.type !== 'true-false' && (
+                                    {q.type !== 'multiple-choice'  && q.type !== 'true-false'  && (
                                       <>
                                         <p className="text-sm font-semibold text-amber-700 mb-0.5">Đáp án tham khảo</p>
                                         <MathText text={q.correctAnswer ?? ''} enableGfm className="mb-2 text-sm text-amber-900/80 leading-relaxed" />
@@ -2075,7 +2075,7 @@ export function AIQuizGenerator({
                       : assessmentType === 'practice' ? 'Bài tập tự luyện' : 'Câu hỏi'}
                   </h1>
                   <p className="mt-1 text-sm">{subject} · {grade}{topic ? ` · ${topic}` : ''}</p>
-                  {examMode && examStructure.length > 0 && (
+                  {examMode  && examStructure.length > 0  && (
                     <ul className="mt-2 list-disc pl-5 text-sm">
                       {examStructure.map((section) => <li key={section}>{section}</li>)}
                     </ul>
@@ -2088,26 +2088,26 @@ export function AIQuizGenerator({
                       <article key={question.id} className="quiz-pdf-question">
                         <p className="text-xs font-semibold">
                           Câu {index + 1} · {questionTypeLabel(question.type)}
-                          {examMode && ` · ${Number(displayedQuestion?.points?.toFixed(2) ?? 0)} điểm`}
+                          {examMode  && ` · ${Number(displayedQuestion?.points?.toFixed(2) ?? 0)} điểm`}
                         </p>
                         <div className="mt-1 text-sm leading-6">
                           <MathText text={question.question} enableGfm />
                         </div>
-                        {question.illustration && (
+                        {question.illustration  && (
                           <img
                             src={question.illustration.dataUrl}
                             alt={question.illustration.alt}
                             className="mx-auto mt-3 max-h-64 max-w-full object-contain"
                           />
                         )}
-                        {question.type === 'multiple-choice' && (
+                        {question.type === 'multiple-choice'  && (
                           <ol className="mt-2 list-[upper-alpha] space-y-1 pl-6 text-sm">
                             {question.options.map((option, optionIndex) => (
                               <li key={optionIndex}><MathText text={option} enableGfm /></li>
                             ))}
                           </ol>
                         )}
-                        {question.type === 'true-false' && (
+                        {question.type === 'true-false'  && (
                           <ol className="mt-2 list-[lower-alpha] space-y-1 pl-6 text-sm">
                             {question.options.map((statement, statementIndex) => (
                               <li key={statementIndex}><MathText text={statement} enableGfm /></li>
@@ -2126,7 +2126,7 @@ export function AIQuizGenerator({
                       {question.type === 'multiple-choice' ? (
                         <p className="mt-1 text-sm">
                           Đáp án: {String.fromCharCode(65 + question.correctIndex)}
-                          {question.options[question.correctIndex] && (
+                          {question.options[question.correctIndex]  && (
                             <> · <MathText text={question.options[question.correctIndex]} enableGfm /></>
                           )}
                         </p>
@@ -2144,7 +2144,7 @@ export function AIQuizGenerator({
                           <MathText text={question.correctAnswer ?? ''} enableGfm />
                         </div>
                       )}
-                      {question.explanation && (
+                      {question.explanation  && (
                         <div className="mt-2 text-sm">
                           <p className="font-medium">Giải thích</p>
                           <MathText text={question.explanation} enableGfm />
@@ -2160,11 +2160,11 @@ export function AIQuizGenerator({
           )}
         </div>
       </div>
-      {saveNameDialogOpen && (
+      {saveNameDialogOpen  && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4"
           onMouseDown={(event) => {
-            if (!savingAssessment && event.target === event.currentTarget) setSaveNameDialogOpen(false);
+            if (!savingAssessment  && event.target === event.currentTarget) setSaveNameDialogOpen(false);
           }}
         >
           <form
@@ -2196,7 +2196,7 @@ export function AIQuizGenerator({
               placeholder="Ví dụ: Kiểm tra giữa kỳ - Toán 11"
             />
             <p id="save-exam-name-hint" className="mt-1 text-xs text-slate-500">Tối đa 200 ký tự.</p>
-            {saveNameError && <p id="save-exam-name-error" role="alert" className="mt-2 text-sm text-rose-700">{saveNameError}</p>}
+            {saveNameError  && <p id="save-exam-name-error" role="alert" className="mt-2 text-sm text-rose-700">{saveNameError}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"

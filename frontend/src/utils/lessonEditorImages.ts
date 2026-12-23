@@ -30,7 +30,7 @@ export function mapLessonEditorImageSources(
 ): LessonEditorDocument {
   const mapNode = (node: JSONContent): JSONContent => {
     const content = node.content?.map(mapNode);
-    const source = node.type === 'image' && typeof node.attrs?.src === 'string'
+    const source = node.type === 'image'  && typeof node.attrs?.src === 'string'
       ? node.attrs.src
       : null;
     const nextSource = source === null
@@ -39,7 +39,7 @@ export function mapLessonEditorImageSources(
     return {
       ...node,
       ...(content ? { content } : {}),
-      ...(source !== null && nextSource !== source
+      ...(source !== null  && nextSource !== source
         ? { attrs: { ...node.attrs, src: nextSource } }
         : {}),
     };
@@ -51,8 +51,8 @@ export function getLessonEditorDataImageSources(document: LessonEditorDocument):
   const sources = new Map<string, string>();
   const visit = (node: JSONContent) => {
     if (node.type === 'image'
-      && typeof node.attrs?.src === 'string'
-      && node.attrs.src.startsWith('data:image/')) {
+       && typeof node.attrs?.src === 'string'
+       && node.attrs.src.startsWith('data:image/')) {
       sources.set(node.attrs.src, typeof node.attrs.alt === 'string' ? node.attrs.alt : '');
     }
     node.content?.forEach(visit);

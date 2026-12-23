@@ -68,7 +68,7 @@ function ChatCodeBlock({ code, language }: { code: string; language?: string }) 
       <div className="flex items-center justify-between gap-3 rounded-t-lg border-b border-[#1e1f22] bg-[#1e1f22] px-3 py-1.5 text-[11px] text-[#949ba4]">
         <span className="font-semibold uppercase tracking-wide">{languageConfig?.label ?? (normalizedLanguage || 'CODE')}</span>
         <div className="flex items-center gap-2">
-          {copyState === 'error' && <span role="status" className="text-rose-300">Không thể chép</span>}
+          {copyState === 'error'  && <span role="status" className="text-rose-300">Không thể chép</span>}
           <button
             type="button"
             onClick={() => void copyCode()}
@@ -240,7 +240,7 @@ export function MathText({
 
   return (
     <div className={className}>
-      {plainCodeBlock && !text.includes('```') ? (
+      {plainCodeBlock  && !text.includes('```') ? (
         <ChatCodeBlock code={text} />
       ) : (
       <ReactMarkdown

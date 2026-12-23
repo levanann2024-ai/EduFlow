@@ -13,7 +13,7 @@ export function clampLessonImageWidth(startWidth: number, deltaX: number, availa
 
 export async function prepareLessonImageUpload(file: File): Promise<File> {
   if (
-    (file.type !== 'image/jpeg' && file.type !== 'image/png')
+    (file.type !== 'image/jpeg'  && file.type !== 'image/png')
     || file.size < LESSON_IMAGE_COMPRESSION_THRESHOLD
   ) return file;
 

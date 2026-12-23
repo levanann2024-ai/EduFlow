@@ -68,7 +68,7 @@ export function AILearning({ onNavigate }: AILearningProps) {
               <span className={`relative mt-auto inline-flex items-center gap-2 pt-8 text-sm font-bold ${tool.accent}`}>
                 {language === 'en' ? (tool.page === 'ai-chat' ? 'Start a conversation' : 'Choose a subject') : tool.action}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </span>
-              {tool.page === 'ai-practice' && <Target aria-hidden="true" className="absolute bottom-7 right-8 h-14 w-14 text-blue-100 transition-transform group-hover:scale-110" />}
+              {tool.page === 'ai-practice'  && <Target aria-hidden="true" className="absolute bottom-7 right-8 h-14 w-14 text-blue-100 transition-transform group-hover:scale-110" />}
             </button>
           );
         })}

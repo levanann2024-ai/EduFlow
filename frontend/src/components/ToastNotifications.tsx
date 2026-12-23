@@ -31,7 +31,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastEntry; onDismiss: (id: st
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
       className={`toast-item relative overflow-hidden rounded-xl border bg-white shadow-[0_12px_36px_-14px_rgba(15,23,42,0.3)] transition-[opacity,transform] duration-300 ease-out ${
-        visible && !leaving ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+        visible  && !leaving ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
       } ${isError ? 'border-rose-200' : 'border-slate-200'}`}
     >
       <div className="flex items-start gap-3 px-4 py-3.5">

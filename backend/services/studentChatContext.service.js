@@ -37,7 +37,7 @@ function currentVietnamWeekStart(now) {
 function normalizeWeeklyPlan(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const completedPriorities = Array.isArray(value.completedPriorities)
-    ? value.completedPriorities.filter((index) => Number.isInteger(index) && index >= 0 && index < 3)
+    ? value.completedPriorities.filter((index) => Number.isInteger(index)  && index >= 0  && index < 3)
     : [];
   return {
     freeTime: text(value.freeTime, 1800),
@@ -56,7 +56,7 @@ function mapAssignment(assignment) {
     chapter: text(assignment.chapter, 120),
     lesson: text(assignment.lesson, 160),
     dueAt: assignment.dueAt ?? null,
-    status: assignment.score !== null && assignment.score !== undefined
+    status: assignment.score !== null  && assignment.score !== undefined
       ? 'Đã chấm'
       : assignment.submittedAt ? 'Đã nộp, chờ chấm' : 'Chưa nộp',
     submittedAt: assignment.submittedAt ?? null,

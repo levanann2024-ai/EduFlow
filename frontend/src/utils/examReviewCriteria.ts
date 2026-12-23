@@ -12,7 +12,7 @@ interface ExamReviewCandidate {
 
 export function isFaceMissingLongerThanThreshold(durationSeconds: number) {
   return Number.isFinite(durationSeconds)
-    && durationSeconds > FACE_MISSING_REVIEW_THRESHOLD_SECONDS;
+     && durationSeconds > FACE_MISSING_REVIEW_THRESHOLD_SECONDS;
 }
 
 export function needsTeacherReview(session: ExamReviewCandidate) {
@@ -21,6 +21,6 @@ export function needsTeacherReview(session: ExamReviewCandidate) {
     || session.hasPendingPhoneDetection === true
     || (session.behaviorLogs ?? []).some((log) => (
       log.eventType === 'face_missing'
-      && isFaceMissingLongerThanThreshold(log.durationSeconds)
+       && isFaceMissingLongerThanThreshold(log.durationSeconds)
     ));
 }

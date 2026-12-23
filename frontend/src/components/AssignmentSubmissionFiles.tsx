@@ -61,7 +61,7 @@ export function AssignmentSubmissionFiles({
         const loaded = loadedFiles[file.id];
         return (
           <article key={file.id} className="rounded-xl border border-slate-200 bg-white p-3">
-            {file.mediaType.startsWith('image/') && loaded?.url ? (
+            {file.mediaType.startsWith('image/')  && loaded?.url ? (
               <button type="button" onClick={() => setPreviewFile({ url: loaded.url!, name: file.name })} className="block max-w-full text-left" aria-label={`Xem trước ảnh ${file.name}`}>
                 <img
                   src={loaded.url}
@@ -75,7 +75,7 @@ export function AssignmentSubmissionFiles({
               <div className="flex items-center gap-3">
                 <FileText className="h-5 w-5 shrink-0 text-blue-700" />
                 <span className="min-w-0 flex-1 break-all text-sm text-slate-700">{file.name}</span>
-                {loaded?.url && (
+                {loaded?.url  && (
                   <a
                     href={loaded.url}
                     download={file.name}
@@ -86,15 +86,15 @@ export function AssignmentSubmissionFiles({
                 )}
               </div>
             )}
-            {!loaded && <p role="status" className="text-xs text-slate-500">Đang tải {file.name}...</p>}
-            {loaded?.error && <p role="alert" className="text-xs text-rose-700">{loaded.error}</p>}
-            {file.mediaType.startsWith('image/') && loaded?.url && (
+            {!loaded  && <p role="status" className="text-xs text-slate-500">Đang tải {file.name}...</p>}
+            {loaded?.error  && <p role="alert" className="text-xs text-rose-700">{loaded.error}</p>}
+            {file.mediaType.startsWith('image/')  && loaded?.url  && (
               <p className="mt-2 break-all text-xs text-slate-500">{file.name}</p>
             )}
           </article>
         );
       })}
-      {previewFile && (
+      {previewFile  && (
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 p-4"
           role="presentation"

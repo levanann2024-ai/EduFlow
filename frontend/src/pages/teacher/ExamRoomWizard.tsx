@@ -37,11 +37,11 @@ function formatDate(value: string) {
 
 function examReady(exam: SavedExam) {
   return exam.status === 'ready'
-    && exam.questions.length > 0
-    && exam.questions.every((question) => question.question.trim() && question.points > 0);
+     && exam.questions.length > 0
+     && exam.questions.every((question) => question.question.trim()  && question.points > 0);
 }
 
-type RoomClass = SchoolClass & { studentCount: number };
+type RoomClass = SchoolClass  & { studentCount: number };
 
 export function ExamRoomWizard({
   initialRoom,
@@ -160,7 +160,7 @@ export function ExamRoomWizard({
     if (classIds.length === 0 || !classSubjects[classIds[0]]) return [];
     return classSubjects[classIds[0]]
       .filter((subject) => subject.trim() !== ''
-        && subject.trim().toLocaleLowerCase('vi') !== 'chưa phân loại')
+         && subject.trim().toLocaleLowerCase('vi') !== 'chưa phân loại')
       .filter((subject) => classIds.every((classId) => (
         classSubjects[classId]?.some((item) => item.toLocaleLowerCase('vi') === subject.toLocaleLowerCase('vi'))
       )))
@@ -180,13 +180,13 @@ export function ExamRoomWizard({
     ));
   }, [commonSubjects, defaultRoomSubject, selectedExam?.id]);
   useEffect(() => {
-    if (!initialRoom && selectedExam?.durationMinutes) setDurationMinutes(selectedExam.durationMinutes);
+    if (!initialRoom  && selectedExam?.durationMinutes) setDurationMinutes(selectedExam.durationMinutes);
   }, [initialRoom, selectedExam]);
   const filteredExams = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi');
-    return savedExams.filter((exam) => examReady(exam) && (
+    return savedExams.filter((exam) => examReady(exam)  && (
       (!normalized || `${exam.title} ${exam.topic} ${exam.subject} ${exam.grade}`.toLocaleLowerCase('vi').includes(normalized))
-      && (!gradeFilter || exam.grade === gradeFilter)
+       && (!gradeFilter || exam.grade === gradeFilter)
     ));
   }, [gradeFilter, query, savedExams]);
   const visibleExams = filteredExams.slice(examPage * 2, examPage * 2 + 2);
@@ -197,7 +197,7 @@ export function ExamRoomWizard({
   const studentCount = selectedClasses.reduce((sum, item) => sum + item.studentCount, 0);
   const totalPoints = selectedExam?.questions.reduce((sum, question) => sum + question.points, 0) ?? 0;
   const showExamTitle = Boolean(
-    selectedExam && selectedExam.title.trim().toLocaleLowerCase('vi') !== roomTitle.trim().toLocaleLowerCase('vi'),
+    selectedExam  && selectedExam.title.trim().toLocaleLowerCase('vi') !== roomTitle.trim().toLocaleLowerCase('vi'),
   );
   const timeError = useMemo(() => {
     const starts = new Date(startsAt).getTime();
@@ -221,15 +221,15 @@ export function ExamRoomWizard({
   } satisfies typeof examRoomDefaults;
 
   const goNext = () => {
-    if (step === 0 && (!selectedExam || !examReady(selectedExam))) {
+    if (step === 0  && (!selectedExam || !examReady(selectedExam))) {
       setError('Chọn một đề đã hoàn thiện để tiếp tục.');
       return;
     }
-    if (step === 1 && (!roomTitle.trim() || classIds.length === 0)) {
+    if (step === 1  && (!roomTitle.trim() || classIds.length === 0)) {
       setError('Nhập tên phòng và chọn ít nhất một lớp.');
       return;
     }
-    if (step === 2 && timeError) {
+    if (step === 2  && timeError) {
       setError(timeError);
       return;
     }
@@ -286,7 +286,7 @@ export function ExamRoomWizard({
   const checkbox = (checked: boolean, onChange: (value: boolean) => void, label: string, description?: string, guideTarget?: string) => (
     <label data-guide-target={guideTarget} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 accent-blue-700" />
-      <span><span className="block text-sm font-medium text-slate-800">{label}</span>{description && <span className="mt-0.5 block text-xs text-slate-500">{description}</span>}</span>
+      <span><span className="block text-sm font-medium text-slate-800">{label}</span>{description  && <span className="mt-0.5 block text-xs text-slate-500">{description}</span>}</span>
     </label>
   );
 
@@ -326,13 +326,13 @@ export function ExamRoomWizard({
         </nav>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          {examLoadError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{examLoadError}</p>}
-          {error && step !== 2 && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-          {step === 0 && (
+          {examLoadError  && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{examLoadError}</p>}
+          {error  && step !== 2  && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+          {step === 0  && (
             <section data-guide-target="teacher-exam-wizard-exam" className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-semibold text-slate-900">Đề đã lưu</h3>
-                {filteredExams.length > 2 && (
+                {filteredExams.length > 2  && (
                   <div className="flex items-center gap-1">
                     <button type="button" aria-label="Xem các đề trước" disabled={examPage === 0} onClick={() => setExamPage((page) => page - 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
                     <button type="button" aria-label="Xem các đề tiếp theo" disabled={(examPage + 1) * 2 >= filteredExams.length} onClick={() => setExamPage((page) => page + 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
@@ -348,7 +348,7 @@ export function ExamRoomWizard({
                   <FileText className="mx-auto h-8 w-8 text-slate-300" />
                   <p className="mt-3 font-semibold text-slate-800">{savedExams.some(examReady) ? 'Không tìm thấy đề phù hợp' : 'Chưa có đề sẵn sàng sử dụng'}</p>
                   <p className="mt-1 text-sm text-slate-500">{savedExams.some(examReady) ? 'Thử đổi từ khóa hoặc bộ lọc.' : 'Chỉ đề đã sẵn sàng mới được dùng để tạo phòng thi.'}</p>
-                  {!savedExams.some(examReady) && <button type="button" onClick={() => onNavigate('exams')} className="mt-4 rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">Mở Ngân hàng đề thi</button>}
+                  {!savedExams.some(examReady)  && <button type="button" onClick={() => onNavigate('exams')} className="mt-4 rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">Mở Ngân hàng đề thi</button>}
                 </div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2">
@@ -365,7 +365,7 @@ export function ExamRoomWizard({
                         <p className="mt-3 text-sm text-slate-600">{exam.questions.length} câu, {exam.durationMinutes ? `${exam.durationMinutes} phút` : 'chưa đặt thời lượng'}</p>
                         <div className="mt-auto flex flex-wrap gap-2 pt-4">
                           <button type="button" onClick={() => setPreviewExam(exam)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Eye className="h-4 w-4" /> Xem trước</button>
-                          {!ready && <button type="button" onClick={() => onNavigate('exams')} className="rounded-lg border border-amber-200 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">Hoàn thiện đề</button>}
+                          {!ready  && <button type="button" onClick={() => onNavigate('exams')} className="rounded-lg border border-amber-200 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">Hoàn thiện đề</button>}
                           <button type="button" disabled={!ready} onClick={() => { setSelectedExamId(exam.id); setRoomSubject(''); setRoomTitle((current) => current || exam.title); setError(''); }} className={`ml-auto rounded-lg border px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${selectedExamId === exam.id ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}>{selectedExamId === exam.id ? 'Đã chọn' : 'Chọn đề'}</button>
                         </div>
                       </article>
@@ -376,7 +376,7 @@ export function ExamRoomWizard({
             </section>
           )}
 
-          {step === 1 && (
+          {step === 1  && (
             <section data-guide-target="teacher-exam-wizard-room-info" className="mx-auto max-w-3xl space-y-5">
               <label data-guide-target="teacher-exam-wizard-room-title" className="block text-sm font-medium text-slate-700">Tên phòng<input value={roomTitle} onChange={(event) => setRoomTitle(event.target.value)} className="input-field mt-1.5" placeholder="Ví dụ: Kiểm tra chương 2 - 10A1" /></label>
               <label data-guide-target="teacher-exam-wizard-room-subject" className="block text-sm font-medium text-slate-700">Môn thi
@@ -397,13 +397,13 @@ export function ExamRoomWizard({
                       ? 'Môn được tự động lấy theo phân công giảng dạy của giáo viên.'
                       : 'Nếu đề chưa có môn, hệ thống sẽ tự lấy môn được phân công khi tạo phòng.'}
               </p>
-              {classSubjectsError && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{classSubjectsError}</p>}
+              {classSubjectsError  && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{classSubjectsError}</p>}
               <label data-guide-target="teacher-exam-wizard-instructions" className="block text-sm font-medium text-slate-700">Hướng dẫn làm bài<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} rows={3} className="input-field mt-1.5" placeholder="Nhập hướng dẫn hiển thị cho học sinh..." /></label>
               <fieldset data-guide-target="teacher-exam-wizard-classes" className="space-y-2">
                 <legend className="mb-2 text-sm font-semibold text-slate-800">Lớp tham gia</legend>
-                {classesLoading && <p className="text-sm text-slate-500">Đang tải lớp được phân công...</p>}
-                {classesError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{classesError}</p>}
-                {!classesLoading && !classesError && classes.length === 0 && <p className="text-sm text-slate-500">Chưa có lớp nào được phân công cho tài khoản này.</p>}
+                {classesLoading  && <p className="text-sm text-slate-500">Đang tải lớp được phân công...</p>}
+                {classesError  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{classesError}</p>}
+                {!classesLoading  && !classesError  && classes.length === 0  && <p className="text-sm text-slate-500">Chưa có lớp nào được phân công cho tài khoản này.</p>}
                 {sortedClasses.map((classRoom) => (
                   <label key={classRoom.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:bg-slate-50">
                     <input type="checkbox" checked={classIds.includes(classRoom.id)} onChange={() => toggleClass(classRoom.id)} className="accent-blue-700" />
@@ -415,18 +415,18 @@ export function ExamRoomWizard({
             </section>
           )}
 
-          {step === 2 && (
+          {step === 2  && (
             <section data-guide-target="teacher-exam-wizard-schedule" className="mx-auto max-w-3xl space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-slate-700">Ngày giờ bắt đầu<input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className="input-field mt-1.5" /></label>
                 <label className="block text-sm font-medium text-slate-700">Thời gian làm bài (phút)<input type="number" min={1} max={600} value={durationMinutes} onChange={(event) => setDurationMinutes(Math.max(1, Math.min(600, Number(event.target.value) || 1)))} className="input-field mt-1.5" /></label>
               </div>
-              {timeError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{timeError}</p>}
+              {timeError  && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{timeError}</p>}
               <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm leading-6 text-blue-900">Mỗi học sinh có đủ thời gian này kể từ lúc bắt đầu lượt làm bài. Hết giờ thì bài được nộp; không cần đặt thêm hạn kết thúc chung. Mốc bắt đầu là thời gian dự kiến, giáo viên chủ động mở và đóng phòng.</p>
             </section>
           )}
 
-          {step === 3 && (
+          {step === 3  && (
             <section data-guide-target="teacher-exam-wizard-rules" className="mx-auto max-w-3xl space-y-5">
               <div data-guide-target="teacher-exam-wizard-answer-rules" className="grid gap-3 sm:grid-cols-2">
                 {checkbox(shuffleQuestions, setShuffleQuestions, 'Trộn thứ tự câu hỏi', undefined, 'teacher-exam-wizard-shuffle')}
@@ -444,7 +444,7 @@ export function ExamRoomWizard({
                 {checkbox(monitorFace, setMonitorFace, 'Phát hiện thiếu mặt hoặc nhiều khuôn mặt', undefined, 'teacher-exam-wizard-monitor-face')}
                 {checkbox(monitorSpeech, setMonitorSpeech, 'Phát hiện hoạt động giọng nói', undefined, 'teacher-exam-wizard-monitor-speech')}
                 {checkbox(monitorObjectCheck, setMonitorObjectCheck, 'Kiểm tra vật thể nghi vấn bằng AI', undefined, 'teacher-exam-wizard-monitor-objects')}
-                {monitorObjectCheck && (
+                {monitorObjectCheck  && (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-950 sm:col-span-2">
                     <p className="font-semibold">Cách kiểm tra vật thể và lưu ảnh:</p>
                     <ol className="mt-1 list-inside list-decimal space-y-1">
@@ -461,14 +461,14 @@ export function ExamRoomWizard({
             </section>
           )}
 
-          {step === 4 && (
+          {step === 4  && (
             <section data-guide-target="teacher-exam-wizard-review" className="mx-auto max-w-3xl space-y-4">
               <h3 className="font-semibold text-slate-900">Kiểm tra trước khi tạo</h3>
               <div className="grid gap-4 md:grid-cols-[1.2fr_0.8fr]">
                 <article data-guide-target="teacher-exam-wizard-summary-info" data-guide-large-target className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
                   <h4 className="font-semibold text-slate-900">Thông tin phòng</h4>
                   <p><span className="text-slate-500">Tên:</span> <strong>{roomTitle || 'Chưa đặt tên'}</strong></p>
-                  <p><span className="text-slate-500">Đề:</span> {selectedExam ? <>{showExamTitle && `${selectedExam.title} - `}{selectedExam.questions.length} câu - {totalPoints} điểm</> : 'Chưa chọn'}</p>
+                  <p><span className="text-slate-500">Đề:</span> {selectedExam ? <>{showExamTitle  && `${selectedExam.title} - `}{selectedExam.questions.length} câu - {totalPoints} điểm</> : 'Chưa chọn'}</p>
                   <p><span className="text-slate-500">Môn:</span> {roomSubject || selectedExam?.subject || 'Sẽ tự lấy theo môn được phân công'}</p>
                   <p><span className="text-slate-500">Lớp:</span> {selectedClasses.map((item) => item.name).join(', ') || 'Chưa chọn'} - {studentCount} học sinh</p>
                   <p><span className="text-slate-500">Người tổ chức:</span> Giáo viên</p>
@@ -479,11 +479,11 @@ export function ExamRoomWizard({
                   <h4 className="font-semibold text-slate-900">Quy tắc</h4>
                   <p>{shuffleQuestions ? 'Có' : 'Không'} trộn câu hỏi</p>
                   <p>{allowBackNavigation ? 'Được' : 'Không được'} quay lại - {allowEarlySubmit ? 'Được' : 'Không được'} nộp sớm</p>
-                  <p>Ghi nhận: {monitorTabSwitch || monitorConnection || monitorFace || monitorSpeech || monitorObjectCheck ? [monitorTabSwitch && 'chuyển tab', monitorConnection && 'mất kết nối', monitorFace && 'khuôn mặt', monitorSpeech && 'hoạt động giọng nói', monitorObjectCheck && 'vật thể nghi vấn'].filter(Boolean).join(', ') : 'tắt'}</p>
+                  <p>Ghi nhận: {monitorTabSwitch || monitorConnection || monitorFace || monitorSpeech || monitorObjectCheck ? [monitorTabSwitch  && 'chuyển tab', monitorConnection  && 'mất kết nối', monitorFace  && 'khuôn mặt', monitorSpeech  && 'hoạt động giọng nói', monitorObjectCheck  && 'vật thể nghi vấn'].filter(Boolean).join(', ') : 'tắt'}</p>
                   <p>Chuyển giáo viên xem xét từ {warningThreshold} sự kiện</p>
                   <p>Quyền thiết bị: {requireCamera || requireMicrophone || monitorFace || monitorSpeech || monitorObjectCheck ? [
-                    (requireCamera || monitorFace || monitorObjectCheck) && (monitorFace || monitorObjectCheck ? 'webcam (phân tích khuôn mặt/vật thể)' : 'webcam'),
-                    (requireMicrophone || monitorSpeech) && (monitorSpeech ? 'micro (phát hiện giọng nói)' : 'micro'),
+                    (requireCamera || monitorFace || monitorObjectCheck)  && (monitorFace || monitorObjectCheck ? 'webcam (phân tích khuôn mặt/vật thể)' : 'webcam'),
+                    (requireMicrophone || monitorSpeech)  && (monitorSpeech ? 'micro (phát hiện giọng nói)' : 'micro'),
                   ].filter(Boolean).join(', ') : 'không yêu cầu webcam/micro'}</p>
                 </article>
               </div>
@@ -491,15 +491,15 @@ export function ExamRoomWizard({
               <button type="button" onClick={() => setShowPhasePreview(true)} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-100"><Eye className="h-4 w-4" /> Xem trước 3 giai đoạn của học sinh</button>
             </section>
           )}
-          {previewExam && (
+          {previewExam  && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3" onClick={() => setPreviewExam(null)}>
               <section role="dialog" aria-modal="true" aria-label="Xem trước đề" onClick={(event) => event.stopPropagation()} className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <header className="flex items-center justify-between border-b border-slate-200 p-4"><div><p className="text-xs text-slate-500">Xem trước đề</p><h3 className="font-semibold text-slate-900">{previewExam.title}</h3></div><button type="button" onClick={() => setPreviewExam(null)} aria-label="Đóng xem trước" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button></header>
-                <div className="overflow-y-auto p-4"><p className="mb-4 text-sm text-slate-500">{previewExam.subject} - {previewExam.grade} - {previewExam.questions.length} câu - {previewExam.durationMinutes ?? '—'} phút</p><div className="space-y-4">{previewExam.questions.map((question, index) => <article key={question.id} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-medium text-slate-900">Câu {index + 1}. {question.question}</p>{question.illustration && <img src={question.illustration.dataUrl} alt={question.illustration.alt} className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain" />}{question.options.length > 0 && <ol className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">{question.options.map((option, optionIndex) => <li key={`${question.id}-${optionIndex}`}>{String.fromCharCode(65 + optionIndex)}. {option}</li>)}</ol>}</article>)}</div></div>
+                <div className="overflow-y-auto p-4"><p className="mb-4 text-sm text-slate-500">{previewExam.subject} - {previewExam.grade} - {previewExam.questions.length} câu - {previewExam.durationMinutes ?? '—'} phút</p><div className="space-y-4">{previewExam.questions.map((question, index) => <article key={question.id} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-medium text-slate-900">Câu {index + 1}. {question.question}</p>{question.illustration  && <img src={question.illustration.dataUrl} alt={question.illustration.alt} className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain" />}{question.options.length > 0  && <ol className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">{question.options.map((option, optionIndex) => <li key={`${question.id}-${optionIndex}`}>{String.fromCharCode(65 + optionIndex)}. {option}</li>)}</ol>}</article>)}</div></div>
               </section>
             </div>
           )}
-          {showPhasePreview && (
+          {showPhasePreview  && (
             <ExamRoomPhasePreview
               examTitle={selectedExam?.title ?? roomTitle}
               durationMinutes={durationMinutes}
@@ -511,8 +511,8 @@ export function ExamRoomWizard({
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
           <button type="button" onClick={() => step === 0 ? onCancel() : (setError(''), setStep((current) => current - 1))} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /> {step === 0 ? 'Hủy' : 'Quay lại'}</button>
           <div className="flex min-w-0 flex-wrap justify-end gap-2">
-            {step === 4 && <button type="button" onClick={() => void save(false)} disabled={saving} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Lưu bản nháp</button>}
-            {step < 4 ? <button type="button" onClick={goNext} disabled={saving || (step === 0 && (!selectedExam || !examReady(selectedExam)))} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">Tiếp tục <ArrowRight className="h-4 w-4" /></button> : <button type="button" onClick={() => void save(true)} disabled={saving} data-guide-target="teacher-exam-wizard-create" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"><Check className="h-4 w-4" /> {saving ? 'Đang lưu...' : 'Tạo phòng'}</button>}
+            {step === 4  && <button type="button" onClick={() => void save(false)} disabled={saving} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Lưu bản nháp</button>}
+            {step < 4 ? <button type="button" onClick={goNext} disabled={saving || (step === 0  && (!selectedExam || !examReady(selectedExam)))} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">Tiếp tục <ArrowRight className="h-4 w-4" /></button> : <button type="button" onClick={() => void save(true)} disabled={saving} data-guide-target="teacher-exam-wizard-create" className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"><Check className="h-4 w-4" /> {saving ? 'Đang lưu...' : 'Tạo phòng'}</button>}
           </div>
         </footer>
       </section>

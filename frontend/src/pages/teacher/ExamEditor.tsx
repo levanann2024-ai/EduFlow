@@ -26,10 +26,10 @@ import {
 } from '@/pages/teacher/assessmentStorage';
 
 const questionTypeLabels: Record<ExamQuestionType, string> = {
-  'multiple-choice': 'Trắc nghiệm nhiều phương án',
-  'true-false': 'Trắc nghiệm đúng / sai',
-  'short-answer': 'Trắc nghiệm trả lời ngắn',
-  essay: 'Tự luận',
+  'multiple-choice': 'Trắc nghiệm nhiều phương án lựa chọn',
+  'true-false': 'Trắc nghiệm lựa chọn đúng sai',
+  'short-answer': 'Câu hỏi trắc nghiệm trả ngắn',
+  essay: 'Câu hỏi tự luận',
 };
 
 const romanNumbers = ['I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -85,7 +85,7 @@ function questionTypeFromSectionTitle(title: string): ExamQuestionType | null {
     return 'true-false';
   }
   if (normalized.includes('trả lời ngắn')) return 'short-answer';
-  if (normalized.includes('tự luận') || normalized.includes('đọc hiểu') || normalized.includes('viết')) return 'essay';
+  if (normalized.includes('Câu hỏi tự luận') || normalized.includes('đọc hiểu') || normalized.includes('viết')) return 'essay';
   if (normalized.includes('nhiều phương án') || normalized.includes('abcd')) return 'multiple-choice';
   return null;
 }
@@ -100,7 +100,7 @@ function editableExam(exam: SavedExam): SavedExam {
   const sections = normalizeAssessmentSections(questions, exam.sections).map((section) => {
     const sectionQuestions = questions.filter((question) => section.questionIds.includes(question.id));
     const titleType = questionTypeFromSectionTitle(section.title);
-    const canUseTitleType = titleType && sectionQuestions.every((question) => question.type === titleType);
+    const canUseTitleType = titleType  && sectionQuestions.every((question) => question.type === titleType);
     return {
       ...section,
       questionType: canUseTitleType ? titleType : section.questionType,
@@ -109,7 +109,7 @@ function editableExam(exam: SavedExam): SavedExam {
   return { ...exam, questions, sections };
 }
 
-function sectionCategoryValue(section: AssessmentSection & { questions: ExamQuestion[] }) {
+function sectionCategoryValue(section: AssessmentSection  & { questions: ExamQuestion[] }) {
   const titleType = questionTypeFromSectionTitle(section.title);
   if (section.questionTypeMode === 'other'
     || !titleType
@@ -150,7 +150,7 @@ export function ExamEditor({
   const [normalizationError, setNormalizationError] = useState('');
   const [normalizationSuccess, setNormalizationSuccess] = useState('');
   const [showStructureSetup, setShowStructureSetup] = useState(
-    startWithStructureSetup && exam.questions.length === 0,
+    startWithStructureSetup  && exam.questions.length === 0,
   );
   const [structureSetupParts, setStructureSetupParts] = useState<StructureSetupPart[]>([
     { questionCount: 5, category: 'multiple-choice', questionType: 'multiple-choice' },
@@ -174,7 +174,7 @@ export function ExamEditor({
   const hasUnsavedChanges = JSON.stringify(workingExam) !== JSON.stringify(originalEditableExam);
   const assessmentLabel = kind === 'assignment' ? 'bài tập' : 'đề';
   const readyLabel = kind === 'assignment' ? 'Sẵn sàng giao' : 'Sẵn sàng sử dụng';
-  const literatureAssessment = kind === 'exam' && isLiteratureSubject(workingExam.subject);
+  const literatureAssessment = kind === 'exam'  && isLiteratureSubject(workingExam.subject);
   const sections = workingExam.sections ?? defaultAssessmentSections(workingExam.questions);
   const selectedQuestionSectionId = selectedQuestion
     ? sections.find((section) => section.questionIds.includes(selectedQuestion.id))?.id ?? ''
@@ -206,7 +206,7 @@ export function ExamEditor({
 
   const closeEditor = () => {
     if (normalizingAssessment) return;
-    if (hasUnsavedChanges && !window.confirm('Có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?')) return;
+    if (hasUnsavedChanges  && !window.confirm('Có thay đổi chưa lưu. Đóng và bỏ các thay đổi này?')) return;
     onClose();
   };
 
@@ -299,7 +299,7 @@ export function ExamEditor({
             const options = [...(questionPatch.options ?? question?.options ?? [])];
             options[field.optionIndex] = formattedText.trim();
             questionPatch.options = options;
-            if (question?.type === 'multiple-choice' && questionPatch.correctIndex !== undefined) {
+            if (question?.type === 'multiple-choice'  && questionPatch.correctIndex !== undefined) {
               questionPatch.correctAnswer = options[questionPatch.correctIndex] ?? '';
             }
           } else {
@@ -320,7 +320,7 @@ export function ExamEditor({
             const patch = formattedFields.get(question.id);
             if (!patch) return question;
             const nextQuestion = { ...question, ...patch };
-            if (question.type === 'multiple-choice' && patch.options) {
+            if (question.type === 'multiple-choice'  && patch.options) {
               nextQuestion.correctAnswer = patch.options[question.correctIndex] ?? '';
             }
             return nextQuestion;
@@ -373,12 +373,12 @@ export function ExamEditor({
         : item),
       questions: [
         ...current.questions.map((item) => (
-          section.questionIds.includes(item.id) && previousCount > 0 ? { ...item, points } : item
+          section.questionIds.includes(item.id)  && previousCount > 0 ? { ...item, points } : item
         )),
         { ...question, points },
       ],
     }));
-    if (section.questionIds.length === 0 && section.title === 'Phần I: Tự luận') {
+    if (section.questionIds.length === 0  && section.title === 'Phần I: Câu hỏi tự luận') {
       setWorkingExam((current) => ({
         ...current,
         sections: (current.sections ?? []).map((item) => item.id === sectionId
@@ -448,7 +448,7 @@ export function ExamEditor({
       return;
     }
     if (section.questionIds.length > 0
-      && !window.confirm(`Xóa "${section.title}" và chuyển ${section.questionIds.length} câu sang "${target.title}"?`)) return;
+       && !window.confirm(`Xóa "${section.title}" và chuyển ${section.questionIds.length} câu sang "${target.title}"?`)) return;
     setWorkingExam((current) => ({
       ...current,
       sections: (current.sections ?? [])
@@ -518,7 +518,7 @@ export function ExamEditor({
   };
 
   const changeLiteratureSectionType = (section: AssessmentSection, value: string) => {
-    if (value !== 'reading' && value !== 'writing') return;
+    if (value !== 'reading'  && value !== 'writing') return;
     const sectionIndex = sections.findIndex((item) => item.id === section.id);
     const sectionNumber = romanNumbers[sectionIndex] ?? sectionIndex + 1;
     updateSection(section.id, {
@@ -559,16 +559,16 @@ export function ExamEditor({
       const incompleteIndex = workingExam.questions.findIndex((question) => (
         !question.question.trim()
         || question.points <= 0
-        || (question.type === 'multiple-choice' && (question.options.length !== 4 || question.options.some((option) => !option.trim()) || question.correctIndex < 0 || question.correctIndex >= 4))
-        || (question.type === 'true-false' && (question.options.length !== 4 || question.options.some((option) => !option.trim()) || question.correctAnswers?.length !== 4))
-        || ((question.type === 'short-answer' || question.type === 'essay') && !question.correctAnswer.trim())
+        || (question.type === 'multiple-choice'  && (question.options.length !== 4 || question.options.some((option) => !option.trim()) || question.correctIndex < 0 || question.correctIndex >= 4))
+        || (question.type === 'true-false'  && (question.options.length !== 4 || question.options.some((option) => !option.trim()) || question.correctAnswers?.length !== 4))
+        || ((question.type === 'short-answer' || question.type === 'essay')  && !question.correctAnswer.trim())
       ));
       if (incompleteIndex >= 0) {
         setValidationError(`Câu ${questionNumber(workingExam.questions[incompleteIndex])} còn thiếu nội dung, đáp án hoặc điểm. Hoàn thiện trước khi xác nhận ${assessmentLabel}.`);
         setSelectedId(workingExam.questions[incompleteIndex].id);
         return;
       }
-      if (kind === 'exam' && Math.abs(totalPoints - 10) > 0.000001) {
+      if (kind === 'exam'  && Math.abs(totalPoints - 10) > 0.000001) {
         setValidationError(`Tổng điểm đề thi hiện là ${Number(totalPoints.toFixed(2))}; cần phân bổ đúng 10 điểm trước khi xác nhận.`);
         return;
       }
@@ -686,16 +686,33 @@ export function ExamEditor({
       const exported = await downloadEduFlowPdf({
         kind: 'exam',
         title: workingExam.title,
-        questions: workingExam.questions.map((question) => ({
-          question: question.question,
-          options: question.options,
-          answer: question.correctAnswer
-            || question.options[question.correctIndex]
-            || question.correctAnswers?.map((answer, index) => `${String.fromCharCode(97 + index)}. ${answer ? 'Đúng' : 'Sai'}`).join('; ')
-            || '',
-          explanation: question.explanation,
-          ...(question.illustration?.dataUrl ? { imageDataUrl: question.illustration.dataUrl } : {}),
-        })),
+        examTitle: workingExam.title,
+        academicYear: '2026 - 2027',
+        subject: workingExam.subject,
+        grade: workingExam.grade,
+        durationMinutes: workingExam.durationMinutes ?? undefined,
+        questions: workingExam.questions.map((question) => {
+          const sectionIndex = sections.findIndex((section) => section.questionIds.includes(question.id));
+          const section = sectionIndex >= 0 ? sections[sectionIndex] : undefined;
+          const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][sectionIndex] ?? String(sectionIndex + 1);
+          const rawTitle = section?.title.trim() ?? '';
+          const sectionTitle = rawTitle
+            ? (/^PHẦN\s+[IVX]+/i.test(rawTitle) ? rawTitle : `PHẦN ${roman}. ${rawTitle}`)
+            : undefined;
+          return {
+            type: question.type,
+            sectionTitle,
+            sectionDescription: section?.description,
+            question: question.question,
+            options: question.options,
+            answer: question.correctAnswer
+              || question.options[question.correctIndex]
+              || question.correctAnswers?.map((answer, index) => `${String.fromCharCode(97 + index)}. ${answer ? 'Đúng' : 'Sai'}`).join('; ')
+              || '',
+            explanation: question.explanation,
+            ...(question.illustration?.dataUrl ? { imageDataUrl: question.illustration.dataUrl } : {}),
+          };
+        }),
       });
       const url = URL.createObjectURL(exported.blob);
       const link = document.createElement('a');
@@ -836,14 +853,14 @@ export function ExamEditor({
                           }}
                           className="input-field mt-1.5"
                         >
-                          <option value="multiple-choice">Trắc nghiệm nhiều phương án</option>
-                          <option value="true-false">Trắc nghiệm đúng / sai</option>
-                          <option value="short-answer">Trắc nghiệm trả lời ngắn</option>
-                          <option value="essay">Tự luận</option>
+                          <option value="multiple-choice">Trắc nghiệm nhiều phương án lựa chọn</option>
+                          <option value="true-false">Trắc nghiệm lựa chọn đúng sai</option>
+                          <option value="short-answer">Câu hỏi trắc nghiệm trả ngắn</option>
+                          <option value="essay">Câu hỏi tự luận</option>
                           <option value="other">Khác</option>
                         </select>
                       </label>
-                      {part.category === 'other' && (
+                      {part.category === 'other'  && (
                         <label className="block text-sm font-medium text-slate-700">
                           Loại câu hỏi
                           <select
@@ -877,7 +894,7 @@ export function ExamEditor({
           )}
 
           <p className="mt-3 text-xs text-slate-500">Tổng cộng: {totalQuestionCount} câu · Điểm mẫu được chia đều trên tổng 10 điểm · Tối đa 500 câu.</p>
-          {structureSetupError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{structureSetupError}</p>}
+          {structureSetupError  && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{structureSetupError}</p>}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-outline">Hủy</button>
             <button type="button" onClick={createDemoStructure} data-guide-target={kind === 'assignment' ? 'teacher-assignment-create-structure' : 'teacher-exams-create-structure'} className="btn-primary">Tạo khung đề</button>
@@ -903,7 +920,7 @@ export function ExamEditor({
             <h2 id="exam-editor-title" className="truncate text-lg font-semibold text-slate-950">{workingExam.title}</h2>
           </div>
           <div data-guide-target={kind === 'assignment' ? 'teacher-assignment-editor-actions' : 'teacher-exams-editor-actions'} className="flex flex-wrap items-center gap-2">
-            {!preview && (
+            {!preview  && (
               <button
                 type="button"
                 data-guide-target={kind === 'assignment' ? 'teacher-assignment-editor-normalize' : 'teacher-exams-editor-normalize'}
@@ -923,7 +940,7 @@ export function ExamEditor({
             <button type="button" onClick={() => void exportExamPdf()} disabled={normalizingAssessment} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
               <FileText className="h-4 w-4" /> Xuất PDF
             </button>
-            {!preview && (
+            {!preview  && (
               <button onClick={() => void save('ready')} disabled={normalizingAssessment || savingAssessment} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
                 {savingAssessment
                   ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang lưu...</>
@@ -934,7 +951,7 @@ export function ExamEditor({
           </div>
         </header>
 
-        {showProvenance && (
+        {showProvenance  && (
           <div className="shrink-0 border-b border-slate-200 bg-slate-50 px-3 py-3 sm:px-5">
             <ProvenancePanel
               target={{ type: 'assessment', kind, clientId: exam.id }}
@@ -974,7 +991,7 @@ export function ExamEditor({
                   <section key={section.id} className="space-y-4">
                     <header className="rounded-lg bg-slate-50 p-3">
                       <h2 className="font-bold text-slate-900">{section.title} ({section.questions.reduce((total, question) => total + question.points, 0)} điểm)</h2>
-                      {section.description && <p className="mt-1 text-sm font-semibold text-slate-700">{section.description}</p>}
+                      {section.description  && <p className="mt-1 text-sm font-semibold text-slate-700">{section.description}</p>}
                     </header>
                     {section.questions.map((question) => (
                   <article key={question.id} className="border-b border-slate-100 pb-5 last:border-0">
@@ -982,14 +999,14 @@ export function ExamEditor({
                       <MathText text={`Câu ${questionNumber(question)}. ${question.question || 'Chưa nhập nội dung câu hỏi'}`} enableGfm />
                       <span className="ml-2 whitespace-nowrap text-xs font-normal text-slate-500">({question.points} điểm)</span>
                     </div>
-                    {question.illustration && (
+                    {question.illustration  && (
                       <img
                         src={question.illustration.dataUrl}
                         alt={question.illustration.alt}
                         className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain"
                       />
                     )}
-                    {question.type === 'multiple-choice' && (
+                    {question.type === 'multiple-choice'  && (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         {question.options.map((option, optionIndex) => (
                           <div key={optionIndex} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -1000,7 +1017,7 @@ export function ExamEditor({
                         ))}
                       </div>
                     )}
-                    {question.type === 'true-false' && (
+                    {question.type === 'true-false'  && (
                       <div className="mt-3 space-y-2">
                         {question.options.map((option, optionIndex) => (
                           <div key={optionIndex} className="grid grid-cols-[1fr_100px] items-center gap-2 text-sm text-slate-700">
@@ -1013,7 +1030,7 @@ export function ExamEditor({
                         ))}
                       </div>
                     )}
-                    {(question.type === 'short-answer' || question.type === 'essay') && <div className={`mt-3 rounded-lg border border-dashed border-slate-300 ${question.type === 'essay' ? 'h-28' : 'h-10'}`} />}
+                    {(question.type === 'short-answer' || question.type === 'essay')  && <div className={`mt-3 rounded-lg border border-dashed border-slate-300 ${question.type === 'essay' ? 'h-28' : 'h-10'}`} />}
                   </article>
                     ))}
                   </section>
@@ -1054,7 +1071,7 @@ export function ExamEditor({
                         <span title={section.title} className="min-w-0 flex-1 py-1 text-base font-bold leading-6 text-blue-700">
                           {section.title || `Phần ${romanNumbers[sections.findIndex((item) => item.id === section.id)] ?? sections.findIndex((item) => item.id === section.id) + 1}`}
                         </span>
-                        {isEditingSection && (
+                        {isEditingSection  && (
                           <button
                             type="button"
                             onClick={() => removeSection(section)}
@@ -1074,7 +1091,7 @@ export function ExamEditor({
                               return;
                             }
                             setEditingSectionId(section.id);
-                            if (!literatureAssessment && sectionCategory === 'other') {
+                            if (!literatureAssessment  && sectionCategory === 'other') {
                               updateSection(section.id, { questionTypeMode: 'other' });
                             }
                           }}
@@ -1085,7 +1102,7 @@ export function ExamEditor({
                           {isEditingSection ? <Check className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
                         </button>
                       </div>
-                      {isEditingSection && (
+                      {isEditingSection  && (
                         <div className="ml-4 space-y-1.5">
                           <label htmlFor={`question-category-${section.id}`} className="sr-only">Dạng câu hỏi của {section.title}</label>
                           {literatureAssessment ? (
@@ -1108,13 +1125,13 @@ export function ExamEditor({
                                 aria-label={`Dạng câu hỏi của ${section.title}`}
                                 className="input-field box-border h-10 min-h-10 w-full min-w-0 !py-0 !pl-3 !pr-8 text-sm leading-normal"
                               >
-                                <option value="multiple-choice">Trắc nghiệm nhiều phương án</option>
-                                <option value="true-false">Trắc nghiệm đúng / sai</option>
-                                <option value="short-answer">Trắc nghiệm trả lời ngắn</option>
-                                <option value="essay">Tự luận</option>
+                                <option value="multiple-choice">Trắc nghiệm nhiều phương án lựa chọn</option>
+                                <option value="true-false">Trắc nghiệm lựa chọn đúng sai</option>
+                                <option value="short-answer">Câu hỏi trắc nghiệm trả ngắn</option>
+                                <option value="essay">Câu hỏi tự luận</option>
                                 <option value="other">Khác</option>
                               </select>
-                              {sectionCategory === 'other' && (
+                              {sectionCategory === 'other'  && (
                                 <input
                                   autoFocus
                                   value={section.title}
@@ -1150,7 +1167,7 @@ export function ExamEditor({
                         spellCheck={false}
                         className="w-full resize-y rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs leading-5 text-slate-700 outline-none hover:border-slate-300 focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
                       />
-                      {section.questionTypeMode === 'other' && !literatureAssessment && (
+                      {section.questionTypeMode === 'other'  && !literatureAssessment  && (
                           <label className="block text-sm font-medium text-slate-700">
                             Chọn loại câu hỏi
                             <select
@@ -1201,7 +1218,7 @@ export function ExamEditor({
                         </>
                       )}
                     </header>
-                    {!collapsedSectionIds.includes(section.id) && <div className="space-y-1.5">
+                    {!collapsedSectionIds.includes(section.id)  && <div className="space-y-1.5">
                     {section.questions.map((question) => (
                   <div key={question.id} className={`rounded-lg border p-2 ${selectedId === question.id ? 'border-blue-300 bg-blue-50' : 'border-slate-100'}`}>
                     <button onClick={() => { setSelectedId(question.id); setSelectedSectionId(section.id); }} className="block w-full text-left">
@@ -1213,7 +1230,7 @@ export function ExamEditor({
                     </button>
                   </div>
                 ))}
-                    {section.questions.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 p-2 text-center text-[0.6875rem] text-slate-500">Chưa có câu hỏi</p>}
+                    {section.questions.length === 0  && <p className="rounded-lg border border-dashed border-slate-200 p-2 text-center text-[0.6875rem] text-slate-500">Chưa có câu hỏi</p>}
                 </div>}
                   </section>
                   );
@@ -1252,7 +1269,7 @@ export function ExamEditor({
                       ariaLabel={`Nội dung câu hỏi ${questionNumber(selectedQuestion)}`}
                     />
                   </div>
-                  {selectedQuestion.illustration && (
+                  {selectedQuestion.illustration  && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
                       <img
                         src={selectedQuestion.illustration.dataUrl}
@@ -1269,7 +1286,7 @@ export function ExamEditor({
                     </div>
                   )}
 
-                  {selectedQuestion.type === 'multiple-choice' && (
+                  {selectedQuestion.type === 'multiple-choice'  && (
                     <fieldset data-guide-target={kind === 'assignment' ? 'teacher-assignment-editor-answers' : 'teacher-exams-editor-answers'} className="space-y-2">
                       <legend className="mb-2 text-sm font-medium text-slate-700">Phương án - chọn đáp án đúng</legend>
                       {selectedQuestion.options.map((option, index) => (
@@ -1301,7 +1318,7 @@ export function ExamEditor({
                     </fieldset>
                   )}
 
-                  {selectedQuestion.type === 'true-false' && (
+                  {selectedQuestion.type === 'true-false'  && (
                     <fieldset data-guide-target={kind === 'assignment' ? 'teacher-assignment-editor-answers' : 'teacher-exams-editor-answers'} className="space-y-2">
                       <legend className="text-sm font-medium text-slate-700">Các nhận định - chọn nhận định đúng</legend>
                       {selectedQuestion.options.map((option, index) => (
@@ -1343,7 +1360,7 @@ export function ExamEditor({
                     </fieldset>
                   )}
 
-                  {(selectedQuestion.type === 'short-answer' || selectedQuestion.type === 'essay') && (
+                  {(selectedQuestion.type === 'short-answer' || selectedQuestion.type === 'essay')  && (
                     <div data-guide-target={kind === 'assignment' ? 'teacher-assignment-editor-answers' : 'teacher-exams-editor-answers'} className="block text-sm font-medium text-slate-700">
                       <p>Đáp án / hướng dẫn chấm</p>
                       <MathAnswerEditor
@@ -1383,23 +1400,23 @@ export function ExamEditor({
                   <p className="mt-2">Chọn câu hỏi để chỉnh sửa hoặc thêm câu mới.</p>
                 </div>
               )}
-              {normalizationProgress && (
+              {normalizationProgress  && (
                 <p role="status" className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
                   {normalizationProgress}
                 </p>
               )}
-              {normalizationSuccess && (
+              {normalizationSuccess  && (
                 <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
                   {normalizationSuccess}
                 </p>
               )}
-              {normalizationError && (
+              {normalizationError  && (
                 <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
                   {normalizationError}
                 </p>
               )}
-              {validationError && !preview && <p role="alert" className="border-t border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{validationError}</p>}
-              {normalizingAssessment && (
+              {validationError  && !preview  && <p role="alert" className="border-t border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{validationError}</p>}
+              {normalizingAssessment  && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 p-4" aria-hidden="true">
                   <p className="flex items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-semibold text-blue-800 shadow-sm">
                     <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -1427,13 +1444,13 @@ export function ExamEditor({
                 <div className="flex justify-between gap-2"><dt className="text-slate-500">Số câu</dt><dd className="font-semibold text-slate-900">{workingExam.questions.length}</dd></div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-slate-500">Tổng điểm</dt>
-                  <dd className={`font-semibold ${kind === 'exam' && Math.abs(totalPoints - 10) > 0.000001 ? 'text-rose-700' : 'text-slate-900'}`}>
+                  <dd className={`font-semibold ${kind === 'exam'  && Math.abs(totalPoints - 10) > 0.000001 ? 'text-rose-700' : 'text-slate-900'}`}>
                     {Number(totalPoints.toFixed(2))}{kind === 'exam' ? ' / 10' : ''}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2"><dt className="text-slate-500">Trạng thái</dt><dd className={`font-semibold ${exam.status === 'ready' ? 'text-emerald-700' : 'text-amber-700'}`}>{exam.status === 'ready' ? readyLabel : 'Bản nháp'}</dd></div>
               </dl>
-              {kind === 'exam' && Math.abs(totalPoints - 10) > 0.000001 && (
+              {kind === 'exam'  && Math.abs(totalPoints - 10) > 0.000001  && (
                 <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium leading-5 text-rose-800">
                   Tổng điểm hiện là {Number(totalPoints.toFixed(2))}. Hãy điều chỉnh điểm các phần để đề thi có đúng 10 điểm.
                 </p>

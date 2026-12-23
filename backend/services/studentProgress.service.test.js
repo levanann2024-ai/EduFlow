@@ -356,7 +356,7 @@ test('annual analysis applies the weighted average and includes both semesters o
       `grade:${classA}:2025-2026:Kỳ 2:Toán`,
     ],
   }]);
-  assert.equal(context.officialAverages.some((item) => item.subject === 'Lý' && item.semester === 'Kỳ 1'), false);
+  assert.equal(context.officialAverages.some((item) => item.subject === 'Lý'  && item.semester === 'Kỳ 1'), false);
   assert.equal(context.assessments.some((item) => item.title === 'Bài tập chương 1'), true);
   assert.equal(context.assessments.some((item) => item.title === 'Bài Kỳ 2'), true);
   assert.equal(context.assessments.some((item) => item.title === 'Bài năm trước'), false);

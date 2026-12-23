@@ -32,12 +32,12 @@ export function normalizeLessonMaterialMarkdown(content: string): string {
     }
 
     const isTableLine = /^\s*\|.*\|\s*$/.test(line);
-    if (isTableLine || (inTable && /^\s*[-|:\s]+\s*$/.test(line))) {
+    if (isTableLine || (inTable  && /^\s*[-|:\s]+\s*$/.test(line))) {
       inTable = true;
       normalized.push(line);
       return;
     }
-    if (inTable && !line.trim()) {
+    if (inTable  && !line.trim()) {
       inTable = false;
       normalized.push(line);
       return;
@@ -51,7 +51,7 @@ export function normalizeLessonMaterialMarkdown(content: string): string {
     }
 
     const numberedMatch = line.match(numberedHeading);
-    if (numberedMatch && numberedMatch[2].length <= 120 && !/[.!?;]$/.test(numberedMatch[2])) {
+    if (numberedMatch  && numberedMatch[2].length <= 120  && !/[.!?;]$/.test(numberedMatch[2])) {
       pushHeading(normalized, `### ${numberedMatch[1]}. ${numberedMatch[2].trim()}`);
       return;
     }
@@ -68,7 +68,7 @@ export function normalizeLessonMaterialMarkdown(content: string): string {
 }
 
 function pushHeading(lines: string[], heading: string) {
-  if (lines.length > 0 && lines[lines.length - 1] !== '') lines.push('');
+  if (lines.length > 0  && lines[lines.length - 1] !== '') lines.push('');
   lines.push(heading);
   lines.push('');
 }

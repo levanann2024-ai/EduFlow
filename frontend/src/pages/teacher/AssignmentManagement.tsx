@@ -23,7 +23,7 @@ function assignmentContent(assignment: SavedAssignment) {
       : question.type === 'short-answer'
         ? 'Trả lời ngắn'
         : question.type === 'essay'
-          ? 'Tự luận'
+          ? 'Câu hỏi tự luận'
           : 'Trắc nghiệm';
     const options = question.options.length
       ? question.options.map((option, optionIndex) => (
@@ -82,9 +82,9 @@ export function AssignmentManagement({
     const normalized = query.trim().toLocaleLowerCase('vi');
     return assignments.filter((assignment) => (
       (!normalized || `${assignment.title} ${assignment.topic} ${assignment.subject} ${assignment.grade}`.toLocaleLowerCase('vi').includes(normalized))
-      && (!subjectFilter || assignment.subject === subjectFilter)
-      && (!gradeFilter || assignment.grade === gradeFilter)
-      && (!statusFilter || (assignment.status ?? 'draft') === statusFilter)
+       && (!subjectFilter || assignment.subject === subjectFilter)
+       && (!gradeFilter || assignment.grade === gradeFilter)
+       && (!statusFilter || (assignment.status ?? 'draft') === statusFilter)
     ));
   }, [assignments, gradeFilter, query, statusFilter, subjectFilter]);
 
@@ -155,7 +155,7 @@ export function AssignmentManagement({
         </button>
       </div>
 
-      {(error || bookmarks.error) && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error || bookmarks.error}</p>}
+      {(error || bookmarks.error)  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error || bookmarks.error}</p>}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="grid gap-2 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_repeat(3,minmax(135px,190px))]">
@@ -238,7 +238,7 @@ export function AssignmentManagement({
         )}
       </section>
 
-      {selectedAssignment && (
+      {selectedAssignment  && (
         <ExamEditor
           exam={selectedAssignment}
           kind="assignment"

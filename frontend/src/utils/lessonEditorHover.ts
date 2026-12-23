@@ -28,7 +28,7 @@ export const assistantHoverPlugin = new Plugin<DecorationSet>({
       if (ranges) {
         const validDecorations = ranges.flatMap(({ from, nodeSize }) => {
           const node = transaction.doc.nodeAt(from);
-          return node?.isTextblock && node.nodeSize === nodeSize
+          return node?.isTextblock  && node.nodeSize === nodeSize
             ? [Decoration.node(from, from + nodeSize, { class: 'lesson-assistant-hover-target' })]
             : [];
         });
@@ -65,9 +65,9 @@ function isElement(value: unknown): value is HTMLElement {
   if (!value || typeof value !== 'object') return false;
   const classList = (value as { classList?: unknown }).classList;
   return Boolean(classList
-    && typeof classList === 'object'
-    && 'remove' in classList
-    && typeof classList.remove === 'function');
+     && typeof classList === 'object'
+     && 'remove' in classList
+     && typeof classList.remove === 'function');
 }
 
 function targetElement(value: unknown): HTMLElement | null {
@@ -78,15 +78,15 @@ function targetElement(value: unknown): HTMLElement | null {
 
 function isAssistantHoverTarget(value: unknown): value is AssistantHoverTarget {
   return Boolean(value
-    && typeof value === 'object'
-    && 'pos' in value
-    && typeof value.pos === 'number'
-    && 'nodeSize' in value
-    && typeof value.nodeSize === 'number'
-    && 'doc' in value
-    && value.doc
-    && typeof value.doc === 'object'
-    && (!('element' in value) || isElement(value.element)));
+     && typeof value === 'object'
+     && 'pos' in value
+     && typeof value.pos === 'number'
+     && 'nodeSize' in value
+     && typeof value.nodeSize === 'number'
+     && 'doc' in value
+     && value.doc
+     && typeof value.doc === 'object'
+     && (!('element' in value) || isElement(value.element)));
 }
 
 export function getAssistantHoverTargets(

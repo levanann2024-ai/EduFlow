@@ -22,7 +22,7 @@ test('teacher timetable seed is a current-week morning draft using only assigned
     DRAFT_ENTRIES.filter(([, , classCode]) => classCode === '11A2').map(([weekday, period]) => [weekday, period]),
     [[1, 2], [2, 1]],
   );
-  assert.ok(DRAFT_ENTRIES.every(([weekday, period]) => weekday >= 1 && weekday <= 5 && period >= 1 && period <= 5));
+  assert.ok(DRAFT_ENTRIES.every(([weekday, period]) => weekday >= 1  && weekday <= 5  && period >= 1  && period <= 5));
 });
 
 test('teacher timetable seed requires an explicit non-production opt-in', () => {

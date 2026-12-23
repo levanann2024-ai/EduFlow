@@ -111,7 +111,7 @@ function PendingSubmissionImagePreview({ file }: { file: File }) {
       >
         <img src={imageUrl} alt="" className="h-10 w-10 object-cover" />
       </button>
-      {expanded && (
+      {expanded  && (
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/80 p-4"
           role="presentation"
@@ -225,7 +225,7 @@ function studentFacingAssignmentIntroduction(introduction: string, assignment: S
 }
 
 function canEditAssignment(assignment: StudentAssignment, now = Date.now()) {
-  return !isAssignmentPastDue(assignment, now) && assignment.score === null;
+  return !isAssignmentPastDue(assignment, now)  && assignment.score === null;
 }
 
 function normalizeSubjectName(value: string) {
@@ -264,7 +264,7 @@ function TourAssignmentExample() {
   const [formatting, setFormatting] = useState(false);
   const [formatError, setFormatError] = useState('');
   const speech = useSpeechInput((transcript) => {
-    setAnswer((current) => `${current}${current && !/\s$/.test(current) ? ' ' : ''}${transcript}`);
+    setAnswer((current) => `${current}${current  && !/\s$/.test(current) ? ' ' : ''}${transcript}`);
     setNormalized(false);
     setFormatError('');
   });
@@ -299,7 +299,7 @@ function TourAssignmentExample() {
 
   return (
     <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <p className="text-sm font-bold text-blue-700">Bài tự luận mẫu · chỉ trong hướng dẫn</p>
+      <p className="text-sm font-bold text-blue-700">Bài Câu hỏi tự luận mẫu · chỉ trong hướng dẫn</p>
       <div className="mt-3 rounded-xl bg-slate-50 p-4 text-base leading-7 text-slate-800">
         <MathText text="Giải phương trình x^2 + 2x + 1 = 0 và trình bày cách làm." />
       </div>
@@ -344,10 +344,10 @@ function TourAssignmentExample() {
           {speech.listening ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
         </button>
       </div>
-      {formatting && <p role="status" className="mt-2 text-xs text-blue-700">Đang chuẩn hóa ký hiệu LaTeX...</p>}
-      {normalized && <p role="status" className="mt-2 text-xs text-emerald-700">Đã chuẩn hóa ký hiệu; câu trả lời chưa được nộp.</p>}
-      {formatError && <p role="alert" className="mt-2 text-xs text-rose-700">{formatError}</p>}
-      {speech.error && <p role="alert" className="mt-2 text-xs text-rose-700">{speech.error}</p>}
+      {formatting  && <p role="status" className="mt-2 text-xs text-blue-700">Đang chuẩn hóa ký hiệu LaTeX...</p>}
+      {normalized  && <p role="status" className="mt-2 text-xs text-emerald-700">Đã chuẩn hóa ký hiệu; câu trả lời chưa được nộp.</p>}
+      {formatError  && <p role="alert" className="mt-2 text-xs text-rose-700">{formatError}</p>}
+      {speech.error  && <p role="alert" className="mt-2 text-xs text-rose-700">{speech.error}</p>}
       <p className="mt-3 text-xs leading-5 text-slate-500">Có thể thử nhập, chuẩn hóa hoặc đọc câu trả lời. Nội dung mẫu chỉ nằm trong trình duyệt; tour không lưu hay nộp bài.</p>
     </article>
   );
@@ -430,8 +430,8 @@ export function MyClasses(props: MyClassesProps) {
   const speechTargetIndex = useRef<number | null>(null);
   const saved = useSavedItems();
   const savedResourceIds = new Set(saved.items.filter((item) => item.type === 'resource').map((item) => item.id));
-  const savedAssignmentIds = new Set(saved.items.filter((item) => item.type === 'assignment' && 'assignmentId' in item).map((item) => item.id));
-  const savedExamIds = new Set(saved.items.filter((item) => item.type === 'exam' && 'sessionId' in item).map((item) => item.id));
+  const savedAssignmentIds = new Set(saved.items.filter((item) => item.type === 'assignment'  && 'assignmentId' in item).map((item) => item.id));
+  const savedExamIds = new Set(saved.items.filter((item) => item.type === 'exam'  && 'sessionId' in item).map((item) => item.id));
 
   useEffect(() => {
     try {
@@ -512,20 +512,20 @@ export function MyClasses(props: MyClassesProps) {
         setAssignmentDetailLoading(true);
         getStudentAssignment(selectedAssignmentIdToRefresh, controller.signal)
           .then((detail) => {
-            if (mounted.current && generation === refreshGeneration.current && !controller.signal.aborted) {
+            if (mounted.current  && generation === refreshGeneration.current  && !controller.signal.aborted) {
               setAssignmentDetail(detail);
               setAssignmentDetailError('');
             }
           })
           .catch((requestError: unknown) => {
-            if (mounted.current && generation === refreshGeneration.current && !controller.signal.aborted) {
+            if (mounted.current  && generation === refreshGeneration.current  && !controller.signal.aborted) {
               setAssignmentDetailError(requestError instanceof Error
                 ? requestError.message
                 : 'Không thể tải chi tiết bài tập.');
             }
           })
           .finally(() => {
-            if (mounted.current && generation === refreshGeneration.current && !controller.signal.aborted) {
+            if (mounted.current  && generation === refreshGeneration.current  && !controller.signal.aborted) {
               setAssignmentDetailLoading(false);
             }
           });
@@ -534,7 +534,7 @@ export function MyClasses(props: MyClassesProps) {
       if (!mounted.current || generation !== refreshGeneration.current) return;
       setLoadError(requestError instanceof Error ? requestError.message : 'Không thể tải tài liệu lớp học.');
     } finally {
-      if (mounted.current && generation === refreshGeneration.current) setLoading(false);
+      if (mounted.current  && generation === refreshGeneration.current) setLoading(false);
       refreshInFlight.current = false;
     }
   };
@@ -598,8 +598,8 @@ export function MyClasses(props: MyClassesProps) {
         resources: [],
         assignments: [],
       };
-      if (!group.teacherName && item.teacherName) group.teacherName = item.teacherName;
-      if (!group.teacherGender && item.teacherGender) group.teacherGender = item.teacherGender;
+      if (!group.teacherName  && item.teacherName) group.teacherName = item.teacherName;
+      if (!group.teacherGender  && item.teacherGender) group.teacherGender = item.teacherGender;
       grouped.set(key, group);
       return group;
     };
@@ -636,11 +636,11 @@ export function MyClasses(props: MyClassesProps) {
 
   useEffect(() => {
     if (!initialExamSessionId || !initialExamClassId || selectedGroupKey) return;
-    const result = examResults.find((item) => item.sessionId === initialExamSessionId && item.classId === initialExamClassId);
+    const result = examResults.find((item) => item.sessionId === initialExamSessionId  && item.classId === initialExamClassId);
     if (!result) return;
     const match = groups.find((group) => group.classId === result.classId
-      && group.academicYear === result.academicYear
-      && normalizeSubjectName(group.subject) === normalizeSubjectName(result.subject));
+       && group.academicYear === result.academicYear
+       && normalizeSubjectName(group.subject) === normalizeSubjectName(result.subject));
     if (!match) return;
     setSemester(result.semester === 'Kỳ 2' ? 'Kỳ 2' : 'Kỳ 1');
     setSelectedGroupKey(match.key);
@@ -671,7 +671,7 @@ export function MyClasses(props: MyClassesProps) {
       return;
     }
     const currentGroup = groups.find((group) => group.key === selectedGroupKey);
-    if (currentGroup && getStudentSubjectSlug(currentGroup.subject) === routeSubjectSlug) return;
+    if (currentGroup  && getStudentSubjectSlug(currentGroup.subject) === routeSubjectSlug) return;
     const match = groups.find((group) => getStudentSubjectSlug(group.subject) === routeSubjectSlug);
     if (!match) {
       setSelectedGroupKey(null);
@@ -686,19 +686,19 @@ export function MyClasses(props: MyClassesProps) {
   }, [groups, initialAssignmentId, initialExamSessionId, initialResourceId, initialSubjectView, routeSubjectSlug, selectedGroupKey]);
 
   useEffect(() => {
-    if (!routeSubjectSlug && !initialResourceId && !initialAssignmentId && !initialExamSessionId && !selectedGroupKey && initialSubjectCode) {
+    if (!routeSubjectSlug  && !initialResourceId  && !initialAssignmentId  && !initialExamSessionId  && !selectedGroupKey  && initialSubjectCode) {
       const subjectCode = normalizeSubjectName(initialSubjectCode).replace(/\d+$/, '');
       const match = groups.find((group) => {
         const subjectName = normalizeSubjectName(group.subject);
         return group.subject.toLocaleLowerCase('vi').includes(initialSubjectCode.toLocaleLowerCase('vi'))
-          || (subjectCode.length >= 3 && subjectName.startsWith(subjectCode))
+          || (subjectCode.length >= 3  && subjectName.startsWith(subjectCode))
           || getStudentSubjectSlug(group.subject) === initialSubjectCode.toLocaleLowerCase('vi');
       });
       if (match) {
         setSelectedGroupKey(match.key);
         if (initialSubjectView === 'assignments') {
           setActiveTab('assignment');
-          const assignment = match.assignments.find((item) => item.semester === semester && !item.submittedAt);
+          const assignment = match.assignments.find((item) => item.semester === semester  && !item.submittedAt);
           setSelectedAssignmentId(assignment?.id ?? null);
         } else if (initialSubjectView === 'exam') {
           setActiveTab('exam');
@@ -706,7 +706,7 @@ export function MyClasses(props: MyClassesProps) {
           setActiveTab('lesson');
           const resource = match.resources.find((item) =>
             displaySemester(item.semester) === semester
-            && (!initialSubjectTopic
+             && (!initialSubjectTopic
               || `${item.title} ${item.chapter} ${item.lesson}`.toLocaleLowerCase('vi')
                 .includes(initialSubjectTopic.toLocaleLowerCase('vi'))));
           setSelectedResourceId(resource?.id ?? null);
@@ -725,8 +725,8 @@ export function MyClasses(props: MyClassesProps) {
   const selectedGroupExamResults = useMemo(() => selectedGroup
     ? examResults.filter((result) => (
       result.classId === selectedGroup.classId
-      && result.academicYear === selectedGroup.academicYear
-      && normalizeSubjectName(result.subject) === normalizeSubjectName(selectedGroup.subject)
+       && result.academicYear === selectedGroup.academicYear
+       && normalizeSubjectName(result.subject) === normalizeSubjectName(selectedGroup.subject)
     ))
     : [], [examResults, selectedGroup]);
   const readExamGrades = useMemo(() => Object.fromEntries(
@@ -798,7 +798,7 @@ export function MyClasses(props: MyClassesProps) {
     return groups;
   }, [visibleAssignments]);
   const selectedResource = visibleResources.find((resource) => resource.id === selectedResourceId) ?? visibleResources[0] ?? null;
-  const isSelectedTextbook = Boolean(selectedResource && isTextbookClassResource(selectedResource));
+  const isSelectedTextbook = Boolean(selectedResource  && isTextbookClassResource(selectedResource));
   const selectedResourceContent = resourceDetail?.id === selectedResource?.id ? resourceDetail : null;
   const selectedAssignmentSummary = visibleAssignments.find((assignment) => assignment.id === selectedAssignmentId)
     ?? visibleAssignments[0]
@@ -807,13 +807,13 @@ export function MyClasses(props: MyClassesProps) {
   const selectedAssignmentContent = selectedAssignment
     ? parseAssignmentContent(selectedAssignment.description)
     : null;
-  const assignmentIntroduction = selectedAssignment && selectedAssignmentContent
+  const assignmentIntroduction = selectedAssignment  && selectedAssignmentContent
     ? studentFacingAssignmentIntroduction(selectedAssignmentContent.introduction, selectedAssignment)
     : '';
   const structuredAnswers = selectedAssignmentContent
     ? parseAssignmentAnswers(responseText, selectedAssignmentContent.questions.length)
     : null;
-  const legacyAssignmentResponse = selectedAssignmentContent && responseText.trim() && !structuredAnswers
+  const legacyAssignmentResponse = selectedAssignmentContent  && responseText.trim()  && !structuredAnswers
     ? responseText
     : '';
   const assignmentAnswerValues = selectedAssignmentContent
@@ -846,7 +846,7 @@ export function MyClasses(props: MyClassesProps) {
     }
     setResponseText((currentText) => {
       const appendTranscript = (answer: string) => (
-        `${answer}${answer && !/\s$/.test(answer) ? ' ' : ''}${transcript}`
+        `${answer}${answer  && !/\s$/.test(answer) ? ' ' : ''}${transcript}`
       );
       if (targetIndex < 0) return appendTranscript(currentText);
       const questionCount = selectedAssignmentContent?.questions.length ?? 0;
@@ -859,7 +859,7 @@ export function MyClasses(props: MyClassesProps) {
   });
   const { cancel: cancelSpeech } = speech;
   const toggleSpeechForAnswer = (index: number) => {
-    if (speech.listening && speechTargetIndex.current !== index) cancelSpeech();
+    if (speech.listening  && speechTargetIndex.current !== index) cancelSpeech();
     speechTargetIndex.current = index;
     speech.toggle();
   };
@@ -1000,7 +1000,7 @@ export function MyClasses(props: MyClassesProps) {
     setActiveTab(view);
     const matchingResources = group.resources.filter((item) => displaySemester(item.semester) === semester);
     const matchingAssignments = group.assignments.filter((item) => item.semester === semester);
-    if (view === 'assignment' && matchingAssignments.length) {
+    if (view === 'assignment'  && matchingAssignments.length) {
       setSelectedAssignmentId(matchingAssignments[0].id);
       setSelectedResourceId(null);
     } else {
@@ -1333,7 +1333,7 @@ export function MyClasses(props: MyClassesProps) {
           </button>
         </header>
         <div className={`grid min-h-[min(72vh,760px)] ${contentSidebarHidden ? 'grid-cols-1' : 'lg:grid-cols-[360px_minmax(0,1fr)]'}`}>
-          {!contentSidebarHidden && <aside
+          {!contentSidebarHidden  && <aside
             id="student-class-content-sidebar"
             data-guide-target={activeTab === 'lesson'
               ? 'student-subject-lessons-sidebar'
@@ -1389,7 +1389,7 @@ export function MyClasses(props: MyClassesProps) {
                 <ClipboardCheck className="h-4 w-4" /> {t(language, 'phrase:Kiểm tra::Exams')}
                 {selectedGroupExamResults.some((result) => (
                   readExamGrades[result.sessionId] !== examGradeRevision(result)
-                )) && (
+                ))  && (
                   <span
                     className={`h-2 w-2 rounded-full ${activeTab === 'exam' ? 'bg-white' : 'bg-rose-500'}`}
                     aria-label={t(language, "Có điểm kiểm tra mới")}
@@ -1397,7 +1397,7 @@ export function MyClasses(props: MyClassesProps) {
                 )}
               </button>
             </div>
-            {activeTab === 'lesson' && (
+            {activeTab === 'lesson'  && (
               <div id="student-lessons-panel" role="tabpanel" aria-labelledby="student-lessons-tab">
             {textbookResources.length || chapterGroups.length ? (
               <nav aria-label="Danh sách bài giảng" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
@@ -1408,7 +1408,7 @@ export function MyClasses(props: MyClassesProps) {
                     aria-label={`Sách giáo khoa ${resource.title}`}
                     onClick={() => selectStudentResource(resource)}
                     className={`flex min-h-12 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left ${
-                      selectedResource?.id === resource.id && !selectedAssignment
+                      selectedResource?.id === resource.id  && !selectedAssignment
                         ? 'border-blue-300 bg-blue-50 text-blue-900'
                         : 'border-slate-200 bg-white text-slate-800 hover:border-blue-200 hover:bg-blue-50/60'
                     }`}
@@ -1433,14 +1433,14 @@ export function MyClasses(props: MyClassesProps) {
                         <span className="min-w-0 flex-1 whitespace-normal break-words">{chapter}</span>
                         {chapterExpanded ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" />}
                       </button>
-                      {chapterExpanded && (
+                      {chapterExpanded  && (
                         <div className="min-w-0 space-y-1 pl-3">
                           {lessons.map(({ lesson, resources: lessonResources }) => {
                             const lessonKey = `${chapter}:${lesson}`;
                             const lessonExpanded = !lesson || expandedLessons.has(lessonKey);
                             return (
                               <section key={lessonKey} className="min-w-0">
-                                {lesson && (
+                                {lesson  && (
                                   <button
                                     type="button"
                                     aria-expanded={lessonExpanded}
@@ -1451,7 +1451,7 @@ export function MyClasses(props: MyClassesProps) {
                                     {lessonExpanded ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" />}
                                   </button>
                                 )}
-                                {lessonExpanded && (
+                                {lessonExpanded  && (
                                   <ul className="min-w-0 space-y-1 overflow-x-hidden pb-1 pl-3">
                                     {lessonResources.map((resource) => {
                                       const resourceFile = resource.files[0];
@@ -1463,7 +1463,7 @@ export function MyClasses(props: MyClassesProps) {
                                             type="button"
                                             onClick={() => selectStudentResource(resource)}
                                             className={`flex min-h-9 min-w-0 w-full items-start gap-2 rounded-md border-l-2 px-2 py-1.5 text-left text-xs ${
-                                              selectedResource?.id === resource.id && !selectedAssignment
+                                              selectedResource?.id === resource.id  && !selectedAssignment
                                                 ? 'border-blue-600 bg-blue-50 text-blue-900'
                                                 : 'border-transparent text-slate-600 hover:bg-white'
                                             }`}
@@ -1474,8 +1474,8 @@ export function MyClasses(props: MyClassesProps) {
                                               <span className={`mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[0.625rem] font-medium ${resourceType.badge}`}>
                                                 {resource.resourceType === 'custom' ? resource.resourceTypeCustom : resourceType.label}
                                               </span>
-                                              {resourceFile && <span className="mt-0.5 block whitespace-normal break-words text-[0.6875rem]">{resourceFile.name}</span>}
-                                              {resource.period && <span className="mt-0.5 block whitespace-normal break-words text-[0.6875rem] text-slate-500">{resource.period}</span>}
+                                              {resourceFile  && <span className="mt-0.5 block whitespace-normal break-words text-[0.6875rem]">{resourceFile.name}</span>}
+                                              {resource.period  && <span className="mt-0.5 block whitespace-normal break-words text-[0.6875rem] text-slate-500">{resource.period}</span>}
                                             </span>
                                           </button>
                                         </li>
@@ -1495,9 +1495,9 @@ export function MyClasses(props: MyClassesProps) {
             ) : <p className="py-3 text-sm text-slate-500">{t(language, "Chưa có bài giảng trong học kỳ này.")}</p>}
               </div>
             )}
-            {activeTab === 'assignment' && (
+            {activeTab === 'assignment'  && (
               <div id="student-assignments-panel" role="tabpanel" aria-labelledby="student-assignments-tab">
-                {gradeReadError && <p role="alert" className="mb-3 text-xs text-rose-700">{gradeReadError}</p>}
+                {gradeReadError  && <p role="alert" className="mb-3 text-xs text-rose-700">{gradeReadError}</p>}
               {visibleAssignments.length ? (
                 <nav aria-label="Danh sách bài tập" className="grid min-w-0 grid-cols-[minmax(0,1fr)] max-h-[66vh] gap-1 overflow-x-hidden overflow-y-auto">
                   {assignmentChapterGroups.map(({ chapter, lessons, isFree }) => {
@@ -1521,14 +1521,14 @@ export function MyClasses(props: MyClassesProps) {
                           <span className="min-w-0 flex-1 truncate" title={chapter}>{chapter}</span>
                           {chapterExpanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                         </button>
-                        {chapterExpanded && (
+                        {chapterExpanded  && (
                           <div className="min-w-0 space-y-1 pl-3">
                             {lessons.map(({ lesson, assignments: lessonAssignments }) => {
                               const lessonKey = `assignment:${chapter}:${lesson}`;
                               const lessonExpanded = expandedLessons.has(lessonKey);
                               return (
                                 <section key={lessonKey} className="min-w-0">
-                                  {!isFree && (
+                                  {!isFree  && (
                                     <button
                                       type="button"
                                       aria-expanded={lessonExpanded}
@@ -1539,7 +1539,7 @@ export function MyClasses(props: MyClassesProps) {
                                       {lessonExpanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
                                     </button>
                                   )}
-                                  {(isFree || lessonExpanded) && (
+                                  {(isFree || lessonExpanded)  && (
                                     <ul className="min-w-0 space-y-1 overflow-x-hidden pb-1 pl-3">
                                       {lessonAssignments.map((assignment) => (
                                         <li key={assignment.id} className="flex min-w-0 items-start gap-1">
@@ -1567,7 +1567,7 @@ export function MyClasses(props: MyClassesProps) {
                                               }`}>
                                                 <span className="truncate">{assignmentStatus(assignment, currentTime)}</span>
                                                 {assignment.score !== null
-                                                  && readGradedAssignments[assignment.id] !== assignmentGradeRevision(assignment) && (
+                                                   && readGradedAssignments[assignment.id] !== assignmentGradeRevision(assignment)  && (
                                                     <span className="shrink-0 rounded border border-slate-300 bg-white px-1.5 py-0.5 font-semibold leading-none text-slate-900">
                                                       mới
                                                     </span>
@@ -1602,11 +1602,11 @@ export function MyClasses(props: MyClassesProps) {
               ) : <p className="py-3 text-sm text-slate-500">{t(language, "Chưa có bài tập trong học kỳ này.")}</p>}
               </div>
             )}
-            {activeTab === 'exam' && (
+            {activeTab === 'exam'  && (
               <div id="student-exams-panel" role="tabpanel" aria-labelledby="student-exams-tab">
-                {examGradeReadError && <p role="alert" className="mb-3 text-xs text-rose-700">{examGradeReadError}</p>}
+                {examGradeReadError  && <p role="alert" className="mb-3 text-xs text-rose-700">{examGradeReadError}</p>}
                 <p className="py-3 text-sm text-slate-500">
-                  {examResultsLoading && selectedGroupExamResults.length === 0
+                  {examResultsLoading  && selectedGroupExamResults.length === 0
                     ? 'Đang tải kết quả kiểm tra...'
                     : selectedGroupExamResults.length
                       ? `${selectedGroupExamResults.length} bài kiểm tra đã có điểm`
@@ -1622,9 +1622,9 @@ export function MyClasses(props: MyClassesProps) {
               ? 'student-subject-lesson-content'
               : activeTab === 'assignment' ? 'student-subject-assignment-content' : 'student-subject-exam-content'}
           >
-            {loadError && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{loadError}</p>}
-            {bookmarkError && !(activeTab === 'assignment' && selectedAssignment) && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{bookmarkError}</p>}
-            {activeTab === 'assignment' && isGuideActive ? (
+            {loadError  && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{loadError}</p>}
+            {bookmarkError  && !(activeTab === 'assignment'  && selectedAssignment)  && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{bookmarkError}</p>}
+            {activeTab === 'assignment'  && isGuideActive ? (
               <TourAssignmentExample />
             ) : activeTab === 'exam' ? (
               <StudentExamResults
@@ -1640,12 +1640,12 @@ export function MyClasses(props: MyClassesProps) {
                 bookmarkPendingIds={new Set(bookmarkPending.filter((key) => key.startsWith('exam:')).map((key) => key.slice('exam:'.length)))}
                 onToggleSaved={(result) => void toggleExamBookmark(result)}
               />
-            ) : activeTab === 'assignment' && selectedAssignmentSummary ? selectedAssignment ? (
+            ) : activeTab === 'assignment'  && selectedAssignmentSummary ? selectedAssignment ? (
               <article className="mx-auto max-w-4xl">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <h1 data-guide-target="student-class-assignment" className="min-w-0 flex-1 text-2xl font-bold text-slate-950 sm:text-3xl">{selectedAssignment.title}</h1>
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    {canEditAssignment(selectedAssignment, currentTime) && (
+                    {canEditAssignment(selectedAssignment, currentTime)  && (
                       <button
                         type="button"
                         data-guide-target="student-assignment-normalize"
@@ -1670,22 +1670,22 @@ export function MyClasses(props: MyClassesProps) {
                     </button>
                   </div>
                 </div>
-                {formatAnswerErrorIndex === -2 && formatAnswerError && <p role="alert" className="mt-2 text-sm text-rose-700">{formatAnswerError}</p>}
-                {speech.error && <p role="alert" className="mt-2 text-sm text-rose-700">{speech.error}</p>}
-                {bookmarkError && <p role="alert" className="mt-3 text-sm text-rose-700">{bookmarkError}</p>}
+                {formatAnswerErrorIndex === -2  && formatAnswerError  && <p role="alert" className="mt-2 text-sm text-rose-700">{formatAnswerError}</p>}
+                {speech.error  && <p role="alert" className="mt-2 text-sm text-rose-700">{speech.error}</p>}
+                {bookmarkError  && <p role="alert" className="mt-3 text-sm text-rose-700">{bookmarkError}</p>}
                 <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-500">
                   <span className="inline-flex items-center gap-2">
                     <Clock3 className="h-4 w-4" /> Hạn nộp: {formatDueDate(selectedAssignment.dueAt)}
                   </span>
-                  {selectedAssignment.submittedAt && (
+                  {selectedAssignment.submittedAt  && (
                     <span className="inline-flex items-center gap-2 text-blue-700">
                       <CheckCircle2 className="h-4 w-4" /> Đã nộp lúc {formatDueDate(selectedAssignment.submittedAt)}
                     </span>
                   )}
                 </div>
-                {(selectedAssignment.score !== null || selectedAssignment.teacherFeedback) && (
+                {(selectedAssignment.score !== null || selectedAssignment.teacherFeedback)  && (
                   <section className="mb-5 flex flex-wrap items-stretch gap-4 rounded-xl border border-slate-200 bg-white p-4">
-                    {selectedAssignment.score !== null && (
+                    {selectedAssignment.score !== null  && (
                       <div className={`flex shrink-0 items-baseline gap-2 ${selectedAssignment.teacherFeedback ? 'border-r border-slate-200 pr-5' : ''}`}>
                         <span className="text-2xl font-bold leading-none text-slate-600">Điểm:</span>
                         <span className="text-5xl font-extrabold leading-none tracking-tight" style={{ color: scoreColor(selectedAssignment.score) }}>
@@ -1694,7 +1694,7 @@ export function MyClasses(props: MyClassesProps) {
                         <span className="text-2xl font-semibold leading-none text-slate-500">/ 10</span>
                       </div>
                     )}
-                    {selectedAssignment.teacherFeedback && (
+                    {selectedAssignment.teacherFeedback  && (
                       <div className="min-w-0 flex-1">
                         <p className="mb-1 text-sm font-semibold text-slate-700">Lời phê giáo viên:</p>
                         <MathText text={selectedAssignment.teacherFeedback} enableGfm className="text-sm leading-6 text-slate-700" />
@@ -1702,7 +1702,7 @@ export function MyClasses(props: MyClassesProps) {
                     )}
                   </section>
                 )}
-                {canEditAssignment(selectedAssignment, currentTime) && selectedAssignment.score === null && (
+                {canEditAssignment(selectedAssignment, currentTime)  && selectedAssignment.score === null  && (
                   <section className="mb-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
                     <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
                       <Paperclip className="h-4 w-4" />
@@ -1738,7 +1738,7 @@ export function MyClasses(props: MyClassesProps) {
                       />
                     </label>
                     <p className="mt-2 text-xs text-slate-500">Tối đa 5 tệp, mỗi tệp không quá 10 MB. Hỗ trợ ảnh, PDF, Word, Excel và PowerPoint.</p>
-                    {submissionFiles.length > 0 && (
+                    {submissionFiles.length > 0  && (
                       <ul className="mt-3 space-y-2">
                         {submissionFiles.map((file, index) => (
                           <li key={`${file.name}-${file.size}-${index}`} className="flex items-center gap-2 text-sm text-slate-700">
@@ -1764,16 +1764,16 @@ export function MyClasses(props: MyClassesProps) {
                 <section>
                   {selectedAssignmentContent ? (
                     <div className="space-y-4">
-                      {assignmentIntroduction && (
+                      {assignmentIntroduction  && (
                         <div className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-base leading-7 text-slate-700">
                           <MathText text={assignmentIntroduction} enableGfm />
                         </div>
                       )}
-                      {legacyAssignmentResponse && (
+                      {legacyAssignmentResponse  && (
                         <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                           <h3 className="text-sm font-semibold text-amber-900">Bài nộp trước đây (chưa tách theo từng câu)</h3>
                           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{legacyAssignmentResponse}</p>
-                          {canEditAssignment(selectedAssignment, currentTime) && (
+                          {canEditAssignment(selectedAssignment, currentTime)  && (
                             <p className="mt-2 text-xs text-amber-900">Hãy nhập lại câu trả lời vào từng câu bên dưới nếu muốn cập nhật bài nộp.</p>
                           )}
                         </section>
@@ -1785,7 +1785,7 @@ export function MyClasses(props: MyClassesProps) {
                           </div>
                           <label data-guide-target="student-assignment-answer" className="mt-4 block text-sm font-semibold text-slate-700">
                             Câu trả lời
-                            {assignmentAnswerValues[index]?.trim() && editingAnswerIndex !== index ? (
+                            {assignmentAnswerValues[index]?.trim()  && editingAnswerIndex !== index ? (
                               canEditAssignment(selectedAssignment, currentTime) ? (
                                 <button
                                   type="button"
@@ -1806,8 +1806,8 @@ export function MyClasses(props: MyClassesProps) {
                                 keyboardSubject={selectedAssignment.subject}
                                 value={assignmentAnswerValues[index] ?? ''}
                                 editable={canEditAssignment(selectedAssignment, currentTime)
-                                  && formattingAnswerIndex !== index
-                                  && formattingAnswerIndex !== -2}
+                                   && formattingAnswerIndex !== index
+                                   && formattingAnswerIndex !== -2}
                                 onChange={(value) => {
                                   const nextAnswers = [...assignmentAnswerValues];
                                   nextAnswers[index] = value.slice(0, 20000);
@@ -1824,19 +1824,19 @@ export function MyClasses(props: MyClassesProps) {
                               />
                             )}
                           </label>
-                          {canEditAssignment(selectedAssignment, currentTime) && (
+                          {canEditAssignment(selectedAssignment, currentTime)  && (
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
                                 data-guide-target="student-assignment-mic"
                                 disabled={formattingAnswerIndex !== null}
                                 onClick={() => toggleSpeechForAnswer(index)}
-                                className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${speech.listening && speechTargetIndex.current === index ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+                                className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${speech.listening  && speechTargetIndex.current === index ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                               >
-                                {speech.listening && speechTargetIndex.current === index ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                                {speech.listening && speechTargetIndex.current === index ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
+                                {speech.listening  && speechTargetIndex.current === index ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                                {speech.listening  && speechTargetIndex.current === index ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
                               </button>
-                              {String(index) in formattedOriginalAnswers && (
+                              {String(index) in formattedOriginalAnswers  && (
                                 <button
                                   type="button"
                                   disabled={formattingAnswerIndex !== null || speech.listening}
@@ -1848,13 +1848,13 @@ export function MyClasses(props: MyClassesProps) {
                               )}
                             </div>
                           )}
-                          {speechTargetIndex.current === index && speech.interim && (
+                          {speechTargetIndex.current === index  && speech.interim  && (
                             <p role="status" className="mt-2 text-xs text-blue-700">Đang nghe: {speech.interim}</p>
                           )}
-                          {speechTargetIndex.current === index && speech.error && (
+                          {speechTargetIndex.current === index  && speech.error  && (
                             <p role="alert" className="mt-2 text-xs text-rose-700">{speech.error}</p>
                           )}
-                          {selectedAssignment.score !== null && (
+                          {selectedAssignment.score !== null  && (
                             <section className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="text-sm font-bold text-blue-900">
@@ -1863,7 +1863,7 @@ export function MyClasses(props: MyClassesProps) {
                                     ? 'Chưa có điểm riêng'
                                     : `${selectedAssignment.questionScores[String(index)]} / ${assignmentQuestionMaximums[index]}`}
                                 </p>
-                                {assignmentAnswerValues[index]?.trim() && (
+                                {assignmentAnswerValues[index]?.trim()  && (
                                   <button
                                     type="button"
                                     onClick={() => onAskAI([
@@ -1884,7 +1884,7 @@ export function MyClasses(props: MyClassesProps) {
                                   </button>
                                 )}
                               </div>
-                              {selectedAssignment.questionFeedback[String(index)] && (
+                              {selectedAssignment.questionFeedback[String(index)]  && (
                                 <div className="mt-2 text-sm leading-6 text-slate-700">
                                   <strong>Lời phê giáo viên: </strong>
                                   <MathText text={selectedAssignment.questionFeedback[String(index)]} enableGfm />
@@ -1894,7 +1894,7 @@ export function MyClasses(props: MyClassesProps) {
                           )}
                         </article>
                       ))}
-                      {selectedAssignmentContent.teacherNote && (
+                      {selectedAssignmentContent.teacherNote  && (
                         <p className="whitespace-pre-wrap rounded-xl bg-blue-50 p-4 text-sm leading-6 text-blue-900">
                           <span className="font-semibold">Lời nhắn của giáo viên: </span>
                           {selectedAssignmentContent.teacherNote}
@@ -1906,7 +1906,7 @@ export function MyClasses(props: MyClassesProps) {
                       <div className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-base leading-7 text-slate-700">{selectedAssignment.description}</div>
                       <label data-guide-target="student-assignment-answer" className="mt-5 block text-sm font-semibold text-slate-700">
                         {selectedAssignment.submittedAt ? 'Bài làm đã nộp' : 'Câu trả lời'}
-                        {responseText.trim() && !editingPlainAnswer ? (
+                        {responseText.trim()  && !editingPlainAnswer ? (
                           canEditAssignment(selectedAssignment, currentTime) ? (
                             <button
                               type="button"
@@ -1927,8 +1927,8 @@ export function MyClasses(props: MyClassesProps) {
                             keyboardSubject={selectedAssignment.subject}
                             value={responseText}
                             editable={canEditAssignment(selectedAssignment, currentTime)
-                              && formattingAnswerIndex !== -1
-                              && formattingAnswerIndex !== -2}
+                               && formattingAnswerIndex !== -1
+                               && formattingAnswerIndex !== -2}
                             onChange={(value) => {
                               responseDraft.current.dirty = true;
                               setFormattedOriginalAnswers((current) => {
@@ -1943,19 +1943,19 @@ export function MyClasses(props: MyClassesProps) {
                           />
                         )}
                       </label>
-                      {canEditAssignment(selectedAssignment, currentTime) && (
+                      {canEditAssignment(selectedAssignment, currentTime)  && (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             data-guide-target="student-assignment-mic"
                             disabled={formattingAnswerIndex !== null}
                             onClick={() => toggleSpeechForAnswer(-1)}
-                            className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${speech.listening && speechTargetIndex.current === -1 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+                            className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${speech.listening  && speechTargetIndex.current === -1 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                           >
-                            {speech.listening && speechTargetIndex.current === -1 ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                            {speech.listening && speechTargetIndex.current === -1 ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
+                            {speech.listening  && speechTargetIndex.current === -1 ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                            {speech.listening  && speechTargetIndex.current === -1 ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
                           </button>
-                          {'-1' in formattedOriginalAnswers && (
+                          {'-1' in formattedOriginalAnswers  && (
                             <button
                               type="button"
                               disabled={formattingAnswerIndex !== null || speech.listening}
@@ -1967,22 +1967,22 @@ export function MyClasses(props: MyClassesProps) {
                           )}
                         </div>
                       )}
-                      {speechTargetIndex.current === -1 && speech.interim && (
+                      {speechTargetIndex.current === -1  && speech.interim  && (
                         <p role="status" className="mt-2 text-xs text-blue-700">Đang nghe: {speech.interim}</p>
                       )}
-                      {formatAnswerErrorIndex === -1 && formatAnswerError && (
+                      {formatAnswerErrorIndex === -1  && formatAnswerError  && (
                         <p role="alert" className="mt-2 text-sm text-rose-700">{formatAnswerError}</p>
                       )}
                     </>
                   )}
                 </section>
-                {selectedAssignment.files.length > 0 && (
+                {selectedAssignment.files.length > 0  && (
                   <AssignmentSubmissionFiles
                     assignmentId={selectedAssignment.id}
                     files={selectedAssignment.files}
                   />
                 )}
-                {isAssignmentPastDue(selectedAssignment, currentTime) && (
+                {isAssignmentPastDue(selectedAssignment, currentTime)  && (
                   <p className={`mt-3 rounded-lg p-3 text-sm font-semibold ${
                     selectedAssignment.submittedAt ? 'bg-slate-50 text-slate-600' : 'bg-rose-50 text-rose-700'
                   }`}>
@@ -1991,8 +1991,8 @@ export function MyClasses(props: MyClassesProps) {
                       : 'Quá hạn nộp bài — bạn chưa nộp bài tập này.'}
                   </p>
                 )}
-                {submitError && <p role="alert" className="mt-3 text-sm text-rose-700">{submitError}</p>}
-                {!isAssignmentPastDue(selectedAssignment, currentTime) && selectedAssignment.score === null && (
+                {submitError  && <p role="alert" className="mt-3 text-sm text-rose-700">{submitError}</p>}
+                {!isAssignmentPastDue(selectedAssignment, currentTime)  && selectedAssignment.score === null  && (
                   <button type="button" disabled={submitting} onClick={handleSubmitAssignment} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
                     <Send className="h-4 w-4" /> {submitting ? 'Đang lưu...' : selectedAssignment.submittedAt ? 'Cập nhật bài nộp' : 'Nộp bài'}
                   </button>
@@ -2000,8 +2000,8 @@ export function MyClasses(props: MyClassesProps) {
               </article>
             ) : (
               <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-5">
-                {assignmentDetailLoading && <p role="status" className="text-sm text-slate-500">Đang tải chi tiết bài tập...</p>}
-                {assignmentDetailError && (
+                {assignmentDetailLoading  && <p role="status" className="text-sm text-slate-500">Đang tải chi tiết bài tập...</p>}
+                {assignmentDetailError  && (
                   <div role="alert" className="text-sm text-rose-700">
                     <p>{assignmentDetailError}</p>
                     <button
@@ -2014,10 +2014,10 @@ export function MyClasses(props: MyClassesProps) {
                   </div>
                 )}
               </div>
-            ) : activeTab === 'lesson' && selectedResource ? (
+            ) : activeTab === 'lesson'  && selectedResource ? (
               <article className="mx-auto max-w-4xl">
                 <div className={`flex flex-wrap items-start justify-between gap-3 ${isSelectedTextbook ? 'mb-2' : ''}`}>
-                  {!isSelectedTextbook && (
+                  {!isSelectedTextbook  && (
                     <div>
                       <h1 className="mt-2 text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">{selectedResource.title}</h1>
                     </div>
@@ -2027,12 +2027,12 @@ export function MyClasses(props: MyClassesProps) {
                     {savedResourceIds.has(selectedResource.id) ? 'Đã lưu' : 'Lưu bài'}
                   </button>
                 </div>
-                {selectedResource.note && <p className="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">{selectedResource.note}</p>}
-                {selectedResource.files[0] && (
+                {selectedResource.note  && <p className="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-900">{selectedResource.note}</p>}
+                {selectedResource.files[0]  && (
                   <section className={`rounded-xl border border-slate-200 bg-slate-50 p-4 ${isSelectedTextbook ? 'mt-2' : 'mt-7'}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="break-all text-sm font-semibold text-slate-800">{selectedResource.files[0].name}</h2>
-                      {resourceFileUrl && selectedResource.files[0].mediaType === 'application/pdf' && (
+                      {resourceFileUrl  && selectedResource.files[0].mediaType === 'application/pdf'  && (
                         <a
                           href={resourceFileUrl}
                           target="_blank"
@@ -2043,15 +2043,15 @@ export function MyClasses(props: MyClassesProps) {
                         </a>
                       )}
                     </div>
-                    {resourceFileLoading && <p className="mt-3 text-sm text-slate-500">Đang tải tệp...</p>}
-                    {resourceFileError && <p role="alert" className="mt-3 text-sm text-rose-700">{resourceFileError}</p>}
-                    {resourceFileUrl && selectedResource.files[0].mediaType.startsWith('image/') && (
+                    {resourceFileLoading  && <p className="mt-3 text-sm text-slate-500">Đang tải tệp...</p>}
+                    {resourceFileError  && <p role="alert" className="mt-3 text-sm text-rose-700">{resourceFileError}</p>}
+                    {resourceFileUrl  && selectedResource.files[0].mediaType.startsWith('image/')  && (
                       <img src={resourceFileUrl} alt={selectedResource.title} className="mt-3 max-h-[70vh] max-w-full rounded-lg object-contain" />
                     )}
-                    {resourceFileUrl && selectedResource.files[0].mediaType === 'video/mp4' && (
+                    {resourceFileUrl  && selectedResource.files[0].mediaType === 'video/mp4'  && (
                       <video controls src={resourceFileUrl} className="mt-3 max-h-[70vh] max-w-full rounded-lg" />
                     )}
-                    {resourceFileUrl && selectedResource.files[0].mediaType === 'application/pdf' && (
+                    {resourceFileUrl  && selectedResource.files[0].mediaType === 'application/pdf'  && (
                       <iframe
                         title={`Xem trước ${isSelectedTextbook ? 'sách giáo khoa' : 'tệp PDF'} ${selectedResource.title}`}
                         src={resourceFileUrl}
@@ -2060,16 +2060,16 @@ export function MyClasses(props: MyClassesProps) {
                         }`}
                       />
                     )}
-                    {resourceFileUrl && (
+                    {resourceFileUrl  && (
                       <a href={resourceFileUrl} download={selectedResource.files[0].name} className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">
                         Tải tệp về
                       </a>
                     )}
                   </section>
                 )}
-                {resourceDetailLoading && <p role="status" className="mt-7 text-sm text-slate-500">Đang tải nội dung bài giảng...</p>}
-                {resourceDetailError && <p role="alert" className="mt-7 text-sm text-rose-700">{resourceDetailError}</p>}
-                {selectedResourceContent?.linkUrl && (
+                {resourceDetailLoading  && <p role="status" className="mt-7 text-sm text-slate-500">Đang tải nội dung bài giảng...</p>}
+                {resourceDetailError  && <p role="alert" className="mt-7 text-sm text-rose-700">{resourceDetailError}</p>}
+                {selectedResourceContent?.linkUrl  && (
                   <a
                     href={selectedResourceContent.linkUrl}
                     target="_blank"
@@ -2080,7 +2080,7 @@ export function MyClasses(props: MyClassesProps) {
                     Mở tài liệu liên kết
                   </a>
                 )}
-                {selectedResourceContent && (selectedResourceContent.editorDocument || selectedResourceContent.content) && (
+                {selectedResourceContent  && (selectedResourceContent.editorDocument || selectedResourceContent.content)  && (
                   <section className="mt-7 text-base leading-7 text-slate-700">
                     {selectedResourceContent.editorDocument
                       ? <RichLessonContent document={selectedResourceContent.editorDocument} />
@@ -2088,17 +2088,17 @@ export function MyClasses(props: MyClassesProps) {
                   </section>
                 )}
                 {selectedResourceContent
-                  && !selectedResourceContent.editorDocument
-                  && !selectedResourceContent.content
-                  && !selectedResourceContent.linkUrl
-                  && selectedResource.files.length === 0
-                  && (
+                   && !selectedResourceContent.editorDocument
+                   && !selectedResourceContent.content
+                   && !selectedResourceContent.linkUrl
+                   && selectedResource.files.length === 0
+                   && (
                     <p role="status" className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                       Bài giảng chưa có nội dung để hiển thị. Vui lòng báo giáo viên kiểm tra lại nội dung đã gửi.
                     </p>
                   )}
-                {submitError && <p role="alert" className="mt-4 text-sm text-rose-700">{submitError}</p>}
-                {saved.error && <p role="alert" className="mt-4 text-sm text-rose-700">{saved.error}</p>}
+                {submitError  && <p role="alert" className="mt-4 text-sm text-rose-700">{submitError}</p>}
+                {saved.error  && <p role="alert" className="mt-4 text-sm text-rose-700">{saved.error}</p>}
               </article>
             ) : (
               <div className="flex min-h-64 flex-col items-center justify-center text-center">
@@ -2147,34 +2147,34 @@ export function MyClasses(props: MyClassesProps) {
           </div>
         </div>
         {loading ? <p className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">{t(language, "Đang tải lớp học...")}</p> : null}
-        {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{loadError}<button type="button" onClick={() => void refresh()} className="ml-3 font-semibold underline">{t(language, "Thử lại")}</button></div>}
-        {!loading && !loadError && initialResourceId && !groups.some((group) => group.resources.some((item) => item.id === initialResourceId)) && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{t(language, "Không tìm thấy tài liệu này hoặc bạn không còn quyền truy cập.")}</p>}
-        {averageLoadError && !loadError && (
+        {loadError  && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{loadError}<button type="button" onClick={() => void refresh()} className="ml-3 font-semibold underline">{t(language, "Thử lại")}</button></div>}
+        {!loading  && !loadError  && initialResourceId  && !groups.some((group) => group.resources.some((item) => item.id === initialResourceId))  && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{t(language, "Không tìm thấy tài liệu này hoặc bạn không còn quyền truy cập.")}</p>}
+        {averageLoadError  && !loadError  && (
           <p role="alert" className="text-sm text-rose-700">{averageLoadError}</p>
         )}
-        {!loading && !loadError && !groups.length && (
+        {!loading  && !loadError  && !groups.length  && (
           <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
             <BookOpen className="mx-auto h-9 w-9 text-slate-300" />
             <p className="mt-3 font-semibold text-slate-700">{t(language, "Chưa có tài liệu hoặc bài tập")}</p>
             <p className="mt-1 text-sm text-slate-500">{t(language, "Khi giáo viên đăng nội dung, lớp học sẽ hiển thị tại đây.")}</p>
           </div>
         )}
-        {!loading && !loadError && groups.length > 0 && !filteredGroups.length && <p className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">{t(language, "Không tìm thấy lớp học phù hợp.")}</p>}
+        {!loading  && !loadError  && groups.length > 0  && !filteredGroups.length  && <p className="rounded-xl bg-white p-8 text-center text-sm text-slate-500">{t(language, "Không tìm thấy lớp học phù hợp.")}</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-guide-target="student-classes-list">
           {filteredGroups.map((group, index) => {
-            const termAssignments = group.assignments.filter((item) => item.semester === semester && item.submittedAt === null);
+            const termAssignments = group.assignments.filter((item) => item.semester === semester  && item.submittedAt === null);
             const groupExamResults = examResults.filter((result) => (
               result.classId === group.classId
-              && result.academicYear === group.academicYear
-              && normalizeSubjectName(result.subject) === normalizeSubjectName(group.subject)
+               && result.academicYear === group.academicYear
+               && normalizeSubjectName(result.subject) === normalizeSubjectName(group.subject)
             ));
             const unreadExamCount = groupExamResults.filter((result) => (
               readExamGrades[result.sessionId] !== examGradeRevision(result)
             )).length;
             const subjectAverage = subjectAverages.find((item) =>
               item.classId === group.classId
-              && item.subject === group.subject
-              && item.academicYear === group.academicYear);
+               && item.subject === group.subject
+               && item.academicYear === group.academicYear);
             return (
               <article
                 key={group.key}
@@ -2195,9 +2195,9 @@ export function MyClasses(props: MyClassesProps) {
                   <div className="flex items-start justify-between gap-2">
                     <h2 className={`min-w-0 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl ${unreadExamCount > 0 ? 'pr-12' : ''}`}>
                       {localizeStudentSubject(group.subject, language)}
-                      {group.teacherName && <span className="font-medium text-slate-500"> - {teacherLabel(group.teacherName, group.teacherGender)}</span>}
+                      {group.teacherName  && <span className="font-medium text-slate-500"> - {teacherLabel(group.teacherName, group.teacherGender)}</span>}
                     </h2>
-                    {unreadExamCount > 0 && (
+                    {unreadExamCount > 0  && (
                       <span
                         aria-label={`${unreadExamCount} ${t(language, "kết quả kiểm tra mới")}`}
                         title={`${unreadExamCount} ${t(language, "kết quả kiểm tra mới")}`}
@@ -2215,7 +2215,7 @@ export function MyClasses(props: MyClassesProps) {
                     >
                       {subjectAverage?.average == null ? '—' : subjectAverage.average.toFixed(1)}
                     </span>
-                    {subjectAverage?.previousAverage != null && (
+                    {subjectAverage?.previousAverage != null  && (
                       <>
                         <span aria-hidden="true" className="text-lg font-semibold text-slate-400 sm:text-2xl">←</span>
                         <span
@@ -2228,7 +2228,7 @@ export function MyClasses(props: MyClassesProps) {
                     )}
                   </div>
                   <div className="mt-4 min-h-6">
-                    {termAssignments.length > 0 && (
+                    {termAssignments.length > 0  && (
                       <p className="text-base font-semibold text-rose-700">
                         {termAssignments.length} {t(language, "bài chưa làm")}
                       </p>

@@ -110,18 +110,18 @@ function escapeLatexText(value: string) {
     '#': '\\#',
     '$': '\\$',
     '%': '\\%',
-    '&': '\\&',
+    ' &': '\\ &',
     '_': '\\_',
     '~': '\\textasciitilde{}',
     '^': '\\textasciicircum{}',
   };
-  return value.replace(/[\\{}#$%&_~^]/g, (character) => escapedCharacters[character]);
+  return value.replace(/[\\{}#$% &_~^]/g, (character) => escapedCharacters[character]);
 }
 
 function toMathFieldValue(value: string) {
   const trimmedValue = value.trim();
   if (!trimmedValue) return '';
-  if (trimmedValue.startsWith('\\(') && trimmedValue.endsWith('\\)')) {
+  if (trimmedValue.startsWith('\\(')  && trimmedValue.endsWith('\\)')) {
     return trimmedValue.slice(2, -2);
   }
   if (/\\[a-zA-Z]+|[{}_^]/.test(trimmedValue)) return trimmedValue;
@@ -177,8 +177,8 @@ function moveToNextIsotopePart(field: MathfieldElement) {
   const atomicNumberEnd = atomicNumberStart + atomicNumberLength;
   const massNumberStart = atomicNumberEnd + 1;
   const massNumberEnd = massNumberStart + massNumberLength;
-  const isInMassNumber = position >= massNumberStart && position <= massNumberEnd;
-  const isInAtomicNumber = position >= atomicNumberStart && position <= atomicNumberEnd;
+  const isInMassNumber = position >= massNumberStart  && position <= massNumberEnd;
+  const isInAtomicNumber = position >= atomicNumberStart  && position <= atomicNumberEnd;
   if (isInMassNumber) {
     field.executeCommand('moveToPreviousPlaceholder');
   } else if (isInAtomicNumber) {
@@ -188,7 +188,7 @@ function moveToNextIsotopePart(field: MathfieldElement) {
   }
 
   const [range] = field.selection.ranges;
-  if (range && range[0] !== range[1]) field.position = range[1];
+  if (range  && range[0] !== range[1]) field.position = range[1];
   return true;
 }
 
@@ -212,7 +212,7 @@ function unescapeLatexText(value: string) {
     .replace(/\\textbackslash\{\}/g, '\\')
     .replace(/\\textasciitilde\{\}/g, '~')
     .replace(/\\textasciicircum\{\}/g, '^')
-    .replace(/\\([{}#$%&_])/g, '$1');
+    .replace(/\\([{}#$% &_])/g, '$1');
 }
 
 function findLatexGroupEnd(value: string, startIndex: number) {
@@ -222,7 +222,7 @@ function findLatexGroupEnd(value: string, startIndex: number) {
       index += 1;
     } else if (value[index] === '{') {
       depth += 1;
-    } else if (value[index] === '}' && --depth === 0) {
+    } else if (value[index] === '}'  && --depth === 0) {
       return index;
     }
   }
@@ -266,7 +266,7 @@ function formatLatexTextGroup(value: string) {
           remainingText.slice(0, formulaStart).replace(/\\(?:displaystyle|textstyle)\s*$/, ''),
         ).trim();
         const formula = remainingText.slice(formulaStart).trim();
-        if (formula && (!prose || /[\p{L}\p{M}]{2,}/u.test(prose))) {
+        if (formula  && (!prose || /[\p{L}\p{M}]{2,}/u.test(prose))) {
           if (prose) segments.push(`${prose} `);
           segments.push(`\\(${formula}\\)`);
           return segments.join('');
@@ -319,11 +319,11 @@ function formatChatMessageText(value: string) {
   const prosePrefix = normalizedValue.slice(0, formulaStart);
   const trimmedProsePrefix = prosePrefix.trim();
   const looksLikeProse = (
-    /\s/.test(prosePrefix) && /[\p{L}\p{M}]{2,}/u.test(trimmedProsePrefix)
+    /\s/.test(prosePrefix)  && /[\p{L}\p{M}]{2,}/u.test(trimmedProsePrefix)
   ) || /^[\p{L}\p{M}]{3,}$/u.test(trimmedProsePrefix);
   if (
     Number.isFinite(formulaStart)
-    && looksLikeProse
+     && looksLikeProse
   ) {
     return `${trimmedProsePrefix} \\(${normalizedValue.slice(formulaStart).trim()}\\)`;
   }
@@ -353,7 +353,7 @@ function splitChatMessageProseAndMath(value: string) {
     normalizedValue.slice(0, formulaStart).replace(/\\(?:displaystyle|textstyle)\s*$/, ''),
   ).replace(/(?:\\\$|\$)+$/, '').trim();
   const formula = stripMathBoundaryDelimiters(normalizedValue.slice(formulaStart));
-  if (!formula || (prose && !/[\p{L}\p{M}]{2,}/u.test(prose))) return null;
+  if (!formula || (prose  && !/[\p{L}\p{M}]{2,}/u.test(prose))) return null;
   return { prose, formula };
 }
 
@@ -667,10 +667,10 @@ function ChatMathInput({
 
   useEffect(() => {
     const modeChanged = previousModeRef.current !== latexTypingEnabled;
-    const cleared = isEmptyMathFieldValue(value) && !isEmptyMathFieldValue(previousValueRef.current);
+    const cleared = isEmptyMathFieldValue(value)  && !isEmptyMathFieldValue(previousValueRef.current);
     previousModeRef.current = latexTypingEnabled;
     previousValueRef.current = value;
-    if (isEmptyMathFieldValue(value) && (modeChanged || cleared)) {
+    if (isEmptyMathFieldValue(value)  && (modeChanged || cleared)) {
       setFieldGeneration((generation) => generation + 1);
     }
   }, [latexTypingEnabled, value]);
@@ -770,14 +770,14 @@ function ChatMathInput({
         resizeObserver = new ResizeObserver(([entry]) => {
           if (!entry) return;
           const currentHeight = mathField.getBoundingClientRect().height;
-          if (expectedAutoHeight !== null && Math.abs(currentHeight - expectedAutoHeight) > 2) {
+          if (expectedAutoHeight !== null  && Math.abs(currentHeight - expectedAutoHeight) > 2) {
             userResized = true;
             textInputManuallyResizedRef.current = true;
           }
           const width = entry.contentRect.width;
-          const widthChanged = observedWidth !== null && Math.abs(width - observedWidth) > 1;
+          const widthChanged = observedWidth !== null  && Math.abs(width - observedWidth) > 1;
           observedWidth = width;
-          if (widthChanged && !userResized) scheduleTextResize();
+          if (widthChanged  && !userResized) scheduleTextResize();
         });
         resizeObserver.observe(mathField);
 
@@ -789,24 +789,24 @@ function ChatMathInput({
         };
         const handleKeyDown = (event: Event) => {
           if (!(event instanceof KeyboardEvent)) return;
-          if (event.key === 'ArrowRight' && moveToNextIsotopePart(mathField)) {
+          if (event.key === 'ArrowRight'  && moveToNextIsotopePart(mathField)) {
             event.preventDefault();
             return;
           }
-          if (event.key === 'Backspace' && deleteEmptyOxidationStateAtStart(mathField)) {
+          if (event.key === 'Backspace'  && deleteEmptyOxidationStateAtStart(mathField)) {
             event.preventDefault();
             callbacksRef.current.onChange(
               isEmptyMathFieldValue(mathField.value) ? '' : mathField.value,
             );
             return;
           }
-          if (event.key === 'Enter' && !event.shiftKey) {
+          if (event.key === 'Enter'  && !event.shiftKey) {
             event.preventDefault();
             callbacksRef.current.onSend();
           }
         };
         const handlePaste = (event: Event) => {
-          if (typeof ClipboardEvent !== 'undefined' && event instanceof ClipboardEvent) {
+          if (typeof ClipboardEvent !== 'undefined'  && event instanceof ClipboardEvent) {
             callbacksRef.current.onPaste(event);
           }
         };
@@ -861,11 +861,11 @@ function ChatMathInput({
             const oxidationPlaceholderPresent = mathField.value.includes('\\overset{');
             let oxidationPlaceholderMarked = false;
             contentRoot.querySelectorAll<HTMLElement>('.ML__cmr').forEach((element) => {
-              const isPlaceholder = element.childElementCount === 0 && element.textContent?.trim() === '?';
+              const isPlaceholder = element.childElementCount === 0  && element.textContent?.trim() === '?';
               element.classList.toggle('edu-chat-math-placeholder', isPlaceholder);
               const isOxidationPlaceholder = isPlaceholder
-                && oxidationPlaceholderPresent
-                && !oxidationPlaceholderMarked;
+                 && oxidationPlaceholderPresent
+                 && !oxidationPlaceholderMarked;
               element.classList.toggle('edu-chat-oxidation-placeholder', isOxidationPlaceholder);
               if (isOxidationPlaceholder) oxidationPlaceholderMarked = true;
               if (isPlaceholder) {
@@ -946,7 +946,7 @@ function ChatMathInput({
       field.style.resize = 'none';
       field.style.lineHeight = mode === 'text' ? '0' : '';
       resizeTextFieldRef.current(true);
-      if (mode === 'math' && !textInputManuallyResizedRef.current) {
+      if (mode === 'math'  && !textInputManuallyResizedRef.current) {
         field.style.height = 'auto';
       }
       field.selection = selection;
@@ -956,7 +956,7 @@ function ChatMathInput({
   useEffect(() => {
     if (codeMode || plainTextMode) return;
     const field = fieldRef.current;
-    if (field && field.value !== value) {
+    if (field  && field.value !== value) {
       field.value = value;
       field.position = field.lastOffset;
       resizeTextFieldRef.current(true);
@@ -1012,8 +1012,8 @@ function ChatMathInput({
 
   return (
     <div className="relative min-w-0 flex-1 rounded-xl border border-slate-200 bg-white transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
-      {!plainTextMode && !value && <span className="pointer-events-none absolute left-3 top-2.5 z-10 text-sm text-slate-400">{placeholder}</span>}
-      {!latexTypingEnabled && (
+      {!plainTextMode  && !value  && <span className="pointer-events-none absolute left-3 top-2.5 z-10 text-sm text-slate-400">{placeholder}</span>}
+      {!latexTypingEnabled  && (
         <button
           type="button"
           disabled={disabled}
@@ -1053,14 +1053,14 @@ function ChatMathInput({
           <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
-      {loadError && <p role="alert" className="px-3 py-2 text-sm text-rose-700">{loadError}</p>}
+      {loadError  && <p role="alert" className="px-3 py-2 text-sm text-rose-700">{loadError}</p>}
       {plainTextMode ? (
         <textarea
           ref={(element) => { codeInputRef.current = element; }}
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            if (event.key === 'Enter'  && !event.shiftKey  && !event.nativeEvent.isComposing) {
               event.preventDefault();
               onSend();
             }
@@ -1087,7 +1087,7 @@ function ChatUserMessageText({ text, skipAutoMath = false }: { text: string; ski
   }
 
   const hasPrefixedInlineMath = !text.includes('\\text{')
-    && /[\p{L}\p{M}][\s\S]*\\\(/u.test(text);
+     && /[\p{L}\p{M}][\s\S]*\\\(/u.test(text);
   if (hasPrefixedInlineMath) {
     return (
       <MathText
@@ -1140,11 +1140,11 @@ function SpeechStatus({ speech }: { speech: ReturnType<typeof useSpeechInput> })
   const language = useAppLanguage();
   return (
     <>
-      {speech.error && <p role="alert" className="mb-2 text-sm text-rose-700">{speech.error}</p>}
-      {speech.listening && (
+      {speech.error  && <p role="alert" className="mb-2 text-sm text-rose-700">{speech.error}</p>}
+      {speech.listening  && (
         <div role="status" className="mb-2 text-sm leading-5 text-blue-700">
           <p>{speech.stopping ? t(language, "Đang kết thúc nhận diện…") : t(language, "Đang nghe… Nhấn micro để dừng trước khi gửi.")}</p>
-          {speech.interim && <p className="mt-1 text-slate-600">{speech.interim}</p>}
+          {speech.interim  && <p className="mt-1 text-slate-600">{speech.interim}</p>}
         </div>
       )}
     </>
@@ -1208,18 +1208,18 @@ function isLegacyStudentConversation(value: unknown): value is LegacyStudentConv
   if (!value || typeof value !== 'object') return false;
   const conversation = value as Record<string, unknown>;
   return typeof conversation.id === 'string'
-    && typeof conversation.subject === 'string'
-    && typeof conversation.title === 'string'
-    && typeof conversation.updatedAt === 'number'
-    && Array.isArray(conversation.messages)
-    && conversation.messages.every((message) => (
+     && typeof conversation.subject === 'string'
+     && typeof conversation.title === 'string'
+     && typeof conversation.updatedAt === 'number'
+     && Array.isArray(conversation.messages)
+     && conversation.messages.every((message) => (
       !!message
-      && typeof message === 'object'
-      && typeof (message as Record<string, unknown>).id === 'string'
-      && ['assistant', 'user'].includes(String((message as Record<string, unknown>).role))
-      && typeof (message as Record<string, unknown>).content === 'string'
-      && typeof (message as Record<string, unknown>).time === 'string'
-      && ((message as Record<string, unknown>).subject === undefined || typeof (message as Record<string, unknown>).subject === 'string')
+       && typeof message === 'object'
+       && typeof (message as Record<string, unknown>).id === 'string'
+       && ['assistant', 'user'].includes(String((message as Record<string, unknown>).role))
+       && typeof (message as Record<string, unknown>).content === 'string'
+       && typeof (message as Record<string, unknown>).time === 'string'
+       && ((message as Record<string, unknown>).subject === undefined || typeof (message as Record<string, unknown>).subject === 'string')
     ));
 }
 
@@ -1228,7 +1228,7 @@ function readLegacyStudentConversations(): { conversations: LegacyStudentConvers
     const stored = localStorage.getItem('eduflow-ai-chat-history');
     if (!stored) return { conversations: [], loadError: '', keyPresent: false };
     const parsed: unknown = JSON.parse(stored);
-    if (Array.isArray(parsed) && parsed.every(isLegacyStudentConversation)) {
+    if (Array.isArray(parsed)  && parsed.every(isLegacyStudentConversation)) {
       return { conversations: parsed, loadError: '', keyPresent: true };
     }
     return { conversations: [], loadError: 'Lịch sử chat bị sai định dạng và chưa được thay đổi. Hãy tạo cuộc trò chuyện mới để lưu lịch sử mới.', keyPresent: true };
@@ -1239,21 +1239,21 @@ function readLegacyStudentConversations(): { conversations: LegacyStudentConvers
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  return value !== null  && typeof value === 'object'  && !Array.isArray(value);
 }
 
-function isChatConversationMetadata(value: unknown): value is Omit<ChatConversationSummary, 'lastMessage'> & { lastMessage?: string } {
+function isChatConversationMetadata(value: unknown): value is Omit<ChatConversationSummary, 'lastMessage'>  & { lastMessage?: string } {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.title === 'string'
-    && typeof value.createdAt === 'string'
-    && typeof value.updatedAt === 'string'
-    && (value.lastMessage === undefined || typeof value.lastMessage === 'string');
+     && typeof value.id === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.title === 'string'
+     && typeof value.createdAt === 'string'
+     && typeof value.updatedAt === 'string'
+     && (value.lastMessage === undefined || typeof value.lastMessage === 'string');
 }
 
 function isChatConversationSummary(value: unknown): value is ChatConversationSummary {
-  return isChatConversationMetadata(value) && typeof value.lastMessage === 'string';
+  return isChatConversationMetadata(value)  && typeof value.lastMessage === 'string';
 }
 
 function formatChatTimestamp(timestamp: string): string {
@@ -1272,7 +1272,7 @@ function formatChatTimestamp(timestamp: string): string {
     return `Hôm nay ${time}`;
   }
 
-  if (conversationDate >= startOfWeek && conversationDate < nextWeekStart) {
+  if (conversationDate >= startOfWeek  && conversationDate < nextWeekStart) {
     const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
     return `${weekdays[date.getDay()]} ${time}`;
   }
@@ -1297,26 +1297,26 @@ function formatChatTime(timestamp: string): string {
 
 function isApiChatConversation(value: unknown): value is ApiChatConversation {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.title === 'string'
-    && typeof value.createdAt === 'string'
-    && typeof value.updatedAt === 'string'
-    && (value.lastMessage === undefined || typeof value.lastMessage === 'string')
-    && Array.isArray(value.messages)
-    && value.messages.every(isApiChatMessage);
+     && typeof value.id === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.title === 'string'
+     && typeof value.createdAt === 'string'
+     && typeof value.updatedAt === 'string'
+     && (value.lastMessage === undefined || typeof value.lastMessage === 'string')
+     && Array.isArray(value.messages)
+     && value.messages.every(isApiChatMessage);
 }
 
 function isApiChatMessage(value: unknown): value is ApiChatMessage {
   return isRecord(value)
-    && typeof value.id === 'string'
-    && (value.role === 'user' || value.role === 'assistant')
-    && typeof value.content === 'string'
-    && typeof value.subject === 'string'
-    && typeof value.createdAt === 'string'
-    && typeof value.hasImage === 'boolean'
-    && (value.imageMimeType === null || typeof value.imageMimeType === 'string')
-    && (value.imageName === null || typeof value.imageName === 'string');
+     && typeof value.id === 'string'
+     && (value.role === 'user' || value.role === 'assistant')
+     && typeof value.content === 'string'
+     && typeof value.subject === 'string'
+     && typeof value.createdAt === 'string'
+     && typeof value.hasImage === 'boolean'
+     && (value.imageMimeType === null || typeof value.imageMimeType === 'string')
+     && (value.imageName === null || typeof value.imageName === 'string');
 }
 
 async function requestConversationList(): Promise<ChatConversationSummary[]> {
@@ -1325,7 +1325,7 @@ async function requestConversationList(): Promise<ChatConversationSummary[]> {
   if (!response.ok || !isRecord(result) || result.success !== true
     || !isRecord(result.data) || !Array.isArray(result.data.conversations)
     || !result.data.conversations.every(isChatConversationSummary)) {
-    throw new Error(isRecord(result) && typeof result.message === 'string'
+    throw new Error(isRecord(result)  && typeof result.message === 'string'
       ? result.message
       : 'Lịch sử chat từ máy chủ không đúng định dạng.');
   }
@@ -1335,10 +1335,10 @@ async function requestConversationList(): Promise<ChatConversationSummary[]> {
 async function requestConversation(conversationId: string): Promise<ChatConversation> {
   const response = await authenticatedFetch(`/api/ai/conversations/${encodeURIComponent(conversationId)}`);
   const result: unknown = await response.json();
-  const conversation = isRecord(result) && isRecord(result.data) ? result.data.conversation : null;
+  const conversation = isRecord(result)  && isRecord(result.data) ? result.data.conversation : null;
   if (!response.ok || !isRecord(result) || result.success !== true || !isRecord(conversation)
     || !isApiChatConversation(conversation)) {
-    throw new Error(isRecord(result) && typeof result.message === 'string'
+    throw new Error(isRecord(result)  && typeof result.message === 'string'
       ? result.message
       : 'Cuộc trò chuyện từ máy chủ không đúng định dạng.');
   }
@@ -1374,7 +1374,7 @@ async function deleteConversationRequest(conversationId: string) {
   });
   const result: unknown = await response.json();
   if (!response.ok || !isRecord(result) || result.success !== true) {
-    throw new Error(isRecord(result) && typeof result.message === 'string'
+    throw new Error(isRecord(result)  && typeof result.message === 'string'
       ? result.message
       : 'Không thể xóa cuộc trò chuyện.');
   }
@@ -1392,7 +1392,7 @@ async function sendLegacyConversationBatch(conversations: LegacyStudentConversat
   });
   const result: unknown = await response.json();
   if (!response.ok || !isRecord(result) || result.success !== true) {
-    throw new Error(isRecord(result) && typeof result.message === 'string'
+    throw new Error(isRecord(result)  && typeof result.message === 'string'
       ? result.message
       : 'Không thể chuyển lịch sử chat cũ sang cơ sở dữ liệu.');
   }
@@ -1405,7 +1405,7 @@ async function importLegacyConversationsRequest(conversations: LegacyStudentConv
     const candidate = [...batch, conversation];
     const candidateMessageCount = batchMessageCount + conversation.messages.length;
     const candidateSize = new TextEncoder().encode(JSON.stringify({ conversations: candidate })).length;
-    if (batch.length > 0 && (
+    if (batch.length > 0  && (
       candidate.length > 100
       || candidateMessageCount > 2500
       || candidateSize > 800 * 1024
@@ -1448,8 +1448,8 @@ function getStudentWeeklyPlanContext(studentId?: string) {
   }
   const plan = parsed as Record<string, unknown>;
   const textFields = ['freeTime', 'busyTime', 'availability', 'suggestion'];
-  if (textFields.some((field) => plan[field] !== undefined && typeof plan[field] !== 'string')
-    || (plan.completedPriorities !== undefined && !Array.isArray(plan.completedPriorities))) {
+  if (textFields.some((field) => plan[field] !== undefined  && typeof plan[field] !== 'string')
+    || (plan.completedPriorities !== undefined  && !Array.isArray(plan.completedPriorities))) {
     throw new Error('Kế hoạch tuần đã lưu bị sai định dạng. Hãy mở lại trang Kế hoạch tuần để kiểm tra.');
   }
   const context = {
@@ -1459,7 +1459,7 @@ function getStudentWeeklyPlanContext(studentId?: string) {
     suggestion: typeof plan.suggestion === 'string' ? plan.suggestion : '',
     completedPriorities: Array.isArray(plan.completedPriorities)
       ? plan.completedPriorities.filter((index): index is number => (
-        typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < 3
+        typeof index === 'number'  && Number.isInteger(index)  && index >= 0  && index < 3
       ))
       : [],
   };
@@ -1513,7 +1513,7 @@ function ChatImageAttachment({ imagePath, previewUrl, imageName }: {
       {imageUrl ? <img src={imageUrl} alt={imageName || 'Ảnh đính kèm'} className="max-h-72 max-w-full rounded-xl object-contain" /> : (
         <p className="text-xs text-slate-400">{loadError || 'Đang tải ảnh...'}</p>
       )}
-      {loadError && imageUrl && <p className="mt-1 text-xs text-rose-500">{loadError}</p>}
+      {loadError  && imageUrl  && <p className="mt-1 text-xs text-rose-500">{loadError}</p>}
     </div>
   );
 }
@@ -1547,10 +1547,10 @@ function ChatMessageList({
         const dateKey = message.timestamp ? getChatDateKey(message.timestamp) : '';
         const previousTimestamp = messages[messageIndex - 1]?.timestamp;
         const isFirstMessageOfDay = Boolean(dateKey)
-          && (!previousTimestamp || getChatDateKey(previousTimestamp) !== dateKey);
+           && (!previousTimestamp || getChatDateKey(previousTimestamp) !== dateKey);
         return (
         <div key={message.id} className="space-y-1">
-        {isFirstMessageOfDay && message.timestamp && (
+        {isFirstMessageOfDay  && message.timestamp  && (
           <p className="py-2 text-center text-xs font-medium text-slate-500">
             {formatChatTimestamp(message.timestamp)}
           </p>
@@ -1559,7 +1559,7 @@ function ChatMessageList({
           <ChatAvatar role={message.role} userAvatar={userAvatar} userInitials={userInitials} />
           <div className={`relative min-w-0 max-w-[90%] sm:max-w-[88%] lg:max-w-[75%] ${message.role === 'user' ? 'text-right' : ''}`}>
             <div className={`inline-block rounded-2xl px-4 py-3 text-left text-sm leading-relaxed ${message.role === 'user' ? 'bg-blue-600 text-white chat-user-markdown' : 'border border-slate-200 bg-slate-50 text-slate-700 markdown-body'}`}>
-              {role === 'student' && message.role === 'assistant' && messageIndex > 0 && (
+              {role === 'student'  && message.role === 'assistant'  && messageIndex > 0  && (
                 <button type="button" disabled={bookmarkDisabled} onClick={() => onBookmark(message, messageIndex)}
                   aria-label={savedAnswerIds.has(`answer-${message.id}`) ? 'Bỏ lưu câu trả lời' : 'Lưu câu trả lời'}
                   aria-pressed={savedAnswerIds.has(`answer-${message.id}`)}
@@ -1579,12 +1579,12 @@ function ChatMessageList({
               )}
             </div>
             <div className={`mt-1 flex items-center gap-2 px-1 ${message.role === 'user' ? 'justify-end' : ''}`}>
-              {!isFirstMessageOfDay && (
+              {!isFirstMessageOfDay  && (
                 <p className="text-xs text-slate-400">
                   {message.timestamp ? formatChatTime(message.timestamp) : message.time}
                 </p>
               )}
-              {role === 'student' && message.role === 'assistant' && message.subject && (
+              {role === 'student'  && message.role === 'assistant'  && message.subject  && (
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
                   {message.subject}
                 </span>
@@ -1595,7 +1595,7 @@ function ChatMessageList({
         </div>
         );
       })}
-      {thinking && (
+      {thinking  && (
         <div className="flex gap-3">
           <ChatAvatar role="assistant" userAvatar={userAvatar} userInitials={userInitials} animate />
           <div className="flex items-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" aria-label="EduBot đang trả lời">
@@ -1633,7 +1633,7 @@ function ChatAvatar({
         isUser ? 'bg-blue-100 text-blue-700' : 'border border-blue-100 bg-white'
       }`}
     >
-      {imageUrl && failedImageUrl !== imageUrl ? (
+      {imageUrl  && failedImageUrl !== imageUrl ? (
         <img
           src={imageUrl}
           alt=""
@@ -1756,7 +1756,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
           if (part.type === 'text') lastTextIndex = index;
         });
         if (lastTextIndex < 0) return [...current, createTextPart(text)];
-        return current.map((part, index) => index === lastTextIndex && part.type === 'text'
+        return current.map((part, index) => index === lastTextIndex  && part.type === 'text'
           ? { ...part, value: part.value ? `${part.value} ${text}` : text }
           : part);
       });
@@ -1791,7 +1791,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   latexTypingEnabledRef.current = latexTypingEnabled;
   useEffect(() => {
     if (!chatTopic) setMathKeyboardOpen(false);
-    if ((chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)) && latexTypingEnabled) {
+    if ((chatTopic === 'Tin học' || isPlainTextTopic(chatTopic))  && latexTypingEnabled) {
       latexTypingEnabledRef.current = false;
       setLatexTypingEnabled(false);
     }
@@ -1812,7 +1812,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   const { composerStyle: mobileComposerStyle } = useMobileKeyboardInset();
   const isMobileChat = useIsMobileChat();
   const toggleMathKeyboard = () => {
-    if (!mathKeyboardOpen && isMobileChat) {
+    if (!mathKeyboardOpen  && isMobileChat) {
       mathFieldRef.current?.blur();
       codeInputRef.current?.blur();
       codeEditorRef.current?.contentDOM.blur();
@@ -1851,11 +1851,11 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     let nextParts: ComposerPart[];
 
     if (activePart?.type === 'text') {
-      const activeIndex = current.findIndex((part) => part.id === activePart.id && part.type === 'text');
+      const activeIndex = current.findIndex((part) => part.id === activePart.id  && part.type === 'text');
       const activeTextPart = current[activeIndex];
-      if (activeIndex >= 0 && activeTextPart?.type === 'text') {
+      if (activeIndex >= 0  && activeTextPart?.type === 'text') {
         const textarea = composerTextareasRef.current.get(activePart.id);
-        const hasFocus = textarea && document.activeElement === textarea;
+        const hasFocus = textarea  && document.activeElement === textarea;
         const start = hasFocus ? textarea.selectionStart : activeTextPart.value.length;
         const end = hasFocus ? textarea.selectionEnd : start;
         const beforePart = { ...activeTextPart, value: activeTextPart.value.slice(0, start) };
@@ -1871,7 +1871,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         nextParts = [...current, codePart, createTextPart()];
       }
     } else if (activePart?.type === 'code') {
-      const activeIndex = current.findIndex((part) => part.id === activePart.id && part.type === 'code');
+      const activeIndex = current.findIndex((part) => part.id === activePart.id  && part.type === 'code');
       nextParts = activeIndex >= 0
         ? [
           ...current.slice(0, activeIndex + 1),
@@ -1882,7 +1882,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         : [...current, createTextPart(), codePart, createTextPart()];
     } else {
       const lastTextIndex = current.map((part) => part.type).lastIndexOf('text');
-      if (lastTextIndex >= 0 && current[lastTextIndex]?.type === 'text') {
+      if (lastTextIndex >= 0  && current[lastTextIndex]?.type === 'text') {
         nextParts = [
           ...current.slice(0, lastTextIndex + 1),
           codePart,
@@ -1899,14 +1899,14 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
   };
   const handleRemoveCodeBlock = (partId: string) => {
     const current = composerPartsRef.current;
-    const codeIndex = current.findIndex((part) => part.id === partId && part.type === 'code');
+    const codeIndex = current.findIndex((part) => part.id === partId  && part.type === 'code');
     if (codeIndex < 0) return;
     let nextParts = current.filter((part) => part.id !== partId);
     const previousPart = nextParts[codeIndex - 1];
     const nextPart = nextParts[codeIndex];
     let focusPart: ComposerPart | undefined;
-    if (previousPart?.type === 'text' && nextPart?.type === 'text') {
-      focusPart = { ...previousPart, value: `${previousPart.value}${previousPart.value && nextPart.value ? '\n' : ''}${nextPart.value}` };
+    if (previousPart?.type === 'text'  && nextPart?.type === 'text') {
+      focusPart = { ...previousPart, value: `${previousPart.value}${previousPart.value  && nextPart.value ? '\n' : ''}${nextPart.value}` };
       nextParts = [
         ...nextParts.slice(0, codeIndex - 1),
         focusPart,
@@ -1937,7 +1937,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       focus: false,
     });
     const [range] = field.selection.ranges;
-    if (range && range[0] !== range[1]) {
+    if (range  && range[0] !== range[1]) {
       field.position = range[1];
       field.focus();
     }
@@ -1976,7 +1976,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         if (editorView) {
           const { from, to } = editorView.state.selection.main;
           let start = from;
-          if (start === to && start > 0) {
+          if (start === to  && start > 0) {
             const previousCharacter = Array.from(editorView.state.sliceDoc(Math.max(0, start - 2), start)).pop();
             start -= previousCharacter?.length ?? 1;
           }
@@ -1988,7 +1988,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         if (!textarea) return;
         let start = textarea.selectionStart;
         const end = textarea.selectionEnd;
-        if (start === end && start > 0) {
+        if (start === end  && start > 0) {
           const previousCharacter = Array.from(textarea.value.slice(0, start)).pop();
           start -= previousCharacter?.length ?? 1;
         }
@@ -2020,7 +2020,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       const end = textarea.selectionEnd;
       if (key === '⌫') {
         const previousCharacter = Array.from(textarea.value.slice(0, start)).pop();
-        const deleteStart = start === end && start > 0
+        const deleteStart = start === end  && start > 0
           ? start - (previousCharacter?.length ?? 1)
           : start;
         textarea.setRangeText('', deleteStart, end, 'end');
@@ -2047,7 +2047,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
 
     if (key === 'superscript' || key === 'subscript' || key === 'hydrogenSubscript' || key === '^') {
       const position = field.position;
-      const previousAtom = field.selectionIsCollapsed && position > 0
+      const previousAtom = field.selectionIsCollapsed  && position > 0
         ? field.getValue(position - 1, position, 'latex-unstyled')
         : '';
       const hasPreviousBase = /(?:[\p{L}\p{N}]|\\(?:text|mathrm)\{[^{}]*[\p{L}\p{N}]\})$/u.test(previousAtom);
@@ -2058,7 +2058,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     }
 
     if (key === '←' || key === '→') {
-      if (key === '→' && moveToNextIsotopePart(field)) return;
+      if (key === '→'  && moveToNextIsotopePart(field)) return;
       field.executeCommand(key === '←' ? 'moveToPreviousChar' : 'moveToNextChar');
       return;
     }
@@ -2096,7 +2096,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         });
         field.executeCommand('moveToNextPlaceholder');
         const [range] = field.selection.ranges;
-        if (range && range[0] !== range[1]) {
+        if (range  && range[0] !== range[1]) {
           field.position = range[1];
           field.focus();
         }
@@ -2127,7 +2127,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
-      } else if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+      } else if (document.fullscreenEnabled  && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen();
       } else {
         setError('Trình duyệt này không hỗ trợ chế độ toàn màn hình.');
@@ -2193,7 +2193,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     const clipboardData = event.clipboardData;
     if (!clipboardData) return;
     const imageItem = Array.from(clipboardData.items)
-      .find((item) => item.kind === 'file' && item.type.startsWith('image/'));
+      .find((item) => item.kind === 'file'  && item.type.startsWith('image/'));
     const pastedImage = imageItem?.getAsFile()
       ?? Array.from(clipboardData.files).find((file) => file.type.startsWith('image/'));
     if (!pastedImage) return;
@@ -2325,13 +2325,13 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
           : mathFieldValueToPlainText(input)
       : serializeMathFieldValue((text !== undefined ? toMathFieldValue(text) : input).trim());
     const renderAsMath = !isPlainTextChat
-      && (latexTypingEnabledRef.current || /\\[a-zA-Z]+|[{}_^]/.test(rawContent));
+       && (latexTypingEnabledRef.current || /\\[a-zA-Z]+|[{}_^]/.test(rawContent));
     const content = isPlainTextChat
       ? (rawContent.trim() ? rawContent : (selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : ''))
       : rawContent
         ? formatChatMessageContent(rawContent, renderAsMath)
         : selectedImage ? 'Hãy mô tả và phân tích ảnh đính kèm.' : '';
-    if ((!content.trim() && !selectedImage) || thinking) return;
+    if ((!content.trim()  && !selectedImage) || thinking) return;
     const imageToSend = selectedImage;
     let explanationStyle: ExplanationStyle = 'detailed';
     let weeklyPlanContext: ReturnType<typeof getStudentWeeklyPlanContext>;
@@ -2423,20 +2423,20 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         body: requestBody,
       });
       const result: unknown = await response.json();
-      const data = isRecord(result) && isRecord(result.data) ? result.data : null;
-      const reply = data && typeof data.reply === 'string' ? data.reply : '';
-      const conversationId = data && typeof data.conversationId === 'string' ? data.conversationId : null;
-      const userMessageId = data && typeof data.userMessageId === 'string' ? data.userMessageId : null;
-      const assistantMessageId = data && typeof data.assistantMessageId === 'string'
+      const data = isRecord(result)  && isRecord(result.data) ? result.data : null;
+      const reply = data  && typeof data.reply === 'string' ? data.reply : '';
+      const conversationId = data  && typeof data.conversationId === 'string' ? data.conversationId : null;
+      const userMessageId = data  && typeof data.userMessageId === 'string' ? data.userMessageId : null;
+      const assistantMessageId = data  && typeof data.assistantMessageId === 'string'
         ? data.assistantMessageId
         : null;
       if (!response.ok || !isRecord(result) || result.success !== true || !reply
         || !conversationId || !userMessageId || !assistantMessageId) {
-        throw new Error(isRecord(result) && typeof result.message === 'string'
+        throw new Error(isRecord(result)  && typeof result.message === 'string'
           ? result.message
           : 'Không thể kết nối tới AI server.');
       }
-      const detectedSubject = role === 'student' && data && typeof data.subject === 'string'
+      const detectedSubject = role === 'student'  && data  && typeof data.subject === 'string'
         ? data.subject
         : undefined;
       setActiveConversationId(conversationId);
@@ -2464,7 +2464,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         ...(detectedSubject ? { subject: detectedSubject } : {}),
         } as const]),
       ]);
-      if (role === 'student' && !isDemo) {
+      if (role === 'student'  && !isDemo) {
         void recordStudentLearningActivity('ai_chat').catch((activityError: unknown) => {
           console.error('Could not record student AI-study activity.', activityError);
         });
@@ -2558,8 +2558,8 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
       <div
         className="edu-ai-chat-scope relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200"
       >
-        {historyOpen && <button type="button" aria-label={t(language, "Đóng lịch sử chat")} onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
-        {historyOpen && (
+        {historyOpen  && <button type="button" aria-label={t(language, "Đóng lịch sử chat")} onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
+        {historyOpen  && (
           <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white md:relative md:w-56 md:shrink-0 md:bg-slate-50 xl:w-72">
             <div className="p-1 md:p-3">
               <button type="button" aria-label={t(language, "Cuộc trò chuyện mới")} disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
@@ -2568,9 +2568,9 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             </div>
             <div className="flex-1 overflow-y-auto px-0 pb-3 md:px-2">
               <h2 className="px-1 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:px-3">{t(language, "Lịch sử chat")}</h2>
-              {historyError && <p role="alert" className="mx-2 mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{historyError}</p>}
-              {historyLoading && <p className="px-3 py-2 text-sm text-slate-400">{t(language, "Đang tải lịch sử...")}</p>}
-              {!historyLoading && conversations.length ? (
+              {historyError  && <p role="alert" className="mx-2 mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{historyError}</p>}
+              {historyLoading  && <p className="px-3 py-2 text-sm text-slate-400">{t(language, "Đang tải lịch sử...")}</p>}
+              {!historyLoading  && conversations.length ? (
                 <div className="space-y-1">
                   {conversations.map((conversation) => (
                     <div key={conversation.id} className={`group flex items-center gap-0 rounded-xl ${conversation.id === activeConversationId ? 'bg-blue-100 text-blue-900' : 'text-slate-700 hover:bg-white'}`}>
@@ -2584,7 +2584,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                     </div>
                   ))}
                 </div>
-              ) : !historyLoading && (
+              ) : !historyLoading  && (
                 <p className="px-3 py-2 text-sm text-slate-400">{t(language, "Lịch sử cuộc trò chuyện sẽ hiển thị tại đây.")}</p>
               )}
             </div>
@@ -2594,7 +2594,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex min-h-12 items-center justify-between border-b border-slate-100 px-3 py-1.5 md:flex-wrap md:gap-3 md:px-4 md:py-3 lg:px-5">
             <div className="flex min-w-0 items-center gap-3">
-              {onExit && (
+              {onExit  && (
                 <button type="button" onClick={onExit} className="hidden shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-2.5 py-2 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 md:inline-flex">
                   <ArrowLeft className="h-4 w-4" /> {t(language, "Thoát")}
                 </button>
@@ -2608,7 +2608,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {onShowGuide && (
+              {onShowGuide  && (
                 <button
                   type="button"
                   onClick={onShowGuide}
@@ -2635,11 +2635,11 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
 
           <ChatMessageList messages={messages} role={role} userAvatar={avatarUrl} userInitials={userInitials} thinking={thinking} savedAnswerIds={savedAnswerIds} bookmarkDisabled={bookmarkBusy || saved.loading || Boolean(saved.error)} onBookmark={handleToggleBookmark} endRef={endRef} skipAutoMath={chatTopic === 'Tin học' || isPlainTextTopic(chatTopic)} />
 
-          {error && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{error}</p>}
-          {saved.error && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{saved.error}</p>}
+          {error  && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{error}</p>}
+          {saved.error  && <p role="alert" className="mx-4 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-6">{saved.error}</p>}
           <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] border-t border-slate-100 bg-white p-2 sm:p-3 md:static md:z-auto md:w-full md:max-w-none md:self-stretch">
             <SpeechStatus speech={speech} />
-            {selectedImage && (
+            {selectedImage  && (
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-2">
                 <img src={selectedImage.previewUrl} alt={t(language, "Ảnh sẽ gửi")} className="h-16 w-16 rounded-lg object-cover" />
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-600">{selectedImage.file.name}</span>
@@ -2656,7 +2656,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   <button type="button" data-guide-target="student-ai-chat-options" disabled={thinking} onClick={() => setMobileToolsOpen((open) => !open)} aria-label={t(language, "Thêm tùy chọn")} aria-expanded={mobileToolsOpen} className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
                     <Plus className="h-5 w-5" />
                   </button>
-                  {mobileToolsOpen && (
+                  {mobileToolsOpen  && (
                     <div className="absolute bottom-full left-0 z-50 mb-2 w-56 space-y-1 rounded-xl border border-slate-200 bg-white p-2">
                       <button type="button" disabled={thinking} onClick={() => { setMobileToolsOpen(false); imageInputRef.current?.click(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                         <Paperclip className="h-4 w-4" /> {t(language, "Chọn ảnh")}
@@ -2708,12 +2708,12 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                 />
                 <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
                   <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
-                  {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
+                  {supportsMathKeyboard  && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
                   <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label={t(language, "Chụp ảnh")} title={t(language, "Chụp ảnh bằng camera")} className="chat-camera-control shrink-0 rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                     <Camera className="h-5 w-5" />
                   </button>
                 </div>
-                <button type="submit" data-guide-target="student-ai-chat-send" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:hidden" aria-label={t(language, "Gửi tin nhắn")}>
+                <button type="submit" data-guide-target="student-ai-chat-send" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim()  && !selectedImage) || thinking || speech.listening} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:hidden" aria-label={t(language, "Gửi tin nhắn")}>
                   <Send className="h-4 w-4" />
                 </button>
               </div>
@@ -2733,14 +2733,14 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                 </select>
                 <div className="hidden items-center gap-0.5 xl:flex">
                   <SpeechButton speech={speech} disabled={thinking} guideTarget="student-ai-chat-microphone" />
-                  {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
+                  {supportsMathKeyboard  && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
                 </div>
-                <button type="submit" data-guide-target="student-ai-chat-send" disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex">
+                <button type="submit" data-guide-target="student-ai-chat-send" disabled={(!input.trim()  && !selectedImage) || thinking || speech.listening} className="hidden h-11 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 xl:inline-flex">
                   {t(language, "Gửi")} <Send className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            {mathKeyboardOpen && supportsMathKeyboard && <MathKeyboardPanel onKeyPress={handleMathKeyPress} chatTopic={chatTopic} />}
+            {mathKeyboardOpen  && supportsMathKeyboard  && <MathKeyboardPanel onKeyPress={handleMathKeyPress} chatTopic={chatTopic} />}
           </form>
         </section>
       </div>
@@ -2751,8 +2751,8 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
     <div
       className="edu-ai-chat-scope relative flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-0 flex-none overflow-hidden bg-white animate-fadeIn md:h-auto md:min-h-0 md:flex-1 md:rounded-2xl md:border md:border-slate-200"
     >
-      {historyOpen && <button type="button" aria-label="Đóng lịch sử chat" onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
-      {historyOpen && (
+      {historyOpen  && <button type="button" aria-label="Đóng lịch sử chat" onClick={() => setHistoryOpen(false)} className="absolute inset-0 z-10 bg-slate-950/40 md:hidden" />}
+      {historyOpen  && (
         <aside data-guide-target="shared-ai-chat-history-sidebar" data-guide-large-target className="absolute inset-y-0 left-0 z-20 flex w-[min(50vw,20rem)] flex-col border-r border-slate-200 bg-white md:relative md:w-56 md:shrink-0 md:bg-slate-50 xl:w-72">
           <div className="p-1 md:p-3">
             <button type="button" aria-label="Cuộc trò chuyện mới" disabled={thinking} onClick={startNewConversation} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-2 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 md:px-3">
@@ -2761,9 +2761,9 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
           </div>
           <div className="flex-1 overflow-y-auto px-0 pb-3 md:px-2">
             <h2 className="px-1 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:px-3">Lịch sử chat</h2>
-            {historyError && <p role="alert" className="mx-2 mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{historyError}</p>}
-            {historyLoading && <p className="px-3 py-2 text-sm text-slate-400">Đang tải lịch sử...</p>}
-            {!historyLoading && conversations.length > 0 && (
+            {historyError  && <p role="alert" className="mx-2 mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{historyError}</p>}
+            {historyLoading  && <p className="px-3 py-2 text-sm text-slate-400">Đang tải lịch sử...</p>}
+            {!historyLoading  && conversations.length > 0  && (
               <div className="space-y-1">
                 {conversations.map((conversation) => (
                   <div key={conversation.id} className={`group flex items-center gap-0 rounded-xl ${conversation.id === activeConversationId ? 'bg-blue-100 text-blue-900' : 'text-slate-700 hover:bg-white'}`}>
@@ -2777,7 +2777,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                 ))}
               </div>
             )}
-            {!historyLoading && conversations.length === 0 && (
+            {!historyLoading  && conversations.length === 0  && (
               <p className="px-3 py-2 text-sm text-slate-400">Các cuộc trò chuyện sẽ hiện ở đây.</p>
             )}
           </div>
@@ -2796,7 +2796,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {onShowGuide && (
+            {onShowGuide  && (
               <button
                 type="button"
                 onClick={onShowGuide}
@@ -2826,10 +2826,10 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             const dateKey = msg.timestamp ? getChatDateKey(msg.timestamp) : '';
             const previousTimestamp = messages[messageIndex - 1]?.timestamp;
             const isFirstMessageOfDay = Boolean(dateKey)
-              && (!previousTimestamp || getChatDateKey(previousTimestamp) !== dateKey);
+               && (!previousTimestamp || getChatDateKey(previousTimestamp) !== dateKey);
             return (
             <div key={msg.id} className="space-y-1">
-            {isFirstMessageOfDay && msg.timestamp && (
+            {isFirstMessageOfDay  && msg.timestamp  && (
               <p className="py-2 text-center text-xs font-medium text-slate-500">{formatChatTimestamp(msg.timestamp)}</p>
             )}
             <div className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
@@ -2844,7 +2844,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
                   )}
                 </div>
                 <div className={`mt-1 flex items-center gap-2 px-1 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-                  {!isFirstMessageOfDay && (
+                  {!isFirstMessageOfDay  && (
                     <p className="text-xs text-slate-400">
                       {msg.timestamp ? formatChatTime(msg.timestamp) : msg.time}
                     </p>
@@ -2855,7 +2855,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             </div>
             );
           })}
-          {thinking && (
+          {thinking  && (
             <div className="flex gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600">
                 <Sparkles className="h-4 w-4 animate-pulse text-white" />
@@ -2869,10 +2869,10 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
           )}
           <div ref={endRef} />
         </div>
-        {error && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
+        {error  && <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>}
         <form onSubmit={(event) => { event.preventDefault(); void handleSend(); }} data-guide-target="shared-ai-chat-composer" style={mobileComposerStyle} className="card fixed inset-x-0 z-[60] mx-auto w-auto max-w-[1480px] p-2 sm:p-3 md:static md:z-auto md:mt-3 md:w-full md:max-w-none md:self-stretch">
-          {role === 'lecturer' && <SpeechStatus speech={speech} />}
-          {selectedImage && (
+          {role === 'lecturer'  && <SpeechStatus speech={speech} />}
+          {selectedImage  && (
             <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-2">
               <img src={selectedImage.previewUrl} alt="Ảnh sẽ gửi" className="h-16 w-16 rounded-lg object-cover" />
               <span className="min-w-0 flex-1 truncate text-sm text-slate-600">{selectedImage.file.name}</span>
@@ -2888,7 +2888,7 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
               <button type="button" data-guide-target="shared-ai-chat-options" disabled={thinking} onClick={() => setMobileToolsOpen((open) => !open)} aria-label="Thêm tùy chọn" aria-expanded={mobileToolsOpen} className="rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
                 <Plus className="h-5 w-5" />
               </button>
-              {mobileToolsOpen && (
+              {mobileToolsOpen  && (
                 <div className="absolute bottom-full left-0 z-50 mb-2 w-56 space-y-1 rounded-xl border border-slate-200 bg-white p-2">
                   <button type="button" disabled={thinking} onClick={() => { setMobileToolsOpen(false); imageInputRef.current?.click(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                     <Paperclip className="h-4 w-4" /> Chọn ảnh
@@ -2940,20 +2940,20 @@ export function AIChat({ role, userName, userId, avatarUrl = '', studentId, gend
             />
             <div className="flex shrink-0 items-center gap-0.5 xl:hidden">
               <SpeechButton speech={speech} disabled={thinking} />
-              {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
+              {supportsMathKeyboard  && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
               <button type="button" disabled={thinking} onClick={() => cameraInputRef.current?.click()} aria-label="Chụp ảnh" title="Chụp ảnh bằng camera" className="chat-camera-control shrink-0 rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50">
                 <Camera className="h-4 w-4" />
               </button>
             </div>
             <div className="hidden items-center gap-0.5 xl:flex">
               <SpeechButton speech={speech} disabled={thinking} />
-              {supportsMathKeyboard && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
+              {supportsMathKeyboard  && <KeyboardButton onClick={toggleMathKeyboard} open={mathKeyboardOpen} />}
             </div>
-            <button type="submit" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim() && !selectedImage) || thinking || speech.listening} className="btn-primary h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" onPointerDown={(event) => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={(!input.trim()  && !selectedImage) || thinking || speech.listening} className="btn-primary h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
               <Send className="h-3.5 w-3.5" />
             </button>
           </div>
-          {mathKeyboardOpen && supportsMathKeyboard && <MathKeyboardPanel onKeyPress={handleMathKeyPress} chatTopic={chatTopic} />}
+          {mathKeyboardOpen  && supportsMathKeyboard  && <MathKeyboardPanel onKeyPress={handleMathKeyPress} chatTopic={chatTopic} />}
         </form>
       </section>
     </div>

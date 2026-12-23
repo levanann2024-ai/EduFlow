@@ -87,7 +87,7 @@ export async function restoreSession(): Promise<AuthUser | null> {
       return response.user;
     } catch (error) {
       setSession(null);
-      if (error instanceof AuthApiError && error.status === 401) return null;
+      if (error instanceof AuthApiError  && error.status === 401) return null;
       throw error;
     } finally {
       refreshRequest = null;
@@ -142,7 +142,7 @@ async function refreshForRequest(): Promise<boolean> {
   try {
     return Boolean(await restoreSession());
   } catch (error) {
-    if (error instanceof AuthApiError && error.status === 401) return false;
+    if (error instanceof AuthApiError  && error.status === 401) return false;
     throw error;
   }
 }
@@ -155,7 +155,7 @@ export async function authenticatedFetch(input: RequestInfo | URL, init: Request
   };
 
   let response = await makeRequest();
-  if (response.status === 401 && accessToken && await refreshForRequest()) {
+  if (response.status === 401  && accessToken  && await refreshForRequest()) {
     response = await makeRequest();
   }
   return response;

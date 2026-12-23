@@ -30,7 +30,7 @@ const CODE_LANGUAGES = {
 } as const;
 
 const codeMirrorTheme = EditorView.theme({
-  '&': {
+  ' &': {
     backgroundColor: '#2b2d31',
     color: '#dbdee1',
     fontSize: '14px',
@@ -82,7 +82,7 @@ function LessonCodeBlockView({ node, editor, getPos, deleteNode }: NodeViewProps
     >
       <div className="flex h-8 items-center justify-between rounded-t-lg border-b border-[#1e1f22] bg-[#1e1f22] px-3 text-[11px] font-semibold tracking-wide text-[#949ba4]">
         <span>{config?.label ?? (language ? language.toUpperCase() : 'CODE')}</span>
-        {editor.isEditable && (
+        {editor.isEditable  && (
           <button
             type="button"
             aria-label="Xóa khung code"
@@ -148,7 +148,7 @@ export const LessonCodeBlock = CodeBlock.extend({
   addNodeView() {
     return ReactNodeViewRenderer(LessonCodeBlockView, {
       stopEvent: ({ event }) => event.target instanceof Element
-        && (event.target.closest('.cm-editor, [data-code-block-delete]') !== null),
+         && (event.target.closest('.cm-editor, [data-code-block-delete]') !== null),
     });
   },
 }).configure({

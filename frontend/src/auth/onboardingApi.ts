@@ -25,8 +25,8 @@ export async function fetchOnboardingProgress(): Promise<string[]> {
   if (!Array.isArray(body.completedPageKeys)
     || !body.completedPageKeys.every((pageKey) => (
       typeof pageKey === 'string'
-      && pageKey.length <= 80
-      && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageKey)
+       && pageKey.length <= 80
+       && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageKey)
     ))) {
     throw new Error('Máy chủ trả về danh sách hướng dẫn không hợp lệ.');
   }

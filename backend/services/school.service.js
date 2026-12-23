@@ -44,9 +44,9 @@ async function ensureLearningResourceBlob(client, blobId, content, contentSha256
     );
     const blob = result.rows[0];
     if (!blob
-      || (contentSha256 && blob.content_sha256 !== contentSha256)
+      || (contentSha256  && blob.content_sha256 !== contentSha256)
       || (Buffer.isBuffer(content)
-        && (blob.content_sha256 !== hashResourceBytes(content)
+         && (blob.content_sha256 !== hashResourceBytes(content)
           || Number(blob.size_bytes) !== content.length))) {
       throw new Error('Resource asset points to a missing or inconsistent shared blob.');
     }
@@ -114,7 +114,7 @@ function effectiveExamRoomStatus(room, now = Date.now()) {
   const endsAt = startsAt + room.durationMinutes * 60_000;
   if (!Number.isFinite(startsAt)) return room.status;
   if (now >= endsAt) return 'completed';
-  return room.status === 'scheduled' && now >= startsAt ? 'open' : room.status;
+  return room.status === 'scheduled'  && now >= startsAt ? 'open' : room.status;
 }
 
 async function getSingleActiveSchool(userId, expectedRole) {
@@ -150,7 +150,7 @@ async function getSingleActiveSchool(userId, expectedRole) {
 function defaultAssessmentSections(questions) {
   const normalizedQuestions = questions.map((question, index) => ({
     ...question,
-    id: typeof question.id === 'string' && question.id.trim() ? question.id : `question-${index + 1}`,
+    id: typeof question.id === 'string'  && question.id.trim() ? question.id : `question-${index + 1}`,
     type: ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(question.type)
       ? question.type
       : 'multiple-choice',
@@ -159,10 +159,10 @@ function defaultAssessmentSections(questions) {
     .filter((type) => normalizedQuestions.some((question) => question.type === type));
   const types = sectionTypes.length > 0 ? sectionTypes : ['essay'];
   const labels = {
-    'multiple-choice': ['Trắc nghiệm nhiều phương án', 'Thí sinh chọn một phương án đúng cho mỗi câu.'],
-    'true-false': ['Trắc nghiệm đúng / sai', 'Trong mỗi ý a), b), c), d), thí sinh chọn đúng hoặc sai.'],
-    'short-answer': ['Trắc nghiệm trả lời ngắn', 'Thí sinh ghi câu trả lời ngắn cho từng câu.'],
-    essay: ['Tự luận', 'Thí sinh trình bày lời giải và lập luận.'],
+    'multiple-choice': ['Trắc nghiệm nhiều phương án lựa chọn', 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án'],
+    'true-false': ['Trắc nghiệm lựa chọn đúng sai', 'Thí sinh trả lời từ câu 1 đến câu 2. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.'],
+    'short-answer': ['Câu hỏi trắc nghiệm trả ngắn', 'Thí sinh trả lời từ câu 1 đến câu 4.'],
+    essay: ['Câu hỏi tự luận', ''],
   };
   const romanNumbers = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   return types.map((type, index) => ({
@@ -207,13 +207,13 @@ function validateTeacherAssessment(kind, assessment) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Thông tin môn học, khối lớp hoặc chủ đề không hợp lệ.');
   }
   if (!Array.isArray(assessment.questions) || assessment.questions.length > 500
-    || !assessment.questions.every((question) => question && typeof question === 'object'
-      && !Array.isArray(question) && typeof question.question === 'string')) {
+    || !assessment.questions.every((question) => question  && typeof question === 'object'
+       && !Array.isArray(question)  && typeof question.question === 'string')) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Danh sách câu hỏi không hợp lệ.');
   }
   const questions = assessment.questions.map((question, index) => ({
     ...question,
-    id: typeof question.id === 'string' && question.id.trim()
+    id: typeof question.id === 'string'  && question.id.trim()
       ? question.id
       : `question-${index + 1}`,
     type: ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(question.type)
@@ -253,7 +253,7 @@ function validateTeacherAssessment(kind, assessment) {
         || typeof section.title !== 'string' || section.title.trim().length === 0 || section.title.length > 160
         || typeof section.description !== 'string' || section.description.length > 2000
         || !Array.isArray(section.questionIds) || section.questionIds.length > 500
-        || !section.questionIds.every((id) => typeof id === 'string' && questionIds.has(id) && !assignedQuestionIds.has(id))) {
+        || !section.questionIds.every((id) => typeof id === 'string'  && questionIds.has(id)  && !assignedQuestionIds.has(id))) {
         throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Thông tin phần hoặc câu hỏi thuộc phần không hợp lệ.');
       }
       sectionIds.add(section.id);
@@ -304,7 +304,7 @@ function validateTeacherAssessment(kind, assessment) {
       throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Tổng điểm câu hỏi phải bằng 10 và khớp với điểm từng phần.');
     }
   }
-  if (assessment.status !== undefined && !['draft', 'ready'].includes(assessment.status)) {
+  if (assessment.status !== undefined  && !['draft', 'ready'].includes(assessment.status)) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Trạng thái nội dung không hợp lệ.');
   }
   const normalizedAssessment = { ...assessment, questions, sections };
@@ -340,7 +340,7 @@ async function listTeacherAssessments(auth, kind) {
     const questions = Array.isArray(row.payload.questions)
       ? row.payload.questions.map((question, index) => ({
         ...question,
-        id: typeof question.id === 'string' && question.id.trim() ? question.id : `question-${index + 1}`,
+        id: typeof question.id === 'string'  && question.id.trim() ? question.id : `question-${index + 1}`,
         type: ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(question.type)
           ? question.type
           : 'multiple-choice',
@@ -351,7 +351,7 @@ async function listTeacherAssessments(auth, kind) {
       id: row.client_id,
       sections: row.sections?.length
         ? row.sections
-        : Array.isArray(row.payload.sections) && row.payload.sections.length > 0
+        : Array.isArray(row.payload.sections)  && row.payload.sections.length > 0
           ? row.payload.sections
           : defaultAssessmentSections(questions),
     };
@@ -431,19 +431,19 @@ async function persistTeacherAssessmentContentSnapshot(client, {
 }
 
 async function saveTeacherAssessment(auth, kind, assessment, { restoringContentVersion = false } = {}) {
-  const generation = assessment && typeof assessment === 'object' ? assessment.generation : undefined;
-  const assessmentContent = assessment && typeof assessment === 'object'
+  const generation = assessment  && typeof assessment === 'object' ? assessment.generation : undefined;
+  const assessmentContent = assessment  && typeof assessment === 'object'
     ? { ...assessment }
     : assessment;
-  if (assessmentContent && typeof assessmentContent === 'object') delete assessmentContent.generation;
+  if (assessmentContent  && typeof assessmentContent === 'object') delete assessmentContent.generation;
   const { clientId, title, serialized, sections } = validateTeacherAssessment(kind, assessmentContent);
   const schoolId = await getSingleActiveSchool(auth.userId, 'lecturer');
   const pool = getPool();
-  if (!generation && !restoringContentVersion) {
+  if (!generation  && !restoringContentVersion) {
     const generatedQuestionIds = (assessmentContent?.questions ?? [])
       .map((question) => question?.id)
       .filter((id) => typeof id === 'string'
-        && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+         && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
     if (generatedQuestionIds.length) {
       const generatedOutput = await pool.query(
         `SELECT 1
@@ -616,7 +616,7 @@ function validateTeacherExamRoom(room) {
     throw serviceError(400, 'SCHOOL_INVALID_EXAM_ROOM', 'Hướng dẫn hoặc đề thi không hợp lệ.');
   }
   if (!Array.isArray(room.classIds) || room.classIds.length === 0 || room.classIds.length > 100
-    || !room.classIds.every((id) => typeof id === 'string' && uuidPattern.test(id))
+    || !room.classIds.every((id) => typeof id === 'string'  && uuidPattern.test(id))
     || new Set(room.classIds).size !== room.classIds.length) {
     throw serviceError(400, 'SCHOOL_INVALID_EXAM_ROOM', 'Chọn ít nhất một lớp hợp lệ.');
   }
@@ -631,7 +631,7 @@ function validateTeacherExamRoom(room) {
     throw serviceError(400, 'SCHOOL_INVALID_EXAM_ROOM', 'Trạng thái phòng thi không hợp lệ.');
   }
   const settings = room.settings;
-  const normalizedSettings = settings && typeof settings === 'object' && !Array.isArray(settings)
+  const normalizedSettings = settings  && typeof settings === 'object'  && !Array.isArray(settings)
     ? {
       ...settings,
       requireCamera: settings.requireCamera ?? false,
@@ -840,7 +840,7 @@ function studentExamRoomForClient(payload) {
       ? { illustration: validateAssessmentIllustration(question.illustration) }
       : {}),
   }));
-  const sourceSections = Array.isArray(snapshot.sections) && snapshot.sections.length > 0
+  const sourceSections = Array.isArray(snapshot.sections)  && snapshot.sections.length > 0
     ? snapshot.sections
     : defaultAssessmentSections(sourceQuestions);
   const clientSections = sourceSections.map((section) => ({
@@ -1231,7 +1231,7 @@ async function recordStudentExamEvent(auth, sessionId, eventType) {
   );
   const eventCount = countResult.rows[0]?.event_count ?? 0;
   const needsReview = eventCount >= countResult.rows[0]?.warning_threshold;
-  if (needsReview && session.status === 'in-progress') {
+  if (needsReview  && session.status === 'in-progress') {
     await getPool().query(
       `UPDATE teacher_exam_sessions SET status = 'review', last_activity_at = now()
         WHERE id = $1 AND student_user_id = $2 AND status = 'in-progress'`,
@@ -1342,7 +1342,7 @@ async function createStudentExamMobileUploadSession(auth, sessionId, questionNum
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Chỉ học sinh được mở phiên tải ảnh bài thi.');
   }
   if (!Number.isInteger(questionNumber) || questionNumber < 1 || questionNumber > 500) {
-    throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Câu tự luận không hợp lệ.');
+    throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Câu Câu hỏi tự luận không hợp lệ.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, 'student');
   const client = await getPool().connect();
@@ -1371,7 +1371,7 @@ async function createStudentExamMobileUploadSession(auth, sessionId, questionNum
     }
     const questions = teacherExamQuestions(session.payload);
     if (questionNumber > questions.length || questionType(questions[questionNumber - 1]) !== 'essay') {
-      throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Ảnh chỉ được đính kèm vào câu tự luận hợp lệ.');
+      throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Ảnh chỉ được đính kèm vào câu Câu hỏi tự luận hợp lệ.');
     }
     const countResult = await client.query(
       `SELECT count(*)::int AS count
@@ -1399,7 +1399,7 @@ async function createStudentExamMobileUploadSession(auth, sessionId, questionNum
   } catch (error) {
     await client.query('ROLLBACK');
     if (error?.code === '42P01'
-      && String(error.message).includes('teacher_exam_mobile_upload_sessions')) {
+       && String(error.message).includes('teacher_exam_mobile_upload_sessions')) {
       throw serviceError(
         503,
         'SCHOOL_EXAM_MOBILE_UPLOAD_MIGRATION_REQUIRED',
@@ -1526,7 +1526,7 @@ async function submitStudentExamSession(auth, sessionId, answers, files = [], mo
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)
     || Object.keys(answers).length > 500
     || !Object.entries(answers).every(([key, value]) => /^\d+$/.test(key)
-      && typeof value === 'string' && value.length <= 20000)) {
+       && typeof value === 'string'  && value.length <= 20000)) {
     throw serviceError(400, 'SCHOOL_INVALID_EXAM_SUBMISSION', 'Câu trả lời không đúng định dạng.');
   }
   if (Buffer.byteLength(JSON.stringify(answers), 'utf8') > 102400) {
@@ -1560,7 +1560,7 @@ async function submitStudentExamSession(auth, sessionId, answers, files = [], mo
     const validFiles = uploadedFiles.map((file) => {
       if (file.questionNumber > questions.length
         || questionType(questions[file.questionNumber - 1]) !== 'essay') {
-        throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Ảnh chỉ được đính kèm vào câu tự luận hợp lệ.');
+        throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Ảnh chỉ được đính kèm vào câu Câu hỏi tự luận hợp lệ.');
       }
       return file;
     });
@@ -1589,7 +1589,7 @@ async function submitStudentExamSession(auth, sessionId, answers, files = [], mo
     for (const file of mobileFiles) {
       if (file.questionNumber > questions.length
         || questionType(questions[file.questionNumber - 1]) !== 'essay') {
-        throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Ảnh từ điện thoại không còn gắn với câu tự luận hợp lệ.');
+        throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Ảnh từ điện thoại không còn gắn với câu Câu hỏi tự luận hợp lệ.');
       }
     }
     let automaticScores;
@@ -1677,7 +1677,7 @@ function validateExamSubmissionFiles(files) {
     if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0
       || file.buffer.length > EXAM_SUBMISSION_MAX_FILE_BYTES
       || !Number.isInteger(file.questionNumber) || file.questionNumber < 1) {
-      throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Mỗi ảnh phải có dung lượng tối đa 10 MB và gắn với câu tự luận.');
+      throw serviceError(400, 'SCHOOL_INVALID_EXAM_FILE', 'Mỗi ảnh phải có dung lượng tối đa 10 MB và gắn với câu Câu hỏi tự luận.');
     }
     const metadata = validateResourceFile(file);
     if (!EXAM_SUBMISSION_IMAGE_TYPES.has(metadata.mediaType)) {
@@ -1694,7 +1694,7 @@ function validateTeacherExamGradeEvidenceFiles(files, essayQuestionIds) {
   return files.map((file) => {
     if (!file || typeof file.questionId !== 'string' || file.questionId.trim().length === 0
       || file.questionId.length > 160 || !essayQuestionIds.has(file.questionId)) {
-      throw serviceError(400, 'SCHOOL_INVALID_EXAM_GRADE_FILE', 'Ảnh minh chứng phải được gắn với một câu tự luận.');
+      throw serviceError(400, 'SCHOOL_INVALID_EXAM_GRADE_FILE', 'Ảnh minh chứng phải được gắn với một câu Câu hỏi tự luận.');
     }
     if (!Buffer.isBuffer(file.buffer) || file.buffer.length === 0
       || file.buffer.length > EXAM_SUBMISSION_MAX_FILE_BYTES) {
@@ -1905,7 +1905,7 @@ async function saveTeacherExamSessionGrade(auth, roomId, sessionId, input) {
   const questionFeedback = {};
   for (const [key, value] of Object.entries(rawQuestionFeedback)) {
     if (!essayQuestionIds.has(key) || typeof value !== 'string' || value.length > 5000) {
-      throw serviceError(400, 'SCHOOL_INVALID_EXAM_FEEDBACK', 'Lời phê chỉ được ghi cho câu tự luận và không vượt quá 5.000 ký tự.');
+      throw serviceError(400, 'SCHOOL_INVALID_EXAM_FEEDBACK', 'Lời phê chỉ được ghi cho câu Câu hỏi tự luận và không vượt quá 5.000 ký tự.');
     }
     questionFeedback[key] = value.trim();
   }
@@ -2088,7 +2088,7 @@ async function saveTeacherExamRoom(auth, room) {
     if (examRow?.payload) {
       const questions = examRow.payload.questions.map((question, index) => ({
         ...question,
-        id: typeof question.id === 'string' && question.id.trim() ? question.id : `question-${index + 1}`,
+        id: typeof question.id === 'string'  && question.id.trim() ? question.id : `question-${index + 1}`,
         type: ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(question.type)
           ? question.type
           : 'multiple-choice',
@@ -2098,7 +2098,7 @@ async function saveTeacherExamRoom(auth, room) {
         questions,
         sections: examRow.sections?.length
           ? examRow.sections
-          : Array.isArray(examRow.payload.sections) && examRow.payload.sections.length > 0
+          : Array.isArray(examRow.payload.sections)  && examRow.payload.sections.length > 0
             ? examRow.payload.sections
             : defaultAssessmentSections(questions),
       };
@@ -2122,26 +2122,26 @@ async function saveTeacherExamRoom(auth, room) {
     [auth.userId, schoolId, room.classIds],
   );
   const isUsableSubject = (subject) => typeof subject === 'string'
-    && subject.trim() !== ''
-    && subject.trim().toLocaleLowerCase('vi') !== 'chưa phân loại';
+     && subject.trim() !== ''
+     && subject.trim().toLocaleLowerCase('vi') !== 'chưa phân loại';
   const subjectsByClass = new Map(room.classIds.map((classId) => [classId, new Set()]));
   for (const { class_id: classId, subject } of classSubjectsResult.rows) {
     if (isUsableSubject(subject)) subjectsByClass.get(classId)?.add(subject.toLocaleLowerCase('vi'));
   }
   const commonSubjects = classSubjectsResult.rows.filter(({ class_id: classId, subject }) => (
     classId === room.classIds[0]
-      && isUsableSubject(subject)
-      && room.classIds.every((selectedClassId) => (
+       && isUsableSubject(subject)
+       && room.classIds.every((selectedClassId) => (
         subjectsByClass.get(selectedClassId)?.has(subject.toLocaleLowerCase('vi'))
       ))
   ));
   const requestedSubject = room.examSnapshot?.subject;
   const assignedSubject = commonSubjects.find(({ subject }) => (
     isUsableSubject(requestedSubject)
-      && subject.toLocaleLowerCase('vi') === requestedSubject.trim().toLocaleLowerCase('vi')
+       && subject.toLocaleLowerCase('vi') === requestedSubject.trim().toLocaleLowerCase('vi')
   )) ?? commonSubjects.find(({ subject }) => (
     isUsableSubject(exam.subject)
-      && subject.toLocaleLowerCase('vi') === exam.subject.trim().toLocaleLowerCase('vi')
+       && subject.toLocaleLowerCase('vi') === exam.subject.trim().toLocaleLowerCase('vi')
   )) ?? commonSubjects[0];
   exam = {
     ...exam,
@@ -2210,7 +2210,7 @@ async function saveTeacherExamRoom(auth, room) {
         );
         const currentEvent = existingEvent.rows[0];
         if (currentEvent?.source_exam_room_id || currentEvent?.operation === 'cancel'
-          || currentEvent?.has_exam || (currentEvent && currentEvent.teacher_user_id !== auth.userId)) {
+          || currentEvent?.has_exam || (currentEvent  && currentEvent.teacher_user_id !== auth.userId)) {
           throw serviceError(
             409,
             'SCHOOL_EXAM_TIMETABLE_CONFLICT',
@@ -2318,7 +2318,7 @@ function adminSchoolScope(auth, requestedSchoolId) {
   if (auth.adminScope !== 'school' || auth.schoolIds.length === 0) {
     throw serviceError(403, 'SCHOOL_SCOPE_FORBIDDEN', 'Tài khoản quản trị không có phạm vi trường đang hoạt động.');
   }
-  if (requestedSchoolId && !auth.schoolIds.includes(requestedSchoolId)) {
+  if (requestedSchoolId  && !auth.schoolIds.includes(requestedSchoolId)) {
     throw serviceError(404, 'SCHOOL_NOT_FOUND', 'Không tìm thấy trường trong phạm vi truy cập.');
   }
   return {
@@ -2346,11 +2346,11 @@ async function listClasses(auth, requestedSchoolId) {
     return result.rows;
   }
 
-  if (auth.role !== 'student' && auth.role !== 'lecturer') {
+  if (auth.role !== 'student'  && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xem danh sách lớp.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
-  if (requestedSchoolId && requestedSchoolId !== schoolId) {
+  if (requestedSchoolId  && requestedSchoolId !== schoolId) {
     throw serviceError(404, 'SCHOOL_NOT_FOUND', 'Không tìm thấy trường trong phạm vi truy cập.');
   }
 
@@ -2533,7 +2533,7 @@ async function findAccessibleClass(auth, classId) {
     return result.rows[0] ?? null;
   }
 
-  if (auth.role !== 'student' && auth.role !== 'lecturer') {
+  if (auth.role !== 'student'  && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xem lớp học này.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
@@ -2655,7 +2655,7 @@ async function getHomeroomClassGradeSummary(auth, classId, { academicYear, semes
 }
 
 async function listClassStudents(auth, classId) {
-  if (auth.role !== 'admin' && auth.role !== 'lecturer') {
+  if (auth.role !== 'admin'  && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xem danh sách học sinh của lớp.');
   }
   const classroom = await findAccessibleClass(auth, classId);
@@ -2936,7 +2936,7 @@ async function getClassGradebookSummary(auth, classId, { academicYear, semester,
 }
 
 function validateScore(value, field) {
-  if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 10)) {
+  if (value !== null  && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 10)) {
     throw serviceError(400, 'SCHOOL_INVALID_GRADE', `${field} phải nằm trong khoảng từ 0 đến 10 hoặc để trống.`);
   }
 }
@@ -3525,7 +3525,7 @@ async function createClassAssignment(auth, classId, input) {
   }
   if (typeof chapter !== 'string' || chapter.length > 160
     || typeof lesson !== 'string' || lesson.length > 200
-    || (period !== null && (typeof period !== 'string' || period.length > 80))) {
+    || (period !== null  && (typeof period !== 'string' || period.length > 80))) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSIGNMENT', 'Thông tin chương, bài hoặc tiết không hợp lệ.');
   }
   const classroom = await requireTeacherSubject(auth, classId, subject);
@@ -3580,7 +3580,7 @@ async function updateClassAssignment(auth, classId, assignmentId, input) {
     || typeof description !== 'string' || description.length > 5000
     || typeof chapter !== 'string' || chapter.length > 160
     || typeof lesson !== 'string' || lesson.length > 200
-    || (period !== null && (typeof period !== 'string' || period.length > 80))
+    || (period !== null  && (typeof period !== 'string' || period.length > 80))
     || typeof dueAt !== 'string' || !Number.isFinite(Date.parse(dueAt))) {
     throw serviceError(400, 'SCHOOL_INVALID_ASSIGNMENT', 'Thông tin bài tập không hợp lệ.');
   }
@@ -4074,7 +4074,7 @@ async function listStudentAssignmentNotificationSummaries(auth) {
 
 function calculatedTermAverage(row, prefix) {
   const confirmedAverage = row[`${prefix}confirmed_average`];
-  if (confirmedAverage !== null && confirmedAverage !== undefined) return Number(confirmedAverage);
+  if (confirmedAverage !== null  && confirmedAverage !== undefined) return Number(confirmedAverage);
   const grades = mapGrade(row, prefix);
   const scores = [
     ...grades.regular.map((value) => ({ value, weight: 1 })),
@@ -4181,7 +4181,7 @@ const LESSON_EDITOR_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[8
 
 function isSafeLessonEditorCssValue(value) {
   return typeof value === 'string'
-    && (value.trim().length === 0 || !/[;{}]/.test(value));
+     && (value.trim().length === 0 || !/[;{}]/.test(value));
 }
 
 function validateLessonEditorDocument(document, { draftId, resourceId } = {}) {
@@ -4203,7 +4203,7 @@ function validateLessonEditorDocument(document, { draftId, resourceId } = {}) {
       || typeof node.type !== 'string' || !LESSON_EDITOR_NODE_TYPES.has(node.type)) {
       throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Nội dung bài giảng chứa cấu trúc không được hỗ trợ.');
     }
-    if (node.type === 'text' && (typeof node.text !== 'string' || node.text.length > 50000)) {
+    if (node.type === 'text'  && (typeof node.text !== 'string' || node.text.length > 50000)) {
       throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Đoạn văn bản trong bài giảng không hợp lệ.');
     }
     if (node.marks !== undefined) {
@@ -4216,25 +4216,25 @@ function validateLessonEditorDocument(document, { draftId, resourceId } = {}) {
         }
         const attrs = mark.attrs ?? {};
         if (mark.type === 'link'
-          && (typeof attrs.href !== 'string'
+           && (typeof attrs.href !== 'string'
             || !/^(https:\/\/|mailto:|tel:)/i.test(attrs.href)
             || attrs.href.length > 2048)) {
           throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Liên kết trong bài giảng không hợp lệ.');
         }
         if (mark.type === 'textStyle') {
-          if (attrs.color !== undefined && attrs.color !== null && !isSafeLessonEditorCssValue(attrs.color)) {
+          if (attrs.color !== undefined  && attrs.color !== null  && !isSafeLessonEditorCssValue(attrs.color)) {
             throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Màu chữ trong bài giảng không hợp lệ.');
           }
-          if (attrs.backgroundColor !== undefined && attrs.backgroundColor !== null
-            && !isSafeLessonEditorCssValue(attrs.backgroundColor)) {
+          if (attrs.backgroundColor !== undefined  && attrs.backgroundColor !== null
+             && !isSafeLessonEditorCssValue(attrs.backgroundColor)) {
             throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Màu nền chữ trong bài giảng không hợp lệ.');
           }
-          if (attrs.fontSize !== undefined && attrs.fontSize !== null
-            && !isSafeLessonEditorCssValue(attrs.fontSize)) {
+          if (attrs.fontSize !== undefined  && attrs.fontSize !== null
+             && !isSafeLessonEditorCssValue(attrs.fontSize)) {
             throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Cỡ chữ trong bài giảng không hợp lệ.');
           }
-          if (attrs.fontFamily !== undefined && attrs.fontFamily !== null
-            && !isSafeLessonEditorCssValue(attrs.fontFamily)) {
+          if (attrs.fontFamily !== undefined  && attrs.fontFamily !== null
+             && !isSafeLessonEditorCssValue(attrs.fontFamily)) {
             throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Phông chữ trong bài giảng không hợp lệ.');
           }
         }
@@ -4244,23 +4244,23 @@ function validateLessonEditorDocument(document, { draftId, resourceId } = {}) {
     const attrs = node.attrs ?? {};
     if (node.type === 'image') {
       const source = attrs.src;
-      const assetPathMatches = typeof source === 'string' && expectedAssetPrefix
-        && source.startsWith(expectedAssetPrefix)
-        && LESSON_EDITOR_UUID_PATTERN.test(source.slice(expectedAssetPrefix.length));
-      const externalImage = typeof source === 'string' && /^https:\/\/[^/]/i.test(source);
-      const pendingDraftImage = Boolean(draftId) && source === 'about:blank';
-      if (!assetPathMatches && !externalImage && !pendingDraftImage) {
+      const assetPathMatches = typeof source === 'string'  && expectedAssetPrefix
+         && source.startsWith(expectedAssetPrefix)
+         && LESSON_EDITOR_UUID_PATTERN.test(source.slice(expectedAssetPrefix.length));
+      const externalImage = typeof source === 'string'  && /^https:\/\/[^/]/i.test(source);
+      const pendingDraftImage = Boolean(draftId)  && source === 'about:blank';
+      if (!assetPathMatches  && !externalImage  && !pendingDraftImage) {
         throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Ảnh trong bài giảng không hợp lệ.');
       }
-      if (attrs.width !== null && attrs.width !== undefined
-        && (!Number.isInteger(attrs.width) || attrs.width < 80 || attrs.width > 1200)) {
+      if (attrs.width !== null  && attrs.width !== undefined
+         && (!Number.isInteger(attrs.width) || attrs.width < 80 || attrs.width > 1200)) {
         throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Kích thước ảnh trong bài giảng không hợp lệ.');
       }
-      if (attrs.align !== undefined && !['left', 'center', 'right'].includes(attrs.align)) {
+      if (attrs.align !== undefined  && !['left', 'center', 'right'].includes(attrs.align)) {
         throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Căn chỉnh ảnh trong bài giảng không hợp lệ.');
       }
-      if (attrs.alt !== null && attrs.alt !== undefined
-        && (typeof attrs.alt !== 'string' || attrs.alt.length > 500)) {
+      if (attrs.alt !== null  && attrs.alt !== undefined
+         && (typeof attrs.alt !== 'string' || attrs.alt.length > 500)) {
         throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Chú thích ảnh trong bài giảng không hợp lệ.');
       }
     }
@@ -4304,8 +4304,8 @@ function lessonEditorDraftAssetIds(document, draftId) {
   const prefix = `/api/teacher/lesson-drafts/${draftId}/assets/`;
   const visit = (node) => {
     if (!node || typeof node !== 'object') return;
-    if (node.type === 'image' && typeof node.attrs?.src === 'string'
-      && node.attrs.src.startsWith(prefix)) {
+    if (node.type === 'image'  && typeof node.attrs?.src === 'string'
+       && node.attrs.src.startsWith(prefix)) {
       const assetId = node.attrs.src.slice(prefix.length);
       if (!LESSON_EDITOR_UUID_PATTERN.test(assetId)) {
         throw serviceError(400, 'SCHOOL_INVALID_LESSON_DOCUMENT', 'Ảnh trong bản nháp không hợp lệ.');
@@ -4321,8 +4321,8 @@ function lessonEditorDraftAssetIds(document, draftId) {
 function hasPendingLessonEditorImage(document) {
   const visit = (node) => {
     if (!node || typeof node !== 'object') return false;
-    if (node.type === 'image' && node.attrs?.src === 'about:blank') return true;
-    return Array.isArray(node.content) && node.content.some(visit);
+    if (node.type === 'image'  && node.attrs?.src === 'about:blank') return true;
+    return Array.isArray(node.content)  && node.content.some(visit);
   };
   return visit(document);
 }
@@ -4770,7 +4770,7 @@ async function getTeacherLessonDraftAsset(auth, draftId, assetId, { metadataOnly
   if (result.rowCount === 0) {
     throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Không tìm thấy ảnh trong bản nháp.');
   }
-  if (!metadataOnly && !Buffer.isBuffer(result.rows[0].content)) {
+  if (!metadataOnly  && !Buffer.isBuffer(result.rows[0].content)) {
     throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Ảnh này không còn được sử dụng trong bản nháp.');
   }
   return result.rows[0];
@@ -4782,20 +4782,20 @@ function validateLearningResource(input) {
   const resourceTypeCustom = input.resourceTypeCustom ?? '';
   const linkUrl = input.linkUrl ?? '';
   const hasEditorDraft = typeof input.editorDraftId === 'string'
-    && LESSON_EDITOR_UUID_PATTERN.test(input.editorDraftId);
+     && LESSON_EDITOR_UUID_PATTERN.test(input.editorDraftId);
   validatePeriod(academicYear, semester, subject);
   if (typeof chapter !== 'string' || chapter.trim().length === 0 || chapter.length > 160
     || typeof lesson !== 'string' || lesson.trim().length === 0 || lesson.length > 200
-    || (period !== null && period !== undefined && (typeof period !== 'string' || period.length > 80))
+    || (period !== null  && period !== undefined  && (typeof period !== 'string' || period.length > 80))
     || typeof title !== 'string' || title.trim().length === 0 || title.length > 200
-    || typeof content !== 'string' || (!hasEditorDraft && resourceType !== 'link' && content.trim().length === 0) || content.length > 50000
-    || (input.editorDraftId !== undefined && !hasEditorDraft)
+    || typeof content !== 'string' || (!hasEditorDraft  && resourceType !== 'link'  && content.trim().length === 0) || content.length > 50000
+    || (input.editorDraftId !== undefined  && !hasEditorDraft)
     || typeof note !== 'string' || note.length > 500
     || !['lesson', 'video', 'image', 'document', 'link', 'custom'].includes(resourceType)
     || typeof resourceTypeCustom !== 'string' || resourceTypeCustom.length > 60
-    || (resourceType === 'custom' && resourceTypeCustom.trim().length === 0)
+    || (resourceType === 'custom'  && resourceTypeCustom.trim().length === 0)
     || typeof linkUrl !== 'string' || linkUrl.length > 2048
-    || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
+    || (resourceType === 'link'  && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Thông tin bài giảng không hợp lệ.');
   }
   return {
@@ -5029,7 +5029,7 @@ function rewriteLessonEditorAssetUrls(document, assetUrls) {
   }
   if (!document || typeof document !== 'object') return document;
   return Object.fromEntries(Object.entries(document).map(([key, value]) => {
-    if (key === 'src' && typeof value === 'string' && assetUrls.has(value)) {
+    if (key === 'src'  && typeof value === 'string'  && assetUrls.has(value)) {
       return [key, assetUrls.get(value)];
     }
     return [key, rewriteLessonEditorAssetUrls(value, assetUrls)];
@@ -5041,8 +5041,8 @@ function lessonEditorResourceAssetIds(document, resourceId) {
   const prefix = `/api/resources/${resourceId}/assets/`;
   const visit = (node) => {
     if (!node || typeof node !== 'object') return;
-    if (node.type === 'image' && typeof node.attrs?.src === 'string'
-      && node.attrs.src.startsWith(prefix)) {
+    if (node.type === 'image'  && typeof node.attrs?.src === 'string'
+       && node.attrs.src.startsWith(prefix)) {
       ids.add(node.attrs.src.slice(prefix.length));
     }
     if (Array.isArray(node.content)) node.content.forEach(visit);
@@ -5105,17 +5105,17 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
   validatePeriod(academicYear, semester, subject);
   if (typeof chapter !== 'string' || chapter.trim().length === 0 || chapter.length > 160
     || typeof lesson !== 'string' || lesson.trim().length === 0 || lesson.length > 200
-    || (period !== null && period !== undefined && (typeof period !== 'string' || period.length > 80))
+    || (period !== null  && period !== undefined  && (typeof period !== 'string' || period.length > 80))
     || typeof title !== 'string' || title.trim().length === 0 || title.length > 200
     || typeof content !== 'string' || content.length > 50000
     || typeof note !== 'string' || note.length > 500
     || !['lesson', 'video', 'image', 'document', 'link', 'custom'].includes(resourceType)
     || typeof resourceTypeCustom !== 'string' || resourceTypeCustom.length > 60
-    || (resourceType === 'custom' && resourceTypeCustom.trim().length === 0)
+    || (resourceType === 'custom'  && resourceTypeCustom.trim().length === 0)
     || typeof linkUrl !== 'string' || linkUrl.length > 2048
-    || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))
+    || (resourceType === 'link'  && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))
     || (fileName !== undefined
-      && (typeof fileName !== 'string' || fileName.trim().length === 0 || fileName.trim().length > 255
+       && (typeof fileName !== 'string' || fileName.trim().length === 0 || fileName.trim().length > 255
         || /[\\/\u0000-\u001f\u007f]/.test(fileName)))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Thông tin bài giảng không hợp lệ.');
   }
@@ -5154,8 +5154,8 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
       ['ai_processing_allowed', rights.ai_processing_allowed],
       ['rights_notes', rights.rights_notes],
     ].some(([field, value]) => current.rows[0][field] !== value);
-    if (!content.trim() && resourceType !== 'link' && !current.rows[0].has_file && !uploadedFile
-      && !current.rows[0].has_editor_document && !editorDocument) {
+    if (!content.trim()  && resourceType !== 'link'  && !current.rows[0].has_file  && !uploadedFile
+       && !current.rows[0].has_editor_document  && !editorDocument) {
       throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Bài giảng cần có nội dung hoặc tệp đính kèm.');
     }
     if (editorDocument) {
@@ -5215,7 +5215,7 @@ async function updateClassLearningResource(auth, classId, resourceId, input, fil
     if (updated.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_RESOURCE_NOT_FOUND', 'Không tìm thấy bài giảng trong lớp hiện tại.');
     }
-    if (uploadedFile && currentFile) {
+    if (uploadedFile  && currentFile) {
       await client.query(
         `UPDATE class_learning_resource_files
             SET is_current = false
@@ -5369,7 +5369,7 @@ async function renameClassLearningResourceChapter(auth, classId, currentChapter,
         scope.subject, scope.chapter,
       ],
     );
-    if (result.rowCount === 0 && deletedChapters.rowCount === 0) {
+    if (result.rowCount === 0  && deletedChapters.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_RESOURCE_CHAPTER_NOT_FOUND', 'Không tìm thấy chương trong phạm vi lớp học.');
     }
     await client.query(
@@ -5429,7 +5429,7 @@ async function deleteClassLearningResourceChapter(auth, classId, chapter, input)
         scope.subject, scope.chapter,
       ],
     );
-    if (result.rowCount === 0 && deletedChapters.rowCount === 0) {
+    if (result.rowCount === 0  && deletedChapters.rowCount === 0) {
       throw serviceError(404, 'SCHOOL_RESOURCE_CHAPTER_NOT_FOUND', 'Không tìm thấy chương trong phạm vi lớp học.');
     }
     await client.query('COMMIT');
@@ -5579,19 +5579,19 @@ function validateResourceFile(file) {
   if (!mediaType) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE_FILE', 'Định dạng tệp không được hỗ trợ.');
   }
-  if (mediaType === 'image/jpeg' && !(file.buffer[0] === 0xff && file.buffer[1] === 0xd8 && file.buffer[2] === 0xff)) {
+  if (mediaType === 'image/jpeg'  && !(file.buffer[0] === 0xff  && file.buffer[1] === 0xd8  && file.buffer[2] === 0xff)) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE_FILE', 'Nội dung tệp không đúng định dạng ảnh JPEG.');
   }
   if (mediaType === 'image/png'
-    && !file.buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+     && !file.buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE_FILE', 'Nội dung tệp không đúng định dạng ảnh PNG.');
   }
   if (mediaType === 'image/gif'
-    && !['GIF87a', 'GIF89a'].includes(file.buffer.subarray(0, 6).toString('ascii'))) {
+     && !['GIF87a', 'GIF89a'].includes(file.buffer.subarray(0, 6).toString('ascii'))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE_FILE', 'Nội dung tệp không đúng định dạng ảnh GIF.');
   }
   if (mediaType === 'image/webp'
-    && (file.buffer.subarray(0, 4).toString('ascii') !== 'RIFF'
+     && (file.buffer.subarray(0, 4).toString('ascii') !== 'RIFF'
       || file.buffer.subarray(8, 12).toString('ascii') !== 'WEBP')) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE_FILE', 'Nội dung tệp không đúng định dạng ảnh WebP.');
   }
@@ -5612,7 +5612,7 @@ function validateAssignmentSubmissionFiles(files) {
       throw serviceError(400, 'SCHOOL_INVALID_SUBMISSION_FILE', 'Chỉ hỗ trợ ảnh, PDF và tài liệu văn phòng.');
     }
     if (metadata.mediaType === 'application/pdf'
-      && file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+       && file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
       throw serviceError(400, 'SCHOOL_INVALID_SUBMISSION_FILE', 'Nội dung tệp không đúng định dạng PDF.');
     }
     return { ...metadata, buffer: file.buffer };
@@ -5629,14 +5629,14 @@ async function createClassLearningResourceFile(auth, classId, input, file) {
   validatePeriod(academicYear, semester, subject);
   if (typeof chapter !== 'string' || chapter.trim().length === 0 || chapter.length > 160
     || typeof lesson !== 'string' || lesson.trim().length === 0 || lesson.length > 200
-    || (period !== null && period !== undefined && (typeof period !== 'string' || period.length > 80))
+    || (period !== null  && period !== undefined  && (typeof period !== 'string' || period.length > 80))
     || typeof title !== 'string' || title.trim().length === 0 || title.length > 200
     || typeof note !== 'string' || note.length > 500
     || !['lesson', 'video', 'image', 'document', 'link', 'custom'].includes(resourceType)
     || typeof resourceTypeCustom !== 'string' || resourceTypeCustom.length > 60
-    || (resourceType === 'custom' && resourceTypeCustom.trim().length === 0)
+    || (resourceType === 'custom'  && resourceTypeCustom.trim().length === 0)
     || typeof linkUrl !== 'string' || linkUrl.length > 2048
-    || (resourceType === 'link' && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
+    || (resourceType === 'link'  && !/^https?:\/\/\S+$/i.test(linkUrl.trim()))) {
     throw serviceError(400, 'SCHOOL_INVALID_RESOURCE', 'Thông tin bài giảng hoặc tệp đính kèm không hợp lệ.');
   }
   const hasTextbookMetadata = input.textbookMetadata !== undefined;
@@ -6235,9 +6235,9 @@ function extractLessonEditorText(document) {
       node.forEach(visit);
       return;
     }
-    if (node.type === 'text' && typeof node.text === 'string') text.push(node.text);
+    if (node.type === 'text'  && typeof node.text === 'string') text.push(node.text);
     if ((node.type === 'inlineMath' || node.type === 'blockMath')
-      && typeof node.attrs?.latex === 'string') text.push(node.attrs.latex);
+       && typeof node.attrs?.latex === 'string') text.push(node.attrs.latex);
     if (Array.isArray(node.content)) node.content.forEach(visit);
   };
   visit(value);
@@ -6245,7 +6245,7 @@ function extractLessonEditorText(document) {
 }
 
 async function getClassLearningResourceAiContent(auth, resourceId) {
-  if (auth.role !== 'lecturer' && auth.role !== 'student') {
+  if (auth.role !== 'lecturer'  && auth.role !== 'student') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xử lý tài liệu bằng AI.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
@@ -6324,7 +6324,7 @@ async function getClassLearningResourceAiContent(auth, resourceId) {
     || !canProcessLearningResourceWithAi(versionRights)) {
     throw serviceError(403, 'SCHOOL_RESOURCE_AI_FORBIDDEN', 'Tài liệu chưa có căn cứ quyền sử dụng được khai báo cho xử lý AI.');
   }
-  const content = typeof resource.version_content === 'string' && resource.version_content.trim()
+  const content = typeof resource.version_content === 'string'  && resource.version_content.trim()
     ? resource.version_content.trim()
     : extractLessonEditorText(resource.version_editor_document);
   if (!content) {
@@ -6543,7 +6543,7 @@ async function getStudentLearningResource(auth, resourceId) {
 }
 
 async function getClassLearningResourceAsset(auth, resourceId, assetId, { metadataOnly = false } = {}) {
-  if (auth.role !== 'student' && auth.role !== 'lecturer') {
+  if (auth.role !== 'student'  && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép xem ảnh trong bài giảng.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
@@ -6577,14 +6577,14 @@ async function getClassLearningResourceAsset(auth, resourceId, assetId, { metada
   if (result.rowCount === 0) {
     throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Không tìm thấy ảnh trong bài giảng của lớp hiện tại.');
   }
-  if (!metadataOnly && !Buffer.isBuffer(result.rows[0].content)) {
+  if (!metadataOnly  && !Buffer.isBuffer(result.rows[0].content)) {
     throw serviceError(404, 'SCHOOL_LESSON_IMAGE_NOT_FOUND', 'Ảnh này không còn được sử dụng trong bài giảng.');
   }
   return result.rows[0];
 }
 
 async function getClassLearningResourceFile(auth, resourceId, fileId) {
-  if (auth.role !== 'student' && auth.role !== 'lecturer') {
+  if (auth.role !== 'student'  && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép tải tài liệu này.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);
@@ -6706,7 +6706,7 @@ async function submitClassAssignment(auth, assignmentId, responseText, files = [
 }
 
 async function getClassAssignmentSubmissionFile(auth, assignmentId, studentId, fileId) {
-  if (auth.role !== 'student' && auth.role !== 'lecturer') {
+  if (auth.role !== 'student'  && auth.role !== 'lecturer') {
     throw serviceError(403, 'SCHOOL_ROLE_FORBIDDEN', 'Vai trò không được phép tải tệp bài nộp này.');
   }
   const schoolId = await getSingleActiveSchool(auth.userId, auth.role);

@@ -88,7 +88,7 @@ export function HomeroomClassOverview({
         </div>
       </header>
 
-      {error && (
+      {error  && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <p>{error}</p>
           <button
@@ -105,7 +105,7 @@ export function HomeroomClassOverview({
         <p role="status" className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
           Đang xem lại bảng điểm của lớp...
         </p>
-      ) : !error && summary && summary.students.length > 0 ? (
+      ) : !error  && summary  && summary.students.length > 0 ? (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <p className="flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -131,7 +131,7 @@ export function HomeroomClassOverview({
                         }`}
                       >
                         <span className="block">{subject}</span>
-                        {isHomeroomSubject && <span className="mt-1 block text-[0.625rem] font-bold uppercase tracking-wide">Môn chủ nhiệm</span>}
+                        {isHomeroomSubject  && <span className="mt-1 block text-[0.625rem] font-bold uppercase tracking-wide">Môn chủ nhiệm</span>}
                       </th>
                     );
                   })}

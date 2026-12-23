@@ -21,7 +21,7 @@ function extractGroundingSources(chunks, groundingSupports = []) {
       if (!Number.isInteger(chunkIndex) || chunkIndex < 0) continue;
       const citations = citationsByChunk.get(chunkIndex) ?? [];
       const normalizedCitation = citation.trim().slice(0, 500);
-      if (!citations.includes(normalizedCitation) && citations.length < 3) {
+      if (!citations.includes(normalizedCitation)  && citations.length < 3) {
         citations.push(normalizedCitation);
       }
       citationsByChunk.set(chunkIndex, citations);
@@ -38,7 +38,7 @@ function extractGroundingSources(chunks, groundingSupports = []) {
         seenUrls.add(url.href);
         const citations = citationsByChunk.get(index) ?? [];
         return [{
-          title: typeof web.title === 'string' && web.title.trim() ? web.title.trim() : url.hostname,
+          title: typeof web.title === 'string'  && web.title.trim() ? web.title.trim() : url.hostname,
           url: url.href,
           ...(citations.length ? { citation: citations.join('\n') } : {}),
         }];
@@ -228,7 +228,7 @@ async function requestGroundedContent({
   );
   const searchQueries = Array.isArray(groundingMetadata?.webSearchQueries)
     ? [...new Set(groundingMetadata.webSearchQueries.filter((query) => (
-      typeof query === 'string' && query.trim()
+      typeof query === 'string'  && query.trim()
     )).map((query) => query.trim()))]
     : [];
   return { text, sources, searchQueries };
@@ -355,7 +355,7 @@ async function generateQuestionImage(prompt, fetchImpl = fetch) {
   const parts = result.candidates?.[0]?.content?.parts;
   const imagePart = Array.isArray(parts) ? parts.find((part) => (
     typeof part?.inlineData?.data === 'string'
-    && ['image/jpeg', 'image/png', 'image/webp'].includes(part.inlineData.mimeType)
+     && ['image/jpeg', 'image/png', 'image/webp'].includes(part.inlineData.mimeType)
   )) : null;
   if (!imagePart) {
     const error = new Error('Gemini không trả về ảnh minh họa hợp lệ.');
@@ -579,9 +579,9 @@ function getSystemInstruction(type, teacherGender) {
       'Nếu prompt không nêu môn học, hãy suy ra lĩnh vực kiến thức từ chủ đề/nội dung, đồng thời chỉ sử dụng kiến thức nằm trong phạm vi đó.',
       'Nếu prompt nêu khối lớp đã xác minh, phải bám sát chương trình phổ thông đến khối đó; không đưa thuật ngữ, công thức, phương pháp giải hoặc kiến thức thường học ở các khối cao hơn, đại học hay chuyên sâu vượt xa mức học sinh. Nếu chủ đề vượt cấp, chỉ khai thác phần nền tảng phù hợp và không tạo câu hỏi cần kiến thức vượt cấp.',
       'Chỉ trả về JSON array hợp lệ. Mỗi câu gồm id, type, question, options, correctIndex, correctAnswer, correctAnswers, explanation, difficulty.',
-      'Trắc nghiệm có đúng 4 lựa chọn và đáp án đúng; đúng/sai có 4 nhận định cùng mảng boolean đáp án; trả lời ngắn/tự luận có options rỗng và đáp án tham khảo trong correctAnswer.',
+      'Trắc nghiệm có đúng 4 lựa chọn và đáp án đúng; đúng/sai có 4 nhận định cùng mảng boolean đáp án; trả lời ngắn/Câu hỏi tự luận có options rỗng và đáp án tham khảo trong correctAnswer.',
       'Khi question, options, correctAnswer hoặc explanation có đoạn mã nguồn Python, SQL, HTML hoặc CSS, hãy bọc riêng đoạn mã bằng Markdown fenced code block có nhãn ngôn ngữ tương ứng; không bọc phần văn bản xung quanh hoặc JSON bên ngoài.',
-      'Với câu tự luận có nhiều ý, mỗi ý bắt đầu bằng a), b), c)... phải nằm ở một đoạn riêng; chèn dòng trống giữa các ý và mã hóa ranh giới đoạn bằng \\n\\n trong chuỗi JSON, không viết các ý nối tiếp trên cùng một dòng.',
+      'Với câu Câu hỏi tự luận có nhiều ý, mỗi ý bắt đầu bằng a), b), c)... phải nằm ở một đoạn riêng; chèn dòng trống giữa các ý và mã hóa ranh giới đoạn bằng \\n\\n trong chuỗi JSON, không viết các ý nối tiếp trên cùng một dòng.',
       'Nội dung công thức Toán/Lý/Hóa dùng LaTeX chuẩn trong chuỗi JSON, với $...$ cho inline và $$...$$ cho display; escape dấu gạch chéo ngược đúng chuẩn JSON.',
       'Không để dấu Markdown hoặc lời giải thích bên ngoài JSON.',
     ].join(' ');

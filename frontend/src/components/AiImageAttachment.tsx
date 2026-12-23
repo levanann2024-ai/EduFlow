@@ -71,7 +71,7 @@ export function AiImageAttachment({ file, onChange }: AiImageAttachmentProps) {
       >
         <Camera className="h-4 w-4" aria-hidden="true" />
       </button>
-      {file && (
+      {file  && (
         <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/40 bg-white/90 px-2.5 text-xs text-slate-700">
           <Paperclip className="h-3.5 w-3.5 shrink-0 text-blue-700" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate" title={file.name}>{file.name}</span>

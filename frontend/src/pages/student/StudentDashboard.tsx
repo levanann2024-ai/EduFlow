@@ -82,8 +82,8 @@ function isWithinRecentDays(value: string | null, now: number, days: number) {
   if (!value) return false;
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp)
-    && timestamp <= now
-    && timestamp >= now - days * 86_400_000;
+     && timestamp <= now
+     && timestamp >= now - days * 86_400_000;
 }
 
 function getCurrentSemester(date: Date): ProgressSemester {
@@ -158,7 +158,7 @@ function SubjectCarousel({
           <button type="button" onClick={() => onNavigate('my-classes')} className="mr-2 text-[0.625rem] font-semibold text-blue-700 hover:text-blue-900">
             {t(language, "Xem tất cả")} <ArrowRight className="ml-0.5 inline h-3 w-3" />
           </button>
-          {subjects.length > 1 && (
+          {subjects.length > 1  && (
             <>
               <button type="button" aria-label={t(language, "Môn học trước")} onClick={showPreviousSubject} className="rounded-full border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-blue-300 hover:text-blue-700">
                 <ChevronLeft className="h-4 w-4" />
@@ -291,7 +291,7 @@ export function StudentDashboard({
           const examDateTime = entry.examStartsAt || entry.dueAt;
           const date = examDateTime ? getCalendarDate(examDateTime) : scheduledDate;
           const hasNotStarted = !examDateTime || Date.parse(examDateTime) >= Date.now();
-          if (date && date >= startOfToday && hasNotStarted) {
+          if (date  && date >= startOfToday  && hasNotStarted) {
             addItem({
               id: `timetable-exam-${getDateKey(date)}-${entry.period}-${entry.subject}`,
               kind: 'exam',
@@ -306,7 +306,7 @@ export function StudentDashboard({
         if (entry.hasHomework) {
           const dueAt = entry.homeworkDueAt || entry.dueAt;
           const date = dueAt ? getCalendarDate(dueAt) : scheduledDate;
-          if (date && (date >= startOfToday || dueAt)) {
+          if (date  && (date >= startOfToday || dueAt)) {
             addItem({
               id: `timetable-homework-${getDateKey(date)}-${entry.period}-${entry.subject}`,
               kind: 'homework',
@@ -322,7 +322,7 @@ export function StudentDashboard({
 
     for (const exam of liveProgress?.upcomingExams ?? []) {
       const date = getCalendarDate(exam.startsAt);
-      if (date && date >= startOfToday) {
+      if (date  && date >= startOfToday) {
         addItem({
           id: exam.id,
           kind: 'exam',
@@ -363,9 +363,9 @@ export function StudentDashboard({
   const progressSemester = liveProgress?.scope.semester ?? getCurrentSemester(tomorrow);
   const officialAverages = (liveProgress?.officialAverages ?? []).filter((item) => (
     progressClass !== null
-    && item.classId === progressClass.id
-    && item.academicYear === progressClass.academicYear
-    && item.semester === progressSemester
+     && item.classId === progressClass.id
+     && item.academicYear === progressClass.academicYear
+     && item.semester === progressSemester
   ));
   const { subjectScores, allAverage } = getStudentDashboardGradeSummary(progressClass, officialAverages);
   const greetingName = userName.trim().split(/\s+/).pop() || userName;
@@ -379,7 +379,7 @@ export function StudentDashboard({
         const examDateTime = entry.examStartsAt || entry.dueAt;
         const examDate = examDateTime ? getCalendarDate(examDateTime) : scheduledDate;
         const hasNotStarted = !examDateTime || Date.parse(examDateTime) >= Date.now();
-        if (examDate && examDate >= startOfToday && hasNotStarted) {
+        if (examDate  && examDate >= startOfToday  && hasNotStarted) {
           const title = entry.examTitle || entry.title || 'Bài kiểm tra';
           scheduleExamKeys.add(`${entry.subject.trim().toLocaleLowerCase('vi')}:${title.trim().toLocaleLowerCase('vi')}:${getDateKey(examDate)}`);
           items.push({
@@ -397,7 +397,7 @@ export function StudentDashboard({
         const returnDateTime = entry.examReturnAt || (entry.type === 'exam_return' ? entry.dueAt : null);
         const returnDate = returnDateTime ? getCalendarDate(returnDateTime) : scheduledDate;
         const returnIsUpcoming = !returnDateTime || Date.parse(returnDateTime) >= Date.now();
-        if (returnDate && returnDate >= startOfToday && returnIsUpcoming) {
+        if (returnDate  && returnDate >= startOfToday  && returnIsUpcoming) {
           items.push({
             id: `scheduled-return-${getDateKey(returnDate)}-${entry.period}-${entry.subject}`,
             title: `${t(language, "Lịch trả bài")}: ${entry.examReturnNote || localizeStudentSubject(entry.subject, language)}`,
@@ -413,7 +413,7 @@ export function StudentDashboard({
     })
   ));
   const pendingAssignmentGrades = (liveProgress?.assignments ?? [])
-    .filter((assignment) => assignment.submittedAt !== null && assignment.gradedAt === null);
+    .filter((assignment) => assignment.submittedAt !== null  && assignment.gradedAt === null);
   const recentAssignmentGrades = (liveProgress?.assignments ?? [])
     .filter((assignment) => isWithinRecentDays(assignment.gradedAt, Date.now(), 7));
   const gradedAssignments = (liveProgress?.assignments ?? [])
@@ -425,13 +425,13 @@ export function StudentDashboard({
     });
   const gradedExamRoomIds = new Set((liveProgress?.examResults ?? []).map((result) => result.roomId));
   const pendingExamGrades = liveProgress
-    ? studentExamRooms.filter((room) => room.hasSubmitted && !gradedExamRoomIds.has(room.id))
+    ? studentExamRooms.filter((room) => room.hasSubmitted  && !gradedExamRoomIds.has(room.id))
     : [];
   const recentExamGrades = (liveProgress?.examResults ?? [])
-    .filter((result) => !result.grade.isRead && isWithinRecentDays(result.grade.gradedAt, Date.now(), 30));
+    .filter((result) => !result.grade.isRead  && isWithinRecentDays(result.grade.gradedAt, Date.now(), 30));
   const pendingAppeals = studentAppeals.filter((appeal) => appeal.status === 'pending');
   const recentlyReviewedAppeals = studentAppeals.filter((appeal) => (
-    appeal.status !== 'pending' && isWithinRecentDays(appeal.reviewedAt, Date.now(), 7)
+    appeal.status !== 'pending'  && isWithinRecentDays(appeal.reviewedAt, Date.now(), 7)
   ));
   const attentionItems = [
     ...scheduleAttentionItems,
@@ -645,7 +645,7 @@ export function StudentDashboard({
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-stretch gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(220px,0.85fr)]">
             <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" data-guide-target="student-dashboard-work">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><FileText className="h-4 w-4 text-blue-600" />{t(language, "Bài tập & kiểm tra sắp tới")}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><FileText className="h-4 w-4 text-blue-600" />{t(language, "Bài tập  & kiểm tra sắp tới")}</h2>
                 <div role="group" aria-label={t(language, "Lọc hoạt động học tập")} className="flex rounded-lg bg-slate-100 p-0.5">
                   {([
                     { id: 'upcoming', label: t(language, "Cần làm / sắp tới") },
@@ -665,7 +665,7 @@ export function StudentDashboard({
                 </div>
               </div>
               <div className="divide-y divide-slate-100 px-4">
-                {activityFilter === 'upcoming' && (
+                {activityFilter === 'upcoming'  && (
                   <>
                     {upcomingLearningItems.slice(0, 3).map((item) => {
                       const isExam = item.kind === 'exam';
@@ -696,10 +696,10 @@ export function StudentDashboard({
                         </button>
                       );
                     })}
-                    {loadingLiveData && upcomingLearningItems.length === 0 && (
+                    {loadingLiveData  && upcomingLearningItems.length === 0  && (
                       <p className="py-5 text-center text-xs text-slate-500">{t(language, "Đang tải bài tập và lịch kiểm tra…")}</p>
                     )}
-                    {!loadingLiveData && upcomingLearningItems.length === 0 && (
+                    {!loadingLiveData  && upcomingLearningItems.length === 0  && (
                       <p className="py-5 text-center text-xs text-slate-500">
                         {liveDataError || t(language, "Chưa có bài tập hoặc lịch kiểm tra sắp tới.")}
                       </p>
@@ -709,10 +709,10 @@ export function StudentDashboard({
                     </button>
                   </>
                 )}
-                {activityFilter === 'submitted' && (
+                {activityFilter === 'submitted'  && (
                   <p className="py-6 text-center text-xs leading-5 text-slate-500">{t(language, "Chưa có dữ liệu bài đã nộp để hiển thị tại đây.")}</p>
                 )}
-                {activityFilter === 'graded' && (
+                {activityFilter === 'graded'  && (
                   <>
                     {gradedAssignments.slice(0, 4).map((assignment) => (
                       <button
@@ -732,10 +732,10 @@ export function StudentDashboard({
                         <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       </button>
                     ))}
-                    {loadingLiveData && gradedAssignments.length === 0 && (
+                    {loadingLiveData  && gradedAssignments.length === 0  && (
                       <p role="status" className="py-5 text-center text-xs text-slate-500">{t(language, "Đang tải bài tập đã chấm…")}</p>
                     )}
-                    {!loadingLiveData && gradedAssignments.length === 0 && (
+                    {!loadingLiveData  && gradedAssignments.length === 0  && (
                       <p role={progressError ? 'alert' : undefined} className="py-5 text-center text-xs text-slate-500">
                         {progressError || t(language, "Chưa có bài tập về nhà nào được chấm.")}
                       </p>
@@ -782,7 +782,7 @@ export function StudentDashboard({
                               <strong className="text-slate-800">{average === null ? '—' : average.toFixed(1)}</strong>
                             </div>
                             <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                              {average !== null && <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, Math.max(0, average * 10))}%` }} />}
+                              {average !== null  && <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, Math.max(0, average * 10))}%` }} />}
                             </div>
                           </div>
                         ))}
@@ -790,7 +790,7 @@ export function StudentDashboard({
                     ))}
                   </div>
                 </div>
-                {progressCycle.pageCount > 1 && (
+                {progressCycle.pageCount > 1  && (
                   <div className="mt-3 flex justify-center gap-1">
                     {Array.from({ length: progressCycle.pageCount }, (_, index) => (
                       <button
@@ -842,7 +842,7 @@ export function StudentDashboard({
                       );
                     })}
                   </div>
-                  {attentionCycle.pageCount > 1 && (
+                  {attentionCycle.pageCount > 1  && (
                     <div className="mt-auto flex h-6 shrink-0 items-end justify-center gap-1">
                       {Array.from({ length: attentionCycle.pageCount }, (_, index) => (
                         <button
@@ -908,7 +908,7 @@ export function StudentDashboard({
                                 <span className="w-0 min-w-0 flex-1 overflow-hidden">
                                   <span title={entry.subject} className="block max-w-full truncate text-xs font-bold leading-4 text-slate-800">{entry.subject}</span>
                                   <span title={entry.title || entry.topic || t(language, "Buổi học theo thời khóa biểu")} className="mt-0.5 block max-w-full truncate text-[0.625rem] leading-3 text-slate-500">{entry.title || entry.topic || t(language, "Buổi học theo thời khóa biểu")}</span>
-                                  {entry.hasExam && <span title={`${t(language, "Có kiểm tra")}: ${entry.examTitle}`} className="mt-0.5 block max-w-full truncate text-[0.625rem] font-semibold leading-3 text-rose-700">{t(language, "Có kiểm tra")}: {entry.examTitle}</span>}
+                                  {entry.hasExam  && <span title={`${t(language, "Có kiểm tra")}: ${entry.examTitle}`} className="mt-0.5 block max-w-full truncate text-[0.625rem] font-semibold leading-3 text-rose-700">{t(language, "Có kiểm tra")}: {entry.examTitle}</span>}
                                 </span>
                                 <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                               </button>
@@ -917,7 +917,7 @@ export function StudentDashboard({
                         ))}
                       </div>
                     </div>
-                    {tomorrowCycle.pageCount > 1 && (
+                    {tomorrowCycle.pageCount > 1  && (
                       <div className="mt-auto flex h-6 shrink-0 items-end justify-center gap-1">
                         {Array.from({ length: tomorrowCycle.pageCount }, (_, index) => (
                           <button

@@ -25,7 +25,7 @@ export function useChartViewport(viewWidth: number, plotLeft: number, plotRight:
 
   const onWheel = (event: WheelEvent<SVGSVGElement>) => {
     const current = viewportRef.current;
-    if ((event.deltaY > 0 && current.scale <= 1) || (event.deltaY < 0 && current.scale >= 8)) return;
+    if ((event.deltaY > 0  && current.scale <= 1) || (event.deltaY < 0  && current.scale >= 8)) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (!bounds.width) return;
     event.preventDefault();

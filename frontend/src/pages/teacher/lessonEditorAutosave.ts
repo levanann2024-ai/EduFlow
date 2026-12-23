@@ -30,7 +30,7 @@ function validateLessonEditorAutosave(value: unknown): LessonEditorAutosaveSnaps
   if (snapshot.version !== 1
     || typeof snapshot.title !== 'string'
     || !isLessonEditorDocument(snapshot.editorDocument)
-    || (snapshot.draftId !== undefined && typeof snapshot.draftId !== 'string')
+    || (snapshot.draftId !== undefined  && typeof snapshot.draftId !== 'string')
     || typeof snapshot.savedAt !== 'number'
     || !Number.isFinite(snapshot.savedAt)) {
     throw new Error('Bản tự lưu bài giảng không hợp lệ.');
@@ -107,7 +107,7 @@ export async function readIndexedDbLessonEditorAutosave(
   key: string,
   factory?: IDBFactory,
 ): Promise<LessonEditorAutosaveSnapshot | null> {
-  if (!factory && typeof indexedDB === 'undefined') {
+  if (!factory  && typeof indexedDB === 'undefined') {
     throw new Error('Trình duyệt này không hỗ trợ IndexedDB.');
   }
   const database = await openDatabase(factory);
@@ -138,7 +138,7 @@ export async function writeIndexedDbLessonEditorAutosave(
   snapshot: Omit<LessonEditorAutosaveSnapshot, 'version' | 'savedAt'>,
   factory?: IDBFactory,
 ): Promise<void> {
-  if (!factory && typeof indexedDB === 'undefined') {
+  if (!factory  && typeof indexedDB === 'undefined') {
     throw new Error('Trình duyệt này không hỗ trợ IndexedDB.');
   }
   const database = await openDatabase(factory);
@@ -163,7 +163,7 @@ export async function clearIndexedDbLessonEditorAutosave(
   key: string,
   factory?: IDBFactory,
 ): Promise<void> {
-  if (!factory && typeof indexedDB === 'undefined') {
+  if (!factory  && typeof indexedDB === 'undefined') {
     throw new Error('Trình duyệt này không hỗ trợ IndexedDB.');
   }
   const database = await openDatabase(factory);

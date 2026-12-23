@@ -82,7 +82,7 @@ async function seedClassTimetable(client) {
     );
     const matchingSchools = activeSchools.rows.filter(({ name }) => {
       const normalized = normalizeSchoolName(name);
-      return normalized.includes('tranphu') && normalized.includes('hoankiem');
+      return normalized.includes('tranphu')  && normalized.includes('hoankiem');
     });
     if (matchingSchools.length !== 1) {
       throw new Error(`Expected exactly one active school matching ${SCHOOL_NAME_PATTERN}; found ${matchingSchools.length}.`);
@@ -124,7 +124,7 @@ async function seedClassTimetable(client) {
           WHERE timetable_id = $1`,
         [timetableId],
       );
-      if (entriesResult.rowCount > 0 && !areEntriesEqual(entriesResult.rows, TIMETABLE.entries)) {
+      if (entriesResult.rowCount > 0  && !areEntriesEqual(entriesResult.rows, TIMETABLE.entries)) {
         throw new Error('An existing 11A2 semester-1 timetable has different entries; no data was changed.');
       }
       if (entriesResult.rowCount === TIMETABLE.entries.length) {

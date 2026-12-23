@@ -24,7 +24,7 @@ function weightedAverage(grades: TermGrades): number | null {
     { value: grades.midterm, weight: 2 },
     { value: grades.final, weight: 3 },
   ];
-  const graded = scores.filter((score) => score.value !== null && Number.isFinite(score.value));
+  const graded = scores.filter((score) => score.value !== null  && Number.isFinite(score.value));
   if (graded.length === 0) return null;
   const points = graded.reduce((total, score) => total + (score.value ?? 0) * score.weight, 0);
   const weights = graded.reduce((total, score) => total + score.weight, 0);
@@ -82,7 +82,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
   const sortedStudents = useMemo(() => sortByVietnameseName(students, (student) => student.fullName), [students]);
 
   useEffect(() => {
-    if (subjects.length > 0 && !subjects.includes(subject)) setSubject(subjects[0]);
+    if (subjects.length > 0  && !subjects.includes(subject)) setSubject(subjects[0]);
     if (subjects.length === 0) setSubject('');
   }, [subjects, subject]);
 
@@ -161,7 +161,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
           ? studentsByName.get(normalizeStudentName(record.fullName)) ?? []
           : [];
         const student = idMatch ?? (nameMatches.length === 1 ? nameMatches[0] : undefined);
-        if (!student && nameMatches.length > 1) {
+        if (!student  && nameMatches.length > 1) {
           errors.push(`Dòng ${record.rowNumber}: tên "${record.fullName}" trùng với nhiều học sinh; hãy thêm cột Mã học sinh.`);
           return;
         }
@@ -173,7 +173,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
         record.scores.forEach((score, scoreIndex) => {
           if (score === null) return;
           scoreCount += 1;
-          if (currentScores[scoreIndex]?.trim() && toScore(currentScores[scoreIndex]) !== score) {
+          if (currentScores[scoreIndex]?.trim()  && toScore(currentScores[scoreIndex]) !== score) {
             overwrittenScoreCount += 1;
           }
         });
@@ -228,7 +228,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
     setSaveError('');
     const invalidStudent = changedStudents.find((student) => (
       (drafts[student.id] ?? toInputs(student.grades))
-        .some((value) => value.trim() !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 10))
+        .some((value) => value.trim() !== ''  && (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 10))
     ));
     if (invalidStudent) {
       setSaveError(`Điểm của ${invalidStudent.fullName} phải nằm trong khoảng từ 0 đến 10.`);
@@ -313,10 +313,10 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
           </div>
         </div>
 
-        {saveError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{saveError}</p>}
-        {importError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{importError}</p>}
-        {importNotice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{importNotice}</p>}
-        {pendingImport && (
+        {saveError  && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{saveError}</p>}
+        {importError  && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{importError}</p>}
+        {importNotice  && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{importNotice}</p>}
+        {pendingImport  && (
           <div className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
             <p>
               Sẽ cập nhật {pendingImport.scoreCount} ô điểm của {pendingImport.studentCount} học sinh.
@@ -359,7 +359,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
                   <th rowSpan={2} className="p-2 text-center">Điểm mới</th>
                   <th rowSpan={2} className="p-2">Tăng / giảm TBM</th>
                   <th rowSpan={2} className="min-w-32 p-2">Tỷ lệ hoàn thành</th>
-                  <th rowSpan={2} className="min-w-52 p-2">Đánh giá &amp; cảnh báo</th>
+                  <th rowSpan={2} className="min-w-52 p-2">Đánh giá & cảnh báo</th>
                 </tr>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[0.6875rem] font-medium text-slate-500">
                   {[1, 2, 3, 4].map((number) => <th key={number} className="p-2 text-center">CC {number}</th>)}
@@ -387,9 +387,9 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
                     : Math.round((student.assignments.submitted / student.assignments.total) * 100);
                   const assessment = student.assignments.overdueMissing > 0
                     ? { label: `Chưa nộp ${student.assignments.overdueMissing} bài quá hạn`, tone: 'bg-amber-50 text-amber-800', icon: AlertTriangle }
-                    : newAverage !== null && newAverage < 5
+                    : newAverage !== null  && newAverage < 5
                       ? { label: 'Cần phụ đạo', tone: 'bg-rose-50 text-rose-700', icon: AlertTriangle }
-                      : newAverage !== null && newAverage >= 8
+                      : newAverage !== null  && newAverage >= 8
                         ? { label: 'Học tốt', tone: 'bg-emerald-50 text-emerald-700', icon: CheckCircle2 }
                         : null;
                   const AssessmentIcon = assessment?.icon;
@@ -421,20 +421,20 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
                       </td>
                       <td className="p-3 text-center">
                         <span className="font-bold text-slate-900">{newAverage === null ? '—' : newAverage.toFixed(2)}</span>
-                        {gradesChanged && <span className="mt-1 block text-[0.625rem] text-slate-400">Chưa lưu</span>}
+                        {gradesChanged  && <span className="mt-1 block text-[0.625rem] text-slate-400">Chưa lưu</span>}
                       </td>
                       <td className="p-3">
                         {newAverage === null ? '—' : oldAverage === null ? (
                           <span className="text-xs text-slate-400">Chưa có điểm cũ</span>
                         ) : (
-                          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${change !== null && change > 0 ? 'text-emerald-700' : change !== null && change < 0 ? 'text-rose-700' : 'text-slate-500'}`}>
-                            {change !== null && change > 0
+                          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${change !== null  && change > 0 ? 'text-emerald-700' : change !== null  && change < 0 ? 'text-rose-700' : 'text-slate-500'}`}>
+                            {change !== null  && change > 0
                               ? <TrendingUp className="h-3.5 w-3.5" />
-                              : change !== null && change < 0
+                              : change !== null  && change < 0
                                 ? <TrendingDown className="h-3.5 w-3.5" />
                                 : null}
                             {gradesChanged ? 'Dự kiến ' : ''}
-                            {change !== null && change > 0 ? 'Tăng ' : change !== null && change < 0 ? 'Giảm ' : 'Không đổi '}
+                            {change !== null  && change > 0 ? 'Tăng ' : change !== null  && change < 0 ? 'Giảm ' : 'Không đổi '}
                             {Math.abs(change ?? 0).toFixed(2)} điểm
                           </span>
                         )}
@@ -450,7 +450,7 @@ export function TeacherClassGradebook({ classId, className, academicYear, subjec
                         )}
                       </td>
                       <td className="p-3">
-                        {assessment && AssessmentIcon ? (
+                        {assessment  && AssessmentIcon ? (
                           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold ${assessment.tone}`}>
                             <AssessmentIcon className="h-3.5 w-3.5 shrink-0" />{assessment.label}
                           </span>

@@ -195,7 +195,7 @@ async function waitForHealth() {
   while (Date.now() < deadline) {
     try {
       const response = await request('GET', '/health');
-      if (response.status === 200 && response.body?.status === 'ok') return;
+      if (response.status === 200  && response.body?.status === 'ok') return;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
@@ -205,7 +205,7 @@ async function waitForHealth() {
 
 function generatedDraftMetadata(generation) {
   const output = generation?.outputs?.[0];
-  assert.ok(output?.outputId && output?.revisionId, 'Generation output mapping is missing.');
+  assert.ok(output?.outputId  && output?.revisionId, 'Generation output mapping is missing.');
   return {
     runId: generation.runId,
     attemptId: generation.attemptId,
@@ -239,7 +239,7 @@ async function assertDatabase(client, teacherToken, studentToken, adminToken, re
     [FIXTURE.teacher],
   );
   assert.ok(questionRun.rows.some((row) => row.status === 'completed'
-    && row.attempt_status === 'succeeded' && row.output_count === 1 && row.manifest_hash));
+     && row.attempt_status === 'succeeded'  && row.output_count === 1  && row.manifest_hash));
 
   const contextRows = await client.query(
     `SELECT source_kind, application_context_type, application_context_record_key_hash,
@@ -297,7 +297,7 @@ async function assertDatabase(client, teacherToken, studentToken, adminToken, re
     [resourceState.deletedConversationId],
   );
   assert.ok(newConversationRows.rows.length >= 2);
-  assert.ok(newConversationRows.rows.every((row) => row.deleted_at !== null && row.content === '[redacted]'));
+  assert.ok(newConversationRows.rows.every((row) => row.deleted_at !== null  && row.content === '[redacted]'));
   const assistantRow = newConversationRows.rows.find((row) => row.generation_output_id);
   assert.ok(assistantRow);
   assert.equal(assistantRow.run_artifact_status, 'tombstoned');
@@ -734,7 +734,7 @@ async function main() {
       );
       assert.ok(resolution.rows.some((row) => (
         row.source_kind === 'user_text'
-        && row.rights_snapshot?.provenanceStatus === 'unknown_legacy'
+         && row.rights_snapshot?.provenanceStatus === 'unknown_legacy'
       )));
     });
 
@@ -768,7 +768,7 @@ async function main() {
         );
         assert.ok(source.rows.length >= 1);
         assert.ok(source.rows.every((row) => row.resolution_status === 'authorized'
-          && row.resource_version_id));
+           && row.resource_version_id));
 
         const update = await request('PUT', `/api/classes/${FIXTURE.class}/resources/${resourceId}`, {
           token: teacherToken,
@@ -854,7 +854,7 @@ async function main() {
       assert.equal(providerStats.providerNetworkFallbacks, 0);
       assert.ok(providerStats.requests.every((entry) => (
         ['sdk', 'fetch'].includes(entry.transport)
-        && ['questions', 'lesson-plan', 'lesson-material', 'slides', 'chat'].includes(entry.requestType)
+         && ['questions', 'lesson-plan', 'lesson-material', 'slides', 'chat'].includes(entry.requestType)
       )));
       for (const requestType of ['questions', 'lesson-plan', 'lesson-material', 'slides', 'chat']) {
         assert.ok(providerStats.counts[requestType] > 0, `No ${requestType} provider fixture was used.`);
@@ -899,7 +899,7 @@ async function main() {
         assertApiSuccess(draft);
         assert.ok(draft.body.draft.generation?.revisionId);
       }
-      if (teacherConversationId && studentConversationId) {
+      if (teacherConversationId  && studentConversationId) {
         assert.notEqual(teacherConversationId, studentConversationId);
       }
       if (legacyContinuationConversationId) {

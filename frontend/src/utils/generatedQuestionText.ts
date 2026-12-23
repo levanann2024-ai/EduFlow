@@ -13,7 +13,7 @@ function renderIncompleteLatexArrayAsMarkdown(value: string) {
     .split(String.raw`\\`)
     .map((row) => row.trim().replace(/^\$+|\$+$/g, '').trim())
     .filter(Boolean)
-    .map((row) => row.split('&').map((cell) => cell.trim()));
+    .map((row) => row.split(' &').map((cell) => cell.trim()));
   if (rows.length < 2 || rows[0].length < 2
     || rows.some((row) => row.length !== rows[0].length)) return value;
 
@@ -51,10 +51,10 @@ function renderBareLatexTextRowsAsMarkdown(value: string) {
 
     if (
       rows.length >= 2
-      && rows[0].cells.length >= 3
-      && rows.some((row) => row.kind === 'intervals')
-      && rows.some((row) => row.kind === 'numbers')
-      && rows.every((row) => row.cells.length === rows[0].cells.length)
+       && rows[0].cells.length >= 3
+       && rows.some((row) => row.kind === 'intervals')
+       && rows.some((row) => row.kind === 'numbers')
+       && rows.every((row) => row.cells.length === rows[0].cells.length)
     ) {
       const markdownRows = rows.map((row) => `| ${row.cells.map(escapeMarkdownCell).join(' | ')} |`);
       const separator = `| ${rows[0].cells.map(() => '---').join(' | ')} |`;
@@ -84,9 +84,9 @@ function parseBareLatexTextRow(line: string) {
     const lastInterval = intervals[intervals.length - 1];
     if (
       intervals.length >= 2
-      && firstInterval?.index !== undefined
-      && lastInterval.index !== undefined
-      && !line.slice(lastInterval.index + lastInterval[0].length).trim()
+       && firstInterval?.index !== undefined
+       && lastInterval.index !== undefined
+       && !line.slice(lastInterval.index + lastInterval[0].length).trim()
     ) {
       label = line.slice(0, firstInterval.index).trim();
       values = line.slice(firstInterval.index);
@@ -100,7 +100,7 @@ function parseBareLatexTextRow(line: string) {
 
   const intervals = [...values.matchAll(intervalPattern)].filter(([interval]) => /[;,]/.test(interval));
   const intervalRemainder = values.replace(intervalPattern, (interval) => /[;,]/.test(interval) ? '' : interval).trim();
-  if (intervals.length >= 2 && !intervalRemainder) {
+  if (intervals.length >= 2  && !intervalRemainder) {
     return {
       cells: [label, ...intervals.map(([interval]) => interval)],
       kind: 'intervals' as const,

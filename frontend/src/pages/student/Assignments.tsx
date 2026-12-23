@@ -51,7 +51,7 @@ function AssignmentCard({
   const submitted = assignment.submittedAt !== null;
 
   useEffect(() => {
-    if (!draftDirty.current && detail) setResponseText(detail.responseText ?? '');
+    if (!draftDirty.current  && detail) setResponseText(detail.responseText ?? '');
   }, [detail?.responseText, detail]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -86,10 +86,10 @@ function AssignmentCard({
 
       <div className="flex-1 py-5">
         <h2 className="text-base font-semibold leading-6 text-slate-900">{assignment.title}</h2>
-        {assignment.score !== null && (
+        {assignment.score !== null  && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
             <p className="text-sm font-semibold text-emerald-800">{t(language, 'phrase:Điểm::Grade')}: {assignment.score}/10</p>
-            {detail?.teacherFeedback && (
+            {detail?.teacherFeedback  && (
               <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-emerald-900">{detail.teacherFeedback}</p>
             )}
           </div>
@@ -99,7 +99,7 @@ function AssignmentCard({
           <span className="text-slate-500">{t(language, "Hạn nộp")}</span>
           <span className="ml-auto font-semibold text-slate-700">{new Date(assignment.dueAt).toLocaleString(locale)}</span>
         </div>
-        {submitted && assignment.submittedAt && (
+        {submitted  && assignment.submittedAt  && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700">
             <Clock3 className="h-3.5 w-3.5" />{t(language, "Đã nộp lúc")} {new Date(assignment.submittedAt).toLocaleString(locale)}
           </p>
@@ -114,14 +114,14 @@ function AssignmentCard({
       >
         {expanded ? 'Đóng chi tiết' : 'Xem nội dung và bài làm'}
       </button>
-      {expanded && (
+      {expanded  && (
         <div className="pt-4">
-          {detailLoading && <p role="status" className="text-sm text-slate-500">Đang tải chi tiết bài tập...</p>}
-          {detailError && <ErrorMessage message={detailError} onRetry={onRetryDetail} />}
-          {detail && (
+          {detailLoading  && <p role="status" className="text-sm text-slate-500">Đang tải chi tiết bài tập...</p>}
+          {detailError  && <ErrorMessage message={detailError} onRetry={onRetryDetail} />}
+          {detail  && (
             <>
-              {detail.description && <p className="mb-4 whitespace-pre-wrap text-sm text-slate-600">{detail.description}</p>}
-              {detail.score !== null && detail.teacherFeedback && (
+              {detail.description  && <p className="mb-4 whitespace-pre-wrap text-sm text-slate-600">{detail.description}</p>}
+              {detail.score !== null  && detail.teacherFeedback  && (
                 <p className="mb-4 whitespace-pre-wrap text-sm leading-5 text-emerald-900">{detail.teacherFeedback}</p>
               )}
               <form onSubmit={(event) => void submit(event)} className="space-y-3">
@@ -140,7 +140,7 @@ function AssignmentCard({
                     placeholder={t(language, "Nhập câu trả lời...")}
                   />
                 </label>
-                {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+                {error  && <p role="alert" className="text-sm text-rose-700">{error}</p>}
                 <button
                   type="submit"
                   disabled={saving}
@@ -176,7 +176,7 @@ export function Assignments() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const loadDetail = useCallback(async (assignmentId: string, force = false) => {
-    if (!force && detailsRef.current[assignmentId]) return;
+    if (!force  && detailsRef.current[assignmentId]) return;
     if (detailRequests.current.has(assignmentId)) return;
     const controller = new AbortController();
     detailRequests.current.set(assignmentId, controller);
@@ -216,7 +216,7 @@ export function Assignments() {
           if (expandedIdRef.current) void loadDetail(expandedIdRef.current, true);
         }
       } catch (requestError: unknown) {
-        if (active && !controller.signal.aborted) {
+        if (active  && !controller.signal.aborted) {
           setError(requestError instanceof Error
             ? requestError.message
             : t(languageRef.current, "Không thể tải danh sách bài tập."));
@@ -239,7 +239,7 @@ export function Assignments() {
 
   const toggleAssignment = (assignmentId: string) => {
     const nextId = expandedId === assignmentId ? null : assignmentId;
-    if (expandedId && expandedId !== nextId) {
+    if (expandedId  && expandedId !== nextId) {
       const request = detailRequests.current.get(expandedId);
       if (request) {
         request.abort();
@@ -290,10 +290,10 @@ export function Assignments() {
           {t(language, 'Làm mới')}
         </button>
       </div>
-      {error && <ErrorMessage message={error} onRetry={() => setReloadKey((key) => key + 1)} />}
+      {error  && <ErrorMessage message={error} onRetry={() => setReloadKey((key) => key + 1)} />}
       {loading ? (
         <p role="status" className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{t(language, "Đang tải bài tập...")}</p>
-      ) : !error && assignments.length === 0 ? (
+      ) : !error  && assignments.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500">{t(language, "Hiện chưa có bài tập được giao cho các lớp của bạn.")}</p>
       ) : !error ? (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label={t(language, "Danh sách bài tập")} data-guide-target="student-assignments-list">

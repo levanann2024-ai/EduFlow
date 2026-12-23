@@ -115,7 +115,7 @@ function convexHull(points: ShadowPoint[]) {
 
   const lower: ShadowPoint[] = [];
   for (const point of sorted) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) {
+    while (lower.length >= 2  && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) {
       lower.pop();
     }
     lower.push(point);
@@ -123,7 +123,7 @@ function convexHull(points: ShadowPoint[]) {
 
   const upper: ShadowPoint[] = [];
   for (const point of [...sorted].reverse()) {
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) {
+    while (upper.length >= 2  && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) {
       upper.pop();
     }
     upper.push(point);
@@ -204,7 +204,7 @@ function getHandGeometry(
   const hands: ShadowHandRegion[] = [];
   landmarkSets.forEach((landmarkSet, handIndex) => {
     const landmarks = landmarkSet.map((point) => (
-      Number.isFinite(point.x) && Number.isFinite(point.y)
+      Number.isFinite(point.x)  && Number.isFinite(point.y)
         ? {
           x: clamp(point.x, 0, 1) * frameWidth,
           y: clamp(point.y, 0, 1) * frameHeight,
@@ -227,7 +227,7 @@ function getHandGeometry(
     const paddingY = height * paddingRatio;
     const palmPoints = [0, 5, 9, 13, 17]
       .map((index) => landmarks[index])
-      .filter((point): point is ShadowPoint => point !== null && point !== undefined);
+      .filter((point): point is ShadowPoint => point !== null  && point !== undefined);
     const palmCenter = palmPoints.length > 0
       ? {
         x: palmPoints.reduce((sum, point) => sum + point.x, 0) / palmPoints.length,
@@ -333,7 +333,7 @@ function matchTrack(
       : 1;
     const minIou = sameClass ? config.trackIouThreshold : Math.max(0.45, config.trackIouThreshold);
     const maxCenterDistance = sameClass ? config.trackCenterDistanceRatio : 0.025;
-    if (iou < minIou && centerDistanceRatio > maxCenterDistance) continue;
+    if (iou < minIou  && centerDistanceRatio > maxCenterDistance) continue;
     const score = iou + (sameClass ? 0.05 : 0) - centerDistanceRatio;
     if (!best || score > best.score) best = { track, score };
   }
@@ -362,7 +362,7 @@ function hasCoMotion(
   const previousRelativeDistance = pointDistance(previous.objectCenter, previous.handCenter);
   const currentRelativeDistance = pointDistance(objectCenter, handCenter);
   return cosine >= config.minMotionCosine
-    && Math.abs(currentRelativeDistance - previousRelativeDistance)
+     && Math.abs(currentRelativeDistance - previousRelativeDistance)
       <= frameDiagonal * config.maxRelativeDistanceDeltaRatio;
 }
 
@@ -421,13 +421,13 @@ export function associateShadowPredictions(
       const near = overlapsHand || relation.distanceRatio <= config.nearDistanceRatio;
       selectedHandCenter = hand.palmCenter;
       if (near) {
-        const continuingNearTrack = match?.frameNumber === frameNumber - 1 && match.nearFrames > 0;
+        const continuingNearTrack = match?.frameNumber === frameNumber - 1  && match.nearFrames > 0;
         nearFrames = continuingNearTrack ? match.nearFrames + 1 : 1;
-        const coMoved = continuingNearTrack && objectCenter && match
+        const coMoved = continuingNearTrack  && objectCenter  && match
           ? hasCoMotion(match, objectCenter, hand.palmCenter, frameDiagonal, config)
           : false;
-        coMotionFrames = coMoved && match ? match.coMotionFrames + 1 : 0;
-        if (nearFrames >= config.interactionFrames && coMotionFrames >= config.coMotionFrames) {
+        coMotionFrames = coMoved  && match ? match.coMotionFrames + 1 : 0;
+        if (nearFrames >= config.interactionFrames  && coMotionFrames >= config.coMotionFrames) {
           status = 'POSSIBLE_INTERACTION';
           reason = `Near for ${nearFrames} frames with ${coMotionFrames} co-motion intervals; not proof of holding.`;
         } else if (overlapsHand) {
@@ -469,7 +469,7 @@ export function associateShadowPredictions(
       };
     }
 
-    if (bbox && objectCenter) {
+    if (bbox  && objectCenter) {
       tracks.push({
         id: trackId,
         className: prediction.className,

@@ -154,9 +154,9 @@ function hashContent(value) {
 
 function generatedQuestionContentMatches(source, saved) {
   const normalize = (value) => {
-    const question = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    const question = value  && typeof value === 'object'  && !Array.isArray(value) ? value : {};
     const type = question.type ?? question.questionType
-      ?? ((Array.isArray(question.options ?? question.choices) && (question.options ?? question.choices).length === 4)
+      ?? ((Array.isArray(question.options ?? question.choices)  && (question.options ?? question.choices).length === 4)
         ? 'multiple-choice'
         : '');
     const options = Array.isArray(question.options ?? question.choices)
@@ -180,7 +180,7 @@ function generatedQuestionContentMatches(source, saved) {
       correctIndex,
       correctAnswer,
       ...(Array.isArray(question.correctAnswers)
-        && question.correctAnswers.every((item) => typeof item === 'boolean')
+         && question.correctAnswers.every((item) => typeof item === 'boolean')
         ? { correctAnswers: question.correctAnswers }
         : {}),
       explanation: typeof question.explanation === 'string' ? question.explanation : '',
@@ -191,15 +191,15 @@ function generatedQuestionContentMatches(source, saved) {
 }
 
 function effectiveGeneratedQuestionChangeKind(changeKind, source, saved) {
-  return changeKind === 'user_edited' && source && generatedQuestionContentMatches(source, saved)
+  return changeKind === 'user_edited'  && source  && generatedQuestionContentMatches(source, saved)
     ? 'copied'
     : changeKind;
 }
 
 function stableUuid(namespace, key) {
   const bytes = createHash('sha256').update(`${namespace}\u0000${key}`).digest().subarray(0, 16);
-  bytes[6] = (bytes[6] & 0x0f) | 0x50;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  bytes[6] = (bytes[6]  & 0x0f) | 0x50;
+  bytes[8] = (bytes[8]  & 0x3f) | 0x80;
   const hex = bytes.toString('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
@@ -258,11 +258,11 @@ function readPageInteger(value, { field, defaultValue, maximum, allowZero = fals
   if (value === undefined) return defaultValue;
   const parsed = typeof value === 'number'
     ? value
-    : typeof value === 'string' && /^\d+$/.test(value)
+    : typeof value === 'string'  && /^\d+$/.test(value)
       ? Number(value)
       : Number.NaN;
   if (!Number.isSafeInteger(parsed) || parsed < (allowZero ? 0 : 1)
-    || (maximum !== undefined && parsed > maximum)) {
+    || (maximum !== undefined  && parsed > maximum)) {
     throw provenanceError(400, 'PROVENANCE_INVALID_INPUT', `${field} is outside the allowed range.`);
   }
   return parsed;
@@ -276,7 +276,7 @@ function validateContentHash(value) {
 }
 
 function normalizeDatabaseError(error) {
-  if (typeof error?.code === 'string' && error.code.startsWith('PROVENANCE_')) return error;
+  if (typeof error?.code === 'string'  && error.code.startsWith('PROVENANCE_')) return error;
   if (error?.code === '23505') {
     return provenanceError(409, 'PROVENANCE_CONFLICT', 'The provenance operation conflicts with an existing record.');
   }
@@ -301,7 +301,7 @@ async function transaction(poolProvider, operation) {
     return result;
   } catch (error) {
     const safeError = normalizeDatabaseError(error);
-    if (client && began) {
+    if (client  && began) {
       try {
         await client.query('ROLLBACK');
       } catch (rollbackError) {
@@ -341,7 +341,7 @@ function validateRevisionSpec(input, { initial = false } = {}) {
   }
   const changeKind = input.changeKind ?? (initial ? 'user_edited' : undefined);
   const provenanceStatus = input.provenanceStatus ?? 'unverified';
-  if ((!CHANGE_KINDS.has(changeKind) && !(initial && changeKind === 'unknown_legacy'))
+  if ((!CHANGE_KINDS.has(changeKind)  && !(initial  && changeKind === 'unknown_legacy'))
     || !PROVENANCE_STATUSES.has(provenanceStatus)) {
     throw provenanceError(400, 'PROVENANCE_INVALID_INPUT', 'Revision change kind or provenance status is invalid.');
   }
@@ -350,7 +350,7 @@ function validateRevisionSpec(input, { initial = false } = {}) {
 }
 
 function validateRelation(changeKind, sourceRevisionId, relationType) {
-  if (!sourceRevisionId && !relationType) return null;
+  if (!sourceRevisionId  && !relationType) return null;
   if (!sourceRevisionId || relationType !== RELATION_BY_CHANGE[changeKind]) {
     throw provenanceError(400, 'PROVENANCE_INVALID_RELATION', 'Revision lineage type must match the change kind.');
   }
@@ -541,14 +541,14 @@ function hasCurrentAiRights(resource) {
     rights_notes: resource.version_rights_notes,
   });
   const rightsMatch = resource.source_type === resource.version_source_type
-    && resource.author === resource.version_author
-    && resource.source_url === resource.version_source_url
-    && resource.license_type === resource.version_license_type
-    && resource.copyright_status === resource.version_copyright_status
-    && resource.access_scope === resource.version_access_scope
-    && resource.ai_processing_allowed === resource.version_ai_processing_allowed
-    && resource.rights_notes === resource.version_rights_notes;
-  return currentAllowed && versionAllowed && rightsMatch;
+     && resource.author === resource.version_author
+     && resource.source_url === resource.version_source_url
+     && resource.license_type === resource.version_license_type
+     && resource.copyright_status === resource.version_copyright_status
+     && resource.access_scope === resource.version_access_scope
+     && resource.ai_processing_allowed === resource.version_ai_processing_allowed
+     && resource.rights_notes === resource.version_rights_notes;
+  return currentAllowed  && versionAllowed  && rightsMatch;
 }
 
 async function requireRevisionReusable(client, actor, revisionId, {
@@ -591,16 +591,16 @@ async function requireRevisionReusable(client, actor, revisionId, {
     || root.provenance_status === 'review_required') {
     throw provenanceError(403, 'PROVENANCE_REUSE_REVIEW_REQUIRED', 'The source lineage requires review before reuse.');
   }
-  if (forAi && root.target_kind !== 'class_learning_resources'
-    && ['unknown_legacy', 'unverified'].includes(root.provenance_status)
-    && !root.has_generation_output) {
+  if (forAi  && root.target_kind !== 'class_learning_resources'
+     && ['unknown_legacy', 'unverified'].includes(root.provenance_status)
+     && !root.has_generation_output) {
     const allowedUnknownChatHistory = allowUnknownLegacyChatHistory
-      && root.target_kind === 'ai_chat_messages'
-      && root.provenance_status === 'unknown_legacy';
+       && root.target_kind === 'ai_chat_messages'
+       && root.provenance_status === 'unknown_legacy';
     const linkedChatOutput = root.target_kind === 'ai_chat_messages'
-      && root.provenance_status === 'unverified'
-      && root.has_chat_generation_lineage;
-    if (!allowedUnknownChatHistory && !linkedChatOutput) {
+       && root.provenance_status === 'unverified'
+       && root.has_chat_generation_lineage;
+    if (!allowedUnknownChatHistory  && !linkedChatOutput) {
       throw provenanceError(403, 'PROVENANCE_SOURCE_UNVERIFIED', 'The source revision does not have sufficient provenance for AI use.');
     }
   }
@@ -618,7 +618,7 @@ async function requireRevisionReusable(client, actor, revisionId, {
     if (!resource?.can_access) {
       throw provenanceError(404, 'PROVENANCE_REVISION_NOT_FOUND', 'The source revision was not found for this actor.');
     }
-    if (forAi && !hasCurrentAiRights(resource)) {
+    if (forAi  && !hasCurrentAiRights(resource)) {
       throw provenanceError(403, 'PROVENANCE_SOURCE_RIGHTS_REVOKED', 'The source no longer has current rights for AI processing.');
     }
   }
@@ -656,11 +656,11 @@ async function requireRevisionReusable(client, actor, revisionId, {
     }
     if (input.source_kind === 'library_resource') {
       const current = await loadResourceForActor(client, authorizedActor, input.resource_id);
-      if (!current?.can_access || (forAi && !hasCurrentAiRights(current))) {
+      if (!current?.can_access || (forAi  && !hasCurrentAiRights(current))) {
         throw provenanceError(403, 'PROVENANCE_SOURCE_RIGHTS_REVOKED', 'The source no longer has current rights for AI processing.');
       }
     }
-    if (forAi && input.source_kind === 'source_claim') {
+    if (forAi  && input.source_kind === 'source_claim') {
       throw provenanceError(403, 'PROVENANCE_SOURCE_UNVERIFIED', 'A user-declared source claim is not verified for AI reuse.');
     }
     if (input.source_kind === 'derived_revision') {
@@ -679,7 +679,7 @@ async function requireRevisionReusable(client, actor, revisionId, {
       LIMIT 1`,
     [revisionId],
   );
-  if (forAi && claims.rowCount > 0) {
+  if (forAi  && claims.rowCount > 0) {
     throw provenanceError(403, 'PROVENANCE_SOURCE_UNVERIFIED', 'A user-declared source claim is not independently verified for AI use.');
   }
   return root;
@@ -707,7 +707,7 @@ async function createRevisionInternal(client, {
   }
   const sourceId = validateRelation(changeKind, sourceRevisionId, relationType);
   if (sourceId) {
-    if (allowReviewRequiredSource && changeKind === 'copied') {
+    if (allowReviewRequiredSource  && changeKind === 'copied') {
       const source = await client.query(
         `SELECT revision.id
            FROM content_revisions revision
@@ -746,7 +746,7 @@ async function createRevisionInternal(client, {
       || existing.content_hash !== hash || existing.change_kind !== changeKind
       || existing.provenance_status !== expectedProvenanceStatus
       || JSON.stringify(existing.content_snapshot) !== JSON.stringify(snapshot)
-      || (parentRevisionId !== undefined && existing.parent_revision_id !== parentRevisionId)) {
+      || (parentRevisionId !== undefined  && existing.parent_revision_id !== parentRevisionId)) {
       throw provenanceError(409, 'PROVENANCE_IDEMPOTENCY_CONFLICT', 'The operation key was already used for a different revision.');
     }
     const existingRelations = await client.query(
@@ -875,7 +875,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         [targetKind, id],
       );
       let artifact = artifactResult.rows[0];
-      if (artifact && artifact.owner_user_id !== owner) {
+      if (artifact  && artifact.owner_user_id !== owner) {
         throw provenanceError(404, 'PROVENANCE_TARGET_NOT_FOUND', 'The artifact target was not found for this owner.');
       }
       if (!artifact) {
@@ -905,7 +905,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       if (artifact.status === 'tombstoned') {
         throw provenanceError(409, 'PROVENANCE_ARTIFACT_TOMBSTONED', 'The artifact is no longer available.');
       }
-      if (targetRow.provenance_artifact_id && targetRow.provenance_artifact_id !== artifact.id) {
+      if (targetRow.provenance_artifact_id  && targetRow.provenance_artifact_id !== artifact.id) {
         throw provenanceError(409, 'PROVENANCE_TARGET_ALREADY_LINKED', 'The target is already linked to another provenance artifact.');
       }
       const linkSql = targetKind === 'ai_chat_messages'
@@ -945,7 +945,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       )).rows[0];
       if (!item) throw provenanceError(409, 'PROVENANCE_ITEM_CONFLICT', 'The root content item could not be created.');
 
-      if (reuseExistingTarget && targetRow.provenance_artifact_id === artifact.id) {
+      if (reuseExistingTarget  && targetRow.provenance_artifact_id === artifact.id) {
         const revision = (await client.query(
           `SELECT id, artifact_id, item_id, item_type, revision_no, parent_revision_id,
                   change_kind, provenance_status, content_hash, content_snapshot, created_at
@@ -1072,7 +1072,7 @@ function createContentProvenanceService(poolProvider = getPool) {
     const operationKey = assertOperationKey(input.operationKey);
     const spec = validateRevisionSpec({ ...input, provenanceStatus: 'unverified' });
     if (!['user_edited', 'copied'].includes(spec.changeKind)
-      || (input.provenanceStatus !== undefined && input.provenanceStatus !== 'unverified')) {
+      || (input.provenanceStatus !== undefined  && input.provenanceStatus !== 'unverified')) {
       throw provenanceError(400, 'PROVENANCE_INVALID_REVISION', 'This operation cannot assert AI provenance or create an AI revision.');
     }
     const relationType = input.relationType ?? null;
@@ -1269,7 +1269,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         throw provenanceError(400, 'PROVENANCE_INVALID_SOURCE_CLAIM', 'The source URL must use HTTP or HTTPS.');
       }
     }
-    if (sourceKind === 'external_url_claim' && !normalizedUrl) {
+    if (sourceKind === 'external_url_claim'  && !normalizedUrl) {
       throw provenanceError(400, 'PROVENANCE_INVALID_SOURCE_CLAIM', 'An external URL claim requires a source URL.');
     }
     const id = stableUuid('provenance-source-claim', `${owner}:${key}`);
@@ -1356,7 +1356,7 @@ function createContentProvenanceService(poolProvider = getPool) {
     if (!endpoints.has(endpoint) || typeof policyVersion !== 'string' || !policyVersion.trim()
       || policyVersion.length > 120 || typeof provider !== 'string' || provider.length > 120
       || typeof model !== 'string' || model.length > 160
-      || (requestHash !== undefined && requestHash !== null && !HASH_PATTERN.test(requestHash))) {
+      || (requestHash !== undefined  && requestHash !== null  && !HASH_PATTERN.test(requestHash))) {
       throw provenanceError(400, 'PROVENANCE_INVALID_GENERATION', 'Generation metadata is invalid.');
     }
     const id = stableUuid('content-generation-run', `${actor}:${endpoint}:${key}`);
@@ -1381,9 +1381,9 @@ function createContentProvenanceService(poolProvider = getPool) {
       const run = existing.rows[0];
       if (!run || run.endpoint !== endpoint || run.policy_version !== policyVersion.trim()
         || run.provider !== provider || run.model !== model
-        || (requestHash !== undefined && run.request_hash !== requestHash)
-        || (chatConversationId && run.chat_conversation_id
-          && run.chat_conversation_id !== chatConversationId)) {
+        || (requestHash !== undefined  && run.request_hash !== requestHash)
+        || (chatConversationId  && run.chat_conversation_id
+           && run.chat_conversation_id !== chatConversationId)) {
         throw provenanceError(409, 'PROVENANCE_IDEMPOTENCY_CONFLICT', 'The operation key was already used for a different generation run.');
       }
       return run;
@@ -1435,7 +1435,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         [run],
       );
       let artifact = artifactResult.rows[0];
-      if (artifact && artifact.owner_user_id !== actor) {
+      if (artifact  && artifact.owner_user_id !== actor) {
         throw provenanceError(404, 'PROVENANCE_RUN_NOT_FOUND', 'The generation run was not found for this actor.');
       }
       if (!artifact) {
@@ -1565,7 +1565,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       const trustedActor = await loadContentActor(client, actorUserId);
       const resource = await loadResourceForActor(client, trustedActor, requestedResourceId);
       const versionMatches = !expectedVersion || resource?.version_id === expectedVersion;
-      const allowed = hasCurrentAiRights(resource) && versionMatches;
+      const allowed = hasCurrentAiRights(resource)  && versionMatches;
       const rights = resource ? rightsSnapshot(resource, resource.version_id ? { id: resource.version_id, version_no: resource.version_no } : null) : { policyVersion: 'content-provenance-v1' };
       if (!versionMatches) rights.expectedVersionId = expectedVersion;
       const status = allowed ? 'authorized' : 'denied';
@@ -1739,7 +1739,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         policyVersion: 'content-provenance-v1',
         denialReason: reason,
         provenanceStatus: status === 'authorized' ? provenanceStatus : null,
-        legacyHistoryException: Boolean(allowUnknownLegacyChatHistory && provenanceStatus === 'unknown_legacy'),
+        legacyHistoryException: Boolean(allowUnknownLegacyChatHistory  && provenanceStatus === 'unknown_legacy'),
       };
       const result = await client.query(
         `INSERT INTO generation_source_resolutions
@@ -1787,8 +1787,8 @@ function createContentProvenanceService(poolProvider = getPool) {
     const type = typeof contextType === 'string' ? contextType.trim() : '';
     const hash = validateContentHash(recordKeyHash);
     if (!type || type.length > 120 || (version !== null
-      && (typeof version !== 'string' || version.length > 160))
-      || (updatedAt !== null && !Number.isFinite(new Date(updatedAt).getTime()))
+       && (typeof version !== 'string' || version.length > 160))
+      || (updatedAt !== null  && !Number.isFinite(new Date(updatedAt).getTime()))
       || typeof authorized !== 'boolean') {
       throw provenanceError(400, 'PROVENANCE_INVALID_INPUT', 'Application context metadata is invalid.');
     }
@@ -1899,19 +1899,19 @@ function createContentProvenanceService(poolProvider = getPool) {
       : validateContentHash(providerInputHash);
     if ((normalizedProviderInputHash === null) !== (providerInputLengthBytes === undefined)
       || (providerInputLengthBytes !== undefined
-        && (!Number.isSafeInteger(providerInputLengthBytes) || providerInputLengthBytes < 0))) {
+         && (!Number.isSafeInteger(providerInputLengthBytes) || providerInputLengthBytes < 0))) {
       throw provenanceError(400, 'PROVENANCE_INVALID_MANIFEST', 'The provider input fingerprint is invalid.');
     }
     const normalized = inputs.map((input) => {
       const resolutionId = assertUuid(input.resolutionId, 'resolutionId');
       if (!INPUT_KINDS.has(input.inputKind)
-        || (input.segmentId !== null && input.segmentId !== undefined
-          && (typeof input.segmentId !== 'string' || input.segmentId.length > 240))
+        || (input.segmentId !== null  && input.segmentId !== undefined
+           && (typeof input.segmentId !== 'string' || input.segmentId.length > 240))
         || !Number.isSafeInteger(input.contentLengthBytes) || input.contentLengthBytes < 0
-        || (input.tokenCount !== undefined && input.tokenCount !== null
-          && (!Number.isInteger(input.tokenCount) || input.tokenCount < 0))
+        || (input.tokenCount !== undefined  && input.tokenCount !== null
+           && (!Number.isInteger(input.tokenCount) || input.tokenCount < 0))
         || (input.extractorVersion !== undefined
-          && (typeof input.extractorVersion !== 'string' || input.extractorVersion.length > 120))) {
+           && (typeof input.extractorVersion !== 'string' || input.extractorVersion.length > 120))) {
         throw provenanceError(400, 'PROVENANCE_INVALID_MANIFEST', 'A manifest input is invalid.');
       }
       return {
@@ -1971,7 +1971,7 @@ function createContentProvenanceService(poolProvider = getPool) {
             allowUnknownLegacyChatHistory: resolution.rights_snapshot?.legacyHistoryException === true,
           });
         } else if (resolution.source_kind === 'user_text') {
-          if (input.inputKind !== 'user_prompt' && input.inputKind !== 'chat_history' && input.inputKind !== 'other') {
+          if (input.inputKind !== 'user_prompt'  && input.inputKind !== 'chat_history'  && input.inputKind !== 'other') {
             throw provenanceError(400, 'PROVENANCE_INVALID_MANIFEST', 'User-entered text must be recorded as prompt or chat history, not as a verified source.');
           }
         } else if (resolution.source_kind === 'application_context') {
@@ -2095,11 +2095,11 @@ function createContentProvenanceService(poolProvider = getPool) {
     }
     return transaction(poolProvider, async (client) => {
       const current = await requireRunAttempt(client, actor, run, attempt, { lock: true });
-      if (current.attempt_status === 'succeeded' && current.run_status === 'completed') {
+      if (current.attempt_status === 'succeeded'  && current.run_status === 'completed') {
         return current;
       }
       if (!['queued', 'provider_started'].includes(current.attempt_status)) {
-        if (current.attempt_status === 'failed' && current.manifest_hash) return current;
+        if (current.attempt_status === 'failed'  && current.manifest_hash) return current;
         throw provenanceError(409, 'PROVENANCE_ATTEMPT_CLOSED', 'The generation attempt cannot be failed from its current state.');
       }
       const result = await client.query(
@@ -2152,7 +2152,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       throw provenanceError(400, 'PROVENANCE_INVALID_OUTPUT', 'Output keys must be unique within an attempt.');
     }
     let normalizedResponseMetadata = null;
-    if (responseMetadata !== undefined && responseMetadata !== null) {
+    if (responseMetadata !== undefined  && responseMetadata !== null) {
       try {
         const serializedMetadata = JSON.stringify(responseMetadata);
         if (!responseMetadata || typeof responseMetadata !== 'object' || Array.isArray(responseMetadata)
@@ -2167,7 +2167,7 @@ function createContentProvenanceService(poolProvider = getPool) {
     return transactionWithClient(poolProvider, transactionClient, async (client) => {
       const current = await requireRunAttempt(client, actor, run, attempt, { lock: true });
       if (current.run_endpoint === 'questions'
-        && normalized.some((output) => !output.outputPayload || typeof output.outputPayload !== 'object'
+         && normalized.some((output) => !output.outputPayload || typeof output.outputPayload !== 'object'
           || Array.isArray(output.outputPayload) || output.itemType !== 'question')) {
         throw provenanceError(400, 'PROVENANCE_INVALID_OUTPUT', 'Question-generation outputs require structured question payloads.');
       }
@@ -2273,7 +2273,7 @@ function createContentProvenanceService(poolProvider = getPool) {
               || stableUuid('content-revision', `${requested.itemId}:${requested.operationKey}`) !== row.revision_id
               || hashContent(requested.contentSnapshot) !== hashContent(row.content_snapshot)
               || (requested.parentRevisionId !== undefined
-                && requested.parentRevisionId !== row.parent_revision_id);
+                 && requested.parentRevisionId !== row.parent_revision_id);
           })) {
           throw provenanceError(409, 'PROVENANCE_IDEMPOTENCY_CONFLICT', 'The successful attempt already has different outputs.');
         }
@@ -2496,7 +2496,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       const runRow = runResult.rows[0];
       if (!runRow || runRow.endpoint !== 'chat' || runRow.status !== 'completed'
         || !runRow.provenance_artifact_id
-        || (runRow.chat_conversation_id && runRow.chat_conversation_id !== conversation)) {
+        || (runRow.chat_conversation_id  && runRow.chat_conversation_id !== conversation)) {
         throw provenanceError(409, 'PROVENANCE_CHAT_RUN_MISMATCH', 'The chat generation run does not match the saved conversation.');
       }
       const outputResult = await client.query(
@@ -2533,9 +2533,9 @@ function createContentProvenanceService(poolProvider = getPool) {
       if (!userRow || userRow.sender_role !== 'user'
         || !assistantRow || assistantRow.sender_role !== 'assistant'
         || hashContent(assistantRow.content) !== hashContent(outputRow.output_payload.reply)
-        || (assistantRow.generation_run_id && assistantRow.generation_run_id !== run)
-        || (assistantRow.generation_output_id && assistantRow.generation_output_id !== output)
-        || (userRow.generation_run_id && userRow.generation_run_id !== run)) {
+        || (assistantRow.generation_run_id  && assistantRow.generation_run_id !== run)
+        || (assistantRow.generation_output_id  && assistantRow.generation_output_id !== output)
+        || (userRow.generation_run_id  && userRow.generation_run_id !== run)) {
         throw provenanceError(409, 'PROVENANCE_CHAT_MESSAGE_MISMATCH', 'The saved chat messages do not match the generation output.');
       }
       const inputResult = await client.query(
@@ -2549,7 +2549,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         [attempt],
       );
       const promptInput = inputResult.rows.find((row) =>
-        row.source_kind === 'user_text' && row.input_kind === 'user_prompt');
+        row.source_kind === 'user_text'  && row.input_kind === 'user_prompt');
       if (!promptInput || promptInput.included_content_hash !== hashContent(userRow.content)
         || promptInput.content_length_bytes !== Buffer.byteLength(userRow.content, 'utf8')) {
         throw provenanceError(409, 'PROVENANCE_CHAT_PROMPT_MISMATCH', 'The saved user message does not match the provider manifest.');
@@ -2808,7 +2808,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         sourceHash: source.output_hash,
       });
       if (latest?.content_hash === draftHash
-        && hashContent(latest.content_snapshot) === hashContent(revisionSnapshot)) {
+         && hashContent(latest.content_snapshot) === hashContent(revisionSnapshot)) {
         return {
           artifact,
           item,
@@ -2889,7 +2889,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         client,
       });
       if (targetRow.provenance_artifact_id
-        && targetRow.provenance_artifact_id !== artifact.id) {
+         && targetRow.provenance_artifact_id !== artifact.id) {
         throw provenanceError(409, 'PROVENANCE_TARGET_ALREADY_LINKED', 'The lesson draft is linked to another provenance artifact.');
       }
 
@@ -2907,7 +2907,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         throw provenanceError(409, 'PROVENANCE_TARGET_REVISION_MISSING', 'The lesson draft provenance revision is missing.');
       }
       if (latest.content_hash === draftHash
-        && hashContent(latest.content_snapshot) === hashContent(snapshot)) {
+         && hashContent(latest.content_snapshot) === hashContent(snapshot)) {
         return { artifact, item, revision: latest };
       }
 
@@ -3156,7 +3156,7 @@ function createContentProvenanceService(poolProvider = getPool) {
             sourceType: 'web',
             title: source.title.trim().slice(0, 300),
             sourceUrl: url.href,
-            ...(typeof source.citation === 'string' && source.citation.trim()
+            ...(typeof source.citation === 'string'  && source.citation.trim()
               ? { citation: source.citation.trim().slice(0, 1500) }
               : {}),
           });
@@ -3322,8 +3322,8 @@ function createContentProvenanceService(poolProvider = getPool) {
             capturedRights: presentCapturedRights(row.rights_snapshot),
             currentRights,
           });
-        } else if (row.source_kind === 'source_claim' && row.source_claim_id
-          && row.claim_verification_status === 'unverified') {
+        } else if (row.source_kind === 'source_claim'  && row.source_claim_id
+           && row.claim_verification_status === 'unverified') {
           entry.sources.push({
             sourceKind: row.claim_source_kind,
             resolutionStatus: row.resolution_status,
@@ -3338,7 +3338,7 @@ function createContentProvenanceService(poolProvider = getPool) {
             verificationStatus: 'unverified',
           });
         } else if (row.source_kind === 'derived_revision'
-          && row.source_revision_id && row.source_owner_user_id === owner) {
+           && row.source_revision_id  && row.source_owner_user_id === owner) {
           entry.sources.push({
             sourceKind: 'derived_revision',
             resolutionStatus: row.resolution_status,
@@ -3360,7 +3360,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       entry.sources = entry.sources.filter((source) => {
         const key = source.sourceClaimId
           ? `claim:${source.sourceClaimId}`
-          : source.sourceKind === 'google_search_grounding' && source.sourceUrl
+          : source.sourceKind === 'google_search_grounding'  && source.sourceUrl
             ? `grounding:${source.sourceUrl}`
           : source.resource?.id
             ? `resource:${source.resource.id}:${source.resource.versionId}`
@@ -3679,7 +3679,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         questionDetails?.generationOutputPayload,
         currentQuestion,
       );
-      if (readyVersions.length === 0 && target.payload?.status === 'ready') {
+      if (readyVersions.length === 0  && target.payload?.status === 'ready') {
         const content = questionVersionPayload(currentQuestion);
         if (typeof content.question === 'string') {
           readyVersions.push({
@@ -3820,8 +3820,8 @@ function createContentProvenanceService(poolProvider = getPool) {
         || typeof imageSourceRevisionId !== 'string'
         || !UUID_PATTERN.test(imageSourceRevisionId)
         || (imageSourceRevisionId !== question.revision_id
-          && !(alreadyAttached && question.change_kind === 'ai_edited'
-            && question.parent_revision_id === imageSourceRevisionId))
+           && !(alreadyAttached  && question.change_kind === 'ai_edited'
+             && question.parent_revision_id === imageSourceRevisionId))
         || !image.output_payload
         || !['image/jpeg', 'image/png', 'image/webp'].includes(image.output_payload.mimeType)
         || typeof image.output_payload.data !== 'string'
@@ -3872,7 +3872,7 @@ function createContentProvenanceService(poolProvider = getPool) {
       }
       const illustration = {
         dataUrl: `data:${image.output_payload.mimeType};base64,${image.output_payload.data}`,
-        alt: typeof image.output_payload.alt === 'string' && image.output_payload.alt.trim()
+        alt: typeof image.output_payload.alt === 'string'  && image.output_payload.alt.trim()
           ? image.output_payload.alt.trim()
           : 'Ảnh minh họa cho tình huống thực tế trong câu hỏi.',
         provenanceOutputId: image.id,
@@ -3933,13 +3933,13 @@ function createContentProvenanceService(poolProvider = getPool) {
       || !Array.isArray(assessment.questions) || !Array.isArray(assessment.sections)
       || typeof recordReadyVersions !== 'boolean'
       || typeof allowRestoredGeneratedQuestionIds !== 'boolean'
-      || (generation !== undefined && generation !== null
-        && (typeof generation !== 'object' || Array.isArray(generation)))) {
+      || (generation !== undefined  && generation !== null
+         && (typeof generation !== 'object' || Array.isArray(generation)))) {
       throw provenanceError(400, 'PROVENANCE_INVALID_ASSESSMENT', 'The assessment provenance input is invalid.');
     }
     const run = generation ? assertUuid(generation.runId, 'runId') : null;
     const attempt = generation ? assertUuid(generation.attemptId, 'attemptId') : null;
-    if (generation && (!Array.isArray(generation.outputs)
+    if (generation  && (!Array.isArray(generation.outputs)
       || generation.outputs.length < 1 || generation.outputs.length > 500)) {
       throw provenanceError(400, 'PROVENANCE_INVALID_ASSESSMENT', 'Assessment output mappings are invalid.');
     }
@@ -3983,7 +3983,7 @@ function createContentProvenanceService(poolProvider = getPool) {
           throw provenanceError(404, 'PROVENANCE_OUTPUT_NOT_FOUND', 'The generated question output was not found for this actor.');
         }
         if (!allowRestoredGeneratedQuestionIds
-          && knownOutputs.rows.some((row) => !mappings.some((mapping) => mapping.questionId === row.item_id))) {
+           && knownOutputs.rows.some((row) => !mappings.some((mapping) => mapping.questionId === row.item_id))) {
           throw provenanceError(400, 'PROVENANCE_OUTPUT_MAPPING_REQUIRED', 'Every generated question must include its server-issued output mapping.');
         }
       }
@@ -4017,7 +4017,7 @@ function createContentProvenanceService(poolProvider = getPool) {
         const imageOutputId = output.output_payload.illustration?.provenanceOutputId;
         const submittedImageOutputId = assessment.questions.find((question) => question.id === mapping.questionId)
           ?.illustration?.provenanceOutputId;
-        if (submittedImageOutputId !== undefined && submittedImageOutputId !== imageOutputId) {
+        if (submittedImageOutputId !== undefined  && submittedImageOutputId !== imageOutputId) {
           throw provenanceError(409, 'PROVENANCE_IMAGE_OUTPUT_NOT_FOUND', 'The illustration is not linked to the generated question output.');
         }
         if (submittedImageOutputId) {
@@ -4110,8 +4110,8 @@ function createContentProvenanceService(poolProvider = getPool) {
         const existingItem = existingQuestionItems.get(question.id);
         const itemKey = existingItem?.item_key ?? `question-${stableUuid('assessment-question-key', `${target}:${question.id}`)}`;
         let copiedFromRevisionId;
-        if (!existingItem && !outputByQuestion.has(question.id)
-          && UUID_PATTERN.test(question.id)) {
+        if (!existingItem  && !outputByQuestion.has(question.id)
+           && UUID_PATTERN.test(question.id)) {
           const sourceResult = await client.query(
             `SELECT revision.id
                FROM content_items source_item

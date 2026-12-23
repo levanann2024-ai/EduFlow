@@ -29,7 +29,7 @@ function questionTypeLabel(type?: QuizQuestion['type']) {
   switch (type) {
     case 'true-false': return 'Đúng / Sai';
     case 'short-answer': return 'Trả lời ngắn';
-    case 'essay': return 'Tự luận';
+    case 'essay': return 'Câu hỏi tự luận';
     default: return 'Trắc nghiệm';
   }
 }
@@ -65,12 +65,12 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
     const normalized = query.trim().toLocaleLowerCase('vi');
     return entries.filter(({ set, question }) => (
       (!normalized || `${question.question} ${set.topic} ${set.subject} ${set.grade}`.toLocaleLowerCase('vi').includes(normalized))
-      && (!gradeFilter || set.grade === gradeFilter)
-      && (!typeFilter || questionTypeLabel(question.type) === typeFilter)
+       && (!gradeFilter || set.grade === gradeFilter)
+       && (!typeFilter || questionTypeLabel(question.type) === typeFilter)
     ));
   }, [entries, gradeFilter, query, typeFilter]);
   const filteredIds = filtered.map(entryKey);
-  const allSelected = filteredIds.length > 0 && filteredIds.every((id) => selected.includes(id));
+  const allSelected = filteredIds.length > 0  && filteredIds.every((id) => selected.includes(id));
   const selectedEntries = entries.filter((entry) => selected.includes(entryKey(entry)));
 
   const persist = (next: QuestionSet[], successMessage: string) => {
@@ -104,15 +104,15 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
     if (!editing || !editing.question.question.trim()) return;
     const type = editing.question.type ?? 'multiple-choice';
     const options = editing.question.options.map((option) => option.trim());
-    if (editing.isNew && (!editing.set.subject.trim() || !editing.set.grade.trim() || !editing.set.topic.trim())) {
+    if (editing.isNew  && (!editing.set.subject.trim() || !editing.set.grade.trim() || !editing.set.topic.trim())) {
       setError('Hãy nhập đầy đủ môn học, khối lớp và chủ đề.');
       return;
     }
-    if (editing.isNew && (type === 'multiple-choice' || type === 'true-false') && options.some((option) => !option)) {
+    if (editing.isNew  && (type === 'multiple-choice' || type === 'true-false')  && options.some((option) => !option)) {
       setError(type === 'multiple-choice' ? 'Hãy nhập đủ 4 phương án trả lời.' : 'Hãy nhập đủ 4 nhận định đúng / sai.');
       return;
     }
-    if (editing.isNew && (type === 'short-answer' || type === 'essay') && !editing.question.correctAnswer?.trim()) {
+    if (editing.isNew  && (type === 'short-answer' || type === 'essay')  && !editing.question.correctAnswer?.trim()) {
       setError('Hãy nhập đáp án tham khảo.');
       return;
     }
@@ -128,8 +128,8 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
     if (editing.isNew) {
       const target = sets.find((set) => (
         set.subject === editing.set.subject.trim()
-        && set.grade === editing.set.grade.trim()
-        && set.topic === editing.set.topic.trim()
+         && set.grade === editing.set.grade.trim()
+         && set.topic === editing.set.topic.trim()
       ));
       next = target
         ? sets.map((set) => set.id === target.id ? { ...set, questions: [...set.questions, question] } : set)
@@ -237,7 +237,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
         </button>
       </div>
 
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+      {error  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div data-guide-target="teacher-question-bank-filters" className="space-y-3 border-b border-slate-100 p-4">
@@ -261,12 +261,12 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                 <option>Trắc nghiệm</option>
                 <option>Đúng / Sai</option>
                 <option>Trả lời ngắn</option>
-                <option>Tự luận</option>
+                <option>Câu hỏi tự luận</option>
               </select>
             </div>
           </div>
 
-          {selectedEntries.length > 0 && (
+          {selectedEntries.length > 0  && (
             <div className="flex flex-wrap items-center gap-2 border-b border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
               <Check className="h-4 w-4" />
               Đã chọn {selectedEntries.length} câu hỏi
@@ -304,7 +304,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                         <p className="mt-1 text-xs text-slate-500">
                           {set.subject} - {set.grade} - {set.topic} - {questionTypeLabel(question.type)} - {set.createdAt}
                         </p>
-                        {expanded && (
+                        {expanded  && (
                           <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3">
                             {question.type === 'true-false' ? question.options.map((option, optionIndex) => (
                               <div key={`${question.id}-${optionIndex}`} className="flex items-start gap-1 text-sm text-slate-600">
@@ -321,7 +321,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                                 {optionIndex === question.correctIndex ? ' - Đáp án' : ''}
                               </div>
                             ))}
-                            {(question.type === 'short-answer' || question.type === 'essay') && (
+                            {(question.type === 'short-answer' || question.type === 'essay')  && (
                               <div className="text-sm text-slate-700">
                                 <span className="font-medium">Đáp án tham khảo:</span>
                                 <MathText text={question.correctAnswer || 'Chưa có đáp án tham khảo.'} enableGfm />
@@ -346,7 +346,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
           )}
       </section>
 
-      {editing && (
+      {editing  && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4" onClick={() => setEditing(null)}>
           <section role="dialog" aria-modal="true" aria-labelledby="edit-question-title" data-guide-target="teacher-question-bank-form" onClick={(event) => event.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -364,7 +364,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                 <input value={editing.set.topic} onChange={(event) => setEditing({ ...editing, set: { ...editing.set, topic: event.target.value } })} required={editing.isNew} className="input-field mt-1.5" />
               </label>
             </div>
-            {editing.isNew && (
+            {editing.isNew  && (
               <label className="mb-4 block text-sm font-medium text-slate-700">Dạng câu hỏi
                 <select
                   value={editing.question.type ?? 'multiple-choice'}
@@ -388,14 +388,14 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                   <option value="multiple-choice">Trắc nghiệm</option>
                   <option value="true-false">Đúng / Sai</option>
                   <option value="short-answer">Trả lời ngắn</option>
-                  <option value="essay">Tự luận</option>
+                  <option value="essay">Câu hỏi tự luận</option>
                 </select>
               </label>
             )}
             <label className="block text-sm font-medium text-slate-700">Nội dung câu hỏi
               <textarea value={editing.question.question} onChange={(event) => setEditing({ ...editing, question: { ...editing.question, question: event.target.value } })} rows={3} required className="input-field mt-1.5" />
             </label>
-            {editing.question.type === 'multiple-choice' && (
+            {editing.question.type === 'multiple-choice'  && (
               <fieldset className="mt-4 space-y-2">
                 <legend className="mb-2 text-sm font-medium text-slate-700">Phương án - chọn đáp án đúng</legend>
                 {editing.question.options.map((option, index) => (
@@ -410,7 +410,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                 ))}
               </fieldset>
             )}
-            {editing.question.type === 'true-false' && (
+            {editing.question.type === 'true-false'  && (
               <fieldset className="mt-4 space-y-2">
                 <legend className="mb-2 text-sm font-medium text-slate-700">Nhận định và đáp án</legend>
                 {editing.question.options.map((option, index) => (
@@ -434,7 +434,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
                 ))}
               </fieldset>
             )}
-            {(editing.question.type === 'short-answer' || editing.question.type === 'essay') && (
+            {(editing.question.type === 'short-answer' || editing.question.type === 'essay')  && (
               <label className="mt-4 block text-sm font-medium text-slate-700">Đáp án tham khảo
                 <textarea value={editing.question.correctAnswer ?? ''} onChange={(event) => setEditing({ ...editing, question: { ...editing.question, correctAnswer: event.target.value } })} rows={3} required className="input-field mt-1.5" />
               </label>
@@ -449,7 +449,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
             <label className="mt-4 block text-sm font-medium text-slate-700">Giải thích
               <textarea value={editing.question.explanation} onChange={(event) => setEditing({ ...editing, question: { ...editing.question, explanation: event.target.value } })} rows={2} className="input-field mt-1.5" />
             </label>
-            {error && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+            {error  && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button onClick={() => { setEditing(null); setError(''); }} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Hủy</button>
               <button onClick={saveEditedQuestion} disabled={!editing.question.question.trim()} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{editing.isNew ? 'Lưu câu hỏi' : 'Lưu thay đổi'}</button>
@@ -458,7 +458,7 @@ export function QuestionBank({ ownerEmail }: { ownerEmail: string }) {
         </div>
       )}
 
-      {creatingAssignment && (
+      {creatingAssignment  && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4" onClick={() => setCreatingAssignment(false)}>
           <section role="dialog" aria-modal="true" aria-labelledby="create-assignment-title" data-guide-target="teacher-question-bank-assignment-form" onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3">

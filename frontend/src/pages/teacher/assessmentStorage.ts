@@ -58,20 +58,20 @@ export interface ExamQuestion {
 
 const defaultSectionDetails: Record<ExamQuestionType, { title: string; description: string }> = {
   'multiple-choice': {
-    title: 'Trắc nghiệm nhiều phương án',
-    description: 'Thí sinh chọn một phương án đúng cho mỗi câu.',
+    title: 'Trắc nghiệm nhiều phương án lựa chọn',
+    description: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
   },
   'true-false': {
-    title: 'Trắc nghiệm đúng / sai',
-    description: 'Trong mỗi ý a), b), c), d), thí sinh chọn đúng hoặc sai.',
+    title: 'Trắc nghiệm lựa chọn đúng sai',
+    description: 'Thí sinh trả lời từ câu 1 đến câu 2. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.',
   },
   'short-answer': {
-    title: 'Trắc nghiệm trả lời ngắn',
-    description: 'Thí sinh ghi câu trả lời ngắn cho từng câu.',
+    title: 'Câu hỏi trắc nghiệm trả ngắn',
+    description: 'Thí sinh trả lời từ câu 1 đến câu 4.',
   },
   essay: {
-    title: 'Tự luận',
-    description: 'Thí sinh trình bày lời giải và lập luận.',
+    title: 'Câu hỏi tự luận',
+    description: '',
   },
 };
 
@@ -99,7 +99,7 @@ export function normalizeAssessmentSections(
     const questionIds = Array.isArray(raw.questionIds)
       ? raw.questionIds
       : Array.isArray(raw.questions)
-        ? raw.questions.map((question) => question && typeof question === 'object'
+        ? raw.questions.map((question) => question  && typeof question === 'object'
           ? (question as Record<string, unknown>).id
           : undefined)
         : null;
@@ -155,7 +155,7 @@ function normalizeQuizQuestion(value: unknown, index: number): QuizQuestion {
   const options = Array.isArray(rawOptions) ? rawOptions.map((option) => String(option ?? '')) : [];
   const answer = raw.correctAnswer ?? raw.answer;
   const answerIndex = typeof answer === 'string' ? options.findIndex((option) => option === answer) : -1;
-  const correctIndex = typeof raw.correctIndex === 'number' && Number.isInteger(raw.correctIndex)
+  const correctIndex = typeof raw.correctIndex === 'number'  && Number.isInteger(raw.correctIndex)
     ? Math.min(Math.max(raw.correctIndex, 0), Math.max(options.length - 1, 0))
     : answerIndex >= 0 ? answerIndex : 0;
   const difficulty = ['easy', 'medium', 'hard'].includes(String(raw.difficulty))
@@ -163,15 +163,15 @@ function normalizeQuizQuestion(value: unknown, index: number): QuizQuestion {
     : 'medium';
   return {
     ...raw,
-    id: typeof raw.id === 'string' && raw.id ? raw.id : `legacy-question-${index}`,
-    question: typeof questionText === 'string' && questionText.trim() ? questionText : '[Câu hỏi cũ chưa có nội dung]',
+    id: typeof raw.id === 'string'  && raw.id ? raw.id : `legacy-question-${index}`,
+    question: typeof questionText === 'string'  && questionText.trim() ? questionText : '[Câu hỏi cũ chưa có nội dung]',
     options,
     correctIndex,
     type: ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(raw.type))
       ? raw.type as QuizQuestion['type']
       : undefined,
     correctAnswer: typeof answer === 'string' ? answer : undefined,
-    correctAnswers: Array.isArray(raw.correctAnswers) && raw.correctAnswers.every((item) => typeof item === 'boolean')
+    correctAnswers: Array.isArray(raw.correctAnswers)  && raw.correctAnswers.every((item) => typeof item === 'boolean')
       ? raw.correctAnswers
       : undefined,
     explanation: typeof raw.explanation === 'string' ? raw.explanation : '',
@@ -180,7 +180,7 @@ function normalizeQuizQuestion(value: unknown, index: number): QuizQuestion {
 }
 
 function normalizeExamQuestion(value: unknown, index: number): ExamQuestion {
-  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const raw = value  && typeof value === 'object' ? value as Record<string, unknown> : {};
   const normalized = normalizeQuizQuestion(value, index);
   const type = ['multiple-choice', 'true-false', 'short-answer', 'essay'].includes(String(raw.type))
     ? raw.type as ExamQuestionType
@@ -192,10 +192,10 @@ function normalizeExamQuestion(value: unknown, index: number): ExamQuestion {
     correctAnswer: typeof raw.correctAnswer === 'string'
       ? raw.correctAnswer
       : normalized.options[normalized.correctIndex] ?? '',
-    correctAnswers: Array.isArray(raw.correctAnswers) && raw.correctAnswers.every((answer) => typeof answer === 'boolean')
+    correctAnswers: Array.isArray(raw.correctAnswers)  && raw.correctAnswers.every((answer) => typeof answer === 'boolean')
       ? raw.correctAnswers
       : undefined,
-    points: typeof raw.points === 'number' && Number.isFinite(raw.points) ? raw.points : 1,
+    points: typeof raw.points === 'number'  && Number.isFinite(raw.points) ? raw.points : 1,
   };
 }
 
@@ -210,7 +210,7 @@ function parseQuestionSets(stored: string): QuestionSet[] {
     }
     return {
       ...set,
-      id: typeof set.id === 'string' && set.id ? set.id : `legacy-set-${setIndex}`,
+      id: typeof set.id === 'string'  && set.id ? set.id : `legacy-set-${setIndex}`,
       topic: typeof set.topic === 'string' ? set.topic : 'Chủ đề chưa phân loại',
       subject: typeof set.subject === 'string' ? set.subject : 'Chưa phân loại',
       grade: typeof set.grade === 'string' ? set.grade : 'Chưa phân loại',
@@ -266,22 +266,22 @@ function readAssessments(storageKey: string, label: string): SavedExam[] {
     const questions = exam.questions.map(normalizeExamQuestion);
     return {
       ...exam,
-      id: typeof exam.id === 'string' && exam.id ? exam.id : `legacy-exam-${examIndex}`,
+      id: typeof exam.id === 'string'  && exam.id ? exam.id : `legacy-exam-${examIndex}`,
       title: typeof exam.title === 'string' ? exam.title : typeof exam.topic === 'string' ? exam.topic : 'Đề chưa đặt tên',
       topic: typeof exam.topic === 'string' ? exam.topic : 'Chủ đề chưa phân loại',
       subject: typeof exam.subject === 'string' ? exam.subject : 'Chưa phân loại',
       grade: typeof exam.grade === 'string' ? exam.grade : 'Chưa phân loại',
       createdAt: typeof exam.createdAt === 'string' ? exam.createdAt : 'Ngày chưa ghi nhận',
-      durationMinutes: typeof exam.durationMinutes === 'number' && Number.isFinite(exam.durationMinutes)
+      durationMinutes: typeof exam.durationMinutes === 'number'  && Number.isFinite(exam.durationMinutes)
         ? exam.durationMinutes
         : null,
       questions,
       sections: normalizeAssessmentSections(questions, exam.sections),
       status: exam.status === 'ready' ? 'ready' : 'draft',
-      structureSummary: Array.isArray(exam.structureSummary) && exam.structureSummary.every((entry) => typeof entry === 'string')
+      structureSummary: Array.isArray(exam.structureSummary)  && exam.structureSummary.every((entry) => typeof entry === 'string')
         ? exam.structureSummary
         : undefined,
-      sectionPoints: exam.sectionPoints && typeof exam.sectionPoints === 'object'
+      sectionPoints: exam.sectionPoints  && typeof exam.sectionPoints === 'object'
         ? exam.sectionPoints as Record<ExamQuestionType, number>
         : undefined,
       writtenSection: typeof exam.writtenSection === 'string' ? exam.writtenSection : undefined,

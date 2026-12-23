@@ -97,7 +97,7 @@ function assertProductionTarget(connectionString) {
     || !host.endsWith('.neon.tech')
     || host === 'neon.tech'
     || /(^|[-.])(test|e2e|dev|staging)([-.]|$)/i.test(host)
-    || (url.port && url.port !== '5432')
+    || (url.port  && url.port !== '5432')
     || !database
     || /(^|[_-])(test|e2e)([_-]|$)/i.test(database)
     || !user
@@ -310,7 +310,7 @@ async function run() {
 if (require.main === module) {
   run().catch((error) => {
     const code = typeof error?.code === 'string' ? ` (${error.code})` : '';
-    const message = error instanceof Error && error.message.startsWith('Stopped:')
+    const message = error instanceof Error  && error.message.startsWith('Stopped:')
       ? error.message
       : `Migration 061 failed${code}; no connection string or credentials were logged.`;
     console.error(message);

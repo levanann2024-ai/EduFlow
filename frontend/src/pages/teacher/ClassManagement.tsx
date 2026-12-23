@@ -93,7 +93,7 @@ function DemoClassDetail({
           <button type="button" onClick={addStudents} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
             <UserPlus className="h-4 w-4" /> Thêm vào lớp
           </button>
-          {studentError && <p role="alert" className="text-sm text-rose-700 md:col-span-2">{studentError}</p>}
+          {studentError  && <p role="alert" className="text-sm text-rose-700 md:col-span-2">{studentError}</p>}
         </div>
         {classroom.students.length === 0 ? (
           <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Chưa có học sinh. Thêm tên ở trên để xem danh sách demo.</p>
@@ -232,7 +232,7 @@ function ClassDetailView({ classId, onBack }: { classId: string; onBack: () => v
         </nav>
       </div>
 
-      {activeTab === 'overview' && classData.is_homeroom && classData.homeroom_subject && (
+      {activeTab === 'overview'  && classData.is_homeroom  && classData.homeroom_subject  && (
         <section className="space-y-4">
           <div className="flex gap-2 overflow-x-auto border-b border-slate-200">
             {([
@@ -276,7 +276,7 @@ function ClassDetailView({ classId, onBack }: { classId: string; onBack: () => v
           )}
         </section>
       )}
-      {activeTab === 'overview' && !classData.is_homeroom && (
+      {activeTab === 'overview'  && !classData.is_homeroom  && (
         <TeacherClassGradebook
           classId={classData.id}
           className={classData.name}
@@ -284,7 +284,7 @@ function ClassDetailView({ classId, onBack }: { classId: string; onBack: () => v
           subjects={subjects}
         />
       )}
-      {activeTab === 'assignments' && (
+      {activeTab === 'assignments'  && (
         <TeacherClassAssignments
           classId={classData.id}
           academicYear={classData.academic_year}
@@ -316,13 +316,13 @@ export function ClassManagement() {
     || first.name.localeCompare(second.name, 'vi'));
   const filteredClasses = orderedClasses.filter((classData) => (
     (!selectedGrade || classData.grade === selectedGrade)
-    && (!classQuery.trim()
+     && (!classQuery.trim()
       || `${classData.name} ${classData.code}`.toLocaleLowerCase('vi')
         .includes(classQuery.trim().toLocaleLowerCase('vi')))
   ));
   const filteredDemoClasses = demoClasses.filter((classData) => (
     (!selectedGrade || !classData.grade || classData.grade === selectedGrade)
-    && (!classQuery.trim()
+     && (!classQuery.trim()
       || `${classData.name} demo`.toLocaleLowerCase('vi')
         .includes(classQuery.trim().toLocaleLowerCase('vi')))
   ));
@@ -403,7 +403,7 @@ export function ClassManagement() {
 
   return (
     <div className="flex min-h-[calc(100vh-190px)] flex-col gap-4 animate-fadeIn">
-      {!loading && !error && homeroomClasses.length > 0 && (
+      {!loading  && !error  && homeroomClasses.length > 0  && (
         <section className="flex items-center gap-3 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-rose-50 px-4 py-3 text-sm text-amber-950 shadow-sm">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
             <Star className="h-4 w-4 fill-current" />
@@ -416,14 +416,14 @@ export function ClassManagement() {
         </section>
       )}
 
-      {error && <ErrorMessage message={error} onRetry={() => setReloadKey((key) => key + 1)} />}
+      {error  && <ErrorMessage message={error} onRetry={() => setReloadKey((key) => key + 1)} />}
       {loading ? (
         <div role="status" className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
           Đang tải danh sách lớp...
         </div>
       ) : !error ? (
         <>
-      {classes.length === 0 && demoClasses.length === 0 && (
+      {classes.length === 0  && demoClasses.length === 0  && (
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
           Chưa có lớp được phân công. Bạn có thể tạo lớp demo để thử giao diện; dữ liệu này chỉ tồn tại trong phiên hiện tại.
         </div>
@@ -464,7 +464,7 @@ export function ClassManagement() {
               <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${classData.is_homeroom ? 'bg-gradient-to-r from-amber-500 to-rose-400' : 'bg-gradient-to-r from-blue-600 to-cyan-400'}`} />
               <div className="flex items-start justify-between gap-3">
                 <h2 className="min-w-0 truncate text-3xl font-extrabold tracking-tight text-slate-950">{classData.name}</h2>
-                {classData.is_homeroom && (
+                {classData.is_homeroom  && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[0.625rem] font-bold text-amber-800">
                     <Star className="h-3 w-3 fill-current" /> Chủ nhiệm
                   </span>
@@ -532,7 +532,7 @@ export function ClassManagement() {
           )}
         </>
       ) : null}
-      {showCreateDemoClass && (
+      {showCreateDemoClass  && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setShowCreateDemoClass(false);
         }}>
@@ -573,7 +573,7 @@ export function ClassManagement() {
                 className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               />
             </label>
-            {demoClassError && <p role="alert" className="text-sm text-rose-700">{demoClassError}</p>}
+            {demoClassError  && <p role="alert" className="text-sm text-rose-700">{demoClassError}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowCreateDemoClass(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Hủy</button>
               <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Tạo lớp demo</button>

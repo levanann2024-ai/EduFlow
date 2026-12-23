@@ -15,8 +15,8 @@ export function Lectures() {
 
   const filtered = useMemo(() => 
     documents.filter((d) => 
-      d.title.toLowerCase().includes(query.toLowerCase()) && 
-      (subject === 'Tất cả môn' || d.subject === subject) && 
+      d.title.toLowerCase().includes(query.toLowerCase())  && 
+      (subject === 'Tất cả môn' || d.subject === subject)  && 
       (grade === 'Tất cả khối' || d.grade === grade)
     ), 
     [query, subject, grade]
@@ -78,7 +78,7 @@ export function Lectures() {
               </button>
             </div>
           ))}
-          {filtered.length === 0 && (
+          {filtered.length === 0  && (
             <p className="p-8 text-center text-slate-500">Không tìm thấy tài liệu</p>
           )}
         </div>

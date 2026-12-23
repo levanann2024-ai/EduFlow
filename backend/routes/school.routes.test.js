@@ -175,8 +175,8 @@ function getLearningResourceContentHistory(resourceId) {
     .filter((version) => version.resource_id === resourceId)
     .flatMap((version) => {
       const snapshot = fixture.classLearningResourceContentSnapshots.get(version.id);
-      if (snapshot && !snapshot.is_restorable) return [];
-      if (!snapshot && version.content === null) return [];
+      if (snapshot  && !snapshot.is_restorable) return [];
+      if (!snapshot  && version.content === null) return [];
       const file = [...fixture.classLearningResourceFiles.values()]
         .find((item) => item.id === (snapshot?.file_id ?? version.file_id));
       return [{
@@ -263,7 +263,7 @@ const schoolService = require('../services/school.service');
 
 function getActiveSchoolIds(userId) {
   return [...new Set(fixture.memberships
-    .filter((membership) => membership.user_id === userId && membership.status === 'active')
+    .filter((membership) => membership.user_id === userId  && membership.status === 'active')
     .filter((membership) => fixture.schools.get(membership.school_id)?.status === 'active')
     .map((membership) => membership.school_id))];
 }
@@ -287,7 +287,7 @@ const fakePool = {
     if (query.startsWith('INSERT INTO learning_resource_blobs')) {
       const [id, digest, sizeBytes, content] = values;
       const existing = fixture.learningResourceBlobs.get(digest);
-      if (existing && (!existing.content.equals(content) || existing.sizeBytes !== sizeBytes)) {
+      if (existing  && (!existing.content.equals(content) || existing.sizeBytes !== sizeBytes)) {
         return { rowCount: 0, rows: [] };
       }
       const blob = existing ?? { id, digest, sizeBytes, content: Buffer.from(content) };
@@ -312,19 +312,19 @@ const fakePool = {
         if (!classroom || classroom.status !== 'active'
           || fixture.schools.get(classroom.school_id)?.status !== 'active') return false;
         if (role === 'lecturer') {
-          return item.teacher_user_id === userId && fixture.teacherAssignments.some((assignment) => (
+          return item.teacher_user_id === userId  && fixture.teacherAssignments.some((assignment) => (
             assignment.class_id === item.class_id
-            && assignment.teacher_user_id === userId
-            && assignment.school_id === item.school_id
-            && assignment.subject.trim().toLowerCase() === item.subject.trim().toLowerCase()
-            && assignment.revoked_at === null
+             && assignment.teacher_user_id === userId
+             && assignment.school_id === item.school_id
+             && assignment.subject.trim().toLowerCase() === item.subject.trim().toLowerCase()
+             && assignment.revoked_at === null
           ));
         }
-        return role === 'student' && item.access_scope === 'class'
-          && fixture.classMemberships.some((membership) => (
+        return role === 'student'  && item.access_scope === 'class'
+           && fixture.classMemberships.some((membership) => (
             membership.class_id === item.class_id
-            && membership.student_user_id === userId
-            && membership.status === 'active'
+             && membership.student_user_id === userId
+             && membership.status === 'active'
           ));
       });
       if (!resource) return { rowCount: 0, rows: [] };
@@ -356,7 +356,7 @@ const fakePool = {
       const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
       if (!resource) return { rowCount: 0, rows: [] };
       const file = [...fixture.classLearningResourceFiles.values()].find((item) => (
-        item.resourceId === resourceId && item.is_current
+        item.resourceId === resourceId  && item.is_current
       ));
       const versionNo = fixture.classLearningResourceVersions
         .filter((version) => version.resource_id === resourceId)
@@ -407,8 +407,8 @@ const fakePool = {
     if (query.startsWith('SELECT r.id FROM class_learning_resources r WHERE r.id = $1')) {
       const [resourceId, classId, schoolId, teacherId] = values;
       const resource = fixture.classLearningResources.find((item) => (
-        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
-          && item.teacher_user_id === teacherId && !item.deleted_at
+        item.id === resourceId  && item.class_id === classId  && item.school_id === schoolId
+           && item.teacher_user_id === teacherId  && !item.deleted_at
       ));
       return { rowCount: resource ? 1 : 0, rows: resource ? [{ id: resourceId }] : [] };
     }
@@ -442,16 +442,16 @@ const fakePool = {
         return { rowCount: rows.length, rows };
       }
       const resource = fixture.classLearningResources.find((item) => (
-        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
-          && item.teacher_user_id === teacherId && !item.deleted_at
-          && fixture.teacherAssignments.some((assignment) => (
-            assignment.class_id === item.class_id && assignment.teacher_user_id === teacherId
-              && assignment.school_id === schoolId
-              && assignment.subject.trim().toLowerCase() === item.subject.trim().toLowerCase()
-              && assignment.revoked_at === null
+        item.id === resourceId  && item.class_id === classId  && item.school_id === schoolId
+           && item.teacher_user_id === teacherId  && !item.deleted_at
+           && fixture.teacherAssignments.some((assignment) => (
+            assignment.class_id === item.class_id  && assignment.teacher_user_id === teacherId
+               && assignment.school_id === schoolId
+               && assignment.subject.trim().toLowerCase() === item.subject.trim().toLowerCase()
+               && assignment.revoked_at === null
           ))
       ));
-      const row = resource && rows.find((version) => version.restore_id === restoreId);
+      const row = resource  && rows.find((version) => version.restore_id === restoreId);
       return {
         rowCount: row ? 1 : 0,
         rows: row ? [{ ...row, subject: resource.subject }] : [],
@@ -474,8 +474,8 @@ const fakePool = {
     if (query.startsWith('UPDATE class_learning_resources r SET deleted_at = now()')) {
       const [resourceId, classId, schoolId, teacherId, subject] = values;
       const resource = fixture.classLearningResources.find((item) => (
-        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
-          && item.teacher_user_id === teacherId && item.subject === subject && !item.deleted_at
+        item.id === resourceId  && item.class_id === classId  && item.school_id === schoolId
+           && item.teacher_user_id === teacherId  && item.subject === subject  && !item.deleted_at
       ));
       if (!resource) return { rowCount: 0, rows: [] };
       resource.deleted_at = new Date();
@@ -520,7 +520,7 @@ const fakePool = {
       fixture.assetQueries.push(query);
       const [draftId, assetId, teacherUserId] = values;
       const asset = fixture.teacherLessonDraftAssets.get(assetId);
-      const authorized = asset?.draftId === draftId && asset.teacherUserId === teacherUserId;
+      const authorized = asset?.draftId === draftId  && asset.teacherUserId === teacherUserId;
       if (!authorized) return { rowCount: 0, rows: [] };
       return {
         rowCount: 1,
@@ -540,25 +540,25 @@ const fakePool = {
       const [resourceId, assetId, schoolId, role, userId] = values;
       const asset = fixture.classLearningResourceAssets.get(assetId);
       const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
-      const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
-      const school = classroom && fixture.schools.get(classroom.school_id);
+      const classroom = resource  && fixture.classes.find((item) => item.id === resource.class_id);
+      const school = classroom  && fixture.schools.get(classroom.school_id);
       const authorizedTeacher = role === 'lecturer'
-        && !resource?.deleted_at
-        && resource?.teacher_user_id === userId
-        && fixture.teacherAssignments.some((assignment) => (
-          assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
-            && assignment.school_id === schoolId && assignment.subject === resource.subject
-            && assignment.revoked_at === null
+         && !resource?.deleted_at
+         && resource?.teacher_user_id === userId
+         && fixture.teacherAssignments.some((assignment) => (
+          assignment.class_id === resource.class_id  && assignment.teacher_user_id === userId
+             && assignment.school_id === schoolId  && assignment.subject === resource.subject
+             && assignment.revoked_at === null
         ));
-      const authorizedStudent = role === 'student' && resource?.access_scope === 'class'
-        && !resource?.deleted_at
-        && fixture.classMemberships.some((membership) => (
-          membership.class_id === resource?.class_id && membership.student_user_id === userId
-            && membership.status === 'active'
+      const authorizedStudent = role === 'student'  && resource?.access_scope === 'class'
+         && !resource?.deleted_at
+         && fixture.classMemberships.some((membership) => (
+          membership.class_id === resource?.class_id  && membership.student_user_id === userId
+             && membership.status === 'active'
         ));
-      const authorized = asset?.resourceId === resourceId && classroom?.school_id === schoolId
-        && classroom.status === 'active' && school?.status === 'active'
-        && (authorizedTeacher || authorizedStudent);
+      const authorized = asset?.resourceId === resourceId  && classroom?.school_id === schoolId
+         && classroom.status === 'active'  && school?.status === 'active'
+         && (authorizedTeacher || authorizedStudent);
       if (!authorized) return { rowCount: 0, rows: [] };
       return {
         rowCount: 1,
@@ -574,28 +574,28 @@ const fakePool = {
       };
     }
     if (query.startsWith('SELECT f.original_name, f.media_type, f.size_bytes,')
-      && query.includes('FROM class_learning_resource_files f')) {
+       && query.includes('FROM class_learning_resource_files f')) {
       const [resourceId, fileId, schoolId, role, userId] = values;
       const file = fixture.classLearningResourceFiles.get(fileId);
       const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
-      const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
-      const school = classroom && fixture.schools.get(classroom.school_id);
+      const classroom = resource  && fixture.classes.find((item) => item.id === resource.class_id);
+      const school = classroom  && fixture.schools.get(classroom.school_id);
       const authorizedTeacher = role === 'lecturer'
-        && !resource?.deleted_at
-        && resource?.teacher_user_id === userId
-        && fixture.teacherAssignments.some((assignment) => (
-          assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
-            && assignment.school_id === schoolId && assignment.subject === resource.subject
-            && assignment.revoked_at === null
+         && !resource?.deleted_at
+         && resource?.teacher_user_id === userId
+         && fixture.teacherAssignments.some((assignment) => (
+          assignment.class_id === resource.class_id  && assignment.teacher_user_id === userId
+             && assignment.school_id === schoolId  && assignment.subject === resource.subject
+             && assignment.revoked_at === null
         ));
-      const authorizedStudent = role === 'student' && !resource?.deleted_at && resource?.access_scope === 'class'
-        && fixture.classMemberships.some((membership) => (
-          membership.class_id === resource?.class_id && membership.student_user_id === userId
-            && membership.status === 'active'
+      const authorizedStudent = role === 'student'  && !resource?.deleted_at  && resource?.access_scope === 'class'
+         && fixture.classMemberships.some((membership) => (
+          membership.class_id === resource?.class_id  && membership.student_user_id === userId
+             && membership.status === 'active'
         ));
-      const authorized = file?.resourceId === resourceId && classroom?.school_id === schoolId
-        && classroom.status === 'active' && school?.status === 'active'
-        && (authorizedTeacher || authorizedStudent);
+      const authorized = file?.resourceId === resourceId  && classroom?.school_id === schoolId
+         && classroom.status === 'active'  && school?.status === 'active'
+         && (authorizedTeacher || authorizedStudent);
       return authorized
         ? {
           rowCount: 1,
@@ -614,32 +614,32 @@ const fakePool = {
       throw new Error('teacher_exam_rooms has no sections column.');
     }
     if (query.startsWith('SELECT id FROM teacher_exam_rooms')
-      && query.includes('teacher_user_id = $1 AND school_id = $2')) {
+       && query.includes('teacher_user_id = $1 AND school_id = $2')) {
       const [teacherUserId, schoolId] = values;
       return {
         rows: [...fixture.examRooms.values()]
-          .filter((room) => room.teacher_user_id === teacherUserId && room.school_id === schoolId)
+          .filter((room) => room.teacher_user_id === teacherUserId  && room.school_id === schoolId)
           .map(({ id }) => ({ id })),
       };
     }
     if (query.startsWith('SELECT f.original_name, f.media_type, f.size_bytes, f.content')
-      && query.includes('WHERE s.id = $1 AND f.id = $2 AND s.student_user_id = $3')
-      && (query.includes('FROM teacher_exam_grade_evidence_files f')
+       && query.includes('WHERE s.id = $1 AND f.id = $2 AND s.student_user_id = $3')
+       && (query.includes('FROM teacher_exam_grade_evidence_files f')
         || query.includes('FROM teacher_exam_submission_files f'))) {
       const [sessionId, fileId, studentId, schoolId] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId && item.status === 'submitted'
+        item.id === sessionId  && item.student_user_id === studentId  && item.status === 'submitted'
       ));
       const room = session ? fixture.examRooms.get(session.room_id) : null;
       const file = query.includes('FROM teacher_exam_grade_evidence_files f')
         ? fixture.examGradeEvidenceFiles.get(fileId)
         : fixture.examSubmissionFiles.get(fileId);
       const gradeEvidence = query.includes('FROM teacher_exam_grade_evidence_files f');
-      const authorized = room?.school_id === schoolId && file?.sessionId === sessionId
-        && fixture.examGrades.get(sessionId)?.published_at
-        && fixture.classMemberships.some((membership) => (
-          membership.class_id === session.class_id && membership.student_user_id === studentId
-            && membership.status === 'active'
+      const authorized = room?.school_id === schoolId  && file?.sessionId === sessionId
+         && fixture.examGrades.get(sessionId)?.published_at
+         && fixture.classMemberships.some((membership) => (
+          membership.class_id === session.class_id  && membership.student_user_id === studentId
+             && membership.status === 'active'
         ));
       return authorized
         ? {
@@ -660,11 +660,11 @@ const fakePool = {
         const classroom = fixture.classes.find((item) => item.id === session.class_id);
         const grade = fixture.examGrades.get(session.id);
         const hasMembership = fixture.classMemberships.some((membership) => (
-          membership.class_id === session.class_id && membership.student_user_id === studentId
-            && membership.status === 'active'
+          membership.class_id === session.class_id  && membership.student_user_id === studentId
+             && membership.status === 'active'
         ));
         const hasSchoolMembership = fixture.memberships.some((membership) => (
-          membership.user_id === studentId && membership.school_id === schoolId && membership.status === 'active'
+          membership.user_id === studentId  && membership.school_id === schoolId  && membership.status === 'active'
         ));
         const user = fixture.users.get(studentId);
         if (session.student_user_id !== studentId || session.status !== 'submitted' || !grade
@@ -715,18 +715,18 @@ const fakePool = {
     if (query.includes('INSERT INTO teacher_exam_grade_views')) {
       const [sessionId, studentId, schoolId] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId && item.status === 'submitted'
+        item.id === sessionId  && item.student_user_id === studentId  && item.status === 'submitted'
       ));
       const room = session ? fixture.examRooms.get(session.room_id) : null;
       const classroom = session ? fixture.classes.find((item) => item.id === session.class_id) : null;
       const grade = session ? fixture.examGrades.get(session.id) : null;
-      const authorized = room?.school_id === schoolId && classroom?.school_id === schoolId
-        && classroom.status === 'active' && grade?.published_at
-        && fixture.classMemberships.some((item) => (
-          item.class_id === session.class_id && item.student_user_id === studentId && item.status === 'active'
+      const authorized = room?.school_id === schoolId  && classroom?.school_id === schoolId
+         && classroom.status === 'active'  && grade?.published_at
+         && fixture.classMemberships.some((item) => (
+          item.class_id === session.class_id  && item.student_user_id === studentId  && item.status === 'active'
         ))
-        && fixture.memberships.some((item) => (
-          item.user_id === studentId && item.school_id === schoolId && item.status === 'active'
+         && fixture.memberships.some((item) => (
+          item.user_id === studentId  && item.school_id === schoolId  && item.status === 'active'
         ));
       if (!authorized) return { rows: [] };
       const readAt = new Date(grade.graded_at);
@@ -745,8 +745,8 @@ const fakePool = {
       }
       return { rows: [] };
     }
-    if (query.includes('LEAST(') && query.includes('FROM teacher_exam_sessions s')
-      && query.includes('AS expires_at')) {
+    if (query.includes('LEAST(')  && query.includes('FROM teacher_exam_sessions s')
+       && query.includes('AS expires_at')) {
       const [sessionId, studentId, schoolId] = values;
       const session = [...fixture.examSessions.values()].find((item) => item.id === sessionId);
       const room = session ? fixture.examRooms.get(session.room_id) : null;
@@ -765,12 +765,12 @@ const fakePool = {
       }] };
     }
     if (query.includes('SELECT count(*)::int AS count')
-      && query.includes('FROM teacher_exam_mobile_upload_sessions')) {
+       && query.includes('FROM teacher_exam_mobile_upload_sessions')) {
       const [sessionId] = values;
       return {
         rows: [{
           count: [...fixture.mobileExamUploads.values()].filter((item) => (
-            item.sessionId === sessionId && item.expiresAt > Date.now()
+            item.sessionId === sessionId  && item.expiresAt > Date.now()
           )).length,
         }],
       };
@@ -792,35 +792,35 @@ const fakePool = {
     if (query.includes('SELECT m.content IS NOT NULL AS uploaded')) {
       const [tokenHash] = values;
       const upload = fixture.mobileExamUploads.get(tokenHash);
-      const session = upload && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
-      return upload && session && session.status !== 'submitted' && upload.expiresAt > Date.now()
+      const session = upload  && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
+      return upload  && session  && session.status !== 'submitted'  && upload.expiresAt > Date.now()
         ? { rows: [{ uploaded: Boolean(upload.content), original_name: upload.originalName }] }
         : { rows: [] };
     }
     if (query.includes('SELECT m.question_number')
-      && query.includes('teacher_exam_mobile_upload_sessions')
-      && query.includes('m.content IS NULL')) {
+       && query.includes('teacher_exam_mobile_upload_sessions')
+       && query.includes('m.content IS NULL')) {
       const [tokenHash] = values;
       const upload = fixture.mobileExamUploads.get(tokenHash);
-      const session = upload && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
-      return upload && session && session.status !== 'submitted' && upload.expiresAt > Date.now()
-        && !upload.content ? { rows: [{ question_number: upload.questionNumber }] } : { rows: [] };
+      const session = upload  && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
+      return upload  && session  && session.status !== 'submitted'  && upload.expiresAt > Date.now()
+         && !upload.content ? { rows: [{ question_number: upload.questionNumber }] } : { rows: [] };
     }
     if (query.includes('UPDATE teacher_exam_mobile_upload_sessions m')) {
       const [tokenHash, originalName, mediaType, sizeBytes, content] = values;
       const upload = fixture.mobileExamUploads.get(tokenHash);
-      const session = upload && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
+      const session = upload  && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
       if (!upload || !session || session.status === 'submitted' || upload.expiresAt <= Date.now()
         || upload.content) return { rows: [] };
       Object.assign(upload, { originalName, mediaType, sizeBytes, content });
       return { rows: [{ question_number: upload.questionNumber }] };
     }
     if (query.includes('SELECT m.original_name, m.media_type, m.size_bytes, m.content')
-      && query.includes('teacher_exam_mobile_upload_sessions')) {
+       && query.includes('teacher_exam_mobile_upload_sessions')) {
       const [tokenHash] = values;
       const upload = fixture.mobileExamUploads.get(tokenHash);
-      const session = upload && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
-      return upload && session && session.status !== 'submitted' && upload.expiresAt > Date.now() && upload.content
+      const session = upload  && [...fixture.examSessions.values()].find((item) => item.id === upload.sessionId);
+      return upload  && session  && session.status !== 'submitted'  && upload.expiresAt > Date.now()  && upload.content
         ? { rows: [{
           original_name: upload.originalName,
           media_type: upload.mediaType,
@@ -830,14 +830,14 @@ const fakePool = {
         : { rows: [] };
     }
     if (query.includes('DELETE FROM teacher_exam_mobile_upload_sessions m')
-      && query.includes('USING teacher_exam_sessions s')) {
+       && query.includes('USING teacher_exam_sessions s')) {
       const [tokenHash, sessionId, studentId, schoolId] = values;
       const upload = fixture.mobileExamUploads.get(tokenHash);
-      const session = upload && [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId
+      const session = upload  && [...fixture.examSessions.values()].find((item) => (
+        item.id === sessionId  && item.student_user_id === studentId
       ));
       const room = session ? fixture.examRooms.get(session.room_id) : null;
-      const authorized = upload?.sessionId === sessionId && room?.school_id === schoolId;
+      const authorized = upload?.sessionId === sessionId  && room?.school_id === schoolId;
       if (authorized) fixture.mobileExamUploads.delete(tokenHash);
       return { rowCount: authorized ? 1 : 0, rows: [] };
     }
@@ -908,15 +908,15 @@ const fakePool = {
       return { rowCount: 1, rows: [] };
     }
     if (query.startsWith('WITH ranked_snapshots')
-      && query.includes('teacher_assessment_content_snapshots')
+       && query.includes('teacher_assessment_content_snapshots')
       || query.startsWith('DELETE FROM teacher_assessment_content_snapshots')) {
       return { rowCount: 0, rows: [] };
     }
     if (query.includes('UPDATE teacher_assessments')
-      && query.includes('content_provenance_remap_assessment_payload')) {
+       && query.includes('content_provenance_remap_assessment_payload')) {
       const [id, teacherUserId] = values;
       const row = [...fixture.assessments.values()].find((assessment) => (
-        assessment.id === id && assessment.teacher_user_id === teacherUserId
+        assessment.id === id  && assessment.teacher_user_id === teacherUserId
       ));
       return row
         ? { rows: [{ client_id: row.client_id, payload: row.payload, sections: row.sections }] }
@@ -931,11 +931,11 @@ const fakePool = {
       return { rowCount: 1 };
     }
     if (query.includes('FROM teacher_assessments')
-      && query.includes("kind = 'exam' AND client_id = $3")) {
+       && query.includes("kind = 'exam' AND client_id = $3")) {
       const [teacherUserId, schoolId, clientId] = values;
       const assessment = fixture.assessments.get(`${teacherUserId}:exam:${clientId}`);
       return {
-        rows: assessment && assessment.school_id === schoolId
+        rows: assessment  && assessment.school_id === schoolId
           ? [{ payload: assessment.payload, sections: assessment.sections }]
           : [],
       };
@@ -945,24 +945,24 @@ const fakePool = {
       return {
         rows: [...fixture.assessments.values()]
           .filter((assessment) => assessment.teacher_user_id === teacherUserId
-            && assessment.school_id === schoolId && assessment.kind === kind)
+             && assessment.school_id === schoolId  && assessment.kind === kind)
           .map(({ client_id, payload, sections }) => ({ client_id, payload, sections })),
       };
     }
     if (query.includes('FROM teacher_exam_rooms r')
-      && query.includes('FROM class_memberships cm')
-      && query.includes('r.payload->\'classIds\' ? c.id::text')) {
+       && query.includes('FROM class_memberships cm')
+       && query.includes('r.payload->\'classIds\' ? c.id::text')) {
       const [schoolId, studentId] = values;
       const rooms = [...fixture.examRooms.values()]
         .filter((room) => room.school_id === schoolId
-          && ['scheduled', 'open', 'closed', 'completed'].includes(room.status)
-          && fixture.classMemberships.some((membership) => (
+           && ['scheduled', 'open', 'closed', 'completed'].includes(room.status)
+           && fixture.classMemberships.some((membership) => (
             membership.student_user_id === studentId
-            && membership.status === 'active'
-            && room.payload.classIds.includes(membership.class_id)
-            && fixture.classes.some((classroom) => (
-              classroom.id === membership.class_id && classroom.status === 'active'
-                && classroom.school_id === schoolId
+             && membership.status === 'active'
+             && room.payload.classIds.includes(membership.class_id)
+             && fixture.classes.some((classroom) => (
+              classroom.id === membership.class_id  && classroom.status === 'active'
+                 && classroom.school_id === schoolId
             ))
           )))
         .map((room) => ({
@@ -970,20 +970,20 @@ const fakePool = {
           status: room.status,
           starts_at: room.starts_at,
           in_progress_count: [...fixture.examSessions.values()]
-            .filter((session) => session.room_id === room.id && ['in-progress', 'review'].includes(session.status)).length,
+            .filter((session) => session.room_id === room.id  && ['in-progress', 'review'].includes(session.status)).length,
           has_submitted: [...fixture.examSessions.values()].some((session) => (
-            session.room_id === room.id && session.student_user_id === studentId && session.status === 'submitted'
+            session.room_id === room.id  && session.student_user_id === studentId  && session.status === 'submitted'
           )),
         }));
       return { rows: rooms };
     }
     if (query.includes('SELECT token_hash, question_number, original_name, media_type, size_bytes, content')
-      && query.includes('teacher_exam_mobile_upload_sessions')) {
+       && query.includes('teacher_exam_mobile_upload_sessions')) {
       const [sessionId, tokenHashes] = values;
       return {
         rows: tokenHashes.flatMap((hash) => {
           const upload = fixture.mobileExamUploads.get(hash);
-          return upload?.sessionId === sessionId && upload.content && upload.expiresAt > Date.now()
+          return upload?.sessionId === sessionId  && upload.content  && upload.expiresAt > Date.now()
             ? [{
               token_hash: hash,
               question_number: upload.questionNumber,
@@ -1000,8 +1000,8 @@ const fakePool = {
       const [id, roomId, studentId, schoolId] = values;
       const room = fixture.examRooms.get(roomId);
       const membership = fixture.classMemberships.find((item) => (
-        item.student_user_id === studentId && item.status === 'active'
-        && room?.payload.classIds.includes(item.class_id)
+        item.student_user_id === studentId  && item.status === 'active'
+         && room?.payload.classIds.includes(item.class_id)
       ));
       const roomEnd = room
         ? new Date(room.payload.startsAt).getTime() + room.payload.durationMinutes * 60_000
@@ -1028,21 +1028,21 @@ const fakePool = {
       return { rows: [{ id: session.id, started_at: session.started_at }] };
     }
     if (query.includes('FROM teacher_exam_sessions s JOIN teacher_exam_rooms r')
-      && query.includes("r.payload->'settings' AS settings")) {
+       && query.includes("r.payload->'settings' AS settings")) {
       const [sessionId, studentId, schoolId] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId
+        item.id === sessionId  && item.student_user_id === studentId
       ));
       const room = session ? fixture.examRooms.get(session.room_id) : null;
-      return session && room && (!schoolId || room.school_id === schoolId) ? {
+      return session  && room  && (!schoolId || room.school_id === schoolId) ? {
         rows: [{ room_id: session.room_id, status: session.status, settings: room.payload.settings }],
       } : { rows: [] };
     }
     if (query.startsWith('SELECT id FROM exam_logs')) {
       const [sessionId, eventType] = values;
       const existing = fixture.examLogs.find((item) => (
-        item.session_id === sessionId && item.event_type === eventType
-          && Date.now() - item.received_at.getTime() < 3_000
+        item.session_id === sessionId  && item.event_type === eventType
+           && Date.now() - item.received_at.getTime() < 3_000
       ));
       return { rows: existing ? [{ id: existing.id }] : [] };
     }
@@ -1065,7 +1065,7 @@ const fakePool = {
       return { rows: [{ id }] };
     }
     if (query.includes('FROM teacher_exam_events e')
-      && query.includes('warning_threshold')) {
+       && query.includes('warning_threshold')) {
       const [sessionId] = values;
       const eventCount = fixture.examEvents.filter((item) => item.session_id === sessionId).length;
       const session = [...fixture.examSessions.values()].find((item) => item.id === sessionId);
@@ -1077,7 +1077,7 @@ const fakePool = {
     if (query.includes("SET status = 'review'")) {
       const [sessionId, studentId] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId && item.status === 'in-progress'
+        item.id === sessionId  && item.student_user_id === studentId  && item.status === 'in-progress'
       ));
       if (session) session.status = 'review';
       return { rowCount: session ? 1 : 0 };
@@ -1085,37 +1085,37 @@ const fakePool = {
     if (query.includes('SELECT r.payload FROM teacher_exam_sessions s')) {
       const [sessionId, studentId, schoolId] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId
-          && ['in-progress', 'review'].includes(item.status)
+        item.id === sessionId  && item.student_user_id === studentId
+           && ['in-progress', 'review'].includes(item.status)
       ));
       const room = session ? fixture.examRooms.get(session.room_id) : null;
       return room?.school_id === schoolId ? { rows: [{ payload: room.payload }] } : { rows: [] };
     }
     if (query.includes('SELECT s.started_at, s.status, r.payload')
-      && query.includes('FOR UPDATE OF s')) {
+       && query.includes('FOR UPDATE OF s')) {
       const [sessionId, studentId, schoolId] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId
-          && ['in-progress', 'review'].includes(item.status)
+        item.id === sessionId  && item.student_user_id === studentId
+           && ['in-progress', 'review'].includes(item.status)
       ));
       const room = session ? fixture.examRooms.get(session.room_id) : null;
-      const deadline = room && session
+      const deadline = room  && session
         ? session.started_at.getTime() + room.payload.durationMinutes * 60_000
         : Number.NaN;
-      return room?.school_id === schoolId && Date.now() <= deadline
+      return room?.school_id === schoolId  && Date.now() <= deadline
         ? { rows: [{ started_at: session.started_at, status: session.status, payload: room.payload }] }
         : { rows: [] };
     }
     if (query.includes('UPDATE teacher_exam_sessions s')
-      && query.includes("SET status = 'submitted'")) {
+       && query.includes("SET status = 'submitted'")) {
       assert.match(query, /'answered', \$7::integer/);
       assert.match(query, /'automaticTotal', \$5::numeric/);
       const [
         sessionId, studentId, answers, automaticScores, automaticTotal, manualQuestionIds, answered, schoolId,
       ] = values;
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.student_user_id === studentId
-        && ['in-progress', 'review'].includes(item.status)
+        item.id === sessionId  && item.student_user_id === studentId
+         && ['in-progress', 'review'].includes(item.status)
       ));
       if (!session) return { rows: [] };
       const room = fixture.examRooms.get(session.room_id);
@@ -1148,15 +1148,15 @@ const fakePool = {
       return { rows: [] };
     }
     if (query.includes('SELECT f.original_name, f.media_type, f.size_bytes, f.content')
-      && query.includes('FROM teacher_exam_submission_files f')) {
+       && query.includes('FROM teacher_exam_submission_files f')) {
       const [teacherId, roomId, sessionId, fileId, schoolId] = values;
       const room = fixture.examRooms.get(roomId);
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.room_id === roomId && item.status === 'submitted'
+        item.id === sessionId  && item.room_id === roomId  && item.status === 'submitted'
       ));
       const file = fixture.examSubmissionFiles.get(fileId);
-      const authorized = room?.teacher_user_id === teacherId && room.school_id === schoolId
-        && session && file?.sessionId === sessionId;
+      const authorized = room?.teacher_user_id === teacherId  && room.school_id === schoolId
+         && session  && file?.sessionId === sessionId;
       return authorized
         ? {
           rowCount: 1,
@@ -1170,15 +1170,15 @@ const fakePool = {
         : { rowCount: 0, rows: [] };
     }
     if (query.includes('SELECT f.original_name, f.media_type, f.size_bytes, f.content')
-      && query.includes('FROM teacher_exam_grade_evidence_files f')) {
+       && query.includes('FROM teacher_exam_grade_evidence_files f')) {
       const [teacherId, roomId, sessionId, fileId, schoolId] = values;
       const room = fixture.examRooms.get(roomId);
       const session = [...fixture.examSessions.values()].find((item) => (
-        item.id === sessionId && item.room_id === roomId && item.status === 'submitted'
+        item.id === sessionId  && item.room_id === roomId  && item.status === 'submitted'
       ));
       const file = fixture.examGradeEvidenceFiles.get(fileId);
-      const authorized = room?.teacher_user_id === teacherId && room.school_id === schoolId
-        && session && file?.sessionId === sessionId && fixture.examGrades.has(sessionId);
+      const authorized = room?.teacher_user_id === teacherId  && room.school_id === schoolId
+         && session  && file?.sessionId === sessionId  && fixture.examGrades.has(sessionId);
       return authorized
         ? {
           rowCount: 1,
@@ -1207,8 +1207,8 @@ const fakePool = {
       };
     }
     if (query.includes('SELECT DISTINCT ON (r.id, u.id)')
-      && query.includes('FROM teacher_exam_rooms r')
-      && query.includes('JOIN class_memberships cm')) {
+       && query.includes('FROM teacher_exam_rooms r')
+       && query.includes('JOIN class_memberships cm')) {
       const [roomIds, teacherUserId, schoolId] = values;
       const rows = [];
       for (const roomId of roomIds) {
@@ -1218,7 +1218,7 @@ const fakePool = {
         for (const membership of fixture.classMemberships) {
           if (membership.status !== 'active' || !room.payload.classIds.includes(membership.class_id)) continue;
           const classroom = fixture.classes.find((item) => item.id === membership.class_id
-            && item.school_id === schoolId && item.status === 'active');
+             && item.school_id === schoolId  && item.status === 'active');
           const user = fixture.users.get(membership.student_user_id);
           if (!classroom || !user || user.status !== 'active' || user.role !== 'student'
             || !getActiveSchoolIds(membership.student_user_id).includes(schoolId)) continue;
@@ -1234,7 +1234,7 @@ const fakePool = {
       return { rows };
     }
     if (query.includes('FROM teacher_exam_sessions s')
-      && query.includes('jsonb_agg(jsonb_build_object')) {
+       && query.includes('jsonb_agg(jsonb_build_object')) {
       const [roomIds] = values;
       const rows = [...fixture.examSessions.values()]
         .filter((session) => roomIds.includes(session.room_id))
@@ -1263,9 +1263,9 @@ const fakePool = {
             event_count: events.length,
             has_pending_phone_detection: fixture.examObjectChecks.some((check) => (
               check.session_id === session.id
-              && check.processing_status === 'complete'
-              && check.classification === 'PHONE'
-              && check.review_status === 'PENDING_REVIEW'
+               && check.processing_status === 'complete'
+               && check.classification === 'PHONE'
+               && check.review_status === 'PENDING_REVIEW'
             )),
             events,
             files: [...fixture.examSubmissionFiles.values()]
@@ -1282,10 +1282,10 @@ const fakePool = {
       return { rows };
     }
     if (query.startsWith('SELECT payload')
-      && query.includes('WHERE id = $1 AND teacher_user_id = $2 AND school_id = $3')) {
+       && query.includes('WHERE id = $1 AND teacher_user_id = $2 AND school_id = $3')) {
       const [roomId, teacherUserId, schoolId] = values;
       const room = fixture.examRooms.get(roomId);
-      return room && room.teacher_user_id === teacherUserId && room.school_id === schoolId
+      return room  && room.teacher_user_id === teacherUserId  && room.school_id === schoolId
         ? { rows: [{ payload: room.payload }] }
         : { rows: [] };
     }
@@ -1294,15 +1294,15 @@ const fakePool = {
       const rows = [];
       for (const classId of JSON.parse(classIds)) {
         const classroom = fixture.classes.find((item) => item.id === classId
-          && item.school_id === schoolId && item.status === 'active');
+           && item.school_id === schoolId  && item.status === 'active');
         if (!classroom) continue;
         for (const membership of fixture.classMemberships.filter((item) => (
-          item.class_id === classId && item.status === 'active'
+          item.class_id === classId  && item.status === 'active'
         ))) {
           const user = fixture.users.get(membership.student_user_id);
           if (!user || user.status !== 'active' || user.role !== 'student'
             || !fixture.memberships.some((item) => item.user_id === membership.student_user_id
-              && item.school_id === schoolId && item.status === 'active')) continue;
+               && item.school_id === schoolId  && item.status === 'active')) continue;
           const session = fixture.examSessions.get(`${roomId}:${membership.student_user_id}`);
           const grade = session ? fixture.examGrades.get(session.id) : null;
           rows.push({
@@ -1348,13 +1348,13 @@ const fakePool = {
       const [roomId, sessionId, schoolId, teacherId] = values;
       const room = fixture.examRooms.get(roomId);
       const session = [...fixture.examSessions.values()].find((item) => item.id === sessionId);
-      return room?.teacher_user_id === teacherId && room.school_id === schoolId
-        && session?.room_id === roomId && session.status === 'submitted'
+      return room?.teacher_user_id === teacherId  && room.school_id === schoolId
+         && session?.room_id === roomId  && session.status === 'submitted'
         ? { rows: [{ id: session.id }] }
         : { rows: [] };
     }
     if (query.includes('FROM teacher_exam_grade_evidence_files')
-      && query.includes('FOR UPDATE')) {
+       && query.includes('FOR UPDATE')) {
       const [sessionId] = values;
       return {
         rows: [...fixture.examGradeEvidenceFiles.values()]
@@ -1382,10 +1382,10 @@ const fakePool = {
       return { rows: [grade] };
     }
     if (query.startsWith('SELECT id FROM teacher_exam_rooms')
-      && query.includes('teacher_user_id = $2 AND school_id = $3')) {
+       && query.includes('teacher_user_id = $2 AND school_id = $3')) {
       const [roomId, teacherId, schoolId] = values;
       const room = fixture.examRooms.get(roomId);
-      return room?.teacher_user_id === teacherId && room.school_id === schoolId
+      return room?.teacher_user_id === teacherId  && room.school_id === schoolId
         ? { rowCount: 1, rows: [{ id: roomId }] }
         : { rowCount: 0, rows: [] };
     }
@@ -1395,14 +1395,14 @@ const fakePool = {
       let publishedCount = 0;
       for (const [sessionId, grade] of fixture.examGrades) {
         const session = [...fixture.examSessions.values()].find((item) => item.id === sessionId);
-        if (session?.room_id === roomId && session.status === 'submitted') {
+        if (session?.room_id === roomId  && session.status === 'submitted') {
           grade.published_at = now;
           publishedCount += 1;
         }
       }
       const publishedGrades = [...fixture.examGrades.entries()].filter(([sessionId, grade]) => {
         const session = [...fixture.examSessions.values()].find((item) => item.id === sessionId);
-        return session?.room_id === roomId && Boolean(grade.published_at);
+        return session?.room_id === roomId  && Boolean(grade.published_at);
       });
       return {
         rows: [{
@@ -1428,7 +1428,7 @@ const fakePool = {
       return { rows: [] };
     }
     if (query.includes('SELECT id, question_id, original_name, media_type, size_bytes')
-      && query.includes('FROM teacher_exam_grade_evidence_files')) {
+       && query.includes('FROM teacher_exam_grade_evidence_files')) {
       const [sessionId] = values;
       return {
         rows: [...fixture.examGradeEvidenceFiles.values()]
@@ -1443,19 +1443,19 @@ const fakePool = {
       };
     }
     if (query.includes('FROM teacher_exam_sessions s')
-      && query.includes('s.status = \'submitted\'')) {
+       && query.includes('s.status = \'submitted\'')) {
       const [roomId, sessionId, schoolId, teacherId] = values;
       const room = fixture.examRooms.get(roomId);
       const session = [...fixture.examSessions.values()].find((item) => item.id === sessionId);
-      return room?.school_id === schoolId && room?.teacher_user_id === teacherId
-        && session?.room_id === roomId && session.status === 'submitted'
+      return room?.school_id === schoolId  && room?.teacher_user_id === teacherId
+         && session?.room_id === roomId  && session.status === 'submitted'
         ? { rows: [{ answers: session.answers }] }
         : { rows: [] };
     }
     if (query.includes('INSERT INTO teacher_exam_rooms')) {
       const [id, teacherUserId, schoolId, code, title, status, startsAt, payload] = values;
       const existing = fixture.examRooms.get(id);
-      if (existing && existing.school_id !== schoolId) return { rows: [] };
+      if (existing  && existing.school_id !== schoolId) return { rows: [] };
       const room = {
         id,
         teacher_user_id: teacherUserId,
@@ -1487,18 +1487,18 @@ const fakePool = {
       const [teacherId, schoolId, classIds] = values;
       const rows = fixture.teacherAssignments
         .filter((assignment) => assignment.teacher_user_id === teacherId
-          && assignment.school_id === schoolId
-          && assignment.revoked_at === null
-          && classIds.includes(assignment.class_id))
+           && assignment.school_id === schoolId
+           && assignment.revoked_at === null
+           && classIds.includes(assignment.class_id))
         .map(({ class_id, subject }) => ({ class_id, subject: subject.trim() }))
         .sort((first, second) => first.subject.localeCompare(second.subject, 'vi'));
       return { rows };
     }
-    if (query.startsWith('UPDATE class_timetable_events') && query.includes('source_exam_room_id = NULL')) {
+    if (query.startsWith('UPDATE class_timetable_events')  && query.includes('source_exam_room_id = NULL')) {
       const [roomId, teacherUserId, schoolId] = values;
       for (const [key, event] of fixture.classTimetableEvents) {
-        if (event.source_exam_room_id === roomId && event.teacher_user_id === teacherUserId
-          && event.school_id === schoolId && !event.source_exam_room_created_event) {
+        if (event.source_exam_room_id === roomId  && event.teacher_user_id === teacherUserId
+           && event.school_id === schoolId  && !event.source_exam_room_created_event) {
           Object.assign(event, {
             has_exam: false,
             exam_title: '',
@@ -1511,7 +1511,7 @@ const fakePool = {
       }
       return { rows: [] };
     }
-    if (query.startsWith('UPDATE class_timetable_events') && query.includes('SET has_exam = true')) {
+    if (query.startsWith('UPDATE class_timetable_events')  && query.includes('SET has_exam = true')) {
       const [classId, eventDate, period, title, startsAt, sourceRoomId] = values;
       const event = fixture.classTimetableEvents.get(`${classId}:${eventDate}:${period}`);
       if (event) {
@@ -1528,8 +1528,8 @@ const fakePool = {
     if (query.startsWith('DELETE FROM class_timetable_events')) {
       const [roomId, teacherUserId, schoolId] = values;
       for (const [key, event] of fixture.classTimetableEvents) {
-        if (event.source_exam_room_id === roomId && event.teacher_user_id === teacherUserId
-          && event.school_id === schoolId && event.source_exam_room_created_event) {
+        if (event.source_exam_room_id === roomId  && event.teacher_user_id === teacherUserId
+           && event.school_id === schoolId  && event.source_exam_room_created_event) {
           fixture.classTimetableEvents.delete(key);
         }
       }
@@ -1567,10 +1567,10 @@ const fakePool = {
       fixture.examRooms.delete(roomId);
       return { rowCount: 1 };
     }
-    if (query.includes('FROM teacher_exam_rooms') && query.includes('id = $3')) {
+    if (query.includes('FROM teacher_exam_rooms')  && query.includes('id = $3')) {
       const [teacherUserId, schoolId, roomId] = values;
       const room = fixture.examRooms.get(roomId);
-      return room && room.teacher_user_id === teacherUserId && room.school_id === schoolId
+      return room  && room.teacher_user_id === teacherUserId  && room.school_id === schoolId
         ? { rows: [{ payload: room.payload }] }
         : { rows: [] };
     }
@@ -1578,14 +1578,14 @@ const fakePool = {
       const [teacherUserId, schoolId] = values;
       return {
         rows: [...fixture.examRooms.values()]
-          .filter((room) => room.teacher_user_id === teacherUserId && room.school_id === schoolId)
+          .filter((room) => room.teacher_user_id === teacherUserId  && room.school_id === schoolId)
           .map(({ payload }) => ({ payload })),
       };
     }
     if (query.startsWith('SELECT subject, academic_year, description FROM class_assignments')) {
       const [assignmentId, classId, teacherId] = values;
       const assignment = fixture.classAssignments.find((item) => item.id === assignmentId
-        && item.class_id === classId && item.teacher_user_id === teacherId);
+         && item.class_id === classId  && item.teacher_user_id === teacherId);
       return { rowCount: assignment ? 1 : 0, rows: assignment ? [{
         subject: assignment.subject,
         academic_year: assignment.academic_year,
@@ -1596,23 +1596,23 @@ const fakePool = {
       const [classId, teacherId, academicYear, semester, subject] = values;
       const assignments = fixture.classAssignments
         .filter((assignment) => assignment.class_id === classId
-          && assignment.teacher_user_id === teacherId
-          && assignment.academic_year === academicYear
-          && assignment.semester === semester
-          && assignment.subject === subject);
+           && assignment.teacher_user_id === teacherId
+           && assignment.academic_year === academicYear
+           && assignment.semester === semester
+           && assignment.subject === subject);
       return {
         rows: assignments.map((assignment) => {
           const students = fixture.classMemberships
-            .filter((membership) => membership.class_id === classId && membership.status === 'active')
+            .filter((membership) => membership.class_id === classId  && membership.status === 'active')
             .filter((membership) => {
               const user = fixture.users.get(membership.student_user_id);
-              return user && user.status === 'active' && user.role === 'student';
+              return user  && user.status === 'active'  && user.role === 'student';
             });
           const studentIds = new Set(students.map((student) => student.student_user_id));
           const submissions = fixture.classAssignmentSubmissions
             .filter((submission) => submission.assignment_id === assignment.id
-              && studentIds.has(submission.student_user_id));
-          const ungraded = submissions.filter((submission) => submission.submitted_at && !submission.graded_at);
+               && studentIds.has(submission.student_user_id));
+          const ungraded = submissions.filter((submission) => submission.submitted_at  && !submission.graded_at);
           return {
             ...assignment,
             description_preview: (assignment.description ?? '').slice(0, 160),
@@ -1631,27 +1631,27 @@ const fakePool = {
         }),
       };
     }
-    if (query.includes('FROM class_assignments a') && query.includes('cm.student_user_id = $6')) {
+    if (query.includes('FROM class_assignments a')  && query.includes('cm.student_user_id = $6')) {
       const [classId, teacherId, academicYear, semester, subject, studentId] = values;
       const classroom = fixture.classes.find((item) => item.id === classId);
       const membership = fixture.classMemberships.find((item) => (
-        item.class_id === classId && item.student_user_id === studentId && item.status === 'active'
+        item.class_id === classId  && item.student_user_id === studentId  && item.status === 'active'
       ));
       const user = fixture.users.get(studentId);
       const activeSchoolIds = getActiveSchoolIds(studentId);
-      const authorizedStudent = classroom && membership && user?.role === 'student' && user.status === 'active'
-        && activeSchoolIds.length === 1 && activeSchoolIds[0] === classroom.school_id;
+      const authorizedStudent = classroom  && membership  && user?.role === 'student'  && user.status === 'active'
+         && activeSchoolIds.length === 1  && activeSchoolIds[0] === classroom.school_id;
       return {
         rows: authorizedStudent
           ? fixture.classAssignments
             .filter((assignment) => assignment.class_id === classId
-              && assignment.teacher_user_id === teacherId
-              && assignment.academic_year === academicYear
-              && assignment.semester === semester
-              && assignment.subject === subject)
+               && assignment.teacher_user_id === teacherId
+               && assignment.academic_year === academicYear
+               && assignment.semester === semester
+               && assignment.subject === subject)
             .map((assignment) => {
               const submission = fixture.classAssignmentSubmissions.find((item) => (
-                item.assignment_id === assignment.id && item.student_user_id === studentId
+                item.assignment_id === assignment.id  && item.student_user_id === studentId
               ));
               return {
                 id: assignment.id,
@@ -1667,17 +1667,17 @@ const fakePool = {
       };
     }
     if (query.includes('active_school_count')
-      && query.includes('FROM class_memberships cm')
-      && query.includes('class_assignment_submissions s')) {
+       && query.includes('FROM class_memberships cm')
+       && query.includes('class_assignment_submissions s')) {
       const [classId, assignmentId] = values;
       const rows = fixture.classMemberships
-        .filter((membership) => membership.class_id === classId && membership.status === 'active')
+        .filter((membership) => membership.class_id === classId  && membership.status === 'active')
         .map((membership) => {
           const user = fixture.users.get(membership.student_user_id);
           if (!user || user.status !== 'active' || user.role !== 'student') return null;
           const activeSchoolIds = getActiveSchoolIds(membership.student_user_id);
           const submission = fixture.classAssignmentSubmissions.find((item) => (
-            item.assignment_id === assignmentId && item.student_user_id === membership.student_user_id
+            item.assignment_id === assignmentId  && item.student_user_id === membership.student_user_id
           ));
           return {
             id: membership.student_user_id,
@@ -1693,15 +1693,15 @@ const fakePool = {
       return { rows };
     }
     if (query.includes('JOIN class_assignment_submissions s')
-      && query.includes('s.response_text')
-      && query.includes('cm.student_user_id = $3')) {
+       && query.includes('s.response_text')
+       && query.includes('cm.student_user_id = $3')) {
       const [classId, assignmentId, studentId] = values;
       const membership = fixture.classMemberships.find((item) => (
-        item.class_id === classId && item.student_user_id === studentId && item.status === 'active'
+        item.class_id === classId  && item.student_user_id === studentId  && item.status === 'active'
       ));
       const user = fixture.users.get(studentId);
       const submission = fixture.classAssignmentSubmissions.find((item) => (
-        item.assignment_id === assignmentId && item.student_user_id === studentId
+        item.assignment_id === assignmentId  && item.student_user_id === studentId
       ));
       if (!membership || !user || user.status !== 'active' || user.role !== 'student' || !submission) {
         return { rowCount: 0, rows: [] };
@@ -1722,16 +1722,16 @@ const fakePool = {
         }],
       };
     }
-    if (query.includes('active_school_count') && query.includes('FROM class_memberships cm')) {
+    if (query.includes('active_school_count')  && query.includes('FROM class_memberships cm')) {
       const [classId] = values;
       const rows = fixture.classMemberships
-        .filter((membership) => membership.class_id === classId && membership.status === 'active')
+        .filter((membership) => membership.class_id === classId  && membership.status === 'active')
         .map((membership) => {
           const user = fixture.users.get(membership.student_user_id);
           if (!user || user.status !== 'active') return null;
           const activeSchoolIds = getActiveSchoolIds(membership.student_user_id);
           const profileMembership = fixture.memberships.find((item) => (
-            item.user_id === membership.student_user_id && item.status === 'active'
+            item.user_id === membership.student_user_id  && item.status === 'active'
           ));
           return {
             id: membership.student_user_id,
@@ -1748,103 +1748,103 @@ const fakePool = {
       return { rows };
     }
     if (query.includes('FROM classes c')
-      && query.includes('WHERE c.id = $1')
-      && query.includes('($2::boolean OR c.school_id = ANY($3::uuid[]))')) {
+       && query.includes('WHERE c.id = $1')
+       && query.includes('($2::boolean OR c.school_id = ANY($3::uuid[]))')) {
       const [classId, systemAdmin, schoolIds] = values;
       const classroom = fixture.classes.find((item) => item.id === classId
-        && item.status === 'active'
-        && fixture.schools.get(item.school_id)?.status === 'active'
-        && (systemAdmin || schoolIds.includes(item.school_id)));
+         && item.status === 'active'
+         && fixture.schools.get(item.school_id)?.status === 'active'
+         && (systemAdmin || schoolIds.includes(item.school_id)));
       return { rows: classroom ? [classRow(classroom)] : [] };
     }
     if (query.includes('FROM classes c')
-      && query.includes('WHERE c.id = $1')
-      && query.includes('EXISTS ( SELECT 1 FROM teacher_class_assignments tca')) {
+       && query.includes('WHERE c.id = $1')
+       && query.includes('EXISTS ( SELECT 1 FROM teacher_class_assignments tca')) {
       const [classId, teacherId, schoolId] = values;
       const assigned = fixture.teacherAssignments.some((item) => (
-        item.class_id === classId && item.teacher_user_id === teacherId && item.revoked_at === null
+        item.class_id === classId  && item.teacher_user_id === teacherId  && item.revoked_at === null
       ));
       const homeroomAssigned = fixture.homeroomAssignments?.some((item) => (
-        item.class_id === classId && item.teacher_user_id === teacherId && item.ended_at === null
+        item.class_id === classId  && item.teacher_user_id === teacherId  && item.ended_at === null
       ));
       const classroom = fixture.classes.find((item) => item.id === classId
-        && item.school_id === schoolId && item.status === 'active'
-        && fixture.schools.get(item.school_id)?.status === 'active');
-      return { rows: (assigned || homeroomAssigned) && classroom ? [classRow(classroom)] : [] };
+         && item.school_id === schoolId  && item.status === 'active'
+         && fixture.schools.get(item.school_id)?.status === 'active');
+      return { rows: (assigned || homeroomAssigned)  && classroom ? [classRow(classroom)] : [] };
     }
-    if (query.includes('FROM class_memberships cm') && query.includes('WHERE c.id = $1')) {
+    if (query.includes('FROM class_memberships cm')  && query.includes('WHERE c.id = $1')) {
       const [classId, studentId, schoolId] = values;
       const member = fixture.classMemberships.some((item) => (
-        item.class_id === classId && item.student_user_id === studentId && item.status === 'active'
+        item.class_id === classId  && item.student_user_id === studentId  && item.status === 'active'
       ));
       const classroom = fixture.classes.find((item) => item.id === classId
-        && item.school_id === schoolId && item.status === 'active'
-        && fixture.schools.get(item.school_id)?.status === 'active');
-      return { rows: member && classroom ? [classRow(classroom)] : [] };
+         && item.school_id === schoolId  && item.status === 'active'
+         && fixture.schools.get(item.school_id)?.status === 'active');
+      return { rows: member  && classroom ? [classRow(classroom)] : [] };
     }
-    if (query.includes('FROM classes c') && query.includes('ANY($2::uuid[])')) {
+    if (query.includes('FROM classes c')  && query.includes('ANY($2::uuid[])')) {
       const [systemAdmin, schoolIds, requestedSchoolId] = values;
       const rows = fixture.classes
         .filter((item) => item.status === 'active'
-          && fixture.schools.get(item.school_id)?.status === 'active'
-          && (systemAdmin || schoolIds.includes(item.school_id))
-          && (!requestedSchoolId || item.school_id === requestedSchoolId))
+           && fixture.schools.get(item.school_id)?.status === 'active'
+           && (systemAdmin || schoolIds.includes(item.school_id))
+           && (!requestedSchoolId || item.school_id === requestedSchoolId))
         .map(classRow);
       return { rows };
     }
     if (query.includes('SELECT c.id, c.school_id, c.code, c.name')
-      && query.includes('FROM class_memberships cm')
-      && query.includes('WHERE cm.student_user_id = $1 AND cm.status = \'active\'')) {
+       && query.includes('FROM class_memberships cm')
+       && query.includes('WHERE cm.student_user_id = $1 AND cm.status = \'active\'')) {
       const [studentId, schoolId] = values;
       const rows = fixture.classMemberships
-        .filter((membership) => membership.student_user_id === studentId && membership.status === 'active')
+        .filter((membership) => membership.student_user_id === studentId  && membership.status === 'active')
         .map((membership) => fixture.classes.find((item) => item.id === membership.class_id))
-        .filter((classroom) => classroom && classroom.school_id === schoolId && classroom.status === 'active'
-          && fixture.schools.get(classroom.school_id)?.status === 'active')
+        .filter((classroom) => classroom  && classroom.school_id === schoolId  && classroom.status === 'active'
+           && fixture.schools.get(classroom.school_id)?.status === 'active')
         .map(classRow);
       return { rows };
     }
     if (query.includes('FROM teacher_class_assignments tca')
-      && query.includes('FROM classes c') && query.includes('AS student_count')) {
+       && query.includes('FROM classes c')  && query.includes('AS student_count')) {
       const [teacherId, schoolId] = values;
       const rows = fixture.teacherAssignments
-        .filter((assignment) => assignment.teacher_user_id === teacherId && assignment.revoked_at === null)
+        .filter((assignment) => assignment.teacher_user_id === teacherId  && assignment.revoked_at === null)
         .map((assignment) => fixture.classes.find((item) => item.id === assignment.class_id))
-        .filter((classroom) => classroom && classroom.school_id === schoolId && classroom.status === 'active'
-          && fixture.schools.get(classroom.school_id)?.status === 'active')
+        .filter((classroom) => classroom  && classroom.school_id === schoolId  && classroom.status === 'active'
+           && fixture.schools.get(classroom.school_id)?.status === 'active')
         .map((classroom) => {
           const row = classRow(classroom);
           if (query.includes('AS student_count')) {
             const activeUserFilter = query.includes("active_student.status = 'active'")
-              && query.includes("active_student.role = 'student'");
+               && query.includes("active_student.role = 'student'");
             row.student_count = fixture.classMemberships
-              .filter((membership) => membership.class_id === classroom.id && membership.status === 'active')
+              .filter((membership) => membership.class_id === classroom.id  && membership.status === 'active')
               .filter((membership) => {
                 const user = fixture.users.get(membership.student_user_id);
-                return user && (!activeUserFilter || (user.status === 'active' && user.role === 'student'));
+                return user  && (!activeUserFilter || (user.status === 'active'  && user.role === 'student'));
               }).length;
           }
           if (query.includes('AS class_average')) {
             const activeUserFilter = query.includes('ON active_student.id = grade.student_user_id')
-              && query.includes("active_student.status = 'active'")
-              && query.includes("active_student.role = 'student'");
+               && query.includes("active_student.status = 'active'")
+               && query.includes("active_student.role = 'student'");
             const grades = fixture.studentTermGrades
               .filter((grade) => grade.class_id === classroom.id
-               && grade.academic_year === classroom.academic_year
-               && fixture.classMemberships.some((membership) => (
+                && grade.academic_year === classroom.academic_year
+                && fixture.classMemberships.some((membership) => (
                  membership.class_id === classroom.id
-                   && membership.student_user_id === grade.student_user_id
-                   && membership.status === 'active'
+                    && membership.student_user_id === grade.student_user_id
+                    && membership.status === 'active'
                ))
-               && fixture.teacherAssignments.some((assignment) => (
+                && fixture.teacherAssignments.some((assignment) => (
                  assignment.class_id === classroom.id
-                   && assignment.teacher_user_id === teacherId
-                   && assignment.revoked_at === null
-                   && assignment.subject.trim().toLowerCase() === grade.subject.trim().toLowerCase()
+                    && assignment.teacher_user_id === teacherId
+                    && assignment.revoked_at === null
+                    && assignment.subject.trim().toLowerCase() === grade.subject.trim().toLowerCase()
                )))
               .filter((grade) => {
                const user = fixture.users.get(grade.student_user_id);
-               return user && (!activeUserFilter || (user.status === 'active' && user.role === 'student'));
+               return user  && (!activeUserFilter || (user.status === 'active'  && user.role === 'student'));
               });
             row.class_average = grades.length
               ? grades.reduce((total, grade) => total + grade.confirmed_average, 0) / grades.length
@@ -1853,22 +1853,22 @@ const fakePool = {
           if (query.includes('AS pending_assignment_count')) {
             row.pending_assignment_count = fixture.classAssignments.filter((assignment) => (
               assignment.class_id === classroom.id
-              && assignment.school_id === classroom.school_id
-              && assignment.teacher_user_id === teacherId
-              && assignment.academic_year === classroom.academic_year
-              && fixture.teacherAssignments.some((teacherAssignment) => (
+               && assignment.school_id === classroom.school_id
+               && assignment.teacher_user_id === teacherId
+               && assignment.academic_year === classroom.academic_year
+               && fixture.teacherAssignments.some((teacherAssignment) => (
                 teacherAssignment.class_id === classroom.id
-                && teacherAssignment.teacher_user_id === teacherId
-                && teacherAssignment.school_id === classroom.school_id
-                && teacherAssignment.revoked_at === null
-                && teacherAssignment.subject.trim().toLowerCase() === assignment.subject.trim().toLowerCase()
+                 && teacherAssignment.teacher_user_id === teacherId
+                 && teacherAssignment.school_id === classroom.school_id
+                 && teacherAssignment.revoked_at === null
+                 && teacherAssignment.subject.trim().toLowerCase() === assignment.subject.trim().toLowerCase()
               ))
-              && fixture.classMemberships.some((membership) => {
+               && fixture.classMemberships.some((membership) => {
                 if (membership.class_id !== classroom.id || membership.status !== 'active') return false;
                 const user = fixture.users.get(membership.student_user_id);
                 if (!user || user.status !== 'active' || user.role !== 'student') return false;
                 const submission = fixture.classAssignmentSubmissions.find((item) => (
-                  item.assignment_id === assignment.id && item.student_user_id === membership.student_user_id
+                  item.assignment_id === assignment.id  && item.student_user_id === membership.student_user_id
                 ));
                 return !submission || !submission.submitted_at;
               })
@@ -1881,18 +1881,18 @@ const fakePool = {
     if (query.startsWith('SELECT 1 FROM teacher_class_assignments')) {
       const [classId, teacherId, schoolId, subject] = values;
       const assigned = fixture.teacherAssignments.some((item) => (
-        item.class_id === classId && item.teacher_user_id === teacherId && item.school_id === schoolId
-          && item.revoked_at === null && item.subject.toLowerCase() === subject.trim().toLowerCase()
+        item.class_id === classId  && item.teacher_user_id === teacherId  && item.school_id === schoolId
+           && item.revoked_at === null  && item.subject.toLowerCase() === subject.trim().toLowerCase()
       ));
       return { rowCount: assigned ? 1 : 0, rows: assigned ? [{ '?column?': 1 }] : [] };
     }
     if (query.includes('c.code AS class_code')
-      && query.includes('FROM class_memberships cm')
-      && query.includes('JOIN class_assignments a')
-      && !query.includes('teacher.full_name AS teacher_name')) {
+       && query.includes('FROM class_memberships cm')
+       && query.includes('JOIN class_assignments a')
+       && !query.includes('teacher.full_name AS teacher_name')) {
       const [studentId, schoolId] = values;
       const rows = fixture.classMemberships
-        .filter((membership) => membership.student_user_id === studentId && membership.status === 'active')
+        .filter((membership) => membership.student_user_id === studentId  && membership.status === 'active')
         .flatMap((membership) => {
           const classroom = fixture.classes.find((item) => item.id === membership.class_id);
           if (!classroom || classroom.school_id !== schoolId || classroom.status !== 'active'
@@ -1907,7 +1907,7 @@ const fakePool = {
               due_at: assignment.due_at,
               class_code: classroom.code,
               submitted_at: fixture.classAssignmentSubmissions.find((submission) => (
-                submission.assignment_id === assignment.id && submission.student_user_id === studentId
+                submission.assignment_id === assignment.id  && submission.student_user_id === studentId
               ))?.submitted_at ?? null,
             }));
         });
@@ -1916,8 +1916,8 @@ const fakePool = {
     if (query.startsWith('SELECT r.access_scope, r.source_type,')) {
       const [resourceId, classId, schoolId, teacherId] = values;
       const resource = fixture.classLearningResources.find((item) => (
-        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
-          && item.teacher_user_id === teacherId
+        item.id === resourceId  && item.class_id === classId  && item.school_id === schoolId
+           && item.teacher_user_id === teacherId
       ));
       return resource
         ? {
@@ -1932,7 +1932,7 @@ const fakePool = {
             ai_processing_allowed: resource.ai_processing_allowed,
             rights_notes: resource.rights_notes,
             has_file: [...fixture.classLearningResourceFiles.values()].some((file) => (
-              file.resourceId === resourceId && file.is_current
+              file.resourceId === resourceId  && file.is_current
             )),
             has_editor_document: Boolean(resource.editor_document),
           }],
@@ -1945,7 +1945,7 @@ const fakePool = {
     if (query.startsWith('UPDATE class_learning_resources SET title = $3, content = $4, editor_document = $5')) {
       const [resourceId, classId, title, content, editorDocument] = values;
       const resource = fixture.classLearningResources.find((item) => (
-        item.id === resourceId && item.class_id === classId
+        item.id === resourceId  && item.class_id === classId
       ));
       if (!resource) return { rowCount: 0, rows: [] };
       Object.assign(resource, { title, content, editor_document: editorDocument });
@@ -1959,8 +1959,8 @@ const fakePool = {
         licenseType, copyrightStatus, accessScope, aiProcessingAllowed, rightsNotes,
       ] = values;
       const resource = fixture.classLearningResources.find((item) => (
-        item.id === resourceId && item.class_id === classId && item.school_id === schoolId
-          && item.teacher_user_id === teacherId && item.subject === subject
+        item.id === resourceId  && item.class_id === classId  && item.school_id === schoolId
+           && item.teacher_user_id === teacherId  && item.subject === subject
       ));
       if (!resource) return { rowCount: 0, rows: [] };
       Object.assign(resource, {
@@ -1985,7 +1985,7 @@ const fakePool = {
       });
       return { rowCount: 1, rows: [{ id: resourceId }] };
     }
-    if (query.startsWith('INSERT INTO class_learning_resources') && values.length === 24) {
+    if (query.startsWith('INSERT INTO class_learning_resources')  && values.length === 24) {
       const [
         resourceId, classId, schoolId, teacherId, subject, academicYear, semester,
         chapter, lesson, period, title, resourceType, resourceTypeCustom, linkUrl,
@@ -2022,7 +2022,7 @@ const fakePool = {
       });
       return { rowCount: 1, rows: [{ id: resourceId }] };
     }
-    if (query.startsWith('INSERT INTO class_learning_resources') && values.length === 23) {
+    if (query.startsWith('INSERT INTO class_learning_resources')  && values.length === 23) {
       const [
         resourceId, classId, schoolId, teacherId, subject, academicYear, semester,
         chapter, lesson, period, title, resourceType, resourceTypeCustom, linkUrl,
@@ -2060,26 +2060,26 @@ const fakePool = {
       return { rowCount: 1, rows: [{ id: resourceId }] };
     }
     if (query.includes('r.ai_processing_allowed')
-      && query.includes('WHERE r.id = $1 AND r.school_id = $2')
-      && query.includes("($3 = 'lecturer'")) {
+       && query.includes('WHERE r.id = $1 AND r.school_id = $2')
+       && query.includes("($3 = 'lecturer'")) {
       const [resourceId, schoolId, role, userId] = values;
       const resource = fixture.classLearningResources.find((item) => item.id === resourceId);
-      const classroom = resource && fixture.classes.find((item) => item.id === resource.class_id);
+      const classroom = resource  && fixture.classes.find((item) => item.id === resource.class_id);
       const teacherAuthorized = role === 'lecturer'
-        && resource?.teacher_user_id === userId
-        && fixture.teacherAssignments.some((assignment) => (
-          assignment.class_id === resource.class_id && assignment.teacher_user_id === userId
-            && assignment.school_id === schoolId && assignment.subject === resource.subject
-            && assignment.revoked_at === null
+         && resource?.teacher_user_id === userId
+         && fixture.teacherAssignments.some((assignment) => (
+          assignment.class_id === resource.class_id  && assignment.teacher_user_id === userId
+             && assignment.school_id === schoolId  && assignment.subject === resource.subject
+             && assignment.revoked_at === null
         ));
-      const studentAuthorized = role === 'student' && resource?.access_scope === 'class'
-        && fixture.classMemberships.some((membership) => (
-          membership.class_id === resource.class_id && membership.student_user_id === userId
-            && membership.status === 'active'
+      const studentAuthorized = role === 'student'  && resource?.access_scope === 'class'
+         && fixture.classMemberships.some((membership) => (
+          membership.class_id === resource.class_id  && membership.student_user_id === userId
+             && membership.status === 'active'
         ));
-      const authorized = classroom?.school_id === schoolId && classroom.status === 'active'
-        && fixture.schools.get(schoolId)?.status === 'active'
-        && (teacherAuthorized || studentAuthorized);
+      const authorized = classroom?.school_id === schoolId  && classroom.status === 'active'
+         && fixture.schools.get(schoolId)?.status === 'active'
+         && (teacherAuthorized || studentAuthorized);
       return authorized
         ? { rowCount: 1, rows: [{ ...resource }] }
         : { rowCount: 0, rows: [] };
@@ -2092,12 +2092,12 @@ const fakePool = {
           .filter((resource) => {
             const classroom = fixture.classes.find((item) => item.id === resource.class_id);
             return resource.access_scope === 'class'
-              && classroom && classroom.school_id === schoolId && classroom.status === 'active'
-              && fixture.schools.get(classroom.school_id)?.status === 'active'
-              && fixture.classMemberships.some((membership) => (
+               && classroom  && classroom.school_id === schoolId  && classroom.status === 'active'
+               && fixture.schools.get(classroom.school_id)?.status === 'active'
+               && fixture.classMemberships.some((membership) => (
                 membership.class_id === classroom.id
-                && membership.student_user_id === studentId
-                && membership.status === 'active'
+                 && membership.student_user_id === studentId
+                 && membership.status === 'active'
               ));
           })
           .map((resource) => {
@@ -2115,12 +2115,12 @@ const fakePool = {
       if (query.includes('r.id = $1')) {
         const [resourceId, classId, teacherId] = values;
         const resource = fixture.classLearningResources.find((item) => (
-          item.id === resourceId && item.class_id === classId && item.teacher_user_id === teacherId
+          item.id === resourceId  && item.class_id === classId  && item.teacher_user_id === teacherId
         ));
         if (!resource) return { rowCount: 0, rows: [] };
         if (query.includes('textbook_metadata')) {
           const currentFiles = [...fixture.classLearningResourceFiles.values()]
-            .filter((file) => file.resourceId === resourceId && file.is_current);
+            .filter((file) => file.resourceId === resourceId  && file.is_current);
           const metadata = currentFiles
             .map((file) => fixture.classLearningResourceTextbookMetadata.get(file.id))
             .find(Boolean);
@@ -2169,30 +2169,30 @@ const fakePool = {
       const [classId, teacherId, limit = 20] = values;
       return {
         rows: fixture.classLearningResources
-          .filter((resource) => resource.class_id === classId && resource.teacher_user_id === teacherId)
+          .filter((resource) => resource.class_id === classId  && resource.teacher_user_id === teacherId)
           .sort((first, second) => second.created_at - first.created_at)
           .slice(0, limit)
           .map(({ content, editor_document, ...resource }) => resource),
       };
     }
-    if (query.includes('FROM class_assignments a') && query.includes('jsonb_agg')) {
+    if (query.includes('FROM class_assignments a')  && query.includes('jsonb_agg')) {
       const [classId, teacherId, academicYear, semester, subject] = values;
-      const activeUserFilter = query.includes("u.status = 'active'") && query.includes("u.role = 'student'");
+      const activeUserFilter = query.includes("u.status = 'active'")  && query.includes("u.role = 'student'");
       const assignments = fixture.classAssignments
         .filter((assignment) => assignment.class_id === classId
-          && assignment.teacher_user_id === teacherId
-          && assignment.academic_year === academicYear
-          && assignment.semester === semester
-          && assignment.subject === subject);
+           && assignment.teacher_user_id === teacherId
+           && assignment.academic_year === academicYear
+           && assignment.semester === semester
+           && assignment.subject === subject);
       return {
         rows: assignments.map((assignment) => {
           const students = fixture.classMemberships
-            .filter((membership) => membership.class_id === classId && membership.status === 'active')
+            .filter((membership) => membership.class_id === classId  && membership.status === 'active')
             .flatMap((membership) => {
               const user = fixture.users.get(membership.student_user_id);
-              if (!user || (activeUserFilter && (user.status !== 'active' || user.role !== 'student'))) return [];
+              if (!user || (activeUserFilter  && (user.status !== 'active' || user.role !== 'student'))) return [];
               const submission = fixture.classAssignmentSubmissions.find((item) => (
-                item.assignment_id === assignment.id && item.student_user_id === membership.student_user_id
+                item.assignment_id === assignment.id  && item.student_user_id === membership.student_user_id
               ));
               return [{
                 id: membership.student_user_id,
@@ -2212,22 +2212,22 @@ const fakePool = {
       };
     }
     if (query.includes('class_assignments a')
-      && query.includes('teacher.full_name AS teacher_name')
-      && query.includes('cm.student_user_id = $1')) {
+       && query.includes('teacher.full_name AS teacher_name')
+       && query.includes('cm.student_user_id = $1')) {
       const [studentId, schoolId, requestedAssignmentId] = values;
       const assignments = fixture.classAssignments
         .filter((assignment) => !requestedAssignmentId || assignment.id === requestedAssignmentId)
         .flatMap((assignment) => {
           const classroom = fixture.classes.find((item) => item.id === assignment.class_id);
           const membership = fixture.classMemberships.find((item) => (
-            item.class_id === assignment.class_id && item.student_user_id === studentId
-              && item.status === 'active'
+            item.class_id === assignment.class_id  && item.student_user_id === studentId
+               && item.status === 'active'
           ));
           const teacher = fixture.users.get(assignment.teacher_user_id);
           if (!classroom || classroom.school_id !== schoolId || classroom.status !== 'active'
             || !membership || !teacher) return [];
           const submission = fixture.classAssignmentSubmissions.find((item) => (
-            item.assignment_id === assignment.id && item.student_user_id === studentId
+            item.assignment_id === assignment.id  && item.student_user_id === studentId
           ));
           return [{
             id: assignment.id,
@@ -2260,13 +2260,13 @@ const fakePool = {
     if (query.startsWith('WITH student_averages AS')) {
       const [classId, subject, academicYear, semester] = values;
       const graded = fixture.studentTermGrades.filter((grade) => (
-        grade.class_id === classId && grade.subject === subject
-          && grade.academic_year === academicYear && grade.semester === semester
-          && fixture.classMemberships.some((membership) => (
-            membership.class_id === classId && membership.student_user_id === grade.student_user_id
-              && membership.status === 'active'
+        grade.class_id === classId  && grade.subject === subject
+           && grade.academic_year === academicYear  && grade.semester === semester
+           && fixture.classMemberships.some((membership) => (
+            membership.class_id === classId  && membership.student_user_id === grade.student_user_id
+               && membership.status === 'active'
           ))
-          && fixture.users.get(grade.student_user_id)?.status === 'active'
+           && fixture.users.get(grade.student_user_id)?.status === 'active'
       ));
       return {
         rows: [{
@@ -2281,10 +2281,10 @@ const fakePool = {
     if (query.includes('FROM class_memberships cm')) {
       const [studentId, schoolId] = values;
       const rows = fixture.classMemberships
-        .filter((membership) => membership.student_user_id === studentId && membership.status === 'active')
+        .filter((membership) => membership.student_user_id === studentId  && membership.status === 'active')
         .map((membership) => fixture.classes.find((item) => item.id === membership.class_id))
-        .filter((classroom) => classroom && classroom.school_id === schoolId && classroom.status === 'active'
-          && fixture.schools.get(classroom.school_id)?.status === 'active')
+        .filter((classroom) => classroom  && classroom.school_id === schoolId  && classroom.status === 'active'
+           && fixture.schools.get(classroom.school_id)?.status === 'active')
         .map(classRow);
       return { rows };
     }
@@ -2530,7 +2530,7 @@ test('lesson image ETags revalidate only after current access is checked', async
   assert.ok(fixture.assetQueries.slice(queryStart).every((query) => !query.includes('a.content')));
 
   fixture.classMemberships.find((membership) => (
-    membership.class_id === ids.classA && membership.student_user_id === ids.studentA
+    membership.class_id === ids.classA  && membership.student_user_id === ids.studentA
   )).status = 'ended';
   queryStart = fixture.assetQueries.length;
   const revokedStudentRead = await request(resourceAssetPath, ids.studentA, {
@@ -2545,7 +2545,7 @@ test('lesson image ETags revalidate only after current access is checked', async
   });
   assert.equal(authorizedTeacherRead.status, 304);
   fixture.teacherAssignments.find((assignment) => (
-    assignment.class_id === ids.classA && assignment.teacher_user_id === ids.teacherA
+    assignment.class_id === ids.classA  && assignment.teacher_user_id === ids.teacherA
   )).revoked_at = new Date();
   const revokedTeacherRead = await request(resourceAssetPath, ids.teacherA, {
     headers: { 'If-None-Match': `"${ids.lessonAsset}"` },
@@ -2725,7 +2725,7 @@ test('authorized teacher can read active students, but student cannot read a ros
 
 test('teacher dashboard gradebook summary returns aggregates without a roster', async () => {
   const response = await request(
-    `/classes/${ids.classA}/gradebook-summary?academicYear=2026-2027&semester=Kỳ%201&subject=Ngữ%20văn`,
+    `/classes/${ids.classA}/gradebook-summary?academicYear=2026-2027 &semester=Kỳ%201 &subject=Ngữ%20văn`,
     ids.teacherA,
   );
   assert.equal(response.status, 200, JSON.stringify(response.body));
@@ -2737,7 +2737,7 @@ test('teacher dashboard gradebook summary returns aggregates without a roster', 
   assert.equal('students' in response.body, false);
 
   const forbidden = await request(
-    `/classes/${ids.classA}/gradebook-summary?academicYear=2026-2027&semester=Kỳ%201&subject=Ngữ%20văn`,
+    `/classes/${ids.classA}/gradebook-summary?academicYear=2026-2027 &semester=Kỳ%201 &subject=Ngữ%20văn`,
     ids.studentA,
   );
   assert.equal(forbidden.status, 403);
@@ -2769,7 +2769,7 @@ test('teacher assignment lists hide disabled students and their submissions', as
   });
 
   const response = await request(
-    `/classes/${ids.classA}/assignments?academicYear=2026-2027&semester=Kỳ%201&subject=Ngữ%20văn`,
+    `/classes/${ids.classA}/assignments?academicYear=2026-2027 &semester=Kỳ%201 &subject=Ngữ%20văn`,
     ids.teacherA,
   );
   assert.equal(response.status, 200, JSON.stringify(response.body));
@@ -2779,7 +2779,7 @@ test('teacher assignment lists hide disabled students and their submissions', as
   assert.ok(!response.body.assignments[0].students.some((student) => student.id === ids.disabledStudent));
 
   const summaries = await request(
-    `/classes/${ids.classA}/assignment-summaries?academicYear=2026-2027&semester=Kỳ%201&subject=Ngữ%20văn`,
+    `/classes/${ids.classA}/assignment-summaries?academicYear=2026-2027 &semester=Kỳ%201 &subject=Ngữ%20văn`,
     ids.teacherA,
   );
   assert.equal(summaries.status, 200, JSON.stringify(summaries.body));
@@ -2804,7 +2804,7 @@ test('teacher assignment lists hide disabled students and their submissions', as
   });
 
   const studentAssignmentSummaries = await request(
-    `/classes/${ids.classA}/students/${ids.studentA}/assignment-summaries?academicYear=2026-2027&semester=Kỳ%201&subject=Ngữ%20văn`,
+    `/classes/${ids.classA}/students/${ids.studentA}/assignment-summaries?academicYear=2026-2027 &semester=Kỳ%201 &subject=Ngữ%20văn`,
     ids.teacherA,
   );
   assert.equal(studentAssignmentSummaries.status, 200, JSON.stringify(studentAssignmentSummaries.body));
@@ -3011,14 +3011,14 @@ test('AI resource lookup rechecks owner, class membership, scope, and current ri
       { role: 'lecturer', userId: ids.teacherB },
       ids.lessonResource,
     ),
-    (error) => error.status === 404 && error.code === 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND',
+    (error) => error.status === 404  && error.code === 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND',
   );
   await assert.rejects(
     schoolService.getClassLearningResourceAiContent(
       { role: 'student', userId: ids.studentA },
       ids.lessonResource,
     ),
-    (error) => error.status === 404 && error.code === 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND',
+    (error) => error.status === 404  && error.code === 'SCHOOL_LEARNING_RESOURCE_NOT_FOUND',
   );
 
   fixture.classLearningResources[0].ai_processing_allowed = false;
@@ -3027,7 +3027,7 @@ test('AI resource lookup rechecks owner, class membership, scope, and current ri
       { role: 'lecturer', userId: ids.teacherA },
       ids.lessonResource,
     ),
-    (error) => error.status === 403 && error.code === 'SCHOOL_RESOURCE_AI_FORBIDDEN',
+    (error) => error.status === 403  && error.code === 'SCHOOL_RESOURCE_AI_FORBIDDEN',
   );
 });
 
@@ -3530,7 +3530,7 @@ test('textbook metadata preview works without class assignment and persists evid
       { role: 'lecturer', userId: ids.teacherA },
       resourceId,
     ),
-    (error) => error.status === 403 && error.code === 'SCHOOL_RESOURCE_AI_FORBIDDEN',
+    (error) => error.status === 403  && error.code === 'SCHOOL_RESOURCE_AI_FORBIDDEN',
   );
 
   const detail = await request(`/classes/${ids.classA}/resources/${resourceId}`, ids.teacherA);
@@ -3579,8 +3579,8 @@ test('teacher assessments are persisted and scoped to their owner and assessment
     questions: [{ ...assessment.questions[0], type: 'multiple-choice' }],
     sections: [{
       id: 'section-multiple-choice',
-      title: 'Phần I: Trắc nghiệm nhiều phương án',
-      description: 'Thí sinh chọn một phương án đúng cho mỗi câu.',
+      title: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn',
+      description: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
       questionIds: ['question-1'],
       questionType: 'multiple-choice',
       questions: [{ ...assessment.questions[0], type: 'multiple-choice' }],
@@ -3615,7 +3615,7 @@ test('teacher assessments are persisted and scoped to their owner and assessment
       { type: 'multiple-choice', question: 'MC', points: 3 },
       { type: 'true-false', question: 'Đúng sai', points: 2 },
       { type: 'short-answer', question: 'Trả lời ngắn', points: 2 },
-      { type: 'essay', question: 'Tự luận', points: 3 },
+      { type: 'essay', question: 'Câu hỏi tự luận', points: 3 },
     ],
   };
   const savedScoredExam = await request('/teacher/assessments/exam', ids.teacherA, {
@@ -3635,10 +3635,10 @@ test('teacher assessments are persisted and scoped to their owner and assessment
     'question-1', 'question-2', 'question-3', 'question-4',
   ]);
   assert.deepEqual(savedScoredExamList.body.assessments[0].sections.map((section) => section.title), [
-    'Phần I: Trắc nghiệm nhiều phương án',
-    'Phần II: Trắc nghiệm đúng / sai',
-    'Phần III: Trắc nghiệm trả lời ngắn',
-    'Phần IV: Tự luận',
+    'Phần I: Trắc nghiệm nhiều phương án lựa chọn',
+    'Phần II: Trắc nghiệm lựa chọn đúng sai',
+    'Phần III: Câu hỏi trắc nghiệm trả ngắn',
+    'Phần IV: Câu hỏi tự luận',
   ]);
 });
 
@@ -3739,7 +3739,7 @@ test('essay-only legacy assessment starts at section I', async () => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       id: 'essay-only',
-      title: 'Tự luận',
+      title: 'Câu hỏi tự luận',
       subject: 'Ngữ văn',
       grade: 'Khối 11',
       topic: 'Viết',
@@ -3748,7 +3748,7 @@ test('essay-only legacy assessment starts at section I', async () => {
   });
   assert.equal(response.status, 201);
   assert.equal(response.body.assessment.sections.length, 1);
-  assert.equal(response.body.assessment.sections[0].title, 'Phần I: Tự luận');
+  assert.equal(response.body.assessment.sections[0].title, 'Phần I: Câu hỏi tự luận');
   assert.deepEqual(response.body.assessment.sections[0].questions.map(({ id }) => id), ['essay-1']);
 });
 
@@ -4161,7 +4161,7 @@ test('teacher exam rooms are saved, isolated by owner, and only accept ready exa
     1: '0',
     2: JSON.stringify({ 0: 'Đúng' }),
     3: '1/2',
-    4: 'Bài giải tự luận',
+    4: 'Bài giải Câu hỏi tự luận',
   };
   roomFixture.payload.examSnapshot.questions[1].correctAnswers = [true];
   const invalidAnswerKeySubmission = await request(

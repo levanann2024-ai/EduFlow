@@ -76,7 +76,7 @@ function parseAvailabilityTime(value, period) {
   if (hour > 23 || minute > 59) return null;
   if (period === 'sáng') return { hour: hour === 12 ? 0 : hour, minute };
   if (period === 'chiều' || period === 'tối' || period === 'trưa') {
-    return { hour: hour > 0 && hour < 12 ? hour + 12 : hour, minute };
+    return { hour: hour > 0  && hour < 12 ? hour + 12 : hour, minute };
   }
   return { hour, minute };
 }
@@ -92,12 +92,12 @@ function parseAvailabilityTimeRanges(line, section) {
     const format = (time) => `${String(time.hour).padStart(2, '0')}:${String(time.minute).padStart(2, '0')}`;
     const baseRange = [format(start), format(end)];
     if (baseRange[0] < baseRange[1]) ranges.push(baseRange);
-    if (section === 'busy' && !match[2] && !match[4]) {
+    if (section === 'busy'  && !match[2]  && !match[4]) {
       const afternoonStart = parseAvailabilityTime(match[1], 'chiều');
       const afternoonEnd = parseAvailabilityTime(match[3], 'chiều');
       const afternoonRange = [format(afternoonStart), format(afternoonEnd)];
       if (afternoonRange[0] < afternoonRange[1]
-        && (afternoonRange[0] !== baseRange[0] || afternoonRange[1] !== baseRange[1])) {
+         && (afternoonRange[0] !== baseRange[0] || afternoonRange[1] !== baseRange[1])) {
         ranges.push(afternoonRange);
       }
     }
@@ -108,7 +108,7 @@ function parseAvailabilityTimeRanges(line, section) {
 function parseAvailabilityWindows(availability, startDate) {
   let section = '';
   const windows = [];
-  const weekdayPattern = /(chủ\s*nhật|thứ\s*[2-7](?:\s*(?:,|và|&)?\s*[2-7])*)/giu;
+  const weekdayPattern = /(chủ\s*nhật|thứ\s*[2-7](?:\s*(?:,|và| &)?\s*[2-7])*)/giu;
   for (const line of availability.split(/\r?\n/)) {
     if (/thời gian rảnh/i.test(line)) section = 'free';
     if (/thời gian bận/i.test(line)) section = 'busy';
@@ -139,8 +139,8 @@ function parseAvailabilityWindows(availability, startDate) {
 
 function intervalsOverlap(left, right) {
   return left.date === right.date
-    && left.startTime < right.endTime
-    && left.endTime > right.startTime;
+     && left.startTime < right.endTime
+     && left.endTime > right.startTime;
 }
 
 function minutesBetween(startTime, endTime) {
@@ -169,20 +169,20 @@ function filterStudentTimeline(timeline, {
   for (const item of sorted) {
     if (item.kind === 'busy'
       || item.date < startDate || item.date > endDate
-      || (item.date === startDate && item.startTime <= currentTime)) continue;
+      || (item.date === startDate  && item.startTime <= currentTime)) continue;
     if (busyWindows.some((window) => intervalsOverlap(item, window))
       || classWindows.some((window) => intervalsOverlap(item, window))
       || accepted.some((window) => intervalsOverlap(item, window))) continue;
-    if (!remainingTimeIsFree && !freeWindows.some((window) => (
+    if (!remainingTimeIsFree  && !freeWindows.some((window) => (
       window.date === item.date
-      && item.startTime >= window.startTime
-      && item.endTime <= window.endTime
+       && item.startTime >= window.startTime
+       && item.endTime <= window.endTime
     ))) continue;
     if (['study', 'homework', 'review'].includes(item.kind)) {
       const durationMinutes = minutesBetween(item.startTime, item.endTime);
       const currentDailyMinutes = studyMinutesByDate.get(item.date) ?? 0;
-      if ((sessionMinutes !== null && durationMinutes > sessionMinutes)
-        || (dailyStudyMinutes !== null && currentDailyMinutes + durationMinutes > dailyStudyMinutes)) {
+      if ((sessionMinutes !== null  && durationMinutes > sessionMinutes)
+        || (dailyStudyMinutes !== null  && currentDailyMinutes + durationMinutes > dailyStudyMinutes)) {
         continue;
       }
       studyMinutesByDate.set(item.date, currentDailyMinutes + durationMinutes);
@@ -204,7 +204,7 @@ function normalizePlanText(value) {
 
 function getPreferredSubjects(studyPreferences) {
   const combinedSubjects = studyPreferences.subjectCombination
-    .split(/\s*(?:,|;|\/|\+|&|-|–|—|\s+và\s+|\s+va\s+)\s*/iu)
+    .split(/\s*(?:,|;|\/|\+| &|-|–|—|\s+và\s+|\s+va\s+)\s*/iu)
     .map((subject) => subject.trim())
     .filter(Boolean);
   return [...new Map(combinedSubjects.map((subject) => [normalizePlanText(subject), subject])).values()];
@@ -248,7 +248,7 @@ function textMatchesCommitment(activity, commitmentTitle) {
   const getKeywords = (text) => normalizePlanText(text)
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .split(' ')
-    .filter((word) => word.length >= 3 && !stopWords.has(word));
+    .filter((word) => word.length >= 3  && !stopWords.has(word));
   const keywords = getKeywords(commitmentTitle);
   if (keywords.length === 0) return false;
   const activityWords = new Set(getKeywords(activity));
@@ -258,7 +258,7 @@ function textMatchesCommitment(activity, commitmentTitle) {
 
 function getStudyDuration(timeline, date) {
   return timeline
-    .filter((item) => item.date === date && ['study', 'homework', 'review'].includes(item.kind))
+    .filter((item) => item.date === date  && ['study', 'homework', 'review'].includes(item.kind))
     .reduce((total, item) => total + minutesBetween(item.startTime, item.endTime), 0);
 }
 
@@ -337,8 +337,8 @@ function addPriorityDeadlineSessions(timeline, commitments, preparationPlans, {
     const lastDate = commitment.date <= endDate ? addDateDays(commitment.date, -1) : endDate;
     const matchingSessions = () => result.filter((item) => (
       item.date < commitment.date
-      && ['study', 'homework', 'review'].includes(item.kind)
-      && textMatchesCommitment(item.activity, commitment.title)
+       && ['study', 'homework', 'review'].includes(item.kind)
+       && textMatchesCommitment(item.activity, commitment.title)
     ));
     const prepMinutesByDate = new Map();
     for (const item of matchingSessions()) {
@@ -386,7 +386,7 @@ function addPriorityDeadlineSessions(timeline, commitments, preparationPlans, {
       let sessionCount = Math.ceil(minutesToSchedule / maxSessionMinutes);
       let nextStartAfter = date === startDate ? currentTime : '07:00';
       let minutesScheduled = 0;
-      while (minutesToSchedule > 0 && result.length < 28) {
+      while (minutesToSchedule > 0  && result.length < 28) {
         const sessionMinutes = Math.min(
           maxSessionMinutes,
           Math.ceil(minutesToSchedule / sessionCount / 15) * 15,
@@ -416,7 +416,7 @@ function addPriorityDeadlineSessions(timeline, commitments, preparationPlans, {
                 kind: 'study',
               };
               if ((studyPreferences.dailyStudyMinutes !== null
-                  && getStudyDuration(result, date) + sessionMinutes > studyPreferences.dailyStudyMinutes)
+                   && getStudyDuration(result, date) + sessionMinutes > studyPreferences.dailyStudyMinutes)
                 || busyWindows.some((window) => intervalsOverlap(item, window))
                 || classWindows.some((window) => intervalsOverlap(item, window))
                 || result.some((window) => intervalsOverlap(item, window))) {
@@ -461,13 +461,13 @@ function timetableError(status, code, message) {
 
 function isValidPlanDate(value) {
   return typeof value === 'string'
-    && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    && !Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime())
-    && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
+     && /^\d{4}-\d{2}-\d{2}$/.test(value)
+     && !Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime())
+     && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
 }
 
 function isValidPlanTime(value) {
-  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  return typeof value === 'string'  && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 function assertTeacher(auth) {
@@ -513,9 +513,9 @@ function getStudentAvailabilityInstructions(remainingTimeIsFree) {
 }
 
 function validateStudentSchedulePlan(value) {
-  const isRecord = (item) => item !== null && typeof item === 'object' && !Array.isArray(item);
+  const isRecord = (item) => item !== null  && typeof item === 'object'  && !Array.isArray(item);
   const isShortText = (item, maxLength) => (
-    typeof item === 'string' && item.trim().length > 0 && item.length <= maxLength
+    typeof item === 'string'  && item.trim().length > 0  && item.length <= maxLength
   );
   const validKinds = new Set(['study', 'homework', 'review', 'class', 'break', 'busy', 'personal', 'exam']);
   const invalidPlan = () => timetableError(
@@ -534,7 +534,7 @@ function validateStudentSchedulePlan(value) {
     || !Array.isArray(value.timeline)
     || value.timeline.length > 28
     || (value.adjustments !== undefined
-      && (!Array.isArray(value.adjustments)
+       && (!Array.isArray(value.adjustments)
         || value.adjustments.length > 3
         || !value.adjustments.every((item) => isShortText(item, 220))))) {
     throw invalidPlan();
@@ -585,12 +585,12 @@ function validateStudentSchedulePlan(value) {
 }
 
 function validateTeacherSchedulePlan(value, teacherGender) {
-  const isRecord = (item) => item !== null && typeof item === 'object' && !Array.isArray(item);
+  const isRecord = (item) => item !== null  && typeof item === 'object'  && !Array.isArray(item);
   const isShortText = (item, maxLength) => (
-    typeof item === 'string' && item.trim().length > 0 && item.length <= maxLength
+    typeof item === 'string'  && item.trim().length > 0  && item.length <= maxLength
   );
   const validKinds = new Set(['prep', 'grading', 'feedback', 'class', 'admin', 'break', 'busy', 'personal', 'other']);
-  const validTime = (item) => typeof item === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(item);
+  const validTime = (item) => typeof item === 'string'  && /^([01]\d|2[0-3]):[0-5]\d$/.test(item);
   const honorific = getTeacherHonorific(teacherGender);
   const retryMessage = honorific
     ? `${honorific === 'thầy' ? 'Thầy' : 'Cô'} thử tạo lại nhé.`
@@ -692,23 +692,23 @@ function validateTeacherScheduleInput(input = {}) {
       || !ENTRY_TYPES.has(entry.type)
       || typeof entry.title !== 'string' || entry.title.length > 200
       || typeof entry.topic !== 'string' || entry.topic.length > 1000
-      || (entry.dueAt !== null && entry.dueAt !== undefined
-        && (typeof entry.dueAt !== 'string' || Number.isNaN(Date.parse(entry.dueAt))))
-      || (entry.hasHomework !== undefined && typeof entry.hasHomework !== 'boolean')
-      || (entry.hasExam !== undefined && typeof entry.hasExam !== 'boolean')
-      || (entry.hasExamReturn !== undefined && typeof entry.hasExamReturn !== 'boolean')
+      || (entry.dueAt !== null  && entry.dueAt !== undefined
+         && (typeof entry.dueAt !== 'string' || Number.isNaN(Date.parse(entry.dueAt))))
+      || (entry.hasHomework !== undefined  && typeof entry.hasHomework !== 'boolean')
+      || (entry.hasExam !== undefined  && typeof entry.hasExam !== 'boolean')
+      || (entry.hasExamReturn !== undefined  && typeof entry.hasExamReturn !== 'boolean')
       || (entry.homeworkTitle !== undefined
-        && (typeof entry.homeworkTitle !== 'string' || entry.homeworkTitle.length > 200))
+         && (typeof entry.homeworkTitle !== 'string' || entry.homeworkTitle.length > 200))
       || (entry.examTitle !== undefined
-        && (typeof entry.examTitle !== 'string' || entry.examTitle.length > 200))
+         && (typeof entry.examTitle !== 'string' || entry.examTitle.length > 200))
       || (entry.examReturnNote !== undefined
-        && (typeof entry.examReturnNote !== 'string' || entry.examReturnNote.length > 1000))
-      || (entry.homeworkDueAt !== null && entry.homeworkDueAt !== undefined
-        && (typeof entry.homeworkDueAt !== 'string' || Number.isNaN(Date.parse(entry.homeworkDueAt))))
-      || (entry.examStartsAt !== null && entry.examStartsAt !== undefined
-        && (typeof entry.examStartsAt !== 'string' || Number.isNaN(Date.parse(entry.examStartsAt))))
-      || (entry.examReturnAt !== null && entry.examReturnAt !== undefined
-        && (typeof entry.examReturnAt !== 'string' || Number.isNaN(Date.parse(entry.examReturnAt))))) {
+         && (typeof entry.examReturnNote !== 'string' || entry.examReturnNote.length > 1000))
+      || (entry.homeworkDueAt !== null  && entry.homeworkDueAt !== undefined
+         && (typeof entry.homeworkDueAt !== 'string' || Number.isNaN(Date.parse(entry.homeworkDueAt))))
+      || (entry.examStartsAt !== null  && entry.examStartsAt !== undefined
+         && (typeof entry.examStartsAt !== 'string' || Number.isNaN(Date.parse(entry.examStartsAt))))
+      || (entry.examReturnAt !== null  && entry.examReturnAt !== undefined
+         && (typeof entry.examReturnAt !== 'string' || Number.isNaN(Date.parse(entry.examReturnAt))))) {
       throw timetableError(400, 'SCHOOL_INVALID_TIMETABLE_ENTRY', 'Một tiết học hoặc hoạt động không hợp lệ.');
     }
     const slot = `${entry.weekday}:${entry.period}`;
@@ -716,9 +716,9 @@ function validateTeacherScheduleInput(input = {}) {
       throw timetableError(400, 'SCHOOL_DUPLICATE_TIMETABLE_SLOT', 'Mỗi khung giờ chỉ được có một hoạt động.');
     }
     occupiedSlots.add(slot);
-    const hasHomework = entry.type !== 'cancelled' && (entry.hasHomework ?? entry.type === 'homework');
-    const hasExam = entry.type !== 'cancelled' && (entry.hasExam ?? entry.type === 'exam');
-    const hasExamReturn = entry.type !== 'cancelled' && (entry.hasExamReturn ?? entry.type === 'exam_return');
+    const hasHomework = entry.type !== 'cancelled'  && (entry.hasHomework ?? entry.type === 'homework');
+    const hasExam = entry.type !== 'cancelled'  && (entry.hasExam ?? entry.type === 'exam');
+    const hasExamReturn = entry.type !== 'cancelled'  && (entry.hasExamReturn ?? entry.type === 'exam_return');
     return {
       weekday: entry.weekday,
       period: entry.period,
@@ -784,7 +784,7 @@ const HOMEROOM_SUBJECT = 'Sinh hoạt';
 function mapTeacherClass(row) {
   const isHomeroom = Boolean(row.is_homeroom);
   const subjects = [...(row.subjects ?? [])];
-  if (isHomeroom && !subjects.some((subject) => (
+  if (isHomeroom  && !subjects.some((subject) => (
     subject.trim().toLocaleLowerCase('vi') === HOMEROOM_SUBJECT.toLocaleLowerCase('vi')
   ))) {
     subjects.push(HOMEROOM_SUBJECT);
@@ -885,13 +885,13 @@ function mergeTeacherExamRoomNotes(entries, roomEvents) {
     const weekday = Number(event.weekday);
     const period = Number(event.period_number);
     const existingIndex = merged.findIndex((entry) => (
-      entry.weekday === weekday && entry.period === period && entry.classId === event.class_id
+      entry.weekday === weekday  && entry.period === period  && entry.classId === event.class_id
     ));
     if (existingIndex >= 0) {
       merged[existingIndex] = { ...merged[existingIndex], roomExamTitle: event.exam_title };
       continue;
     }
-    if (merged.some((entry) => entry.weekday === weekday && entry.period === period)) continue;
+    if (merged.some((entry) => entry.weekday === weekday  && entry.period === period)) continue;
 
     merged.push({
       weekday,
@@ -1176,11 +1176,11 @@ function validateStudentScheduleInputs(input = {}) {
     'SCHOOL_INVALID_STUDENT_PLAN_INPUTS',
     'Một số thiết lập kế hoạch học tập chưa hợp lệ. Hãy kiểm tra tổ hợp môn, deadline và thói quen.',
   );
-  const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const isRecord = (value) => value !== null  && typeof value === 'object'  && !Array.isArray(value);
   const validText = (value, maxLength, allowEmpty = false) => (
     typeof value === 'string'
-    && value.length <= maxLength
-    && (allowEmpty || Boolean(value.trim()))
+     && value.length <= maxLength
+     && (allowEmpty || Boolean(value.trim()))
   );
   const validPriority = (value) => ['high', 'medium', 'low'].includes(value);
   const rawPreferences = input.studyPreferences === undefined ? {} : input.studyPreferences;
@@ -1191,15 +1191,15 @@ function validateStudentScheduleInputs(input = {}) {
   const preferredStudyTime = rawPreferences.preferredStudyTime ?? 'flexible';
   const customStudyTime = rawPreferences.customStudyTime ?? '';
   const habitNotes = rawPreferences.habitNotes ?? '';
-  if ((dailyStudyMinutes !== null && (!Number.isInteger(dailyStudyMinutes)
+  if ((dailyStudyMinutes !== null  && (!Number.isInteger(dailyStudyMinutes)
       || dailyStudyMinutes < 15 || dailyStudyMinutes > 480))
-    || (sessionMinutes !== null && (!Number.isInteger(sessionMinutes)
+    || (sessionMinutes !== null  && (!Number.isInteger(sessionMinutes)
       || sessionMinutes < 10 || sessionMinutes > 180))
     || !['morning', 'afternoon', 'evening', 'flexible', 'custom'].includes(preferredStudyTime)
     || !validText(rawPreferences.subjectCombination ?? '', 200, true)
     || !validText(customStudyTime, 120, true)
     || !validText(habitNotes, 600, true)
-    || (preferredStudyTime === 'custom' && !customStudyTime.trim())) {
+    || (preferredStudyTime === 'custom'  && !customStudyTime.trim())) {
     throw invalidInput();
   }
 
@@ -1209,7 +1209,7 @@ function validateStudentScheduleInputs(input = {}) {
     if (!isRecord(commitment)
       || !validText(commitment.title, 120)
       || !isValidPlanDate(commitment.date)
-      || (commitment.type !== undefined && commitment.type !== 'deadline')
+      || (commitment.type !== undefined  && commitment.type !== 'deadline')
       || !validPriority(commitment.priority)) {
       throw invalidInput();
     }
@@ -1244,7 +1244,7 @@ async function generateStudentTimetableSuggestion(auth, input, {
   if (typeof input?.availability !== 'string'
     || input.availability.trim().length < 3
     || input.availability.length > 4000
-    || (input.remainingTimeIsFree !== undefined && typeof input.remainingTimeIsFree !== 'boolean')) {
+    || (input.remainingTimeIsFree !== undefined  && typeof input.remainingTimeIsFree !== 'boolean')) {
     throw timetableError(400, 'SCHOOL_INVALID_STUDENT_PLAN', 'Hãy ghi thời gian rảnh/bận rồi thử lập kế hoạch lại.');
   }
   const { date: startDate, time: currentTime } = getVietnamDateTime(now());
@@ -1257,8 +1257,8 @@ async function generateStudentTimetableSuggestion(auth, input, {
   const preferredSubjects = getPreferredSubjects(studyPreferences);
   const priorityDeadlines = externalCommitments
     .filter((commitment) => commitment.priority === 'high'
-      && commitment.date >= startDate
-      && commitment.date <= externalDeadlineLookaheadEnd)
+       && commitment.date >= startDate
+       && commitment.date <= externalDeadlineLookaheadEnd)
     .sort((left, right) => left.date.localeCompare(right.date))
     .slice(0, 3);
   const [progress, ...weeklyTimetables] = await Promise.all([
@@ -1270,16 +1270,16 @@ async function generateStudentTimetableSuggestion(auth, input, {
     throw timetableError(409, 'SCHOOL_STUDENT_PLAN_DATA_UNAVAILABLE', 'Chưa có lớp hoặc thời khóa biểu để lập kế hoạch.');
   }
   const averages = progress.officialAverages.filter((item) => (
-    item.classId === classroom.id && item.academicYear === classroom.academicYear && item.semester === semester
+    item.classId === classroom.id  && item.academicYear === classroom.academicYear  && item.semester === semester
   ));
   const assignments = progress.assignments
     .filter((item) => item.classId === classroom.id
-      && item.academicYear === classroom.academicYear
-      && item.semester === semester
-      && !item.submittedAt)
+       && item.academicYear === classroom.academicYear
+       && item.semester === semester
+       && !item.submittedAt)
     .filter((item) => {
       const dueDate = item.dueAt ? getVietnamDate(item.dueAt) : null;
-      return !item.dueAt || (dueDate !== null && dueDate <= endDate);
+      return !item.dueAt || (dueDate !== null  && dueDate <= endDate);
     })
     .map((item) => ({
       title: item.title,
@@ -1290,9 +1290,9 @@ async function generateStudentTimetableSuggestion(auth, input, {
     }));
   const recentResults = progress.assignments
     .filter((item) => item.classId === classroom.id
-      && item.academicYear === classroom.academicYear
-      && item.semester === semester
-      && item.score !== null)
+       && item.academicYear === classroom.academicYear
+       && item.semester === semester
+       && item.score !== null)
     .map((item) => ({
       title: item.title,
       subject: item.subject,
@@ -1307,7 +1307,7 @@ async function generateStudentTimetableSuggestion(auth, input, {
     .filter((item) => item.classIds.includes(classroom.id))
     .filter((item) => {
       const examDate = getVietnamDate(item.startsAt);
-      return examDate !== null && examDate >= startDate && examDate <= endDate;
+      return examDate !== null  && examDate >= startDate  && examDate <= endDate;
     })
     .map((item) => ({ title: item.title, subject: item.subject, startsAt: item.startsAt }));
   const weeklyLessons = planningDates.flatMap((date) => {
@@ -1316,7 +1316,7 @@ async function generateStudentTimetableSuggestion(auth, input, {
     const timetable = weeklyData?.timetable;
     if (!timetable) return [];
     return timetable.entries
-      .filter((entry) => entry.weekday === getIsoWeekday(date) && entry.type !== 'cancelled')
+      .filter((entry) => entry.weekday === getIsoWeekday(date)  && entry.type !== 'cancelled')
       .map((entry) => {
         const periodTime = STUDENT_PERIOD_TIMES[timetable.session]?.[entry.period - 1];
         return {
@@ -1342,7 +1342,7 @@ async function generateStudentTimetableSuggestion(auth, input, {
       });
   });
   const classWindows = weeklyLessons.map((lesson) => {
-    if (lesson.startTime && lesson.endTime) {
+    if (lesson.startTime  && lesson.endTime) {
       return { date: lesson.date, startTime: lesson.startTime, endTime: lesson.endTime };
     }
     if (lesson.session === 'morning') {
@@ -1372,8 +1372,8 @@ async function generateStudentTimetableSuggestion(auth, input, {
   const blockedWindows = availabilityWindows.filter((window) => window.kind === 'busy');
   const resources = progress.resources
     .filter((item) => item.classId === classroom.id
-      && item.academicYear === classroom.academicYear
-      && item.semester === semester)
+       && item.academicYear === classroom.academicYear
+       && item.semester === semester)
     .map((item) => ({ subject: item.subject, chapter: item.chapter, lesson: item.lesson, title: item.title }));
 
   const generatedPlan = await generatePlan({
@@ -1480,16 +1480,16 @@ async function generateStudentTimetableSuggestion(auth, input, {
   }
   const adjustments = [];
   if (studyPreferences.dailyStudyMinutes !== null
-    && studyPreferences.sessionMinutes !== null
-    && studyPreferences.sessionMinutes > studyPreferences.dailyStudyMinutes) {
+     && studyPreferences.sessionMinutes !== null
+     && studyPreferences.sessionMinutes > studyPreferences.dailyStudyMinutes) {
     adjustments.push('Thời lượng một phiên bạn chọn dài hơn mục tiêu tự học mỗi ngày; kế hoạch đã ưu tiên không vượt tổng thời gian trong ngày.');
   }
   adjustments.push(...validatedPlan.adjustments);
   const actionableGeneratedItems = preferenceFilteredTimeline.filter((item) => (
-    item.kind !== 'busy' && !/khung giờ bận/i.test(item.activity)
+    item.kind !== 'busy'  && !/khung giờ bận/i.test(item.activity)
   ));
   if (scheduleFilteredTimeline.length < actionableGeneratedItems.length
-    && adjustments.length < 3) {
+     && adjustments.length < 3) {
     adjustments.push('Một số khung giờ đề xuất đã được lược bỏ vì không phù hợp với lịch học, thời gian bận/rảnh hoặc giới hạn thời lượng bạn đặt.');
   }
   for (const commitment of deadlineSessions.unscheduled) {

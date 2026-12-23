@@ -34,10 +34,10 @@ function validateTestDatabaseUrl(value) {
 
   const databaseName = decodeURIComponent(parsed.pathname.slice(1));
   const explicitLocalProvenanceDatabase = databaseName === 'neondb'
-    && process.env.EDUFLOW_ALLOW_LOCAL_PROVENANCE_TEST_DATABASE === '1';
+     && process.env.EDUFLOW_ALLOW_LOCAL_PROVENANCE_TEST_DATABASE === '1';
   if (
     !['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname)
-    || (!/^eduflow_test(?:_[a-z0-9_]+)?$/i.test(databaseName) && !explicitLocalProvenanceDatabase)
+    || (!/^eduflow_test(?:_[a-z0-9_]+)?$/i.test(databaseName)  && !explicitLocalProvenanceDatabase)
   ) {
     throw new Error('PostgreSQL integration tests require an allowlisted loopback test database.');
   }
@@ -841,7 +841,7 @@ test('gradebook and assignment submissions persist for the assigned chemistry te
     const unchangedAfterRejectedBatch = gradebookAfterRejectedBatch.find((student) => student.id === studentIds[0]);
     assert.equal(unchangedAfterRejectedBatch.confirmedAverage, 8.44);
     assert.equal(unchangedAfterRejectedBatch.previousConfirmedAverage, 8.44);
-    assert.ok((await classroomService.listClasses(teacherAuth)).some((item) => item.id === classId && item.is_homeroom));
+    assert.ok((await classroomService.listClasses(teacherAuth)).some((item) => item.id === classId  && item.is_homeroom));
     const otherTeacherId = await insertUser(client, 'lecturer');
     const otherTeacherMembershipId = await insertSchoolMembership(client, otherTeacherId, schoolId, 'lecturer');
     await client.query(
@@ -863,7 +863,7 @@ test('gradebook and assignment submissions persist for the assigned chemistry te
       lesson: 'Bài 1',
       title: 'Bài tập cấu tạo nguyên tử',
       description: Array.from({ length: 10 }, (_, index) => (
-        `Câu ${index + 1} - Tự luận (3 điểm)\nNội dung câu hỏi ${index + 1}.`
+        `Câu ${index + 1} - Câu hỏi tự luận (3 điểm)\nNội dung câu hỏi ${index + 1}.`
       )).join('\n\n') + '\n\nLời nhắn của giáo viên:\nCâu 11 không phải câu hỏi.',
       dueAt: '2030-10-25T23:59:00.000Z',
     });
@@ -1188,10 +1188,10 @@ test('gradebook and assignment submissions persist for the assigned chemistry te
     assert.equal(listedAssignments[0].id, assignment.id);
     const studentResources = await classroomService.listStudentLearningResources(firstStudentAuth);
     assert.equal(studentResources.length, 5);
-    assert.ok(studentResources.some((item) => item.id === resource.id && item.teacherName === 'Đức'));
+    assert.ok(studentResources.some((item) => item.id === resource.id  && item.teacherName === 'Đức'));
     assert.ok(studentResources.some((item) => item.id === uploadedResource.id
-      && item.title === 'Ảnh minh họa phản ứng đã chỉnh sửa'
-      && item.files[0].name === 'updated-minh-hoa.pdf'));
+       && item.title === 'Ảnh minh họa phản ứng đã chỉnh sửa'
+       && item.files[0].name === 'updated-minh-hoa.pdf'));
     const studentFile = await classroomService.getClassLearningResourceFile(
       firstStudentAuth,
       uploadedResource.id,
@@ -1756,7 +1756,7 @@ test('concurrent invitation requests produce one pending invitation', {
       }),
     ]);
     assert.equal(invitations.filter(({ status }) => status === 'fulfilled').length, 1);
-    assert.equal(invitations.filter(({ status, reason }) => status === 'rejected' && reason.status === 409).length, 1);
+    assert.equal(invitations.filter(({ status, reason }) => status === 'rejected'  && reason.status === 409).length, 1);
   } finally {
     client.release();
   }
@@ -2003,7 +2003,7 @@ test('provenance service appends revisions and enforces lineage, rights, manifes
     );
 
     const assertImmutableRejection = (error) => error.code === '55000'
-      && error.message.includes('content_revisions are append-only');
+       && error.message.includes('content_revisions are append-only');
     await assert.rejects(
       client.query(
         'UPDATE content_revisions SET content_hash = $2 WHERE id = $1',
@@ -4567,7 +4567,7 @@ test('question generation outputs save atomically with stable question identity,
     );
     assert.ok(authoredQuestionHistory.rows[1].parent_revision_id);
     assert.ok(authoredQuestionHistory.rows.every((row) => (
-      row.source_revision_id === null && row.relation_type === null
+      row.source_revision_id === null  && row.relation_type === null
     )));
     assert.equal(editedManualAssessment.questions[0].question, 'Edited manual question text');
 
@@ -4676,13 +4676,13 @@ test('question generation outputs save atomically with stable question identity,
     );
     assert.ok(legacyRevisionStatuses.rows.some((row) => (
       row.item_type === 'question'
-        && row.change_kind === 'user_edited'
-        && row.provenance_status === 'unknown_legacy'
+         && row.change_kind === 'user_edited'
+         && row.provenance_status === 'unknown_legacy'
     )));
     assert.ok(legacyRevisionStatuses.rows.some((row) => (
       row.item_type === 'assessment'
-        && row.change_kind === 'user_edited'
-        && row.provenance_status === 'unknown_legacy'
+         && row.change_kind === 'user_edited'
+         && row.provenance_status === 'unknown_legacy'
     )));
 
     const unmappedRequest = { ...firstRequest, id: 'question-assessment-unmapped' };
@@ -6431,7 +6431,7 @@ test('chat provenance persists application-context manifests, output lineage, ow
     let history;
     try {
       Module._load = function loadScopedChatHistory(request, parent, isMain) {
-        if (request === '../db/pool' && parent?.filename === historyPath) {
+        if (request === '../db/pool'  && parent?.filename === historyPath) {
           return { getPool: servicePool };
         }
         return originalLoad.call(this, request, parent, isMain);

@@ -46,13 +46,13 @@ function cellText(value: unknown): string {
 }
 
 function parseScore(value: unknown): number | null | 'invalid' {
-  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null;
+  if (value === null || value === undefined || (typeof value === 'string'  && value.trim() === '')) return null;
   const numeric = typeof value === 'number'
     ? value
     : typeof value === 'string'
       ? Number(value.trim().replace(',', '.'))
       : Number.NaN;
-  return Number.isFinite(numeric) && numeric >= 0 && numeric <= 10 ? numeric : 'invalid';
+  return Number.isFinite(numeric)  && numeric >= 0  && numeric <= 10 ? numeric : 'invalid';
 }
 
 export function parseGradebookSpreadsheet(rows: unknown[][]): GradebookSpreadsheetResult {
@@ -60,7 +60,7 @@ export function parseGradebookSpreadsheet(rows: unknown[][]): GradebookSpreadshe
   const headerRowIndex = rows.slice(0, 10).findIndex((row) => {
     const kinds = row.map(headerKind);
     return kinds.some((kind) => kind === 'studentNumber' || kind === 'fullName')
-      && kinds.some((kind) => typeof kind === 'number');
+       && kinds.some((kind) => typeof kind === 'number');
   });
 
   if (headerRowIndex < 0) {
@@ -80,7 +80,7 @@ export function parseGradebookSpreadsheet(rows: unknown[][]): GradebookSpreadshe
   rows.slice(headerRowIndex + 1).forEach((row, index) => {
     const studentNumber = studentNumberColumn < 0 ? '' : cellText(row[studentNumberColumn]);
     const fullName = fullNameColumn < 0 ? '' : cellText(row[fullNameColumn]);
-    if (!studentNumber && !fullName) return;
+    if (!studentNumber  && !fullName) return;
 
     const rowNumber = headerRowIndex + index + 2;
     const identity = studentNumber

@@ -347,10 +347,10 @@ export class ObjectEpisodeManager {
 
     const readyCandidates = this.episodes.filter((episode) => (
       episode.state === 'CANDIDATE'
-      && episode.candidateReadyAt !== null
-      && input.observedAt >= episode.candidateReadyAt
-      && !episode.shadowPlanned
-      && !episode.retryAllowed
+       && episode.candidateReadyAt !== null
+       && input.observedAt >= episode.candidateReadyAt
+       && !episode.shadowPlanned
+       && !episode.retryAllowed
     ));
 
     return {
@@ -373,7 +373,7 @@ export class ObjectEpisodeManager {
     }
     if (
       episode.requestAttempts > 0
-      && (!episode.retryAllowed || episode.retryCount > this.config.maxRetriesPerEpisode)
+       && (!episode.retryAllowed || episode.retryCount > this.config.maxRetriesPerEpisode)
     ) {
       this.duplicateRequestSuppressedEpisodes.add(episodeId);
       return { admitted: false, reason: 'duplicate', episodeId };
@@ -445,8 +445,8 @@ export class ObjectEpisodeManager {
     episode.failureReason = error;
     if (
       retryable
-      && episode.retryCount < this.config.maxRetriesPerEpisode
-      && episode.requestAttempts < this.config.maxRequestsPerEpisode
+       && episode.retryCount < this.config.maxRetriesPerEpisode
+       && episode.requestAttempts < this.config.maxRequestsPerEpisode
     ) {
       episode.retryAllowed = true;
       episode.state = 'CANDIDATE';
@@ -499,9 +499,9 @@ export class ObjectEpisodeManager {
     const matches = this.episodes
       .filter((episode) => (
         !seenEpisodeIds.has(episode.id)
-        && episode.state !== 'ENDED'
-        && now - episode.lastSeenAt <= this.config.trackRetentionMs + this.config.episodeCooldownMs
-        && (episode.state !== 'COOLDOWN' || episode.cooldownUntil === null || now <= episode.cooldownUntil)
+         && episode.state !== 'ENDED'
+         && now - episode.lastSeenAt <= this.config.trackRetentionMs + this.config.episodeCooldownMs
+         && (episode.state !== 'COOLDOWN' || episode.cooldownUntil === null || now <= episode.cooldownUntil)
       ))
       .map((episode) => {
         const overlap = overlapMeasures(episode.bbox, observation.bbox);
@@ -575,7 +575,7 @@ export class ObjectEpisodeManager {
     episode.lastSeenAt = now;
     episode.lastSeenFrameNumber = frameNumber;
     episode.bbox = episode.bbox.map((value, index) => value * 0.65 + observation.bbox[index] * 0.35) as ObjectBoundingBox;
-    if (observation.confidence !== null && observation.confidence >= (episode.bestSample.confidence ?? -1)) {
+    if (observation.confidence !== null  && observation.confidence >= (episode.bestSample.confidence ?? -1)) {
       episode.detectorClass = observation.className;
     }
     for (const member of members) {
@@ -609,7 +609,7 @@ export class ObjectEpisodeManager {
       if (episode.state === 'PROCESSING') continue;
       const missingFor = now - episode.lastSeenAt;
       if (episode.state === 'COOLDOWN') {
-        if (episode.cooldownUntil !== null && now > episode.cooldownUntil) {
+        if (episode.cooldownUntil !== null  && now > episode.cooldownUntil) {
           episode.state = 'ENDED';
           episode.stateBeforeCooldown = null;
         }
@@ -634,7 +634,7 @@ export class ObjectEpisodeManager {
     shadow: boolean,
   ): ObjectEpisodeLimitReason | null {
     const times = shadow ? this.shadowPlanTimes : this.requestTimes;
-    const inWindow = times.filter((requestAt) => now - requestAt < 60_000 && now >= requestAt).length;
+    const inWindow = times.filter((requestAt) => now - requestAt < 60_000  && now >= requestAt).length;
     let reason: 'rate_limit' | 'exam_limit' | 'budget' | 'room_concurrency' | null = null;
     if (inWindow >= this.config.maxRequestsPerMinute) {
       reason = 'rate_limit';

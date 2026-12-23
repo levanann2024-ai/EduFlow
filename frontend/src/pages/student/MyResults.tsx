@@ -51,8 +51,8 @@ interface AnalysisRequest {
   semester?: SemesterFilter;
 }
 
-type PriorityRecommendation = StudentProgressAnalysis['recommendations'][number] & { index: number };
-type OrderedPlanStage = StudentProgressAnalysis['roadmap'][number] & {
+type PriorityRecommendation = StudentProgressAnalysis['recommendations'][number]  & { index: number };
+type OrderedPlanStage = StudentProgressAnalysis['roadmap'][number]  & {
   index: number;
   priorityRank: number;
   relatedRecommendations: StudentProgressAnalysis['recommendations'];
@@ -98,7 +98,7 @@ function localDateKey(value: string) {
   const year = parts.find((part) => part.type === 'year')?.value;
   const month = parts.find((part) => part.type === 'month')?.value;
   const day = parts.find((part) => part.type === 'day')?.value;
-  return year && month && day ? `${year}-${month}-${day}` : null;
+  return year  && month  && day ? `${year}-${month}-${day}` : null;
 }
 
 function localDateTimestamp(dateKey: string) {
@@ -126,7 +126,7 @@ function scoreStanding(score: number | null) {
 }
 
 function isValidOfficialAverage(average: number | null): average is number {
-  return average !== null && Number.isFinite(average) && average >= 0 && average <= 10;
+  return average !== null  && Number.isFinite(average)  && average >= 0  && average <= 10;
 }
 
 function subjectAverageForScope(
@@ -138,7 +138,7 @@ function subjectAverageForScope(
   if (semester === 'Cả năm') {
     const semesterOne = subjectAverages.find((item) => item.semester === 'Kỳ 1')?.average ?? null;
     const semesterTwo = subjectAverages.find((item) => item.semester === 'Kỳ 2')?.average ?? null;
-    return isValidOfficialAverage(semesterOne) && isValidOfficialAverage(semesterTwo)
+    return isValidOfficialAverage(semesterOne)  && isValidOfficialAverage(semesterTwo)
       ? (semesterOne + 2 * semesterTwo) / 3
       : null;
   }
@@ -157,7 +157,7 @@ function regularScoreAverageForScope(
     : subjectAverages.filter((item) => item.semester === semester);
   const regularScores = selectedRows.flatMap((item) => item.regularScores ?? [])
     .filter((score): score is number => (
-      score !== null && Number.isFinite(score) && score >= 0 && score <= 10
+      score !== null  && Number.isFinite(score)  && score >= 0  && score <= 10
     ));
   return regularScores.length
     ? regularScores.reduce((total, score) => total + score, 0) / regularScores.length
@@ -166,7 +166,7 @@ function regularScoreAverageForScope(
 
 function assessmentAverage(scores: Array<number | null>) {
   const validScores = scores.filter((score): score is number => (
-    score !== null && Number.isFinite(score) && score >= 0 && score <= 10
+    score !== null  && Number.isFinite(score)  && score >= 0  && score <= 10
   ));
   return validScores.length
     ? validScores.reduce((total, score) => total + score, 0) / validScores.length
@@ -201,17 +201,17 @@ function progressAnalysisScopeStorageKey(studentUserId: string) {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === 'object'  && value !== null  && !Array.isArray(value);
 }
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+  return Array.isArray(value)  && value.every((item) => typeof item === 'string');
 }
 
 function isEvidenceTextItem(value: unknown, fields: string[]) {
   return isRecord(value)
-    && fields.every((field) => typeof value[field] === 'string')
-    && isStringArray(value.evidenceIds);
+     && fields.every((field) => typeof value[field] === 'string')
+     && isStringArray(value.evidenceIds);
 }
 
 function isStoredProgressAnalysis(value: unknown): value is StoredProgressAnalysis {
@@ -225,37 +225,37 @@ function isStoredProgressAnalysis(value: unknown): value is StoredProgressAnalys
 
   const analysis = value.analysis;
   return isEvidenceTextItem(analysis.overview, ['text'])
-    && Array.isArray(analysis.strengths)
-    && analysis.strengths.every((item) => isEvidenceTextItem(item, ['text']))
-    && Array.isArray(analysis.focusAreas)
-    && analysis.focusAreas.every((item) => isEvidenceTextItem(item, ['topic', 'text']))
-    && Array.isArray(analysis.recommendations)
-    && analysis.recommendations.every((item) => (
+     && Array.isArray(analysis.strengths)
+     && analysis.strengths.every((item) => isEvidenceTextItem(item, ['text']))
+     && Array.isArray(analysis.focusAreas)
+     && analysis.focusAreas.every((item) => isEvidenceTextItem(item, ['topic', 'text']))
+     && Array.isArray(analysis.recommendations)
+     && analysis.recommendations.every((item) => (
       isRecord(item)
-      && typeof item.action === 'string'
-      && ['high', 'medium', 'low'].includes(String(item.priority))
-      && isStringArray(item.evidenceIds)
-      && isStringArray(item.resourceIds)
+       && typeof item.action === 'string'
+       && ['high', 'medium', 'low'].includes(String(item.priority))
+       && isStringArray(item.evidenceIds)
+       && isStringArray(item.resourceIds)
     ))
-    && Array.isArray(analysis.roadmap)
-    && analysis.roadmap.every((item) => (
+     && Array.isArray(analysis.roadmap)
+     && analysis.roadmap.every((item) => (
       isRecord(item)
-      && typeof item.stage === 'string'
-      && typeof item.goal === 'string'
-      && typeof item.evaluation === 'string'
-      && isStringArray(item.actions)
-      && isStringArray(item.evidenceIds)
+       && typeof item.stage === 'string'
+       && typeof item.goal === 'string'
+       && typeof item.evaluation === 'string'
+       && isStringArray(item.actions)
+       && isStringArray(item.evidenceIds)
     ))
-    && isStringArray(analysis.limitations);
+     && isStringArray(analysis.limitations);
 }
 
 function isStoredProgressAnalysisScope(value: unknown): value is StoredProgressAnalysisScope {
   return isRecord(value)
-    && value.version === 3
-    && typeof value.classId === 'string'
-    && typeof value.academicYear === 'string'
-    && (value.semester === 'Kỳ 1' || value.semester === 'Kỳ 2' || value.semester === 'Cả năm')
-    && typeof value.subject === 'string';
+     && value.version === 3
+     && typeof value.classId === 'string'
+     && typeof value.academicYear === 'string'
+     && (value.semester === 'Kỳ 1' || value.semester === 'Kỳ 2' || value.semester === 'Cả năm')
+     && typeof value.subject === 'string';
 }
 
 function saveProgressAnalysisValue(key: string, value: StoredProgressAnalysis | StoredProgressAnalysisScope) {
@@ -360,7 +360,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
   const selectedClass = progress?.classes.find((item) => item.id === progress.scope.classId)
     ?? progress?.classes[0]
     ?? null;
-  const analysisCacheKey = selectedClass && studentUserId
+  const analysisCacheKey = selectedClass  && studentUserId
     ? progressAnalysisStorageKey(
       studentUserId,
       selectedClass.id,
@@ -398,9 +398,9 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
         return;
       }
       const savedClass = progress.classes.find(
-        (item) => item.id === savedScope.classId && item.academicYear === savedScope.academicYear,
+        (item) => item.id === savedScope.classId  && item.academicYear === savedScope.academicYear,
       );
-      if (!savedClass || (savedScope.subject && !subjects.includes(savedScope.subject))) {
+      if (!savedClass || (savedScope.subject  && !subjects.includes(savedScope.subject))) {
         localStorage.removeItem(storageKey);
         return;
       }
@@ -443,8 +443,8 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
     if (!progress || !selectedClass) return [];
     return progress.officialAverages.filter((item) => (
       item.classId === selectedClass.id
-      && item.academicYear === selectedClass.academicYear
-      && (semester === 'Cả năm' || item.semester === semester)
+       && item.academicYear === selectedClass.academicYear
+       && (semester === 'Cả năm' || item.semester === semester)
     ));
   }, [progress, selectedClass, semester]);
 
@@ -453,9 +453,9 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
     return progress.assignments
       .filter((item) => (
         item.classId === selectedClass.id
-        && item.academicYear === selectedClass.academicYear
-        && (!selectedSubject || item.subject === selectedSubject)
-        && (semester === 'Cả năm' || item.semester === semester)
+         && item.academicYear === selectedClass.academicYear
+         && (!selectedSubject || item.subject === selectedSubject)
+         && (semester === 'Cả năm' || item.semester === semester)
       ))
       .sort((first, second) => new Date(second.gradedAt ?? second.dueAt).getTime()
         - new Date(first.gradedAt ?? first.dueAt).getTime());
@@ -465,9 +465,9 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
     return progress.examResults
       .filter((item) => (
         item.classId === selectedClass.id
-        && item.academicYear === selectedClass.academicYear
-        && (!selectedSubject || item.subject === selectedSubject)
-        && (semester === 'Cả năm' || item.semester === semester)
+         && item.academicYear === selectedClass.academicYear
+         && (!selectedSubject || item.subject === selectedSubject)
+         && (semester === 'Cả năm' || item.semester === semester)
       ))
       .sort((first, second) => new Date(second.grade.gradedAt).getTime()
         - new Date(first.grade.gradedAt).getTime());
@@ -652,7 +652,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
     const latestAt = (history: Map<string, { recordedAt: number; score: number }>, dateKey: string) => {
       let latest: { dateKey: string; score: number } | null = null;
       for (const [historyDate, snapshot] of history) {
-        if (historyDate <= dateKey && (!latest || historyDate > latest.dateKey)) {
+        if (historyDate <= dateKey  && (!latest || historyDate > latest.dateKey)) {
           latest = { dateKey: historyDate, score: snapshot.score };
         }
       }
@@ -665,7 +665,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
           ? (() => {
             const semesterOne = latestAt(series.semesterOne, dateKey);
             const semesterTwo = latestAt(series.semesterTwo, dateKey);
-            return semesterOne !== undefined && semesterTwo !== undefined
+            return semesterOne !== undefined  && semesterTwo !== undefined
               ? (semesterOne + 2 * semesterTwo) / 3
               : null;
           })()
@@ -777,13 +777,13 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
             >
               <option value="">{t(language, "Tất cả môn học")}</option>
               {subjects.map((subject) => <option key={subject} value={subject}>{localizeStudentSubject(subject, language)}</option>)}
-              {!subjects.length && <option value="" disabled>{t(language, "Chưa có môn học")}</option>}
+              {!subjects.length  && <option value="" disabled>{t(language, "Chưa có môn học")}</option>}
             </select>
           </label>
         </div>
       </div>
 
-      {loadError && (
+      {loadError  && (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="flex-1">{loadError}</span>
@@ -798,9 +798,9 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
           <EmptyState text={t(language, "Chưa có lớp học đang hoạt động trong dữ liệu tài khoản.")} />
         ) : (
           <>
-            {(analysis || analysisError || analysisMessage) && (
+            {(analysis || analysisError || analysisMessage)  && (
               <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            {analysis && (
+            {analysis  && (
               <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-3 text-sm leading-6 text-slate-700 sm:px-4">
                 <p className={detailsOpen ? '' : 'line-clamp-3'}>{analysis.overview.text}</p>
               </div>
@@ -816,10 +816,10 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
               </div>
             ) : null}
 
-            {analysisError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{analysisError}</p>}
-            {analysisMessage && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{analysisMessage}</p>}
+            {analysisError  && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{analysisError}</p>}
+            {analysisMessage  && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{analysisMessage}</p>}
 
-            {analysis && (
+            {analysis  && (
               <>
                 <button
                   type="button"
@@ -830,7 +830,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
                   {detailsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </button>
 
-                {detailsOpen && (
+                {detailsOpen  && (
                   <div className="space-y-3 px-4 pb-4 sm:px-5">
                     <div className="grid gap-3 md:grid-cols-2">
                       <InsightPanel
@@ -878,12 +878,12 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
                                   <div className="min-w-0">
                                     <h4 className="text-xs font-bold text-slate-800">{item.topic}</h4>
                                   </div>
-                                  {uniqueReferences.length > 0 && (
+                                  {uniqueReferences.length > 0  && (
                                     <span className="shrink-0 text-[0.6875rem] font-medium text-slate-500">{uniqueReferences.length} bài liên quan</span>
                                   )}
                                 </div>
                                 <p className="mt-1 text-xs leading-5 text-slate-600">{item.text}</p>
-                                {uniqueReferences.length > 0 && (
+                                {uniqueReferences.length > 0  && (
                                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                                     {uniqueReferences.map((entry) => (
                                       <span key={entry.id} className="text-[0.6875rem] text-slate-600">
@@ -925,20 +925,20 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
               ? t(language, "Đang phân tích...")
               : analysis ? t(language, "Phân tích lại tiến độ học tập cùng với AI") : t(language, "Phân tích tiến độ học tập cùng với AI")}
           </button>
-          {lastAnalysisClickLabel && (
+          {lastAnalysisClickLabel  && (
             <p className="mt-2 text-right text-xs text-slate-500">{lastAnalysisClickLabel}</p>
           )}
         </div>
       </div>
 
       <section className={`grid gap-3 ${chartExpanded ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
-        {!chartExpanded && <article data-guide-target="student-results-achievements" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        {!chartExpanded  && <article data-guide-target="student-results-achievements" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-extrabold text-slate-900">{t(language, "Thành tích theo môn")}</h2>
             </div>
           </div>
-          {!selectedSubject && (
+          {!selectedSubject  && (
             <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="text-sm font-semibold text-slate-700">{t(language, "Điểm trung bình các môn:")}</span>
               <strong className={`text-xl font-extrabold tabular-nums ${scoreStanding(allSubjectAverage).color}`}>
@@ -1059,7 +1059,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
         <article data-guide-target="student-results-chart" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 text-lg font-extrabold text-slate-900">{t(language, "Lịch sử bài làm &amp; điểm TBM")}</h2>
+              <h2 className="min-w-0 text-lg font-extrabold text-slate-900">{t(language, "Lịch sử bài làm & điểm TBM")}</h2>
               <button
                 type="button"
                 onClick={() => setChartExpanded((expanded) => !expanded)}
@@ -1124,7 +1124,7 @@ export function MyResults({ studentUserId, onOpenResources, onCreatePractice }: 
               )}
               {(selectedSubject
                 ? (historyFilter === 'completed' ? chartAssessments : chartAverageHistory).length > 8
-                : displayedChartSeries.some((series) => series.points.length > 8)) && (
+                : displayedChartSeries.some((series) => series.points.length > 8))  && (
                 <button type="button" onClick={() => setHistoryOpen((open) => !open)} className="text-xs font-semibold text-violet-700">
                   {historyOpen ? t(language, "Thu gọn") : t(language, "Xem đầy đủ")}
                 </button>
@@ -1176,7 +1176,7 @@ function AssessmentTrendChart({
 }) {
   const chartViewport = useChartViewport(600, 28, 580);
   const visibleSeries = series?.filter((item) => item.points.length > 0) ?? [];
-  if (!items.length && !visibleSeries.length) {
+  if (!items.length  && !visibleSeries.length) {
     return <p className="mt-4 text-xs text-slate-500">{empty}</p>;
   }
 
@@ -1225,7 +1225,7 @@ function AssessmentTrendChart({
             });
             return (
               <g key={item.id}>
-                {plotted.length > 1 && (
+                {plotted.length > 1  && (
                   <polyline
                     points={plotted.map((point) => `${point.x},${point.y}`).join(' ')}
                     fill="none"
@@ -1277,7 +1277,7 @@ function AssessmentTrendChart({
       y,
       scoreLabelY,
       ratio,
-      dateLabel: date && !Number.isNaN(date.getTime())
+      dateLabel: date  && !Number.isNaN(date.getTime())
         ? date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
         : '',
     };
@@ -1308,7 +1308,7 @@ function AssessmentTrendChart({
           </g>
         ))}
         <g clipPath={`url(#${chartViewport.clipId})`}>
-        {points.length > 1 && (
+        {points.length > 1  && (
           <polyline
             points={points.map((point) => `${chartViewport.mapX(point.x)},${point.y}`).join(' ')}
             fill="none"
@@ -1387,9 +1387,9 @@ function InsightPanel({
           {items.map((item, index) => (
             <li key={`${item.title}-${index}`} className="border-t border-black/5 pt-2 first:border-0 first:pt-0">
               <h4 className={`text-xs font-bold ${green ? 'text-emerald-950' : 'text-rose-950'}`}>{item.title}</h4>
-              {item.text && <p className="mt-1 text-[0.6875rem] leading-4 text-slate-700">{item.text}</p>}
+              {item.text  && <p className="mt-1 text-[0.6875rem] leading-4 text-slate-700">{item.text}</p>}
               <EvidenceList ids={item.ids} progress={progress} />
-              {!green && onPractice && (
+              {!green  && onPractice  && (
                 <button
                   type="button"
                   onClick={() => onPractice(item.title, item.ids)}
@@ -1442,18 +1442,18 @@ function LongTermPlan({
           ])];
           return (
             <li key={`${stage.stage}-${stage.index}`} className="relative flex gap-2.5 pb-4 last:pb-0">
-              {index < stages.length - 1 && <span className="absolute -bottom-3 left-[11px] top-3 w-[2px] bg-violet-300" />}
+              {index < stages.length - 1  && <span className="absolute -bottom-3 left-[11px] top-3 w-[2px] bg-violet-300" />}
               <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-800">{index + 1}</span>
               <div className="min-w-0 flex-1 pt-0.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <h4 className="text-sm font-semibold text-slate-800">{stage.stage}: {stage.goal}</h4>
-                  {priority && (
+                  {priority  && (
                     <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ${priority === 'high' ? 'bg-rose-100 text-rose-800' : priority === 'medium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
                       {priority === 'high' ? 'Ưu tiên cao' : priority === 'medium' ? 'Ưu tiên vừa' : 'Theo dõi'}
                     </span>
                   )}
                 </div>
-                {mergedActions.length > 0 && (
+                {mergedActions.length > 0  && (
                   <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-600">
                     {mergedActions.map((action, actionIndex) => <li key={`${action}-${actionIndex}`}>{action}</li>)}
                   </ul>
@@ -1478,7 +1478,7 @@ function LongTermPlan({
           );
         })}
       </ol>
-      {remainingRecommendations.length > 0 && (
+      {remainingRecommendations.length > 0  && (
         <div className="mt-3 border-t border-violet-100 pt-3">
           <p className="text-xs font-semibold text-slate-700">Ưu tiên bổ sung</p>
           <ol className="mt-2 space-y-2">

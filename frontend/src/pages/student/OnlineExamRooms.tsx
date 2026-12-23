@@ -31,7 +31,7 @@ import { localizeStudentSubject, studentLocale, t } from '@/i18n/i18n';
 type RoomStatus = 'open' | 'upcoming' | 'ended';
 type StatusFilter = RoomStatus | 'all';
 
-type ExamRoom = Omit<StudentExamRoom, 'status'> & { status: RoomStatus };
+type ExamRoom = Omit<StudentExamRoom, 'status'>  & { status: RoomStatus };
 
 function getExamDate(dateTime: string, locale: string) {
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(dateTime));
@@ -78,10 +78,10 @@ function expireRoom(room: ExamRoom, now: number): ExamRoom {
   const startsAt = new Date(room.startsAt).getTime();
   if (!Number.isFinite(startsAt) || room.status === 'ended') return room;
   if (now >= startsAt + room.durationMinutes * 60_000) return { ...room, status: 'ended' };
-  if (now < startsAt && (room.status === 'open' || room.status === 'upcoming')) {
+  if (now < startsAt  && (room.status === 'open' || room.status === 'upcoming')) {
     return { ...room, status: 'upcoming' };
   }
-  if (room.status === 'upcoming' && now >= startsAt) {
+  if (room.status === 'upcoming'  && now >= startsAt) {
     return { ...room, status: 'open' };
   }
   return room;
@@ -218,7 +218,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
       const matchesSearch = !normalizedQuery
         || room.title.toLocaleLowerCase(language === 'en' ? 'en' : 'vi').includes(normalizedQuery)
         || room.code.toLocaleLowerCase(language === 'en' ? 'en' : 'vi').includes(normalizedQuery);
-      return matchesStatus && matchesSubject && matchesSearch;
+      return matchesStatus  && matchesSubject  && matchesSearch;
     }).sort((first, second) => {
       const statusPriority: Record<RoomStatus, number> = { open: 0, upcoming: 1, ended: 2 };
       return statusPriority[first.status] - statusPriority[second.status];
@@ -239,9 +239,9 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
   const renderRoomCard = (room: ExamRoom) => {
     const startsAt = new Date(room.startsAt).getTime();
     const canEnter = room.status === 'open'
-      && Number.isFinite(startsAt)
-      && now >= startsAt
-      && now < startsAt + room.durationMinutes * 60_000;
+       && Number.isFinite(startsAt)
+       && now >= startsAt
+       && now < startsAt + room.durationMinutes * 60_000;
     const publishedResult = examResults.find((result) => result.roomId === room.id);
     return (
       <article key={room.id} className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-5">
@@ -263,9 +263,9 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
           <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
             <Clock3 className="h-3.5 w-3.5" /> {room.durationMinutes} {t(language, "phút")} ({getExamTime(room.startsAt, room.durationMinutes, locale)})
           </p>
-          {room.status !== 'ended' && (() => {
+          {room.status !== 'ended'  && (() => {
             const startsAt = new Date(room.startsAt).getTime();
-            const hasStarted = Number.isFinite(startsAt) && now >= startsAt;
+            const hasStarted = Number.isFinite(startsAt)  && now >= startsAt;
             const countdownTarget = hasStarted
               ? startsAt + room.durationMinutes * 60_000
               : startsAt;
@@ -320,7 +320,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
               ? <><X className="h-4 w-4" /> {t(language, "Phiên thi đã kết thúc theo quyết định của giáo viên")}</>
               : room.hasSubmitted
               ? <><CheckCircle2 className="h-4 w-4" /> {t(language, "Đã nộp bài")}</>
-              : <>{canEnter ? t(language, "Vào phòng thi") : room.status === 'ended' ? t(language, "Đã kết thúc") : t(language, "Chưa mở")}{room.status !== 'ended' && <ArrowRight className="h-4 w-4" />}</>}
+              : <>{canEnter ? t(language, "Vào phòng thi") : room.status === 'ended' ? t(language, "Đã kết thúc") : t(language, "Chưa mở")}{room.status !== 'ended'  && <ArrowRight className="h-4 w-4" />}</>}
           </button>
         )}
       </footer>
@@ -329,7 +329,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
   };
 
   return (
-    examStage === 'result' && selectedRoom && examSummary && submission ? (
+    examStage === 'result'  && selectedRoom  && examSummary  && submission ? (
       <main className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
         <h1 className="mt-4 text-2xl font-bold text-slate-950">{t(language, "Đã nộp bài thành công")}</h1>
@@ -382,12 +382,12 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
       </section>
 
       <div>
-        {roomsError && rooms.length > 0 && (
+        {roomsError  && rooms.length > 0  && (
           <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
             {t(language, "Không thể đồng bộ danh sách phòng thi mới nhất:")} {roomsError}
           </p>
         )}
-        {examResultsError && (
+        {examResultsError  && (
           <p role="alert" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             {t(language, "Không thể đồng bộ kết quả đã công bố:")} {examResultsError}
           </p>
@@ -409,7 +409,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
         )}
       </div>
 
-      {selectedRoom && examStage === 'check' && (
+      {selectedRoom  && examStage === 'check'  && (
         <PreExamCheckModal
           examTitle={selectedRoom.title}
           roomCode={selectedRoom.code}
@@ -434,7 +434,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
           }}
         />
       )}
-      {selectedRoom && examStage === 'workspace' && stream && (
+      {selectedRoom  && examStage === 'workspace'  && stream  && (
         <ExamWorkspace
           language={language}
           examTitle={selectedRoom.title}
@@ -485,7 +485,7 @@ export function OnlineExamRooms({ onViewResult, isDemo = false }: OnlineExamRoom
           }}
         />
       )}
-      {sessionError && examStage === 'workspace' && (
+      {sessionError  && examStage === 'workspace'  && (
         <p role="status" className="fixed bottom-4 right-4 z-[80] max-w-sm rounded-lg border border-blue-200 bg-white p-3 text-sm text-blue-900 shadow-lg">{sessionError}</p>
       )}
     </main>

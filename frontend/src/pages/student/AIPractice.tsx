@@ -108,7 +108,7 @@ export function AIPractice({
   const [quizId, setQuizId] = useState<string | null>(initialSavedId ?? null);
   const [savingQuiz, setSavingQuiz] = useState(false);
   const saved = useSavedItems();
-  const quizSaved = saved.items.some((item) => item.type === 'quiz' && item.id === quizId);
+  const quizSaved = saved.items.some((item) => item.type === 'quiz'  && item.id === quizId);
 
   useEffect(() => {
     if (mode !== 'test' || phase !== 'answering') return undefined;
@@ -251,7 +251,7 @@ export function AIPractice({
 
   return (
     <div className="animate-fadeIn space-y-5">
-      {onExit && (
+      {onExit  && (
         <button
           type="button"
           onClick={onExit}
@@ -260,7 +260,7 @@ export function AIPractice({
           <ArrowLeft className="h-4 w-4" /> {t(language, "Thoát")}
         </button>
       )}
-      {phase === 'setup' && questions.length === 0 ? (
+      {phase === 'setup'  && questions.length === 0 ? (
         <section className="mx-auto max-w-3xl space-y-5" aria-label={t(language, "Tạo bài luyện bằng AI")}>
           <header className="rounded-3xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-6 py-8 shadow-sm sm:px-9 sm:py-10">
             <div className="mx-auto max-w-3xl text-center">
@@ -325,7 +325,7 @@ export function AIPractice({
                     <option value="after-submit">{t(language, "Sau khi nộp bài")}</option>
                   </select>
                 </label>
-                {mode === 'test' && (
+                {mode === 'test'  && (
                   <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                     {t(language, "Thời gian làm đề")}
                     <select className="input-field mt-2" value={testMinutes} onChange={(event) => setTestMinutes(Number(event.target.value))}>
@@ -337,7 +337,7 @@ export function AIPractice({
                 )}
               </div>
             </details>
-            {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+            {error  && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
             <button type="submit" disabled={!naturalPrompt.trim() || generating} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
               {generating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}
               {generating ? t(language, "Đang tạo câu hỏi...") : mode === 'practice' ? t(language, "Tạo bài luyện") : t(language, "Tạo đề kiểm tra")}
@@ -346,7 +346,7 @@ export function AIPractice({
         </section>
       ) : (
         <section className={`grid gap-5 ${phase === 'setup' ? 'lg:grid-cols-[minmax(260px,340px)_1fr]' : ''}`}>
-          {phase === 'setup' && (
+          {phase === 'setup'  && (
             <aside className="card h-fit space-y-5 p-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
@@ -424,7 +424,7 @@ export function AIPractice({
                   <option value="after-submit">{t(language, "Sau khi nộp bài")}</option>
                 </select>
               </label>
-              {mode === 'test' && (
+              {mode === 'test'  && (
                 <label className="block text-sm font-medium text-slate-700">
                   {t(language, "Thời gian làm đề")}
                   <select className="input-field mt-2" value={testMinutes} onChange={(event) => setTestMinutes(Number(event.target.value))}>
@@ -451,8 +451,8 @@ export function AIPractice({
           )}
 
           <div className={`min-w-0 space-y-4 ${phase !== 'setup' ? 'mx-auto w-full max-w-4xl' : ''}`}>
-            {error && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">{error}</div>}
-            {saved.error && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">{saved.error}</div>}
+            {error  && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">{error}</div>}
+            {saved.error  && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">{saved.error}</div>}
 
             {generating ? (
               <div className="card flex min-h-72 flex-col items-center justify-center p-8 text-center">
@@ -490,7 +490,7 @@ export function AIPractice({
                     <button type="button" onClick={() => setPhase('setup')} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
                       <Settings2 className="h-4 w-4" /> {t(language, "Chỉnh cài đặt")}
                     </button>
-                    {quizId && !isSample && (
+                    {quizId  && !isSample  && (
                       <button type="button" disabled={savingQuiz || saved.loading || Boolean(saved.error)} aria-label={quizSaved ? t(language, "Bỏ lưu bộ câu hỏi") : t(language, "Lưu bộ câu hỏi vào Đã lưu")} title={quizSaved ? t(language, "Bỏ lưu bộ câu hỏi") : t(language, "Lưu bộ câu hỏi vào Đã lưu")} aria-pressed={quizSaved}
                         onClick={() => {
                           setSavingQuiz(true);
@@ -521,14 +521,14 @@ export function AIPractice({
                   {mode === 'practice' ? t(language, "Bắt đầu luyện") : t(language, "Bắt đầu làm đề")}
                 </button>
               </div>
-            ) : phase === 'answering' && currentQuestion ? (
+            ) : phase === 'answering'  && currentQuestion ? (
               <div data-guide-target="student-ai-practice-session" className="card space-y-5 p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
                     <p className="text-sm font-semibold text-blue-700">{mode === 'practice' ? t(language, "Luyện tập") : t(language, "Đang làm đề")}</p>
                     <h3 className="mt-1 font-bold text-slate-900">{localizeStudentSubject(subject, language)} - {topic}</h3>
                   </div>
-                  {mode === 'test' && (
+                  {mode === 'test'  && (
                     <div className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 font-bold tabular-nums ${timeLeft < 60 ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'}`}>
                       <Clock3 className="h-4 w-4" />{formatTime(timeLeft)}
                     </div>
@@ -568,24 +568,24 @@ export function AIPractice({
                   <div className="mt-5 space-y-3">
                     {currentQuestion.options.map((option, optionIndex) => {
                       const selected = currentAnswer === optionIndex;
-                      const revealAnswer = answerFeedbackTiming === 'immediate' && currentAnswer !== undefined;
+                      const revealAnswer = answerFeedbackTiming === 'immediate'  && currentAnswer !== undefined;
                       const correct = optionIndex === currentQuestion.correctIndex;
-                      const optionStyle = revealAnswer && correct
+                      const optionStyle = revealAnswer  && correct
                         ? 'border-emerald-400 bg-emerald-50 text-emerald-900'
-                        : revealAnswer && selected
+                        : revealAnswer  && selected
                           ? 'border-rose-300 bg-rose-50 text-rose-800'
                           : selected
                             ? 'border-blue-400 bg-blue-50 text-blue-900'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50';
                       return (
-                        <button key={`${currentQuestion.id}-${optionIndex}`} type="button" disabled={revealAnswer || (mode === 'test' && selected)} onClick={() => setAnswers((current) => ({ ...current, [currentQuestion.id]: optionIndex }))} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition disabled:cursor-default ${optionStyle}`}>
+                        <button key={`${currentQuestion.id}-${optionIndex}`} type="button" disabled={revealAnswer || (mode === 'test'  && selected)} onClick={() => setAnswers((current) => ({ ...current, [currentQuestion.id]: optionIndex }))} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition disabled:cursor-default ${optionStyle}`}>
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/80 text-sm font-bold">{String.fromCharCode(65 + optionIndex)}</span>
                           <MathText text={option} />
                         </button>
                       );
                     })}
                   </div>
-                  {answerFeedbackTiming === 'immediate' && currentAnswer !== undefined && (
+                  {answerFeedbackTiming === 'immediate'  && currentAnswer !== undefined  && (
                     <div className="mt-4 rounded-xl bg-blue-50 p-4 text-sm leading-6 text-slate-700">
                       <p className="font-semibold text-blue-900">{currentAnswer === currentQuestion.correctIndex ? t(language, "Chính xác!") : t(language, "Mình cùng xem lại nhé.")}</p>
                       <MathText text={currentQuestion.explanation} className="mt-1" />
@@ -596,7 +596,7 @@ export function AIPractice({
                   <button type="button" disabled={currentIndex === 0} onClick={() => setCurrentIndex((index) => index - 1)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">{t(language, "Câu trước")}</button>
                   {mode === 'test' ? (
                     <div className="flex gap-2">
-                      {currentIndex < questions.length - 1 && (
+                      {currentIndex < questions.length - 1  && (
                         <button type="button" onClick={() => setCurrentIndex((index) => index + 1)} className="rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">{t(language, "Câu tiếp theo")}</button>
                       )}
                       <button type="button" disabled={Object.keys(answers).length !== questions.length} onClick={submitAttempt} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{t(language, 'phrase:Nộp bài::Submit')} ({Object.keys(answers).length}/{questions.length})</button>
@@ -612,7 +612,7 @@ export function AIPractice({
                   <div>
                     <p className="font-semibold text-blue-800">{mode === 'practice' ? t(language, "Hoàn thành luyện tập") : t(language, "Kết quả bài làm")}</p>
                     <h3 className="mt-1 text-2xl font-bold text-slate-900">{t(language, "Đúng")}: {correctCount}/{questions.length} {t(language, "câu")}</h3>
-                    {mode === 'test' && <p className="mt-1 text-sm text-slate-600">{t(language, "Thời gian còn lại:")} {formatTime(timeLeft)}</p>}
+                    {mode === 'test'  && <p className="mt-1 text-sm text-slate-600">{t(language, "Thời gian còn lại:")} {formatTime(timeLeft)}</p>}
                   </div>
                   <button type="button" onClick={isSample ? loadSampleQuestions : () => void generateQuestions()} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">
                     <RefreshCw className="h-4 w-4" /> {t(language, "Tạo đề khác")}
@@ -628,7 +628,7 @@ export function AIPractice({
                       {question.options.map((option, optionIndex) => (
                         <div key={`${question.id}-result-${optionIndex}`} className={`rounded-xl border p-3 text-sm ${optionIndex === question.correctIndex ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : answers[question.id] === optionIndex ? 'border-rose-300 bg-rose-50 text-rose-800' : 'border-slate-100 text-slate-600'}`}>
                           <MathText text={`${String.fromCharCode(65 + optionIndex)}. ${option}`} />
-                          {optionIndex === question.correctIndex && <span className="ml-2 font-semibold">{t(language, "Đáp án đúng")}</span>}
+                          {optionIndex === question.correctIndex  && <span className="ml-2 font-semibold">{t(language, "Đáp án đúng")}</span>}
                         </div>
                       ))}
                     </div>

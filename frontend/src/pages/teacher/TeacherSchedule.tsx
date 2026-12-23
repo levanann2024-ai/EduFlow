@@ -365,7 +365,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
   }, [academicYear, semester, weekStartKey, retryToken]);
 
   const currentEntry = (weekday: number, period: number) => (
-    entries.find((entry) => entry.weekday === weekday && entry.period === period)
+    entries.find((entry) => entry.weekday === weekday  && entry.period === period)
   );
   const openEditor = (weekday: number, period: number) => {
     const existing = currentEntry(weekday, period);
@@ -569,7 +569,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
   const estimated = data?.timetable?.isEstimated ?? false;
   const isTemplate = data?.timetable?.isTemplate ?? false;
   const editorClass = editor ? availableClasses.find((item) => item.id === editor.classId) : undefined;
-  const canSaveEditor = Boolean(editorClass && editorClass.subjects.includes(editor?.subject ?? ''));
+  const canSaveEditor = Boolean(editorClass  && editorClass.subjects.includes(editor?.subject ?? ''));
   const contentTypeLabels: Record<ScheduleContentType, string> = {
     lesson: 'Tài liệu / Bài giảng',
     homework: 'Bài tập',
@@ -584,7 +584,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
         date: dateKey(addDays(weekStart, entry.weekday - 1)),
         session: data?.timetable?.session ?? null,
         period: entry.period,
-        title: `${entry.subject} - ${entry.classCode}${entry.hasExam && entry.examTitle ? ` - ${entry.examTitle}` : ''}`,
+        title: `${entry.subject} - ${entry.classCode}${entry.hasExam  && entry.examTitle ? ` - ${entry.examTitle}` : ''}`,
         description: [
           entry.title ? `Nội dung: ${entry.title}` : '',
           entry.topic ? `Tài liệu: ${entry.topic}` : '',
@@ -592,10 +592,10 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
           entry.hasExam ? `Kiểm tra: ${entry.examTitle || 'Bài kiểm tra'}` : '',
           entry.roomExamTitle ? `Phòng thi: ${entry.roomExamTitle}` : '',
         ].filter(Boolean).join('\n'),
-        reminders: Boolean(entry.hasExam && entry.examStartsAt),
+        reminders: Boolean(entry.hasExam  && entry.examStartsAt),
       }));
     for (const entry of entries) {
-      if (entry.hasHomework && entry.homeworkDueAt) {
+      if (entry.hasHomework  && entry.homeworkDueAt) {
         const deadline = createDeadlineCalendarEvent({
           id: `teacher-homework-${entry.classCode}-${entry.weekday}-${entry.period}-${entry.homeworkDueAt}`,
           startsAt: entry.homeworkDueAt,
@@ -604,7 +604,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
         });
         if (deadline) calendarEvents.push(deadline);
       }
-      if (entry.hasExamReturn && entry.examReturnAt) {
+      if (entry.hasExamReturn  && entry.examReturnAt) {
         const returnEvent = createDeadlineCalendarEvent({
           id: `teacher-exam-return-${entry.classCode}-${entry.weekday}-${entry.period}-${entry.examReturnAt}`,
           startsAt: entry.examReturnAt,
@@ -686,7 +686,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
               type="button"
               onClick={exportCalendar}
               data-guide-target="teacher-schedule-export"
-              disabled={loading || !academicYear || !data || (entries.length === 0 && data.upcomingWork.length === 0)}
+              disabled={loading || !academicYear || !data || (entries.length === 0  && data.upcomingWork.length === 0)}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-blue-200 bg-white px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CalendarDays className="h-4 w-4" />
@@ -701,17 +701,17 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             <Check className="h-4 w-4" />
-            Lưu & công bố
+            Lưu  & công bố
           </button>
         </div>
       </div>
 
-      {!isTemplate && estimated && (
+      {!isTemplate  && estimated  && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
           Lịch nháp ước lượng theo các lớp và môn đã được phân công; cần kiểm tra, chỉnh sửa trước khi công bố. Chưa có giờ cụ thể hoặc nội dung bài được tự thêm.
         </div>
       )}
-      {error && (
+      {error  && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           <span>{error}</span>
           <button type="button" onClick={() => setRetryToken((value) => value + 1)} className="rounded-lg bg-white px-3 py-1.5 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">
@@ -719,7 +719,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
           </button>
         </div>
       )}
-      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</div>}
+      {message  && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</div>}
 
       {loading ? (
         <div className="flex min-h-40 items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-600" role="status">
@@ -741,7 +741,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
         />
       )}
 
-      {editor && createPortal((
+      {editor  && createPortal((
         <div
           className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6"
           onMouseDown={(event) => {
@@ -774,7 +774,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
               >
                 <Plus className="h-5 w-5" />
               </button>
-              {contentMenuOpen && (
+              {contentMenuOpen  && (
                 <div data-guide-target="teacher-schedule-content-menu" className="absolute right-12 top-0 z-20 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl" role="menu" aria-label="Chọn loại nội dung">
                   {(Object.entries(contentTypeLabels) as Array<[ScheduleContentType, string]>).map(([contentType, label]) => (
                     <button
@@ -812,7 +812,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 value={editor.classId}
                 onChange={(event) => {
                   const nextClass = availableClasses.find((item) => item.id === event.target.value);
-                  setEditor((current) => current && ({
+                  setEditor((current) => current  && ({
                     ...current,
                     classId: nextClass?.id ?? '',
                     subject: nextClass?.subjects.includes(current.subject)
@@ -834,14 +834,14 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 ))}
               </select>
             </label>
-            {!editorClass && (
+            {!editorClass  && (
               <p className="mt-2 text-xs leading-5 text-slate-600">
                 Chọn một lớp giáo viên đang dạy, sau đó bấm dấu + để thêm bài giảng, bài tập, bài kiểm tra hoặc ghi chú.
               </p>
             )}
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(editorContentType === 'lesson' || Boolean(editor.topic)) && (
+            {(editorContentType === 'lesson' || Boolean(editor.topic))  && (
               <div className="rounded-xl border border-blue-200 border-l-4 border-l-blue-500 bg-blue-50 p-4 text-sm font-medium text-blue-950 sm:col-span-2 lg:col-span-3">
                 <span className="flex items-center justify-between gap-3">
                   Nội dung tài liệu / bài giảng
@@ -854,7 +854,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                   id="teacher-schedule-lesson"
                   data-guide-target="teacher-schedule-label"
                   value={editor.topic}
-                  onChange={(event) => setEditor((current) => current && ({ ...current, topic: event.target.value }))}
+                  onChange={(event) => setEditor((current) => current  && ({ ...current, topic: event.target.value }))}
                   maxLength={1000}
                   rows={3}
                   placeholder="Ví dụ: Bài 4 - Phản ứng hóa học"
@@ -862,7 +862,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                 />
               </div>
             )}
-            {(editorContentType === 'homework' || editor.hasHomework) && (
+            {(editorContentType === 'homework' || editor.hasHomework)  && (
               <div className="rounded-xl border border-red-200 border-l-4 border-l-red-500 bg-red-50 p-4 sm:col-span-2 lg:col-span-3">
                 <div className="flex items-center justify-between gap-3 text-sm font-semibold text-red-950">
                   <label htmlFor="teacher-schedule-homework">Bài tập cần nộp trên lớp</label>
@@ -875,7 +875,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                     id="teacher-schedule-homework"
                     data-guide-target="teacher-schedule-label"
                     value={editor.homeworkTitle}
-                    onChange={(event) => setEditor((current) => current && ({ ...current, homeworkTitle: event.target.value }))}
+                    onChange={(event) => setEditor((current) => current  && ({ ...current, homeworkTitle: event.target.value }))}
                     maxLength={200}
                     rows={3}
                     placeholder="Ghi rõ bài tập về nhà cần nộp"
@@ -883,7 +883,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                   />
               </div>
             )}
-            {(editorContentType === 'exam' || editor.hasExam) && (
+            {(editorContentType === 'exam' || editor.hasExam)  && (
               <div className="rounded-xl border border-green-200 border-l-4 border-l-green-500 bg-green-50 p-4 sm:col-span-2 lg:col-span-3">
                 <div className="flex items-center justify-between gap-3 text-sm font-semibold text-green-950">
                   <label htmlFor="teacher-schedule-exam">Nội dung bài kiểm tra</label>
@@ -896,7 +896,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                     id="teacher-schedule-exam"
                     data-guide-target="teacher-schedule-label"
                     value={editor.examTitle}
-                    onChange={(event) => setEditor((current) => current && ({ ...current, examTitle: event.target.value }))}
+                    onChange={(event) => setEditor((current) => current  && ({ ...current, examTitle: event.target.value }))}
                     maxLength={200}
                     rows={3}
                     placeholder="Nhập nội dung bài kiểm tra"
@@ -904,7 +904,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                   />
               </div>
             )}
-            {(editorContentType === 'other' || Boolean(editor.title)) && (
+            {(editorContentType === 'other' || Boolean(editor.title))  && (
               <div className="rounded-xl border border-slate-200 border-l-4 border-l-slate-400 bg-slate-50 p-4 text-sm font-medium text-slate-800 sm:col-span-2 lg:col-span-3">
                 <span className="flex items-center justify-between gap-3">
                   Ghi chú khác
@@ -917,7 +917,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
                   id="teacher-schedule-other"
                   data-guide-target="teacher-schedule-label"
                   value={editor.title}
-                  onChange={(event) => setEditor((current) => current && ({ ...current, title: event.target.value }))}
+                  onChange={(event) => setEditor((current) => current  && ({ ...current, title: event.target.value }))}
                   maxLength={200}
                   rows={3}
                   placeholder="Nhập ghi chú cho tiết học"
@@ -927,7 +927,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
             )}
           </div>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            {currentEntry(editor.weekday, editor.period) && (
+            {currentEntry(editor.weekday, editor.period)  && (
               <button type="button" onClick={deleteEditorEntry} className="mr-auto rounded-lg px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">
                 Xóa nội dung ô
               </button>
@@ -999,7 +999,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
             />
           </label>
         </div>
-        {legacyNote.trim() && (
+        {legacyNote.trim()  && (
           <div className="mt-3 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-100 to-yellow-50 p-3.5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-bold text-amber-950">Ghi chú tuần đã lưu trước đây</p>
@@ -1023,7 +1023,7 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
         </div>
       </section>
 
-      {data?.upcomingWork && data.upcomingWork.length > 0 && (
+      {data?.upcomingWork  && data.upcomingWork.length > 0  && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 className="text-lg font-semibold text-slate-900">Bài tập và việc cần chấm sắp tới</h2>
           <ul className="mt-3 divide-y divide-slate-100">
@@ -1042,11 +1042,11 @@ export function TeacherSchedule({ gender }: { gender?: TeacherGender }) {
         </section>
       )}
 
-      {plan && (
+      {plan  && (
         <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-lg shadow-indigo-100/70">
           <p className="px-4 pt-4 text-sm leading-6 text-slate-600 sm:px-5 sm:pt-5">{plan.overview}</p>
 
-          {plan.dataNotes.length > 0 && (
+          {plan.dataNotes.length > 0  && (
             <div className="mx-4 mt-4 flex gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3 text-sm text-amber-950 sm:mx-5">
               <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <ul className="space-y-1">

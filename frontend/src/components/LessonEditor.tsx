@@ -120,7 +120,7 @@ function compactMathContext(context: string, targetText: string) {
 function assistantBlockElementAtTarget(editorRoot: HTMLElement, target: EventTarget | null) {
   if (!(target instanceof Element)) return null;
   const blockElement = target.closest('p, h1, h2, h3');
-  return blockElement instanceof HTMLElement && editorRoot.contains(blockElement)
+  return blockElement instanceof HTMLElement  && editorRoot.contains(blockElement)
     ? blockElement
     : null;
 }
@@ -176,7 +176,7 @@ function rememberAssistantHoverTarget(
     changed = true;
   }
   if (!hoveredTargets.some((hoveredBlock) =>
-    hoveredBlock.pos === block.pos && hoveredBlock.nodeSize === block.nodeSize)) {
+    hoveredBlock.pos === block.pos  && hoveredBlock.nodeSize === block.nodeSize)) {
     hoveredTargets.push({
       ...block,
       doc: view.state.doc,
@@ -291,7 +291,7 @@ export function LessonEditor({
     if (!currentEditor) return;
     const positions: number[] = [];
     currentEditor.state.doc.descendants((node, position) => {
-      if (node.type.name === 'image' && node.attrs.src === temporarySrc) positions.push(position);
+      if (node.type.name === 'image'  && node.attrs.src === temporarySrc) positions.push(position);
     });
     if (positions.length === 0) return;
 
@@ -486,7 +486,7 @@ export function LessonEditor({
   const bindAssistantHoverRoot = useCallback((root: HTMLDivElement | null) => {
     const previousRoot = assistantHoverRootRef.current;
     const previousListener = assistantHoverListenerRef.current;
-    if (previousRoot && previousListener) {
+    if (previousRoot  && previousListener) {
       previousRoot.removeEventListener('pointermove', previousListener);
     }
     assistantHoverRootRef.current = root;
@@ -524,7 +524,7 @@ export function LessonEditor({
     if (!editor) return undefined;
     const handleSelectionUpdate = () => {
       const { selection } = editor.state;
-      setHasTextSelection(selection instanceof TextSelection && !selection.empty);
+      setHasTextSelection(selection instanceof TextSelection  && !selection.empty);
     };
     editor.on('selectionUpdate', handleSelectionUpdate);
     return () => { editor.off('selectionUpdate', handleSelectionUpdate); };
@@ -581,12 +581,12 @@ export function LessonEditor({
       }
       editor.setEditable(false);
       const uploadedSources = await onSave(documentAtSave);
-      if (uploadedSources && Object.keys(uploadedSources).length > 0) {
+      if (uploadedSources  && Object.keys(uploadedSources).length > 0) {
         const sourceEntries = Object.entries(uploadedSources);
         let transaction = editor.state.tr;
         const positions: number[] = [];
         transaction.doc.descendants((node, position) => {
-          if (node.type.name === 'image' && sourceEntries.some(([source]) => source === node.attrs.src)) {
+          if (node.type.name === 'image'  && sourceEntries.some(([source]) => source === node.attrs.src)) {
             positions.push(position);
           }
         });
@@ -613,12 +613,12 @@ export function LessonEditor({
 
   const handleClose = () => {
     if (pendingImageUploadsRef.current > 0
-      && !window.confirm('Ảnh vẫn đang tải lên. Đóng trình soạn thảo lúc này sẽ không thêm ảnh vào bài giảng. Thầy/cô có muốn đóng không?')) {
+       && !window.confirm('Ảnh vẫn đang tải lên. Đóng trình soạn thảo lúc này sẽ không thêm ảnh vào bài giảng. Thầy/cô có muốn đóng không?')) {
       return;
     }
     if ((saveState === 'unsaved' || saveState === 'error')
-      && pendingImageUploadsRef.current === 0
-      && !window.confirm(saveState === 'error' && localSaveState === 'saved'
+       && pendingImageUploadsRef.current === 0
+       && !window.confirm(saveState === 'error'  && localSaveState === 'saved'
         ? 'Chưa lưu được bài giảng lên máy chủ. Bản sao cục bộ đã được giữ trên thiết bị. Vẫn đóng trình soạn thảo?'
         : 'Có thay đổi chưa lưu. Nếu đóng trình soạn thảo, những thay đổi này sẽ bị mất. Vẫn đóng?')) {
       return;
@@ -646,14 +646,14 @@ export function LessonEditor({
       }> = [];
       documentAtRequest.descendants((node, pos, parent) => {
         if (selectedBlocks
-          && !selectedBlocks.some((selectedBlock) =>
+           && !selectedBlocks.some((selectedBlock) =>
             pos < selectedBlock.pos + selectedBlock.nodeSize
-            && pos + node.nodeSize > selectedBlock.pos)) {
+             && pos + node.nodeSize > selectedBlock.pos)) {
           return false;
         }
         if ((node.type.name === 'inlineMath' || node.type.name === 'blockMath')
-          && typeof node.attrs.latex === 'string'
-          && node.attrs.latex.trim()) {
+           && typeof node.attrs.latex === 'string'
+           && node.attrs.latex.trim()) {
           const canChangeDisplay = node.type.name === 'inlineMath';
           targets.push({
             id: `formula-${targets.length}`,
@@ -670,7 +670,7 @@ export function LessonEditor({
         const isHeadingBlock = node.type.name === 'heading';
         const hasStandaloneTitle = (node.type.name === 'heading'
           || node.type.name === 'paragraph')
-          && isLikelyLessonTitle(node.textContent, {
+           && isLikelyLessonTitle(node.textContent, {
             isHeading: isHeadingBlock,
             isStandalone: parent?.type.name !== 'listItem',
             isBold: node.firstChild?.marks.some((mark) => mark.type.name === 'bold') === true,
@@ -701,7 +701,7 @@ export function LessonEditor({
           return false;
         }
         const insideCode = parent?.type.name === 'codeBlock' || node.marks.some((mark) => mark.type.name === 'code');
-        if (node.isText && node.text?.trim() && !insideCode && isLikelyLessonMathText(node.text)) {
+        if (node.isText  && node.text?.trim()  && !insideCode  && isLikelyLessonMathText(node.text)) {
           targets.push({
             id: `text-${targets.length}`,
             pos,
@@ -740,7 +740,7 @@ export function LessonEditor({
           if (!target.bold) {
             transaction = transaction.addMark(from, to, editor.schema.marks.bold.create());
           }
-          if (revised?.fontSize && revised.fontSize !== target.fontSize) {
+          if (revised?.fontSize  && revised.fontSize !== target.fontSize) {
             transaction = transaction.addMark(
               from,
               to,
@@ -796,7 +796,7 @@ export function LessonEditor({
           : result.skippedCount > 0
             ? `AI trả dữ liệu không khớp ở ${result.skippedCount} mục; không có nội dung nào thay đổi.`
             : 'AI không đề xuất thay đổi cho đoạn này; nội dung vẫn được giữ nguyên.',
-        isError: result.skippedCount > 0 && !transaction.docChanged,
+        isError: result.skippedCount > 0  && !transaction.docChanged,
       });
     } catch (error) {
       setAssistantFeedback({
@@ -862,7 +862,7 @@ export function LessonEditor({
     const selection = savedRange?.doc === editor.state.doc
       ? { from: savedRange.from, to: savedRange.to, empty: false }
       : liveSelection;
-    if (selection.from < selection.to && !selection.empty) {
+    if (selection.from < selection.to  && !selection.empty) {
       clearAssistantHoverHighlights(editor.view, hoveredAssistantBlockRef);
       void runSelectedLatexAssistant({
         from: selection.from,
@@ -875,14 +875,14 @@ export function LessonEditor({
     const selectedBlocks = getAssistantHoverTargets(hoveredAssistantBlockRef)
       .filter(({ doc, pos, nodeSize }) => {
         const node = editor.state.doc.nodeAt(pos);
-        return doc === editor.state.doc && node?.isTextblock && node.nodeSize === nodeSize;
+        return doc === editor.state.doc  && node?.isTextblock  && node.nodeSize === nodeSize;
       })
       .map(({ pos, nodeSize }) => ({ pos, nodeSize }));
-    const selectionBlock = !selectedBlocks.length && !editor.state.selection.empty
+    const selectionBlock = !selectedBlocks.length  && !editor.state.selection.empty
       ? assistantBlockAtPosition(editor.view, editor.state.selection.head)
       : null;
     clearAssistantHoverHighlights(editor.view, hoveredAssistantBlockRef);
-    if (!selectedBlocks.length && !selectionBlock) {
+    if (!selectedBlocks.length  && !selectionBlock) {
       setAssistantFeedback({
         message: 'Di chuột lần lượt qua các đoạn muốn trình bày, sau đó bấm Trình bày nâng cao.',
         isError: false,
@@ -1114,7 +1114,7 @@ export function LessonEditor({
         </div>
         <div className={toolGroupClass()}>
           <ToolbarButton label="Chèn bảng 3 x 3" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table2 className="h-4 w-4" /></ToolbarButton>
-          {editor.isActive('table') && (
+          {editor.isActive('table')  && (
             <>
               <ToolbarButton label="Thêm hàng" onClick={() => editor.chain().focus().addRowAfter().run()}><span className="text-xs font-bold">+H</span></ToolbarButton>
               <ToolbarButton label="Thêm cột" onClick={() => editor.chain().focus().addColumnAfter().run()}><span className="text-xs font-bold">+C</span></ToolbarButton>
@@ -1134,7 +1134,7 @@ export function LessonEditor({
           />
           <ToolbarButton label={keyboardOpen ? 'Đóng bàn phím môn học' : 'Mở bàn phím môn học'} active={keyboardOpen} onClick={() => setKeyboardOpen((open) => !open)}><Keyboard className="h-4 w-4" /></ToolbarButton>
           <ToolbarButton label="Chèn ảnh từ thiết bị hoặc dán bằng Ctrl+V" onClick={() => imageInputRef.current?.click()}><ImagePlus className="h-4 w-4" /></ToolbarButton>
-          {editor.isActive('image') && (
+          {editor.isActive('image')  && (
             <select
               aria-label="Căn ảnh"
               title="Căn ảnh"
@@ -1151,14 +1151,14 @@ export function LessonEditor({
       </div>
 
       <main data-guide-target="teacher-lessons-editor-content" data-guide-large-target className="lesson-editor-workspace flex-1 overflow-y-auto px-3 py-6 sm:px-8 sm:py-10">
-        {pendingImageUploads > 0 && (
+        {pendingImageUploads > 0  && (
           <div role="status" aria-live="polite" className="sticky top-0 z-10 mx-auto mb-4 flex max-w-5xl items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 shadow-sm">
             <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
             {pendingImageUploads === 1 ? 'Đang tải ảnh lên...' : `Đang tải ${pendingImageUploads} ảnh lên...`}
             {' '}Bản xem trước đã hiển thị; có thể tiếp tục soạn trong lúc chờ.
           </div>
         )}
-        {provenanceDraftId && (
+        {provenanceDraftId  && (
           <div className="mx-auto mb-4 max-w-5xl">
             <ProvenancePanel
               target={{ type: 'draft', draftId: provenanceDraftId }}
@@ -1174,7 +1174,7 @@ export function LessonEditor({
         </div>
       </main>
 
-      {keyboardOpen && (
+      {keyboardOpen  && (
         <div className="border-t border-slate-200 px-4 sm:px-6">
           <MathKeyboardPanel
             chatTopic={keyboardTopic}
@@ -1192,10 +1192,10 @@ export function LessonEditor({
         className="sr-only"
         onChange={(event) => { void handleImageFile(event.target.files?.[0]); }}
       />
-      {(uploadError || saveError) && (
+      {(uploadError || saveError)  && (
         <p role="alert" className="lesson-editor-alert">{uploadError || saveError}</p>
       )}
-      {assistantFeedback && (
+      {assistantFeedback  && (
         <div
           role={assistantFeedback.isError ? 'alert' : 'status'}
           className={`mx-3 mb-3 flex items-start justify-between gap-3 rounded-lg border px-3 py-2 text-sm sm:mx-8 ${
@@ -1211,7 +1211,7 @@ export function LessonEditor({
         </div>
       )}
 
-      {dialog && (
+      {dialog  && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/30 p-4" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setDialog(null);
         }}>
@@ -1227,15 +1227,15 @@ export function LessonEditor({
                 <label className="mb-3 block text-sm font-medium text-slate-700">Địa chỉ liên kết
                   <input autoFocus value={dialogValue} onChange={(event) => setDialogValue(event.target.value)} className="input-field mt-1.5" placeholder="https://..." />
                 </label>
-                {!editor.state.selection.empty && <p className="mb-3 text-xs text-slate-500">Liên kết sẽ áp dụng cho phần văn bản đang chọn.</p>}
-                {editor.state.selection.empty && (
+                {!editor.state.selection.empty  && <p className="mb-3 text-xs text-slate-500">Liên kết sẽ áp dụng cho phần văn bản đang chọn.</p>}
+                {editor.state.selection.empty  && (
                   <label className="mb-3 block text-sm font-medium text-slate-700">Nội dung hiển thị
                     <input value={dialogLabel} onChange={(event) => setDialogLabel(event.target.value)} className="input-field mt-1.5" placeholder="Văn bản liên kết" />
                   </label>
                 )}
               </>
             ) : null}
-            {uploadError && <p role="alert" className="mb-3 text-sm text-rose-700">{uploadError}</p>}
+            {uploadError  && <p role="alert" className="mb-3 text-sm text-rose-700">{uploadError}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDialog(null)} className="btn-outline">Hủy</button>
               <button type="submit" className="btn-primary">

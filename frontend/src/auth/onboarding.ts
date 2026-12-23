@@ -13,8 +13,8 @@ function legacyOnboardingKey(userId: string, role: Role) {
 
 function isPageKey(value: unknown): value is string {
   return typeof value === 'string'
-    && value.length <= 80
-    && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+     && value.length <= 80
+     && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
 
 export function readLocalOnboardingProgress(userId: string, role: Role) {

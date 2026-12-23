@@ -312,7 +312,7 @@ async function provision(roster, credentialsPath) {
           throw new Error(`School membership conflict for ${student.email}; no data was changed.`);
         }
         let membership = memberships.rows.find(({ school_id: schoolId }) => schoolId === classroom.school_id);
-        if (membership && (membership.role !== 'student' || membership.status !== 'active')) {
+        if (membership  && (membership.role !== 'student' || membership.status !== 'active')) {
           throw new Error(`The target-school membership for ${student.email} is not active; no data was changed.`);
         }
         if (!membership) {
@@ -333,7 +333,7 @@ async function provision(roster, credentialsPath) {
           [account.id],
         );
         if (profile.rowCount > 1 || (profile.rowCount === 1
-          && (profile.rows[0].membership_id !== membership.id || profile.rows[0].school_id !== classroom.school_id))) {
+           && (profile.rows[0].membership_id !== membership.id || profile.rows[0].school_id !== classroom.school_id))) {
           throw new Error(`Student profile conflicts with the target school for ${student.email}; no data was changed.`);
         }
         if (!profile.rowCount) {
@@ -363,7 +363,7 @@ async function provision(roster, credentialsPath) {
           [classroom.id, account.id],
         );
         if (classMembership.rowCount > 1
-          || (classMembership.rowCount === 1 && classMembership.rows[0].school_id !== classroom.school_id)) {
+          || (classMembership.rowCount === 1  && classMembership.rows[0].school_id !== classroom.school_id)) {
           throw new Error(`Active class membership conflicts with the target school for ${student.email}; no data was changed.`);
         }
         if (!classMembership.rowCount) {

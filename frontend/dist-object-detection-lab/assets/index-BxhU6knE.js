@@ -13,7 +13,7 @@ import{e as $,s as E,a as Ot,r as un,n as Ut,b as Re,c as z,d as _,i as Ln,f as 
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Ce={},at={alpha:!1,antialias:!1,premultipliedAlpha:!1,preserveDrawingBuffer:!1,depth:!1,stencil:!1,failIfMajorPerformanceCaveat:!0};function wc(n,e){Ce[n]=e}function te(n,e){if(!(n in Ce)||e!=null){const s=Ic(n,e);if(s!==null)Ce[n]=s;else return console.log("Could not get context for WebGL version",n),null}const t=Ce[n];return t==null||t.isContextLost()?(delete Ce[n],te(n)):(t.disable(t.DEPTH_TEST),t.disable(t.STENCIL_TEST),t.disable(t.BLEND),t.disable(t.DITHER),t.disable(t.POLYGON_OFFSET_FILL),t.disable(t.SAMPLE_COVERAGE),t.enable(t.SCISSOR_TEST),t.enable(t.CULL_FACE),t.cullFace(t.BACK),Ce[n])}function Tc(n){if(!$().getBool("IS_SAFARI")&&typeof OffscreenCanvas<"u"&&n===2)return new OffscreenCanvas(300,150);if(typeof document<"u")return document.createElement("canvas");throw new Error("Cannot create a canvas in this context")}function Ic(n,e){if(n!==1&&n!==2)throw new Error("Cannot get WebGL rendering context, WebGL is disabled.");const t=e??Tc(n);return t.addEventListener("webglcontextlost",s=>{s.preventDefault(),delete Ce[n]},!1),$().getBool("SOFTWARE_WEBGL_ENABLED")&&(at.failIfMajorPerformanceCaveat=!1),n===1?t.getContext("webgl",at)||t.getContext("experimental-webgl",at):t.getContext("webgl2",at)}/**
+ */const Ce={},at={alpha:!1,antialias:!1,premultipliedAlpha:!1,preserveDrawingBuffer:!1,depth:!1,stencil:!1,failIfMajorPerformanceCaveat:!0};function wc(n,e){Ce[n]=e}function te(n,e){if(!(n in Ce)||e!=null){const s=Ic(n,e);if(s!==null)Ce[n]=s;else return console.log("Could not get context for WebGL version",n),null}const t=Ce[n];return t==null||t.isContextLost()?(delete Ce[n],te(n)):(t.disable(t.DEPTH_TEST),t.disable(t.STENCIL_TEST),t.disable(t.BLEND),t.disable(t.DITHER),t.disable(t.POLYGON_OFFSET_FILL),t.disable(t.SAMPLE_COVERAGE),t.enable(t.SCISSOR_TEST),t.enable(t.CULL_FACE),t.cullFace(t.BACK),Ce[n])}function Tc(n){if(!$().getBool("IS_SAFARI") &&typeof OffscreenCanvas<"u" &&n===2)return new OffscreenCanvas(300,150);if(typeof document<"u")return document.createElement("canvas");throw new Error("Cannot create a canvas in this context")}function Ic(n,e){if(n!==1 &&n!==2)throw new Error("Cannot get WebGL rendering context, WebGL is disabled.");const t=e??Tc(n);return t.addEventListener("webglcontextlost",s=>{s.preventDefault(),delete Ce[n]},!1),$().getBool("SOFTWARE_WEBGL_ENABLED") &&(at.failIfMajorPerformanceCaveat=!1),n===1?t.getContext("webgl",at)||t.getContext("experimental-webgl",at):t.getContext("webgl2",at)}/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -43,11 +43,11 @@ import{e as $,s as E,a as Ot,r as un,n as Ut,b as Re,c as z,d as _,i as Ln,f as 
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function y(n,e){const t=e();return $().getBool("DEBUG")&&kc(n),t}function kc(n){const e=n.getError();if(e!==n.NO_ERROR)throw new Error("WebGL Error: "+zn(n,e))}const Oc=596e-10,Ac=65504;function Gn(n){return!!($().getBool("WEBGL_RENDER_FLOAT32_ENABLED")||n===0||Oc<Math.abs(n)&&Math.abs(n)<Ac)}function zn(n,e){switch(e){case n.NO_ERROR:return"NO_ERROR";case n.INVALID_ENUM:return"INVALID_ENUM";case n.INVALID_VALUE:return"INVALID_VALUE";case n.INVALID_OPERATION:return"INVALID_OPERATION";case n.INVALID_FRAMEBUFFER_OPERATION:return"INVALID_FRAMEBUFFER_OPERATION";case n.OUT_OF_MEMORY:return"OUT_OF_MEMORY";case n.CONTEXT_LOST_WEBGL:return"CONTEXT_LOST_WEBGL";default:return`Unknown error code ${e}`}}function Me(n,e){return ie(n,()=>n.getExtension(e),'Extension "'+e+'" not supported on this browser.')}function Hn(n,e){const t=ie(n,()=>n.createShader(n.VERTEX_SHADER),"Unable to create vertex WebGLShader.");if(y(n,()=>n.shaderSource(t,e)),y(n,()=>n.compileShader(t)),n.getShaderParameter(t,n.COMPILE_STATUS)===!1)throw console.log(n.getShaderInfoLog(t)),new Error("Failed to compile vertex shader.");return t}function Xn(n,e){const t=ie(n,()=>n.createShader(n.FRAGMENT_SHADER),"Unable to create fragment WebGLShader.");if(y(n,()=>n.shaderSource(t,e)),y(n,()=>n.compileShader(t)),$().get("ENGINE_COMPILE_ONLY"))return t;if(n.getShaderParameter(t,n.COMPILE_STATUS)===!1)throw Kt(e,n.getShaderInfoLog(t)),new Error("Failed to compile fragment shader.");return t}const Dc=/ERROR: [0-9]+:([0-9]+):/g;function Kt(n,e){const t=Dc.exec(e);if(t==null){console.log(`Couldn't parse line number in error: ${e}`),console.log(n);return}const s=+t[1],o=n.split(`
+ */function y(n,e){const t=e();return $().getBool("DEBUG") &&kc(n),t}function kc(n){const e=n.getError();if(e!==n.NO_ERROR)throw new Error("WebGL Error: "+zn(n,e))}const Oc=596e-10,Ac=65504;function Gn(n){return!!($().getBool("WEBGL_RENDER_FLOAT32_ENABLED")||n===0||Oc<Math.abs(n) &&Math.abs(n)<Ac)}function zn(n,e){switch(e){case n.NO_ERROR:return"NO_ERROR";case n.INVALID_ENUM:return"INVALID_ENUM";case n.INVALID_VALUE:return"INVALID_VALUE";case n.INVALID_OPERATION:return"INVALID_OPERATION";case n.INVALID_FRAMEBUFFER_OPERATION:return"INVALID_FRAMEBUFFER_OPERATION";case n.OUT_OF_MEMORY:return"OUT_OF_MEMORY";case n.CONTEXT_LOST_WEBGL:return"CONTEXT_LOST_WEBGL";default:return`Unknown error code ${e}`}}function Me(n,e){return ie(n,()=>n.getExtension(e),'Extension "'+e+'" not supported on this browser.')}function Hn(n,e){const t=ie(n,()=>n.createShader(n.VERTEX_SHADER),"Unable to create vertex WebGLShader.");if(y(n,()=>n.shaderSource(t,e)),y(n,()=>n.compileShader(t)),n.getShaderParameter(t,n.COMPILE_STATUS)===!1)throw console.log(n.getShaderInfoLog(t)),new Error("Failed to compile vertex shader.");return t}function Xn(n,e){const t=ie(n,()=>n.createShader(n.FRAGMENT_SHADER),"Unable to create fragment WebGLShader.");if(y(n,()=>n.shaderSource(t,e)),y(n,()=>n.compileShader(t)),$().get("ENGINE_COMPILE_ONLY"))return t;if(n.getShaderParameter(t,n.COMPILE_STATUS)===!1)throw Kt(e,n.getShaderInfoLog(t)),new Error("Failed to compile fragment shader.");return t}const Dc=/ERROR: [0-9]+:([0-9]+):/g;function Kt(n,e){const t=Dc.exec(e);if(t==null){console.log(`Couldn't parse line number in error: ${e}`),console.log(n);return}const s=+t[1],o=n.split(`
 `),a=o.length.toString().length+2,r=o.map((d,p)=>un((p+1).toString(),a)+d);let c=0;for(let d=0;d<r.length;d++)c=Math.max(r[d].length,c);const i=r.slice(0,s-1),u=r.slice(s-1,s),l=r.slice(s);console.log(i.join(`
 `)),console.log(e.split(`
 `)[0]),console.log(`%c ${un(u[0],c)}`,"border:1px solid red; background-color:#e3d2d2; color:#a61717"),console.log(l.join(`
-`))}function Kn(n){return ie(n,()=>n.createProgram(),"Unable to create WebGLProgram.")}function jn(n,e){if(y(n,()=>n.linkProgram(e)),!$().get("ENGINE_COMPILE_ONLY")&&n.getProgramParameter(e,n.LINK_STATUS)===!1)throw console.log(n.getProgramInfoLog(e)),new Error("Failed to link vertex and fragment shaders.")}function lt(n,e){if(y(n,()=>n.validateProgram(e)),n.getProgramParameter(e,n.VALIDATE_STATUS)===!1)throw console.log(n.getProgramInfoLog(e)),new Error("Shader program validation failed.")}function qn(n,e){const t=ie(n,()=>n.createBuffer(),"Unable to create WebGLBuffer");return y(n,()=>n.bindBuffer(n.ARRAY_BUFFER,t)),y(n,()=>n.bufferData(n.ARRAY_BUFFER,e,n.STATIC_DRAW)),t}function Yn(n,e){const t=ie(n,()=>n.createBuffer(),"Unable to create WebGLBuffer");return y(n,()=>n.bindBuffer(n.ELEMENT_ARRAY_BUFFER,t)),y(n,()=>n.bufferData(n.ELEMENT_ARRAY_BUFFER,e,n.STATIC_DRAW)),t}function Pc(){return $().getNumber("WEBGL_VERSION")===2?1:4}function Qn(n){return ie(n,()=>n.createTexture(),"Unable to create WebGLTexture.")}function Zn(n,e){const t=$().getNumber("WEBGL_MAX_TEXTURE_SIZE");if(n<=0||e<=0){const s=`[${n}x${e}]`;throw new Error("Requested texture size "+s+" is invalid.")}if(n>t||e>t){const s=`[${n}x${e}]`,o=`[${t}x${t}]`;throw new Error("Requested texture size "+s+" greater than WebGL maximum on this browser / GPU "+o+".")}}function Jn(n){return ie(n,()=>n.createFramebuffer(),"Unable to create WebGLFramebuffer.")}function Dt(n,e,t,s,o,a,r){const c=n.getAttribLocation(e,t);return c===-1?!1:(y(n,()=>n.bindBuffer(n.ARRAY_BUFFER,s)),y(n,()=>n.vertexAttribPointer(c,o,n.FLOAT,!1,a,r)),y(n,()=>n.enableVertexAttribArray(c)),!0)}function es(n,e,t){as(n,t),y(n,()=>n.activeTexture(n.TEXTURE0+t)),y(n,()=>n.bindTexture(n.TEXTURE_2D,e))}function Fc(n,e){as(n,e),y(n,()=>n.activeTexture(n.TEXTURE0+e)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null))}function ts(n,e,t){return ie(n,()=>n.getUniformLocation(e,t),'uniform "'+t+'" not present in program.')}function ns(n,e,t){return n.getUniformLocation(e,t)}function ss(n,e,t,s){y(n,()=>es(n,e,s)),y(n,()=>n.uniform1i(t,s))}function _c(n){y(n,()=>n.bindFramebuffer(n.FRAMEBUFFER,null)),y(n,()=>n.viewport(0,0,n.canvas.width,n.canvas.height)),y(n,()=>n.scissor(0,0,n.canvas.width,n.canvas.height))}function dt(n,e,t){y(n,()=>n.bindFramebuffer(n.FRAMEBUFFER,t)),y(n,()=>n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,e,0))}function Pt(n,e){y(n,()=>n.bindFramebuffer(n.FRAMEBUFFER,e)),y(n,()=>n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,null,0))}function Ge(n){const e=n.checkFramebufferStatus(n.FRAMEBUFFER);if(e!==n.FRAMEBUFFER_COMPLETE)throw new Error("Error binding framebuffer: "+os(n,e))}function os(n,e){switch(e){case n.FRAMEBUFFER_INCOMPLETE_ATTACHMENT:return"FRAMEBUFFER_INCOMPLETE_ATTACHMENT";case n.FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT:return"FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT";case n.FRAMEBUFFER_INCOMPLETE_DIMENSIONS:return"FRAMEBUFFER_INCOMPLETE_DIMENSIONS";case n.FRAMEBUFFER_UNSUPPORTED:return"FRAMEBUFFER_UNSUPPORTED";default:return`unknown error ${e}`}}function ie(n,e,t){const s=y(n,()=>e());if(s==null)throw new Error(t);return s}function as(n,e){const t=n.MAX_COMBINED_TEXTURE_IMAGE_UNITS-1,s=e+n.TEXTURE0;if(s<n.TEXTURE0||s>t){const o=`[gl.TEXTURE0, gl.TEXTURE${t}]`;throw new Error(`textureUnit must be in ${o}.`)}}function $e(n,e=2){return E(n.slice(0,n.length-e))}function ve(n){if(n.length===0)throw Error("Cannot get rows and columns of an empty shape array.");return[n.length>1?n[n.length-2]:1,n[n.length-1]]}function ze(n){let e=[1,1,1];return n.length===0||n.length===1&&n[0]===1||(e=[$e(n),...ve(n)]),e}function rs(n,e=!1){let t=$().getNumber("WEBGL_MAX_TEXTURE_SIZE"),s=$().getNumber("WEBGL_MAX_SIZE_FOR_NARROW_TEXTURE");s===1/0&&$().getBool("WEBGL_AUTO_SQUARIFY_NARROW_TEXTURE_SHAPE")&&(s=t/2),e&&(t=t*2,s=s*2,n=n.map((c,i)=>i>=n.length-2?Ut(n[i]):n[i]),n.length===1&&(n=[2,n[0]])),n.length!==2&&(n=Re(n).newShape);let o=E(n),a=null;n.length<=1&&o<=t?a=[1,o]:n.length===2&&n[0]<=t&&n[1]<=t?a=n:n.length===3&&n[0]*n[1]<=t&&n[2]<=t?a=[n[0]*n[1],n[2]]:n.length===3&&n[0]<=t&&n[1]*n[2]<=t?a=[n[0],n[1]*n[2]]:n.length===4&&n[0]*n[1]*n[2]<=t&&n[3]<=t?a=[n[0]*n[1]*n[2],n[3]]:n.length===4&&n[0]<=t&&n[1]*n[2]*n[3]<=t&&(a=[n[0],n[1]*n[2]*n[3]]);const r=a!=null&&Math.max(...a)>s&&Math.min(...a)<=(e?2:1)&&Math.min(...a)>0;if(a==null||r)if(e){const c=$e(n);let i=2,u=2;n.length&&([i,u]=ve(n)),o=c*(i/2)*(u/2),a=Ot(o).map(l=>l*2)}else a=Ot(o);return a}function it(n){return n%2===0}function Ke(n,e){if(n=n.slice(-2),e=e.slice(-2),z(n,e)||!n.length||!e.length||n[0]===0||n[1]===0||e[0]===0||e[1]===0)return!0;if(n.length!==e.length){const t=n[n.length-1],s=e[e.length-1];if(t===s||it(t)&&it(s)&&(n[0]===1||e[0]===1))return!0}return n[1]===e[1]&&it(n[0])&&it(e[0])}let pt,ht;function is(n){if(pt==null){const e=te(n);pt=e.getParameter(e.MAX_TEXTURE_SIZE)}return pt}function Lc(){pt=null}function Bc(){ht=null}function cs(n){if(ht==null){const e=te(n);ht=e.getParameter(e.MAX_TEXTURE_IMAGE_UNITS)}return Math.min(16,ht)}function us(n){if(n===0)return 0;let e;const t=te(n);return Q(t,"EXT_disjoint_timer_query_webgl2")&&n===2?e=2:Q(t,"EXT_disjoint_timer_query")?e=1:e=0,e}function Q(n,e){return n.getExtension(e)!=null}function Ft(n){try{if(te(n)!=null)return!0}catch(e){return console.log("Error when getting WebGL context: ",e),!1}return!1}function ls(n){if(n===0)return!1;const e=te(n);if(n===1){if(!Q(e,"OES_texture_float"))return!1}else if(!Q(e,"EXT_color_buffer_float"))return!1;return _t(e)}function ds(n){if(n===0)return!1;const e=te(n);if(n===1){if(!Q(e,"OES_texture_float")||!Q(e,"WEBGL_color_buffer_float"))return!1}else{if(Q(e,"EXT_color_buffer_float"))return _t(e);const s="EXT_color_buffer_half_float";if(Q(e,s)){const o=e.getExtension(s);return Vc(e,o)}return!1}return _t(e)}function _t(n){const e=Xt(n),t=n.createTexture();n.bindTexture(n.TEXTURE_2D,t),n.texImage2D(n.TEXTURE_2D,0,e.internalFormatFloat,1,1,0,e.textureFormatFloat,e.textureTypeFloat,null);const a=n.createFramebuffer();n.bindFramebuffer(n.FRAMEBUFFER,a),n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,t,0);const r=n.checkFramebufferStatus(n.FRAMEBUFFER)===n.FRAMEBUFFER_COMPLETE;return n.bindTexture(n.TEXTURE_2D,null),n.bindFramebuffer(n.FRAMEBUFFER,null),n.deleteTexture(t),n.deleteFramebuffer(a),r}function Vc(n,e){const t=Xt(n,e),s=n.createTexture();n.bindTexture(n.TEXTURE_2D,s),n.texImage2D(n.TEXTURE_2D,0,t.internalFormatHalfFloat,1,1,0,t.textureFormatFloat,t.textureTypeHalfFloat,null);const r=n.createFramebuffer();n.bindFramebuffer(n.FRAMEBUFFER,r),n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,s,0);const c=n.checkFramebufferStatus(n.FRAMEBUFFER)===n.FRAMEBUFFER_COMPLETE;return n.bindTexture(n.TEXTURE_2D,null),n.bindFramebuffer(n.FRAMEBUFFER,null),n.deleteTexture(s),n.deleteFramebuffer(r),c}function ps(n){return n!==2?!1:te(n).fenceSync!=null}function Pe(n,e){Array.isArray(n)||(n=[n]),n.forEach(t=>{t!=null&&_(t.dtype!=="complex64",()=>`${e} does not support complex64 tensors in the WebGL backend.`)})}const L$=Object.freeze(Object.defineProperty({__proto__:null,assertNotComplex:Pe,bindCanvasToFramebuffer:_c,bindColorTextureToFramebuffer:dt,bindTextureToProgramUniformSampler:ss,bindTextureUnit:es,bindVertexBufferToProgramAttribute:Dt,callAndCheck:y,canBeRepresented:Gn,createFragmentShader:Xn,createFramebuffer:Jn,createProgram:Kn,createStaticIndexBuffer:Yn,createStaticVertexBuffer:qn,createTexture:Qn,createVertexShader:Hn,getBatchDim:$e,getExtensionOrThrow:Me,getFramebufferErrorMessage:os,getMaxTexturesInShader:cs,getNumChannels:Pc,getProgramUniformLocation:ns,getProgramUniformLocationOrThrow:ts,getRowsCols:ve,getShapeAs3D:ze,getTextureShapeFromLogicalShape:rs,getWebGLDisjointQueryTimerVersion:us,getWebGLErrorMessage:zn,getWebGLMaxTextureSize:is,hasExtension:Q,isCapableOfRenderingToFloatTexture:ls,isDownloadFloatTextureEnabled:ds,isReshapeFree:Ke,isWebGLFenceEnabled:ps,isWebGLVersionEnabled:Ft,linkProgram:jn,logShaderSourceAndInfoLog:Kt,resetMaxTextureSize:Lc,resetMaxTexturesInShader:Bc,unbindColorTextureFromFramebuffer:Pt,unbindTextureUnit:Fc,validateFramebuffer:Ge,validateProgram:lt,validateTextureSize:Zn},Symbol.toStringTag,{value:"Module"}));/**
+`))}function Kn(n){return ie(n,()=>n.createProgram(),"Unable to create WebGLProgram.")}function jn(n,e){if(y(n,()=>n.linkProgram(e)),!$().get("ENGINE_COMPILE_ONLY") &&n.getProgramParameter(e,n.LINK_STATUS)===!1)throw console.log(n.getProgramInfoLog(e)),new Error("Failed to link vertex and fragment shaders.")}function lt(n,e){if(y(n,()=>n.validateProgram(e)),n.getProgramParameter(e,n.VALIDATE_STATUS)===!1)throw console.log(n.getProgramInfoLog(e)),new Error("Shader program validation failed.")}function qn(n,e){const t=ie(n,()=>n.createBuffer(),"Unable to create WebGLBuffer");return y(n,()=>n.bindBuffer(n.ARRAY_BUFFER,t)),y(n,()=>n.bufferData(n.ARRAY_BUFFER,e,n.STATIC_DRAW)),t}function Yn(n,e){const t=ie(n,()=>n.createBuffer(),"Unable to create WebGLBuffer");return y(n,()=>n.bindBuffer(n.ELEMENT_ARRAY_BUFFER,t)),y(n,()=>n.bufferData(n.ELEMENT_ARRAY_BUFFER,e,n.STATIC_DRAW)),t}function Pc(){return $().getNumber("WEBGL_VERSION")===2?1:4}function Qn(n){return ie(n,()=>n.createTexture(),"Unable to create WebGLTexture.")}function Zn(n,e){const t=$().getNumber("WEBGL_MAX_TEXTURE_SIZE");if(n<=0||e<=0){const s=`[${n}x${e}]`;throw new Error("Requested texture size "+s+" is invalid.")}if(n>t||e>t){const s=`[${n}x${e}]`,o=`[${t}x${t}]`;throw new Error("Requested texture size "+s+" greater than WebGL maximum on this browser / GPU "+o+".")}}function Jn(n){return ie(n,()=>n.createFramebuffer(),"Unable to create WebGLFramebuffer.")}function Dt(n,e,t,s,o,a,r){const c=n.getAttribLocation(e,t);return c===-1?!1:(y(n,()=>n.bindBuffer(n.ARRAY_BUFFER,s)),y(n,()=>n.vertexAttribPointer(c,o,n.FLOAT,!1,a,r)),y(n,()=>n.enableVertexAttribArray(c)),!0)}function es(n,e,t){as(n,t),y(n,()=>n.activeTexture(n.TEXTURE0+t)),y(n,()=>n.bindTexture(n.TEXTURE_2D,e))}function Fc(n,e){as(n,e),y(n,()=>n.activeTexture(n.TEXTURE0+e)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null))}function ts(n,e,t){return ie(n,()=>n.getUniformLocation(e,t),'uniform "'+t+'" not present in program.')}function ns(n,e,t){return n.getUniformLocation(e,t)}function ss(n,e,t,s){y(n,()=>es(n,e,s)),y(n,()=>n.uniform1i(t,s))}function _c(n){y(n,()=>n.bindFramebuffer(n.FRAMEBUFFER,null)),y(n,()=>n.viewport(0,0,n.canvas.width,n.canvas.height)),y(n,()=>n.scissor(0,0,n.canvas.width,n.canvas.height))}function dt(n,e,t){y(n,()=>n.bindFramebuffer(n.FRAMEBUFFER,t)),y(n,()=>n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,e,0))}function Pt(n,e){y(n,()=>n.bindFramebuffer(n.FRAMEBUFFER,e)),y(n,()=>n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,null,0))}function Ge(n){const e=n.checkFramebufferStatus(n.FRAMEBUFFER);if(e!==n.FRAMEBUFFER_COMPLETE)throw new Error("Error binding framebuffer: "+os(n,e))}function os(n,e){switch(e){case n.FRAMEBUFFER_INCOMPLETE_ATTACHMENT:return"FRAMEBUFFER_INCOMPLETE_ATTACHMENT";case n.FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT:return"FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT";case n.FRAMEBUFFER_INCOMPLETE_DIMENSIONS:return"FRAMEBUFFER_INCOMPLETE_DIMENSIONS";case n.FRAMEBUFFER_UNSUPPORTED:return"FRAMEBUFFER_UNSUPPORTED";default:return`unknown error ${e}`}}function ie(n,e,t){const s=y(n,()=>e());if(s==null)throw new Error(t);return s}function as(n,e){const t=n.MAX_COMBINED_TEXTURE_IMAGE_UNITS-1,s=e+n.TEXTURE0;if(s<n.TEXTURE0||s>t){const o=`[gl.TEXTURE0, gl.TEXTURE${t}]`;throw new Error(`textureUnit must be in ${o}.`)}}function $e(n,e=2){return E(n.slice(0,n.length-e))}function ve(n){if(n.length===0)throw Error("Cannot get rows and columns of an empty shape array.");return[n.length>1?n[n.length-2]:1,n[n.length-1]]}function ze(n){let e=[1,1,1];return n.length===0||n.length===1 &&n[0]===1||(e=[$e(n),...ve(n)]),e}function rs(n,e=!1){let t=$().getNumber("WEBGL_MAX_TEXTURE_SIZE"),s=$().getNumber("WEBGL_MAX_SIZE_FOR_NARROW_TEXTURE");s===1/0 &&$().getBool("WEBGL_AUTO_SQUARIFY_NARROW_TEXTURE_SHAPE") &&(s=t/2),e &&(t=t*2,s=s*2,n=n.map((c,i)=>i>=n.length-2?Ut(n[i]):n[i]),n.length===1 &&(n=[2,n[0]])),n.length!==2 &&(n=Re(n).newShape);let o=E(n),a=null;n.length<=1 &&o<=t?a=[1,o]:n.length===2 &&n[0]<=t &&n[1]<=t?a=n:n.length===3 &&n[0]*n[1]<=t &&n[2]<=t?a=[n[0]*n[1],n[2]]:n.length===3 &&n[0]<=t &&n[1]*n[2]<=t?a=[n[0],n[1]*n[2]]:n.length===4 &&n[0]*n[1]*n[2]<=t &&n[3]<=t?a=[n[0]*n[1]*n[2],n[3]]:n.length===4 &&n[0]<=t &&n[1]*n[2]*n[3]<=t &&(a=[n[0],n[1]*n[2]*n[3]]);const r=a!=null &&Math.max(...a)>s &&Math.min(...a)<=(e?2:1) &&Math.min(...a)>0;if(a==null||r)if(e){const c=$e(n);let i=2,u=2;n.length &&([i,u]=ve(n)),o=c*(i/2)*(u/2),a=Ot(o).map(l=>l*2)}else a=Ot(o);return a}function it(n){return n%2===0}function Ke(n,e){if(n=n.slice(-2),e=e.slice(-2),z(n,e)||!n.length||!e.length||n[0]===0||n[1]===0||e[0]===0||e[1]===0)return!0;if(n.length!==e.length){const t=n[n.length-1],s=e[e.length-1];if(t===s||it(t) &&it(s) &&(n[0]===1||e[0]===1))return!0}return n[1]===e[1] &&it(n[0]) &&it(e[0])}let pt,ht;function is(n){if(pt==null){const e=te(n);pt=e.getParameter(e.MAX_TEXTURE_SIZE)}return pt}function Lc(){pt=null}function Bc(){ht=null}function cs(n){if(ht==null){const e=te(n);ht=e.getParameter(e.MAX_TEXTURE_IMAGE_UNITS)}return Math.min(16,ht)}function us(n){if(n===0)return 0;let e;const t=te(n);return Q(t,"EXT_disjoint_timer_query_webgl2") &&n===2?e=2:Q(t,"EXT_disjoint_timer_query")?e=1:e=0,e}function Q(n,e){return n.getExtension(e)!=null}function Ft(n){try{if(te(n)!=null)return!0}catch(e){return console.log("Error when getting WebGL context: ",e),!1}return!1}function ls(n){if(n===0)return!1;const e=te(n);if(n===1){if(!Q(e,"OES_texture_float"))return!1}else if(!Q(e,"EXT_color_buffer_float"))return!1;return _t(e)}function ds(n){if(n===0)return!1;const e=te(n);if(n===1){if(!Q(e,"OES_texture_float")||!Q(e,"WEBGL_color_buffer_float"))return!1}else{if(Q(e,"EXT_color_buffer_float"))return _t(e);const s="EXT_color_buffer_half_float";if(Q(e,s)){const o=e.getExtension(s);return Vc(e,o)}return!1}return _t(e)}function _t(n){const e=Xt(n),t=n.createTexture();n.bindTexture(n.TEXTURE_2D,t),n.texImage2D(n.TEXTURE_2D,0,e.internalFormatFloat,1,1,0,e.textureFormatFloat,e.textureTypeFloat,null);const a=n.createFramebuffer();n.bindFramebuffer(n.FRAMEBUFFER,a),n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,t,0);const r=n.checkFramebufferStatus(n.FRAMEBUFFER)===n.FRAMEBUFFER_COMPLETE;return n.bindTexture(n.TEXTURE_2D,null),n.bindFramebuffer(n.FRAMEBUFFER,null),n.deleteTexture(t),n.deleteFramebuffer(a),r}function Vc(n,e){const t=Xt(n,e),s=n.createTexture();n.bindTexture(n.TEXTURE_2D,s),n.texImage2D(n.TEXTURE_2D,0,t.internalFormatHalfFloat,1,1,0,t.textureFormatFloat,t.textureTypeHalfFloat,null);const r=n.createFramebuffer();n.bindFramebuffer(n.FRAMEBUFFER,r),n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,s,0);const c=n.checkFramebufferStatus(n.FRAMEBUFFER)===n.FRAMEBUFFER_COMPLETE;return n.bindTexture(n.TEXTURE_2D,null),n.bindFramebuffer(n.FRAMEBUFFER,null),n.deleteTexture(s),n.deleteFramebuffer(r),c}function ps(n){return n!==2?!1:te(n).fenceSync!=null}function Pe(n,e){Array.isArray(n)||(n=[n]),n.forEach(t=>{t!=null &&_(t.dtype!=="complex64",()=>`${e} does not support complex64 tensors in the WebGL backend.`)})}const L$=Object.freeze(Object.defineProperty({__proto__:null,assertNotComplex:Pe,bindCanvasToFramebuffer:_c,bindColorTextureToFramebuffer:dt,bindTextureToProgramUniformSampler:ss,bindTextureUnit:es,bindVertexBufferToProgramAttribute:Dt,callAndCheck:y,canBeRepresented:Gn,createFragmentShader:Xn,createFramebuffer:Jn,createProgram:Kn,createStaticIndexBuffer:Yn,createStaticVertexBuffer:qn,createTexture:Qn,createVertexShader:Hn,getBatchDim:$e,getExtensionOrThrow:Me,getFramebufferErrorMessage:os,getMaxTexturesInShader:cs,getNumChannels:Pc,getProgramUniformLocation:ns,getProgramUniformLocationOrThrow:ts,getRowsCols:ve,getShapeAs3D:ze,getTextureShapeFromLogicalShape:rs,getWebGLDisjointQueryTimerVersion:us,getWebGLErrorMessage:zn,getWebGLMaxTextureSize:is,hasExtension:Q,isCapableOfRenderingToFloatTexture:ls,isDownloadFloatTextureEnabled:ds,isReshapeFree:Ke,isWebGLFenceEnabled:ps,isWebGLVersionEnabled:Ft,linkProgram:jn,logShaderSourceAndInfoLog:Kt,resetMaxTextureSize:Lc,resetMaxTexturesInShader:Bc,unbindColorTextureFromFramebuffer:Pt,unbindTextureUnit:Fc,validateFramebuffer:Ge,validateProgram:lt,validateTextureSize:Zn},Symbol.toStringTag,{value:"Module"}));/**
  * @license
  * Copyright 2019 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -62,7 +62,7 @@ import{e as $,s as E,a as Ot,r as un,n as Ut,b as Re,c as z,d as _,i as Ln,f as 
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const T=$();T.registerFlag("HAS_WEBGL",()=>T.getNumber("WEBGL_VERSION")>0);T.registerFlag("WEBGL_VERSION",()=>Ft(2)?2:Ft(1)?1:0);T.registerFlag("WEBGL_CHECK_NUMERICAL_PROBLEMS",()=>!1);T.registerFlag("WEBGL_BUFFER_SUPPORTED",()=>T.get("WEBGL_VERSION")===2);T.registerFlag("WEBGL_CPU_FORWARD",()=>!0);T.registerFlag("WEBGL_FORCE_F16_TEXTURES",()=>!1);T.registerFlag("WEBGL_PACK",()=>T.getBool("HAS_WEBGL"));T.registerFlag("WEBGL_PACK_NORMALIZATION",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_CLIP",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_DEPTHWISECONV",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_BINARY_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_UNARY_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_ARRAY_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_IMAGE_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_REDUCE",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_LAZILY_UNPACK",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_CONV_IM2COL",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_CONV2DTRANSPOSE",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_MAX_TEXTURE_SIZE",()=>is(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_MAX_TEXTURES_IN_SHADER",()=>cs(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION",()=>{const n=T.getNumber("WEBGL_VERSION");return n===0?0:us(n)});T.registerFlag("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE",()=>T.getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")>0&&!Ln());T.registerFlag("WEBGL_RENDER_FLOAT32_CAPABLE",()=>ls(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_RENDER_FLOAT32_ENABLED",()=>T.getBool("WEBGL_FORCE_F16_TEXTURES")?!1:T.getBool("WEBGL_RENDER_FLOAT32_CAPABLE"));T.registerFlag("WEBGL_DOWNLOAD_FLOAT_ENABLED",()=>ds(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_FENCE_API_ENABLED",()=>ps(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_SIZE_UPLOAD_UNIFORM",()=>T.getBool("WEBGL_RENDER_FLOAT32_ENABLED")?4:0);T.registerFlag("WEBGL_DELETE_TEXTURE_THRESHOLD",()=>-1,n=>{if(typeof n!="number")throw new Error(`WEBGL_DELETE_TEXTURE_THRESHOLD must be a number but got ${n}.`);if(n<0&&n!==-1)throw new Error(`WEBGL_DELETE_TEXTURE_THRESHOLD must be -1 (indicating never delete) or at least 0, but got ${n}.`)});T.registerFlag("WEBGL_FLUSH_THRESHOLD",()=>Ln()?1:-1,n=>{if(typeof n!="number")throw new Error(`WEBGL_FLUSH_THRESHOLD must be a number but got ${n}.`);if(n<0&&n!==-1)throw new Error(`WEBGL_FLUSH_THRESHOLD must be -1 (indicating never manual flush) or at least 0, but got ${n}.`)});T.registerFlag("CPU_HANDOFF_SIZE_THRESHOLD",()=>128);T.registerFlag("WEBGL_USE_SHAPES_UNIFORMS",()=>!1);T.registerFlag("TOPK_LAST_DIM_CPU_HANDOFF_SIZE_THRESHOLD",()=>1e5);T.registerFlag("TOPK_K_CPU_HANDOFF_THRESHOLD",()=>128);T.registerFlag("WEBGL_EXP_CONV",()=>!1);T.registerFlag("SOFTWARE_WEBGL_ENABLED",()=>T.getBool("IS_TEST"));T.registerFlag("WEBGL_MAX_SIZE_FOR_NARROW_TEXTURE",()=>1/0);T.registerFlag("WEBGL_AUTO_SQUARIFY_NARROW_TEXTURE_SHAPE",()=>!1);T.registerFlag("WEBGL2_ISNAN_CUSTOM",()=>!1);T.registerFlag("ENGINE_COMPILE_ONLY",()=>!1);/**
+ */const T=$();T.registerFlag("HAS_WEBGL",()=>T.getNumber("WEBGL_VERSION")>0);T.registerFlag("WEBGL_VERSION",()=>Ft(2)?2:Ft(1)?1:0);T.registerFlag("WEBGL_CHECK_NUMERICAL_PROBLEMS",()=>!1);T.registerFlag("WEBGL_BUFFER_SUPPORTED",()=>T.get("WEBGL_VERSION")===2);T.registerFlag("WEBGL_CPU_FORWARD",()=>!0);T.registerFlag("WEBGL_FORCE_F16_TEXTURES",()=>!1);T.registerFlag("WEBGL_PACK",()=>T.getBool("HAS_WEBGL"));T.registerFlag("WEBGL_PACK_NORMALIZATION",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_CLIP",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_DEPTHWISECONV",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_BINARY_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_UNARY_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_ARRAY_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_IMAGE_OPERATIONS",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_REDUCE",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_LAZILY_UNPACK",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_CONV_IM2COL",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_PACK_CONV2DTRANSPOSE",()=>T.getBool("WEBGL_PACK"));T.registerFlag("WEBGL_MAX_TEXTURE_SIZE",()=>is(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_MAX_TEXTURES_IN_SHADER",()=>cs(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION",()=>{const n=T.getNumber("WEBGL_VERSION");return n===0?0:us(n)});T.registerFlag("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE",()=>T.getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")>0 &&!Ln());T.registerFlag("WEBGL_RENDER_FLOAT32_CAPABLE",()=>ls(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_RENDER_FLOAT32_ENABLED",()=>T.getBool("WEBGL_FORCE_F16_TEXTURES")?!1:T.getBool("WEBGL_RENDER_FLOAT32_CAPABLE"));T.registerFlag("WEBGL_DOWNLOAD_FLOAT_ENABLED",()=>ds(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_FENCE_API_ENABLED",()=>ps(T.getNumber("WEBGL_VERSION")));T.registerFlag("WEBGL_SIZE_UPLOAD_UNIFORM",()=>T.getBool("WEBGL_RENDER_FLOAT32_ENABLED")?4:0);T.registerFlag("WEBGL_DELETE_TEXTURE_THRESHOLD",()=>-1,n=>{if(typeof n!="number")throw new Error(`WEBGL_DELETE_TEXTURE_THRESHOLD must be a number but got ${n}.`);if(n<0 &&n!==-1)throw new Error(`WEBGL_DELETE_TEXTURE_THRESHOLD must be -1 (indicating never delete) or at least 0, but got ${n}.`)});T.registerFlag("WEBGL_FLUSH_THRESHOLD",()=>Ln()?1:-1,n=>{if(typeof n!="number")throw new Error(`WEBGL_FLUSH_THRESHOLD must be a number but got ${n}.`);if(n<0 &&n!==-1)throw new Error(`WEBGL_FLUSH_THRESHOLD must be -1 (indicating never manual flush) or at least 0, but got ${n}.`)});T.registerFlag("CPU_HANDOFF_SIZE_THRESHOLD",()=>128);T.registerFlag("WEBGL_USE_SHAPES_UNIFORMS",()=>!1);T.registerFlag("TOPK_LAST_DIM_CPU_HANDOFF_SIZE_THRESHOLD",()=>1e5);T.registerFlag("TOPK_K_CPU_HANDOFF_THRESHOLD",()=>128);T.registerFlag("WEBGL_EXP_CONV",()=>!1);T.registerFlag("SOFTWARE_WEBGL_ENABLED",()=>T.getBool("IS_TEST"));T.registerFlag("WEBGL_MAX_SIZE_FOR_NARROW_TEXTURE",()=>1/0);T.registerFlag("WEBGL_AUTO_SQUARIFY_NARROW_TEXTURE_SHAPE",()=>!1);T.registerFlag("WEBGL2_ISNAN_CUSTOM",()=>!1);T.registerFlag("ENGINE_COMPILE_ONLY",()=>!1);/**
  * @license
  * Copyright 2018 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -80,7 +80,7 @@ import{e as $,s as E,a as Ot,r as un,n as Ut,b as Re,c as z,d as _,i as Ln,f as 
  */function G(){let n,e,t,s,o,a,r,c,i,u;return $().getNumber("WEBGL_VERSION")===2?(n="#version 300 es",e="in",t="out",s="in",o="texture",a="outputColor",r="out vec4 outputColor;",c=$().getBool("WEBGL2_ISNAN_CUSTOM")?`
       bool isnan_custom(float val) {
         uint floatToUint = floatBitsToUint(val);
-        return (floatToUint & 0x7fffffffu) > 0x7f800000u;
+        return (floatToUint  & 0x7fffffffu) > 0x7f800000u;
       }
 
       bvec4 isnan_custom(vec4 val) {
@@ -200,10 +200,10 @@ import{e as $,s as E,a as Ot,r as un,n as Ut,b as Re,c as z,d as _,i as Ln,f as 
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const{getBroadcastDims:fs}=mo;function Mc(n,e,t){const s=[];if(n.forEach(h=>{const f=E(h.shapeInfo.logicalShape);if(h.shapeInfo.isUniform?s.push(`uniform float ${h.name}${f>1?`[${f}]`:""};`):(s.push(`uniform sampler2D ${h.name};`),s.push(`uniform int offset${h.name};`)),t.enableShapeUniforms){const{uniformShape:m}=Yt(t.packedInputs,h.shapeInfo.logicalShape,h.shapeInfo.texShape);switch(m.length){case 1:s.push(`uniform int ${h.name}Shape;`);break;case 2:s.push(`uniform ivec2 ${h.name}Shape;`);break;case 3:s.push(`uniform ivec3 ${h.name}Shape;`);break;case 4:s.push(`uniform ivec4 ${h.name}Shape;`);break}s.push(`uniform ivec2 ${h.name}TexShape;`)}}),t.enableShapeUniforms){switch(e.logicalShape.length){case 1:s.push("uniform int outShape;");break;case 2:s.push("uniform ivec2 outShape;"),s.push("uniform int outShapeStrides;");break;case 3:s.push("uniform ivec3 outShape;"),s.push("uniform ivec2 outShapeStrides;");break;case 4:s.push("uniform ivec4 outShape;"),s.push("uniform ivec3 outShapeStrides;");break}s.push("uniform ivec2 outTexShape;")}t.customUniforms&&t.customUniforms.forEach(h=>{s.push(`uniform ${h.type} ${h.name}${h.arrayIndex?`[${h.arrayIndex}]`:""};`)});const o=s.join(`
+ */const{getBroadcastDims:fs}=mo;function Mc(n,e,t){const s=[];if(n.forEach(h=>{const f=E(h.shapeInfo.logicalShape);if(h.shapeInfo.isUniform?s.push(`uniform float ${h.name}${f>1?`[${f}]`:""};`):(s.push(`uniform sampler2D ${h.name};`),s.push(`uniform int offset${h.name};`)),t.enableShapeUniforms){const{uniformShape:m}=Yt(t.packedInputs,h.shapeInfo.logicalShape,h.shapeInfo.texShape);switch(m.length){case 1:s.push(`uniform int ${h.name}Shape;`);break;case 2:s.push(`uniform ivec2 ${h.name}Shape;`);break;case 3:s.push(`uniform ivec3 ${h.name}Shape;`);break;case 4:s.push(`uniform ivec4 ${h.name}Shape;`);break}s.push(`uniform ivec2 ${h.name}TexShape;`)}}),t.enableShapeUniforms){switch(e.logicalShape.length){case 1:s.push("uniform int outShape;");break;case 2:s.push("uniform ivec2 outShape;"),s.push("uniform int outShapeStrides;");break;case 3:s.push("uniform ivec3 outShape;"),s.push("uniform ivec2 outShapeStrides;");break;case 4:s.push("uniform ivec4 outShape;"),s.push("uniform ivec3 outShapeStrides;");break}s.push("uniform ivec2 outTexShape;")}t.customUniforms &&t.customUniforms.forEach(h=>{s.push(`uniform ${h.type} ${h.name}${h.arrayIndex?`[${h.arrayIndex}]`:""};`)});const o=s.join(`
 `),a=n.map(h=>Gc(h,e,t.packedInputs,t.enableShapeUniforms)).join(`
-`),r=e.texShape,c=G(),i=Xc(c);let u,l,d=qc(c);return e.isPacked?(u=zc(e.logicalShape,r,t.enableShapeUniforms),l=jc(c)):(u=Hc(e.logicalShape,r,t.enableShapeUniforms),l=Kc(c)),t.packedInputs&&(d+=Jc),[d,i,l,o,u,a,t.userCode].join(`
-`)}function Fe(n,e=!1){const t=n.shapeInfo.logicalShape;switch(t.length){case 0:return du(n,e);case 1:return hu(n,e);case 2:return xu(n,e);case 3:return gu(n,e);case 4:return $u(n,e);case 5:return vu(n);case 6:return bu(n);default:throw new Error(`${t.length}-D input sampling is not yet supported`)}}function xs(n,e){switch(n.shapeInfo.logicalShape.length){case 0:return lu(n);case 1:return pu(n,e);case 2:return fu(n,e);case 3:return mu(n,e);default:return Cu(n,e)}}function Gc(n,e,t=!1,s){let o="";t?o+=xs(n,s):o+=Fe(n,s);const a=n.shapeInfo.logicalShape,r=e.logicalShape;return a.length<=r.length&&(t?o+=Ru(n,e):o+=Su(n,e)),o}function zc(n,e,t){switch(n.length){case 0:return ms();case 1:return eu(n,e,t);case 2:return cu(n,e,t);case 3:return nu(n,e,t);default:return ou(n,e,t)}}function Hc(n,e,t){switch(n.length){case 0:return ms();case 1:return tu(n,e,t);case 2:return uu(n,e,t);case 3:return su(n,e,t);case 4:return au(n,e,t);case 5:return ru(n,e);case 6:return iu(n,e);default:throw new Error(`${n.length}-D output sampling is not yet supported`)}}function Xc(n){return`
+`),r=e.texShape,c=G(),i=Xc(c);let u,l,d=qc(c);return e.isPacked?(u=zc(e.logicalShape,r,t.enableShapeUniforms),l=jc(c)):(u=Hc(e.logicalShape,r,t.enableShapeUniforms),l=Kc(c)),t.packedInputs &&(d+=Jc),[d,i,l,o,u,a,t.userCode].join(`
+`)}function Fe(n,e=!1){const t=n.shapeInfo.logicalShape;switch(t.length){case 0:return du(n,e);case 1:return hu(n,e);case 2:return xu(n,e);case 3:return gu(n,e);case 4:return $u(n,e);case 5:return vu(n);case 6:return bu(n);default:throw new Error(`${t.length}-D input sampling is not yet supported`)}}function xs(n,e){switch(n.shapeInfo.logicalShape.length){case 0:return lu(n);case 1:return pu(n,e);case 2:return fu(n,e);case 3:return mu(n,e);default:return Cu(n,e)}}function Gc(n,e,t=!1,s){let o="";t?o+=xs(n,s):o+=Fe(n,s);const a=n.shapeInfo.logicalShape,r=e.logicalShape;return a.length<=r.length &&(t?o+=Ru(n,e):o+=Su(n,e)),o}function zc(n,e,t){switch(n.length){case 0:return ms();case 1:return eu(n,e,t);case 2:return cu(n,e,t);case 3:return nu(n,e,t);default:return ou(n,e,t)}}function Hc(n,e,t){switch(n.length){case 0:return ms();case 1:return tu(n,e,t);case 2:return uu(n,e,t);case 3:return su(n,e,t);case 4:return au(n,e,t);case 5:return ru(n,e);case 6:return iu(n,e);default:throw new Error(`${n.length}-D output sampling is not yet supported`)}}function Xc(n){return`
     float sampleTexture(sampler2D textureSampler, vec2 uv) {
       return ${n.texture2D}(textureSampler, uv).r;
     }
@@ -254,7 +254,7 @@ import{e as $,s as E,a as Ot,r as un,n as Ut,b as Re,c as z,d as _,i as Ln,f as 
     int idiv(int a, int b, float sign) {
       int res = a / b;
       int mod = imod(a, b);
-      if (sign < 0. && mod != 0) {
+      if (sign < 0.  && mod != 0) {
         res -= 1;
       }
       return res;
@@ -592,7 +592,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
     vec4 ${t}() {
       return ${s.texture2D}(${e}, halfCR);
     }
-  `}function du(n,e){const t=n.name,s="get"+t.charAt(0).toUpperCase()+t.slice(1);if(n.shapeInfo.isUniform)return`float ${s}() {return ${t};}`;const[o,a]=n.shapeInfo.texShape;if(o===1&&a===1)return`
+  `}function du(n,e){const t=n.name,s="get"+t.charAt(0).toUpperCase()+t.slice(1);if(n.shapeInfo.isUniform)return`float ${s}() {return ${t};}`;const[o,a]=n.shapeInfo.texShape;if(o===1 &&a===1)return`
       float ${s}() {
         return sampleTexture(${t}, halfCR);
       }
@@ -623,7 +623,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
       float ${s}(int index) {
         ${_e(n)}
       }
-    `;const o=n.shapeInfo.texShape,a=o[0],r=o[1];if(r===1&&a===1)return`
+    `;const o=n.shapeInfo.texShape,a=o[0],r=o[1];if(r===1 &&a===1)return`
       float ${s}(int index) {
         return sampleTexture(${t}, halfCR);
       }
@@ -657,7 +657,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
       vec2 uv = uvFromFlat(${a}, ${r}, index + ${c});
       return sampleTexture(${t}, uv);
     }
-  `}function fu(n,e){const t=n.shapeInfo.logicalShape,s=n.name,o="get"+s.charAt(0).toUpperCase()+s.slice(1),a=n.shapeInfo.texShape,r=a[0],c=a[1],i=G();if(a!=null&&z(t,a))return e?`
+  `}function fu(n,e){const t=n.shapeInfo.logicalShape,s=n.name,o="get"+s.charAt(0).toUpperCase()+s.slice(1),a=n.shapeInfo.texShape,r=a[0],c=a[1],i=G();if(a!=null &&z(t,a))return e?`
       vec4 ${o}(int row, int col) {
         vec2 uv = (vec2(col, row) + halfCR) / vec2(${s}TexShape[1], ${s}TexShape[0]);
 
@@ -681,7 +681,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
       vec2 uv = packedUVfrom2D(${l}, ${u[0]}, ${u[1]}, row, col);
       return ${i.texture2D}(${s}, uv);
     }
-  `}function xu(n,e){const t=n.shapeInfo.logicalShape,s=n.name,o="get"+s.charAt(0).toUpperCase()+s.slice(1),a=n.shapeInfo.texShape;if(a!=null&&z(t,a)){if(e)return`
+  `}function xu(n,e){const t=n.shapeInfo.logicalShape,s=n.name,o="get"+s.charAt(0).toUpperCase()+s.slice(1),a=n.shapeInfo.texShape;if(a!=null &&z(t,a)){if(e)return`
       float ${o}(int row, int col) {
         vec2 uv = (vec2(col, row) + halfCR) / vec2(${s}TexShape[1], ${s}TexShape[0]);
         return sampleTexture(${s}, uv);
@@ -770,7 +770,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
                           vec3(${a}, ${r}, 1)));
         ${_e(n)}
       }
-    `;const l=n.shapeInfo.texShape,d=l[0],p=l[1],h=n.shapeInfo.flatOffset;if(p===a&&h==null)return e?`
+    `;const l=n.shapeInfo.texShape,d=l[0],p=l[1],h=n.shapeInfo.flatOffset;if(p===a &&h==null)return e?`
       float ${o}(int row, int col, int depth) {
         int stride1 = ${s}Shape[2];
         float texR = float(row);
@@ -787,7 +787,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
                      vec2(${p}.0, ${d}.0);
           return sampleTexture(${s}, uv);
         }
-      `;if(p===r&&h==null)return e?`
+      `;if(p===r &&h==null)return e?`
       float ${o}(int row, int col, int depth) {
         float texR = dot(vec2(row, col), vec2(${s}Shape[1], 1));
         float texC = float(depth);
@@ -848,7 +848,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
                           vec4(${c}, ${r}, ${a}, 1)));
         ${_e(n)}
       }
-    `;const l=n.shapeInfo.flatOffset,d=n.shapeInfo.texShape,p=d[0],h=d[1],f=`int stride2 = ${s}Shape[3];`,m=`int stride1 = ${s}Shape[2] * stride2;`,g=`int stride0 = ${s}Shape[1] * stride1;`;if(h===c&&l==null)return e?`
+    `;const l=n.shapeInfo.flatOffset,d=n.shapeInfo.texShape,p=d[0],h=d[1],f=`int stride2 = ${s}Shape[3];`,m=`int stride1 = ${s}Shape[2] * stride2;`,g=`int stride0 = ${s}Shape[1] * stride1;`;if(h===c &&l==null)return e?`
       float ${o}(int row, int col, int depth, int depth2) {
         ${f}
         ${m}
@@ -870,7 +870,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
                    vec2(${h}.0, ${p}.0);
         return sampleTexture(${s}, uv);
       }
-    `;if(h===a&&l==null)return e?`
+    `;if(h===a &&l==null)return e?`
       float ${o}(int row, int col, int depth, int depth2) {
         float texR = dot(vec3(row, col, depth),
                          vec3(${s}Shape[1] * ${s}Shape[2], ${s}Shape[2], 1));
@@ -920,7 +920,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
           depth3;
         ${_e(n)}
       }
-    `;const l=n.shapeInfo.flatOffset,d=n.shapeInfo.texShape,p=d[0],h=d[1];if(h===c&&l==null)return`
+    `;const l=n.shapeInfo.flatOffset,d=n.shapeInfo.texShape,p=d[0],h=d[1];if(h===c &&l==null)return`
       float ${s}(int row, int col, int depth, int depth2, int depth3) {
         int texR = row;
         float texC = dot(vec4(col, depth, depth2, depth3),
@@ -929,7 +929,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
                    vec2(${h}.0, ${p}.0);
         return sampleTexture(${t}, uv);
       }
-    `;if(h===o&&l==null)return`
+    `;if(h===o &&l==null)return`
       float ${s}(int row, int col, int depth, int depth2, int depth3) {
         float texR = dot(
           vec4(row, col, depth, depth2),
@@ -965,7 +965,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
             vec2(${r}, 1)));
         ${_e(n)}
       }
-    `;const d=n.shapeInfo.flatOffset,p=n.shapeInfo.texShape,h=p[0],f=p[1];if(f===l&&d==null)return`
+    `;const d=n.shapeInfo.flatOffset,p=n.shapeInfo.texShape,h=p[0],f=p[1];if(f===l &&d==null)return`
       float ${s}(int row, int col, int depth,
                     int depth2, int depth3, int depth4) {
         int texR = row;
@@ -976,7 +976,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
                    vec2(${f}.0, ${h}.0);
         return sampleTexture(${t}, uv);
       }
-    `;if(f===r&&d==null)return`
+    `;if(f===r &&d==null)return`
       float ${s}(int row, int col, int depth,
                     int depth2, int depth3, int depth4) {
         float texR = dot(vec4(row, col, depth, depth2),
@@ -1004,32 +1004,32 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
         return ${e}[i];
       }
     }
-  `}function Ru(n,e){const t=n.name,s=t.charAt(0).toUpperCase()+t.slice(1),o="get"+s+"AtOutCoords",a=n.shapeInfo.logicalShape.length,r=e.logicalShape.length,c=fs(n.shapeInfo.logicalShape,e.logicalShape),i=D(r),u=r-a;let l;const d=["x","y","z","w","u","v"];a===0?l="":r<2&&c.length>=1?l="coords = 0;":l=c.map(C=>`coords.${d[C+u]} = 0;`).join(`
-`);let p="";r<2&&a>0?p="coords":p=n.shapeInfo.logicalShape.map((C,b)=>`coords.${d[b+u]}`).join(", ");let h="return outputValue;";const m=E(n.shapeInfo.logicalShape)===1,x=E(e.logicalShape)===1;if(a===1&&!m&&!x)h=`
+  `}function Ru(n,e){const t=n.name,s=t.charAt(0).toUpperCase()+t.slice(1),o="get"+s+"AtOutCoords",a=n.shapeInfo.logicalShape.length,r=e.logicalShape.length,c=fs(n.shapeInfo.logicalShape,e.logicalShape),i=D(r),u=r-a;let l;const d=["x","y","z","w","u","v"];a===0?l="":r<2 &&c.length>=1?l="coords = 0;":l=c.map(C=>`coords.${d[C+u]} = 0;`).join(`
+`);let p="";r<2 &&a>0?p="coords":p=n.shapeInfo.logicalShape.map((C,b)=>`coords.${d[b+u]}`).join(", ");let h="return outputValue;";const m=E(n.shapeInfo.logicalShape)===1,x=E(e.logicalShape)===1;if(a===1 &&!m &&!x)h=`
       return vec4(outputValue.xy, outputValue.xy);
-    `;else if(m&&!x)r===1?h=`
+    `;else if(m &&!x)r===1?h=`
         return vec4(outputValue.x, outputValue.x, 0., 0.);
       `:h=`
         return vec4(outputValue.x);
-      `;else if(c.length){const C=a-2,b=a-1;c.indexOf(C)>-1&&c.indexOf(b)>-1?h="return vec4(outputValue.x);":c.indexOf(C)>-1?h="return vec4(outputValue.x, outputValue.y, outputValue.x, outputValue.y);":c.indexOf(b)>-1&&(h="return vec4(outputValue.xx, outputValue.zz);")}return`
+      `;else if(c.length){const C=a-2,b=a-1;c.indexOf(C)>-1 &&c.indexOf(b)>-1?h="return vec4(outputValue.x);":c.indexOf(C)>-1?h="return vec4(outputValue.x, outputValue.y, outputValue.x, outputValue.y);":c.indexOf(b)>-1 &&(h="return vec4(outputValue.xx, outputValue.zz);")}return`
     vec4 ${o}() {
       ${i} coords = getOutputCoords();
       ${l}
       vec4 outputValue = get${s}(${p});
       ${h}
     }
-  `}function Su(n,e){const t=n.name,s=t.charAt(0).toUpperCase()+t.slice(1),o="get"+s+"AtOutCoords",a=e.texShape,r=n.shapeInfo.texShape,c=n.shapeInfo.logicalShape.length,i=e.logicalShape.length;if(!n.shapeInfo.isUniform&&c===i&&n.shapeInfo.flatOffset==null&&z(r,a))return`
+  `}function Su(n,e){const t=n.name,s=t.charAt(0).toUpperCase()+t.slice(1),o="get"+s+"AtOutCoords",a=e.texShape,r=n.shapeInfo.texShape,c=n.shapeInfo.logicalShape.length,i=e.logicalShape.length;if(!n.shapeInfo.isUniform &&c===i &&n.shapeInfo.flatOffset==null &&z(r,a))return`
       float ${o}() {
         return sampleTexture(${t}, resultUV);
       }
-    `;const u=D(i),l=fs(n.shapeInfo.logicalShape,e.logicalShape),d=i-c;let p;const h=["x","y","z","w","u","v"];c===0?p="":i<2&&l.length>=1?p="coords = 0;":p=l.map(m=>`coords.${h[m+d]} = 0;`).join(`
-`);let f="";return i<2&&c>0?f="coords":f=n.shapeInfo.logicalShape.map((m,g)=>`coords.${h[g+d]}`).join(", "),`
+    `;const u=D(i),l=fs(n.shapeInfo.logicalShape,e.logicalShape),d=i-c;let p;const h=["x","y","z","w","u","v"];c===0?p="":i<2 &&l.length>=1?p="coords = 0;":p=l.map(m=>`coords.${h[m+d]} = 0;`).join(`
+`);let f="";return i<2 &&c>0?f="coords":f=n.shapeInfo.logicalShape.map((m,g)=>`coords.${h[g+d]}`).join(", "),`
     float ${o}() {
       ${u} coords = getOutputCoords();
       ${p}
       return get${s}(${f});
     }
-  `}function D(n){if(n<=1)return"int";if(n===2)return"ivec2";if(n===3)return"ivec3";if(n===4)return"ivec4";if(n===5)return"ivec5";if(n===6)return"ivec6";throw Error(`GPU for rank ${n} is not yet supported`)}function Yt(n,e,t){const{newShape:s,keptDims:o}=Re(e),a=e.length,r=n&&a===3&&e[0]===1,c=r?e.slice(1):s,i=!n&&a>1&&!z(e,t)&&s.length<a||r;return{useSqueezeShape:i,uniformShape:i?c:e,keptDims:o}}function Le(n,e){const t=JSON.parse(JSON.stringify(n));return t.shapeInfo.logicalShape=e,t}function Be(n,e){return e.map(t=>n[t]).join(", ")}/**
+  `}function D(n){if(n<=1)return"int";if(n===2)return"ivec2";if(n===3)return"ivec3";if(n===4)return"ivec4";if(n===5)return"ivec5";if(n===6)return"ivec6";throw Error(`GPU for rank ${n} is not yet supported`)}function Yt(n,e,t){const{newShape:s,keptDims:o}=Re(e),a=e.length,r=n &&a===3 &&e[0]===1,c=r?e.slice(1):s,i=!n &&a>1 &&!z(e,t) &&s.length<a||r;return{useSqueezeShape:i,uniformShape:i?c:e,keptDims:o}}function Le(n,e){const t=JSON.parse(JSON.stringify(n));return t.shapeInfo.logicalShape=e,t}function Be(n,e){return e.map(t=>n[t]).join(", ")}/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1044,7 +1044,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function yu(n,e,t,s){const o=t.map((l,d)=>{const p={logicalShape:l.shape,texShape:l.isUniform?null:l.texData.texShape,isUniform:l.isUniform,isPacked:l.isUniform?!1:l.texData.isPacked,flatOffset:null};return l.texData!=null&&l.texData.slice!=null&&l.texData.slice.flatOffset>0&&(p.flatOffset=l.texData.slice.flatOffset),{name:e.variableNames[d],shapeInfo:p}}),a=o.map(l=>l.shapeInfo),r={logicalShape:s.shape,texShape:s.texData.texShape,isUniform:!1,isPacked:s.texData.isPacked,flatOffset:null},c=Mc(o,r,e),i=Xn(n.gl,c),u=n.createProgram(i);return $().get("ENGINE_COMPILE_ONLY")?{program:e,fragmentShader:i,source:c,webGLProgram:u,inShapeInfos:a,outShapeInfo:r,variablesLocations:null,customUniformLocations:null,infLoc:null,nanLoc:null,outShapeLocation:null,outShapeStridesLocation:null,outTexShapeLocation:null}:(n.buildVao(u),Object.assign({program:e,fragmentShader:i,source:c,webGLProgram:u,inShapeInfos:a,outShapeInfo:r},gs(n,e,u)))}function gs(n,e,t){const s=[],o=[];let a,r,c,i=null,u=null;u=n.getUniformLocation(t,"NAN",!1),$().getNumber("WEBGL_VERSION")===1&&(i=n.getUniformLocation(t,"INFINITY",!1));const l=!1;for(const d of e.variableNames){const p={name:d,uniform:n.getUniformLocation(t,d,l),offset:n.getUniformLocation(t,`offset${d}`,l)};e.enableShapeUniforms&&(p.shape=n.getUniformLocation(t,`${d}Shape`,l),p.texShape=n.getUniformLocation(t,`${d}TexShape`,l)),s.push(p)}if(e.enableShapeUniforms&&(a=n.getUniformLocation(t,"outShape",l),c=n.getUniformLocation(t,"outShapeStrides",l),r=n.getUniformLocation(t,"outTexShape",l)),e.customUniforms)for(const d of e.customUniforms)o.push(n.getUniformLocation(t,d.name,l));return{variablesLocations:s,customUniformLocations:o,infLoc:i,nanLoc:u,outShapeLocation:a,outShapeStridesLocation:c,outTexShapeLocation:r}}function hn(n,e){if(n.length!==e.length)throw Error(`Binary was compiled with ${n.length} inputs, but was executed with ${e.length} inputs`);n.forEach((t,s)=>{const o=t.logicalShape,a=e[s],r=a.shape;if(!z(o,r))throw Error(`Binary was compiled with different shapes than the current args. Shapes ${o} and ${r} must match`);if(t.isUniform&&a.isUniform)return;const c=t.texShape,i=a.isUniform?null:a.texData.texShape;if(!z(c,i))throw Error(`Binary was compiled with different texture shapes than the current args. Shape ${c} and ${i} must match`)})}function wu(n,e,t,s,o){e.program.enableShapeUniforms||(hn(e.inShapeInfos,t),hn([e.outShapeInfo],[s]));const a=s.texData.texture,r=s.texData.texShape;s.texData.isPacked?n.setOutputPackedMatrixTexture(a.texture,r[0],r[1]):n.setOutputMatrixTexture(a.texture,r[0],r[1]),n.setProgram(e.webGLProgram),n.bindVertexArray(e.webGLProgram.vao),$().getNumber("WEBGL_VERSION")===1&&e.infLoc!==null&&n.gl.uniform1f(e.infLoc,1/0),e.nanLoc!==null&&n.gl.uniform1f(e.nanLoc,NaN);for(let i=0;i<t.length;++i){const u=t[i],{uniform:l,offset:d,shape:p,texShape:h}=e.variablesLocations[i];if(p){const{uniformShape:f}=Yt(e.program.packedInputs,u.shape,u.texData.texShape);switch(f.length){case 1:n.gl.uniform1iv(p,new Int32Array(f));break;case 2:n.gl.uniform2iv(p,new Int32Array(f));break;case 3:n.gl.uniform3iv(p,new Int32Array(f));break;case 4:n.gl.uniform4iv(p,new Int32Array(f));break}}if(h&&n.gl.uniform2i(h,u.texData.texShape[0],u.texData.texShape[1]),l!=null){if(u.isUniform){if(E(u.shape)<2)n.gl.uniform1f(l,u.uniformValues[0]);else{let f=u.uniformValues;f instanceof Float32Array||(f=new Float32Array(f)),n.gl.uniform1fv(l,f)}continue}u.texData.slice!=null&&d!=null&&n.gl.uniform1i(d,u.texData.slice.flatOffset),n.setInputMatrixTexture(u.texData.texture.texture,l,i)}}const c=e.outShapeLocation;if(c)switch(s.shape.length){case 1:n.gl.uniform1iv(c,new Int32Array(s.shape));break;case 2:n.gl.uniform2iv(c,new Int32Array(s.shape));break;case 3:n.gl.uniform3iv(c,new Int32Array(s.shape));break;case 4:n.gl.uniform4iv(c,new Int32Array(s.shape));break}if(e.outShapeStridesLocation){const i=Ae(s.shape);switch(s.shape.length){case 2:n.gl.uniform1iv(e.outShapeStridesLocation,new Int32Array(i));break;case 3:n.gl.uniform2iv(e.outShapeStridesLocation,new Int32Array(i));break;case 4:n.gl.uniform3iv(e.outShapeStridesLocation,new Int32Array(i));break}}if(e.outTexShapeLocation&&n.gl.uniform2i(e.outTexShapeLocation,s.texData.texShape[0],s.texData.texShape[1]),e.program.customUniforms&&o)for(let i=0;i<e.program.customUniforms.length;++i){const u=e.program.customUniforms[i],l=e.customUniformLocations[i],d=o[i];if(u.type==="float")n.gl.uniform1fv(l,d);else if(u.type==="vec2")n.gl.uniform2fv(l,d);else if(u.type==="vec3")n.gl.uniform3fv(l,d);else if(u.type==="vec4")n.gl.uniform4fv(l,d);else if(u.type==="int")n.gl.uniform1iv(l,d);else if(u.type==="ivec2")n.gl.uniform2iv(l,d);else if(u.type==="ivec3")n.gl.uniform3iv(l,d);else if(u.type==="ivec4")n.gl.uniform4iv(l,d);else throw Error(`uniform type ${u.type} is not supported yet.`)}n.executeProgram()}function Tu(n,e,t){let s="";e.concat(t).forEach(r=>{const c=r.texData!=null&&r.texData.slice!=null&&r.texData.slice.flatOffset>0;if(n.enableShapeUniforms&&!r.isUniform){const i=r.texData.texShape,{useSqueezeShape:u,uniformShape:l,keptDims:d}=Yt(n.packedInputs,r.shape,i);let p="",h="",f="";if(l.length===1&&n.packedInputs){const R=[Math.ceil(i[0]/2),Math.ceil(i[1]/2)];p=`${R[0]>1}_${R[1]>1}`}else if(l.length===2&&!n.packedInputs)h=`${l[0]>1}_${l[1]>1}`;else if(l.length>2&&!n.packedInputs){const R=Ae(l);f=`${R[0]===i[1]}_${R[R.length-1]===i[1]}`}const m=r.shape.length,g=l.length===2&&z(r.shape,i),x=E(r.shape)===1,C=go(r.shape,t.shape),b=!n.packedInputs&&m===t.shape.length&&z(i,t.texData.texShape),v=n.packedInputs||l.length>2?"":`${i[0]>1}_${i[1]>1}`;s+=`${m}_${b}_${u?d:""}_${l.length}_${x}_${C}_${g}_${p}_${h}_${f}_${v}_${c}`}else{const i=r.isUniform?"uniform":r.texData.texShape;s+=`${r.shape}_${i}_${c}`}});const o=n.userCode;let a=n.constructor.name;return a+="_"+s+"_"+o+`${$().getNumber("WEBGL_VERSION")}`,a}function V(n){return $().getBool("WEBGL_USE_SHAPES_UNIFORMS")&&n<=4}/**
+ */function yu(n,e,t,s){const o=t.map((l,d)=>{const p={logicalShape:l.shape,texShape:l.isUniform?null:l.texData.texShape,isUniform:l.isUniform,isPacked:l.isUniform?!1:l.texData.isPacked,flatOffset:null};return l.texData!=null &&l.texData.slice!=null &&l.texData.slice.flatOffset>0 &&(p.flatOffset=l.texData.slice.flatOffset),{name:e.variableNames[d],shapeInfo:p}}),a=o.map(l=>l.shapeInfo),r={logicalShape:s.shape,texShape:s.texData.texShape,isUniform:!1,isPacked:s.texData.isPacked,flatOffset:null},c=Mc(o,r,e),i=Xn(n.gl,c),u=n.createProgram(i);return $().get("ENGINE_COMPILE_ONLY")?{program:e,fragmentShader:i,source:c,webGLProgram:u,inShapeInfos:a,outShapeInfo:r,variablesLocations:null,customUniformLocations:null,infLoc:null,nanLoc:null,outShapeLocation:null,outShapeStridesLocation:null,outTexShapeLocation:null}:(n.buildVao(u),Object.assign({program:e,fragmentShader:i,source:c,webGLProgram:u,inShapeInfos:a,outShapeInfo:r},gs(n,e,u)))}function gs(n,e,t){const s=[],o=[];let a,r,c,i=null,u=null;u=n.getUniformLocation(t,"NAN",!1),$().getNumber("WEBGL_VERSION")===1 &&(i=n.getUniformLocation(t,"INFINITY",!1));const l=!1;for(const d of e.variableNames){const p={name:d,uniform:n.getUniformLocation(t,d,l),offset:n.getUniformLocation(t,`offset${d}`,l)};e.enableShapeUniforms &&(p.shape=n.getUniformLocation(t,`${d}Shape`,l),p.texShape=n.getUniformLocation(t,`${d}TexShape`,l)),s.push(p)}if(e.enableShapeUniforms &&(a=n.getUniformLocation(t,"outShape",l),c=n.getUniformLocation(t,"outShapeStrides",l),r=n.getUniformLocation(t,"outTexShape",l)),e.customUniforms)for(const d of e.customUniforms)o.push(n.getUniformLocation(t,d.name,l));return{variablesLocations:s,customUniformLocations:o,infLoc:i,nanLoc:u,outShapeLocation:a,outShapeStridesLocation:c,outTexShapeLocation:r}}function hn(n,e){if(n.length!==e.length)throw Error(`Binary was compiled with ${n.length} inputs, but was executed with ${e.length} inputs`);n.forEach((t,s)=>{const o=t.logicalShape,a=e[s],r=a.shape;if(!z(o,r))throw Error(`Binary was compiled with different shapes than the current args. Shapes ${o} and ${r} must match`);if(t.isUniform &&a.isUniform)return;const c=t.texShape,i=a.isUniform?null:a.texData.texShape;if(!z(c,i))throw Error(`Binary was compiled with different texture shapes than the current args. Shape ${c} and ${i} must match`)})}function wu(n,e,t,s,o){e.program.enableShapeUniforms||(hn(e.inShapeInfos,t),hn([e.outShapeInfo],[s]));const a=s.texData.texture,r=s.texData.texShape;s.texData.isPacked?n.setOutputPackedMatrixTexture(a.texture,r[0],r[1]):n.setOutputMatrixTexture(a.texture,r[0],r[1]),n.setProgram(e.webGLProgram),n.bindVertexArray(e.webGLProgram.vao),$().getNumber("WEBGL_VERSION")===1 &&e.infLoc!==null &&n.gl.uniform1f(e.infLoc,1/0),e.nanLoc!==null &&n.gl.uniform1f(e.nanLoc,NaN);for(let i=0;i<t.length;++i){const u=t[i],{uniform:l,offset:d,shape:p,texShape:h}=e.variablesLocations[i];if(p){const{uniformShape:f}=Yt(e.program.packedInputs,u.shape,u.texData.texShape);switch(f.length){case 1:n.gl.uniform1iv(p,new Int32Array(f));break;case 2:n.gl.uniform2iv(p,new Int32Array(f));break;case 3:n.gl.uniform3iv(p,new Int32Array(f));break;case 4:n.gl.uniform4iv(p,new Int32Array(f));break}}if(h &&n.gl.uniform2i(h,u.texData.texShape[0],u.texData.texShape[1]),l!=null){if(u.isUniform){if(E(u.shape)<2)n.gl.uniform1f(l,u.uniformValues[0]);else{let f=u.uniformValues;f instanceof Float32Array||(f=new Float32Array(f)),n.gl.uniform1fv(l,f)}continue}u.texData.slice!=null &&d!=null &&n.gl.uniform1i(d,u.texData.slice.flatOffset),n.setInputMatrixTexture(u.texData.texture.texture,l,i)}}const c=e.outShapeLocation;if(c)switch(s.shape.length){case 1:n.gl.uniform1iv(c,new Int32Array(s.shape));break;case 2:n.gl.uniform2iv(c,new Int32Array(s.shape));break;case 3:n.gl.uniform3iv(c,new Int32Array(s.shape));break;case 4:n.gl.uniform4iv(c,new Int32Array(s.shape));break}if(e.outShapeStridesLocation){const i=Ae(s.shape);switch(s.shape.length){case 2:n.gl.uniform1iv(e.outShapeStridesLocation,new Int32Array(i));break;case 3:n.gl.uniform2iv(e.outShapeStridesLocation,new Int32Array(i));break;case 4:n.gl.uniform3iv(e.outShapeStridesLocation,new Int32Array(i));break}}if(e.outTexShapeLocation &&n.gl.uniform2i(e.outTexShapeLocation,s.texData.texShape[0],s.texData.texShape[1]),e.program.customUniforms &&o)for(let i=0;i<e.program.customUniforms.length;++i){const u=e.program.customUniforms[i],l=e.customUniformLocations[i],d=o[i];if(u.type==="float")n.gl.uniform1fv(l,d);else if(u.type==="vec2")n.gl.uniform2fv(l,d);else if(u.type==="vec3")n.gl.uniform3fv(l,d);else if(u.type==="vec4")n.gl.uniform4fv(l,d);else if(u.type==="int")n.gl.uniform1iv(l,d);else if(u.type==="ivec2")n.gl.uniform2iv(l,d);else if(u.type==="ivec3")n.gl.uniform3iv(l,d);else if(u.type==="ivec4")n.gl.uniform4iv(l,d);else throw Error(`uniform type ${u.type} is not supported yet.`)}n.executeProgram()}function Tu(n,e,t){let s="";e.concat(t).forEach(r=>{const c=r.texData!=null &&r.texData.slice!=null &&r.texData.slice.flatOffset>0;if(n.enableShapeUniforms &&!r.isUniform){const i=r.texData.texShape,{useSqueezeShape:u,uniformShape:l,keptDims:d}=Yt(n.packedInputs,r.shape,i);let p="",h="",f="";if(l.length===1 &&n.packedInputs){const R=[Math.ceil(i[0]/2),Math.ceil(i[1]/2)];p=`${R[0]>1}_${R[1]>1}`}else if(l.length===2 &&!n.packedInputs)h=`${l[0]>1}_${l[1]>1}`;else if(l.length>2 &&!n.packedInputs){const R=Ae(l);f=`${R[0]===i[1]}_${R[R.length-1]===i[1]}`}const m=r.shape.length,g=l.length===2 &&z(r.shape,i),x=E(r.shape)===1,C=go(r.shape,t.shape),b=!n.packedInputs &&m===t.shape.length &&z(i,t.texData.texShape),v=n.packedInputs||l.length>2?"":`${i[0]>1}_${i[1]>1}`;s+=`${m}_${b}_${u?d:""}_${l.length}_${x}_${C}_${g}_${p}_${h}_${f}_${v}_${c}`}else{const i=r.isUniform?"uniform":r.texData.texShape;s+=`${r.shape}_${i}_${c}`}});const o=n.userCode;let a=n.constructor.name;return a+="_"+s+"_"+o+`${$().getNumber("WEBGL_VERSION")}`,a}function V(n){return $().getBool("WEBGL_USE_SHAPES_UNIFORMS") &&n<=4}/**
  * @license
  * Copyright 2019 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1174,7 +1174,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Ou={R:0,G:1,B:2,A:3};class fn{constructor(e,t=!1,s="RGBA"){this.variableNames=["A"],this.customUniforms=[{name:"texShape",type:"ivec2"}];const o=G();this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);let a="result";t&&(a="floor(result * 255. + 0.5)");let r="";for(let c=0;c<s.length;c++){const i=s[c];r+=`
+ */const Ou={R:0,G:1,B:2,A:3};class fn{constructor(e,t=!1,s="RGBA"){this.variableNames=["A"],this.customUniforms=[{name:"texShape",type:"ivec2"}];const o=G();this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);let a="result";t &&(a="floor(result * 255. + 0.5)");let r="";for(let c=0;c<s.length;c++){const i=s[c];r+=`
           if(offset == ${c}) {
             result = values[${Ou[i]}];
           }`}this.userCode=`
@@ -1212,7 +1212,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Au{constructor(e,t=!1){this.variableNames=["A"],this.packedInputs=!1,this.packedOutput=!0,this.customUniforms=[{name:"texShape",type:"ivec2"}];const s=G();this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);let o="",a="result";t&&(a="floor(result * 255. + 0.5)");for(let r=0;r<=1;r++)for(let c=0;c<=1;c++){const i=r*2+c;o+=`
+ */class Au{constructor(e,t=!1){this.variableNames=["A"],this.packedInputs=!1,this.packedOutput=!0,this.customUniforms=[{name:"texShape",type:"ivec2"}];const s=G();this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);let o="",a="result";t &&(a="floor(result * 255. + 0.5)");for(let r=0;r<=1;r++)for(let c=0;c<=1;c++){const i=r*2+c;o+=`
           localCoords = coords;
           if(localCoords[2] + ${c} < ${this.enableShapeUniforms?"outShape[2]":`${e[2]}`}) {
           localCoords[2] += ${c};
@@ -1280,7 +1280,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
     void main() {
       gl_Position = vec4(clipSpacePos, 1);
       resultUV = uv;
-    }`;return Hn(n,t)}function $s(n){const e=new Float32Array([-1,1,0,0,1,-1,-1,0,0,0,1,1,0,1,1,1,-1,0,1,0]);return qn(n,e)}function vs(n){const e=new Uint16Array([0,1,2,2,1,3]);return Yn(n,e)}function tt(n,e,t,s,o,a){Zn(e,t);const r=Qn(n),c=n.TEXTURE_2D;return y(n,()=>n.bindTexture(c,r)),y(n,()=>n.texParameteri(c,n.TEXTURE_WRAP_S,n.CLAMP_TO_EDGE)),y(n,()=>n.texParameteri(c,n.TEXTURE_WRAP_T,n.CLAMP_TO_EDGE)),y(n,()=>n.texParameteri(c,n.TEXTURE_MIN_FILTER,n.NEAREST)),y(n,()=>n.texParameteri(c,n.TEXTURE_MAG_FILTER,n.NEAREST)),$().getNumber("WEBGL_VERSION")===1?y(n,()=>n.texImage2D(c,0,s,e,t,0,o,a,null)):y(n,()=>n.texStorage2D(c,1,s,e,t)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null)),{texture:r,texShape:[t,e]}}function Qt(n){return n.internalFormatFloat}function bs(n,e,t,s){const[o,a]=et(e,t);return tt(n,o,a,Qt(s),s.textureFormatFloat,n.FLOAT)}function Zt(n){return n.internalFormatHalfFloat}function Rs(n,e,t,s){const[o,a]=et(e,t);return tt(n,o,a,Zt(s),s.textureFormatFloat,s.textureTypeHalfFloat)}function Jt(n){return n.downloadTextureFormat}function Ss(n,e,t,s){const[o,a]=et(e,t);return tt(n,o,a,Jt(s),n.RGBA,n.UNSIGNED_BYTE)}function en(n){return n.internalFormatPackedFloat}function ys(n,e,t,s){const[o,a]=De(e,t);return tt(n,o,a,en(s),n.RGBA,n.FLOAT)}function tn(n){return n.internalFormatPackedHalfFloat}function ws(n,e,t,s){const[o,a]=De(e,t);return tt(n,o,a,tn(s),n.RGBA,s.textureTypeHalfFloat)}function Ts(n,e,t){return y(n,()=>n.bindBuffer(n.ARRAY_BUFFER,t)),Dt(n,e,"clipSpacePos",t,3,20,0)&&Dt(n,e,"uv",t,2,20,12)}function Is(n,e,t,s,o,a){y(n,()=>n.bindTexture(n.TEXTURE_2D,e));let r,c,i;o instanceof Uint8Array?(r=new Uint8Array(t*s*4),c=n.UNSIGNED_BYTE,i=n.RGBA):(r=new Float32Array(t*s*4),c=n.FLOAT,i=a.internalFormatPackedFloat),r.set(o),$().getNumber("WEBGL_VERSION")===2?y(n,()=>n.texSubImage2D(n.TEXTURE_2D,0,0,0,t,s,n.RGBA,c,r)):y(n,()=>n.texImage2D(n.TEXTURE_2D,0,i,t,s,0,n.RGBA,c,r)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null))}function Ns(n,e,t){y(n,()=>n.bindTexture(n.TEXTURE_2D,e)),t.data instanceof Uint8Array?$().getNumber("WEBGL_VERSION")===2?y(n,()=>n.texSubImage2D(n.TEXTURE_2D,0,0,0,t.width,t.height,n.RGBA,n.UNSIGNED_BYTE,t.data)):y(n,()=>n.texImage2D(n.TEXTURE_2D,0,n.RGBA,t.width,t.height,0,n.RGBA,n.UNSIGNED_BYTE,t.data)):$().getNumber("WEBGL_VERSION")===2?y(n,()=>n.texSubImage2D(n.TEXTURE_2D,0,0,0,n.RGBA,n.UNSIGNED_BYTE,t)):y(n,()=>n.texImage2D(n.TEXTURE_2D,0,n.RGBA,n.RGBA,n.UNSIGNED_BYTE,t)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null))}function Es(n,e,t,s){const o=n.createBuffer();y(n,()=>n.bindBuffer(n.PIXEL_PACK_BUFFER,o));const c=4*4*e*t;return y(n,()=>n.bufferData(n.PIXEL_PACK_BUFFER,c,n.STREAM_READ)),y(n,()=>n.readPixels(0,0,t,e,n.RGBA,n.FLOAT,0)),y(n,()=>n.bindBuffer(n.PIXEL_PACK_BUFFER,null)),o}function ks(n,e,t){const s=n,o=new Float32Array(t);return s.bindBuffer(s.PIXEL_PACK_BUFFER,e),s.getBufferSubData(s.PIXEL_PACK_BUFFER,0,o),s.bindBuffer(s.PIXEL_PACK_BUFFER,null),o}function Os(n,e,t,s){const[o,a]=et(e,t),r=4,c=new Uint8Array(Nc(e*t,r));return y(n,()=>n.readPixels(0,0,o,a,s.downloadTextureFormat,n.UNSIGNED_BYTE,c)),new Float32Array(c.buffer)}function As(n,e,t,s,o,a,r,c){const i=n,u=new Float32Array(Ec(a,r));return i.bindBuffer(i.PIXEL_PACK_BUFFER,e),i.getBufferSubData(i.PIXEL_PACK_BUFFER,0,u),i.bindBuffer(i.PIXEL_PACK_BUFFER,null),u}function Ds(n,e,t){const s=new Float32Array(e*t*4);return y(n,()=>n.readPixels(0,0,t,e,n.RGBA,n.FLOAT,s)),s}const B$=Object.freeze(Object.defineProperty({__proto__:null,bindVertexProgramAttributeStreams:Ts,createBufferFromOutputTexture:Es,createFloat16MatrixTexture:Rs,createFloat16PackedMatrixTexture:ws,createFloat32MatrixTexture:bs,createIndexBuffer:vs,createPackedMatrixTexture:ys,createUnsignedBytesMatrixTexture:Ss,createVertexBuffer:$s,createVertexShader:Cs,downloadByteEncodedFloatMatrixFromOutputTexture:Os,downloadFloat32MatrixFromBuffer:ks,downloadMatrixFromPackedOutputTexture:Ds,downloadPackedMatrixFromBuffer:As,getInternalFormatForFloat16MatrixTexture:Zt,getInternalFormatForFloat16PackedMatrixTexture:tn,getInternalFormatForFloat32MatrixTexture:Qt,getInternalFormatForPackedMatrixTexture:en,getInternalFormatForUnsignedBytesMatrixTexture:Jt,uploadDenseMatrixToTexture:Is,uploadPixelDataToTexture:Ns},Symbol.toStringTag,{value:"Module"}));/**
+    }`;return Hn(n,t)}function $s(n){const e=new Float32Array([-1,1,0,0,1,-1,-1,0,0,0,1,1,0,1,1,1,-1,0,1,0]);return qn(n,e)}function vs(n){const e=new Uint16Array([0,1,2,2,1,3]);return Yn(n,e)}function tt(n,e,t,s,o,a){Zn(e,t);const r=Qn(n),c=n.TEXTURE_2D;return y(n,()=>n.bindTexture(c,r)),y(n,()=>n.texParameteri(c,n.TEXTURE_WRAP_S,n.CLAMP_TO_EDGE)),y(n,()=>n.texParameteri(c,n.TEXTURE_WRAP_T,n.CLAMP_TO_EDGE)),y(n,()=>n.texParameteri(c,n.TEXTURE_MIN_FILTER,n.NEAREST)),y(n,()=>n.texParameteri(c,n.TEXTURE_MAG_FILTER,n.NEAREST)),$().getNumber("WEBGL_VERSION")===1?y(n,()=>n.texImage2D(c,0,s,e,t,0,o,a,null)):y(n,()=>n.texStorage2D(c,1,s,e,t)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null)),{texture:r,texShape:[t,e]}}function Qt(n){return n.internalFormatFloat}function bs(n,e,t,s){const[o,a]=et(e,t);return tt(n,o,a,Qt(s),s.textureFormatFloat,n.FLOAT)}function Zt(n){return n.internalFormatHalfFloat}function Rs(n,e,t,s){const[o,a]=et(e,t);return tt(n,o,a,Zt(s),s.textureFormatFloat,s.textureTypeHalfFloat)}function Jt(n){return n.downloadTextureFormat}function Ss(n,e,t,s){const[o,a]=et(e,t);return tt(n,o,a,Jt(s),n.RGBA,n.UNSIGNED_BYTE)}function en(n){return n.internalFormatPackedFloat}function ys(n,e,t,s){const[o,a]=De(e,t);return tt(n,o,a,en(s),n.RGBA,n.FLOAT)}function tn(n){return n.internalFormatPackedHalfFloat}function ws(n,e,t,s){const[o,a]=De(e,t);return tt(n,o,a,tn(s),n.RGBA,s.textureTypeHalfFloat)}function Ts(n,e,t){return y(n,()=>n.bindBuffer(n.ARRAY_BUFFER,t)),Dt(n,e,"clipSpacePos",t,3,20,0) &&Dt(n,e,"uv",t,2,20,12)}function Is(n,e,t,s,o,a){y(n,()=>n.bindTexture(n.TEXTURE_2D,e));let r,c,i;o instanceof Uint8Array?(r=new Uint8Array(t*s*4),c=n.UNSIGNED_BYTE,i=n.RGBA):(r=new Float32Array(t*s*4),c=n.FLOAT,i=a.internalFormatPackedFloat),r.set(o),$().getNumber("WEBGL_VERSION")===2?y(n,()=>n.texSubImage2D(n.TEXTURE_2D,0,0,0,t,s,n.RGBA,c,r)):y(n,()=>n.texImage2D(n.TEXTURE_2D,0,i,t,s,0,n.RGBA,c,r)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null))}function Ns(n,e,t){y(n,()=>n.bindTexture(n.TEXTURE_2D,e)),t.data instanceof Uint8Array?$().getNumber("WEBGL_VERSION")===2?y(n,()=>n.texSubImage2D(n.TEXTURE_2D,0,0,0,t.width,t.height,n.RGBA,n.UNSIGNED_BYTE,t.data)):y(n,()=>n.texImage2D(n.TEXTURE_2D,0,n.RGBA,t.width,t.height,0,n.RGBA,n.UNSIGNED_BYTE,t.data)):$().getNumber("WEBGL_VERSION")===2?y(n,()=>n.texSubImage2D(n.TEXTURE_2D,0,0,0,n.RGBA,n.UNSIGNED_BYTE,t)):y(n,()=>n.texImage2D(n.TEXTURE_2D,0,n.RGBA,n.RGBA,n.UNSIGNED_BYTE,t)),y(n,()=>n.bindTexture(n.TEXTURE_2D,null))}function Es(n,e,t,s){const o=n.createBuffer();y(n,()=>n.bindBuffer(n.PIXEL_PACK_BUFFER,o));const c=4*4*e*t;return y(n,()=>n.bufferData(n.PIXEL_PACK_BUFFER,c,n.STREAM_READ)),y(n,()=>n.readPixels(0,0,t,e,n.RGBA,n.FLOAT,0)),y(n,()=>n.bindBuffer(n.PIXEL_PACK_BUFFER,null)),o}function ks(n,e,t){const s=n,o=new Float32Array(t);return s.bindBuffer(s.PIXEL_PACK_BUFFER,e),s.getBufferSubData(s.PIXEL_PACK_BUFFER,0,o),s.bindBuffer(s.PIXEL_PACK_BUFFER,null),o}function Os(n,e,t,s){const[o,a]=et(e,t),r=4,c=new Uint8Array(Nc(e*t,r));return y(n,()=>n.readPixels(0,0,o,a,s.downloadTextureFormat,n.UNSIGNED_BYTE,c)),new Float32Array(c.buffer)}function As(n,e,t,s,o,a,r,c){const i=n,u=new Float32Array(Ec(a,r));return i.bindBuffer(i.PIXEL_PACK_BUFFER,e),i.getBufferSubData(i.PIXEL_PACK_BUFFER,0,u),i.bindBuffer(i.PIXEL_PACK_BUFFER,null),u}function Ds(n,e,t){const s=new Float32Array(e*t*4);return y(n,()=>n.readPixels(0,0,t,e,n.RGBA,n.FLOAT,s)),s}const B$=Object.freeze(Object.defineProperty({__proto__:null,bindVertexProgramAttributeStreams:Ts,createBufferFromOutputTexture:Es,createFloat16MatrixTexture:Rs,createFloat16PackedMatrixTexture:ws,createFloat32MatrixTexture:bs,createIndexBuffer:vs,createPackedMatrixTexture:ys,createUnsignedBytesMatrixTexture:Ss,createVertexBuffer:$s,createVertexShader:Cs,downloadByteEncodedFloatMatrixFromOutputTexture:Os,downloadFloat32MatrixFromBuffer:ks,downloadMatrixFromPackedOutputTexture:Ds,downloadPackedMatrixFromBuffer:As,getInternalFormatForFloat16MatrixTexture:Zt,getInternalFormatForFloat16PackedMatrixTexture:tn,getInternalFormatForFloat32MatrixTexture:Qt,getInternalFormatForPackedMatrixTexture:en,getInternalFormatForUnsignedBytesMatrixTexture:Jt,uploadDenseMatrixToTexture:Is,uploadPixelDataToTexture:Ns},Symbol.toStringTag,{value:"Module"}));/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1295,7 +1295,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Et{constructor(e){this.outputTexture=null,this.program=null,this.disposed=!1,this.itemsToPoll=[];const t=$().getNumber("WEBGL_VERSION");if(e!=null?(this.gl=e,wc(t,e)):this.gl=te(t),e=this.gl,$().getNumber("WEBGL_VERSION")===2){const a=e;this.createVertexArray=()=>y(a,()=>a.createVertexArray()),this.bindVertexArray=r=>y(a,()=>a.bindVertexArray(r)),this.deleteVertexArray=r=>y(a,()=>a.deleteVertexArray(r)),this.getVertexArray=()=>y(a,()=>a.getParameter(a.VERTEX_ARRAY_BINDING))}else if(e!=null){const a=e.getExtension("OES_vertex_array_object");if(a==null)throw new Error("All WebGL1 implementations are expected to offer OES_vertex_array_object.");this.createVertexArray=()=>y(e,()=>a.createVertexArrayOES()),this.bindVertexArray=r=>y(e,()=>a.bindVertexArrayOES(r)),this.deleteVertexArray=r=>y(e,()=>a.deleteVertexArrayOES(r)),this.getVertexArray=()=>y(e,()=>e.getParameter(a.VERTEX_ARRAY_BINDING_OES))}let s="WEBGL_color_buffer_float";const o="EXT_color_buffer_half_float";if(this.parallelCompilationExtension=this.gl.getExtension("KHR_parallel_shader_compile"),$().getNumber("WEBGL_VERSION")===1){const a="OES_texture_float",r="OES_texture_half_float";if(this.textureFloatExtension=Me(this.gl,a),Q(this.gl,r))this.textureHalfFloatExtension=Me(this.gl,r);else if($().get("WEBGL_FORCE_F16_TEXTURES"))throw new Error("GL context does not support half float textures, yet the environment flag WEBGL_FORCE_F16_TEXTURES is set to true.");if(this.colorBufferFloatExtension=this.gl.getExtension(s),Q(this.gl,o))this.colorBufferHalfFloatExtension=Me(this.gl,o);else if($().get("WEBGL_FORCE_F16_TEXTURES"))throw new Error("GL context does not support color renderable half floats, yet the environment flag WEBGL_FORCE_F16_TEXTURES is set to true.")}else if(s="EXT_color_buffer_float",Q(this.gl,s))this.colorBufferFloatExtension=this.gl.getExtension(s);else if(Q(this.gl,o))this.colorBufferHalfFloatExtension=this.gl.getExtension(o);else throw new Error("GL context does not support color renderable floats");this.vertexBuffer=$s(this.gl),this.indexBuffer=vs(this.gl),this.framebuffer=Jn(this.gl),this.textureConfig=Xt(this.gl,this.textureHalfFloatExtension)}get debug(){return $().getBool("DEBUG")}dispose(){if(this.disposed)return;this.program!=null&&console.warn("Disposing a GPGPUContext that still has a bound WebGLProgram. This is probably a resource leak, delete the program with GPGPUContext.deleteProgram before disposing."),this.outputTexture!=null&&console.warn("Disposing a GPGPUContext that still has a bound output matrix texture.  This is probably a resource leak, delete the output matrix texture with GPGPUContext.deleteMatrixTexture before disposing.");const e=this.gl;y(e,()=>e.finish()),y(e,()=>e.bindFramebuffer(e.FRAMEBUFFER,null)),y(e,()=>e.deleteFramebuffer(this.framebuffer)),y(e,()=>e.bindBuffer(e.ARRAY_BUFFER,null)),y(e,()=>e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,null)),y(e,()=>e.deleteBuffer(this.indexBuffer)),this.disposed=!0}createFloat32MatrixTexture(e,t){return this.throwIfDisposed(),bs(this.gl,e,t,this.textureConfig)}createFloat16MatrixTexture(e,t){return this.throwIfDisposed(),Rs(this.gl,e,t,this.textureConfig)}createUnsignedBytesMatrixTexture(e,t){return this.throwIfDisposed(),Ss(this.gl,e,t,this.textureConfig)}uploadPixelDataToTexture(e,t){this.throwIfDisposed(),Ns(this.gl,e,t)}uploadDenseMatrixToTexture(e,t,s,o){this.throwIfDisposed(),Is(this.gl,e,t,s,o,this.textureConfig)}createFloat16PackedMatrixTexture(e,t){return this.throwIfDisposed(),ws(this.gl,e,t,this.textureConfig)}createPackedMatrixTexture(e,t){return this.throwIfDisposed(),ys(this.gl,e,t,this.textureConfig)}deleteMatrixTexture(e){this.throwIfDisposed(),this.outputTexture===e&&(Pt(this.gl,this.framebuffer),this.outputTexture=null),y(this.gl,()=>this.gl.deleteTexture(e))}downloadByteEncodedFloatMatrixFromOutputTexture(e,t,s){return this.downloadMatrixDriver(e,()=>Os(this.gl,t,s,this.textureConfig))}downloadPackedMatrixFromBuffer(e,t,s,o,a,r){return As(this.gl,e,t,s,o,a,r,this.textureConfig)}downloadFloat32MatrixFromBuffer(e,t){return ks(this.gl,e,t)}createBufferFromTexture(e,t,s){this.bindTextureToFrameBuffer(e);const o=Es(this.gl,t,s,this.textureConfig);return this.unbindTextureToFrameBuffer(),o}createAndWaitForFence(){const e=this.createFence(this.gl);return this.pollFence(e)}createFence(e){let t,s;if($().getBool("WEBGL_FENCE_API_ENABLED")){const o=e,a=o.fenceSync(o.SYNC_GPU_COMMANDS_COMPLETE,0);e.flush(),s=()=>{const r=o.clientWaitSync(a,0,0);return r===o.ALREADY_SIGNALED||r===o.CONDITION_SATISFIED},t=a}else $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")>0?(t=this.beginQuery(),this.endQuery(),s=()=>this.isQueryAvailable(t,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION"))):s=()=>!0;return{query:t,isFencePassed:s}}downloadMatrixFromPackedTexture(e,t,s){return this.downloadMatrixDriver(e,()=>Ds(this.gl,t,s))}createProgram(e){this.throwIfDisposed();const t=this.gl;this.vertexShader==null&&(this.vertexShader=Cs(t));const s=Kn(t);y(t,()=>t.attachShader(s,this.vertexShader)),y(t,()=>t.attachShader(s,e)),jn(t,s);const o=Object.assign(s,{vao:this.createVertexArray()});return this.debug&&lt(t,o),o}buildVao(e){this.setProgram(e),this.bindVertexArray(e.vao);const t=this.gl;y(t,()=>t.bindBuffer(t.ELEMENT_ARRAY_BUFFER,this.indexBuffer)),Ts(t,e,this.vertexBuffer)}deleteProgram(e){this.throwIfDisposed(),e===this.program&&(this.program=null),e!=null&&(y(this.gl,()=>this.gl.deleteProgram(e)),this.deleteVertexArray(e.vao))}setProgram(e){this.throwIfDisposed(),this.program=e,this.program!=null&&this.debug&&lt(this.gl,this.program),y(this.gl,()=>this.gl.useProgram(e))}getUniformLocation(e,t,s=!0){return this.throwIfDisposed(),s?ts(this.gl,e,t):ns(this.gl,e,t)}getAttributeLocation(e,t){return this.throwIfDisposed(),y(this.gl,()=>this.gl.getAttribLocation(e,t))}getUniformLocationNoThrow(e,t){return this.throwIfDisposed(),this.gl.getUniformLocation(e,t)}setInputMatrixTexture(e,t,s){this.throwIfDisposed(),this.throwIfNoProgram(),ss(this.gl,e,t,s)}setOutputMatrixTexture(e,t,s){this.setOutputMatrixTextureDriver(e,s,t)}setOutputPackedMatrixTexture(e,t,s){this.throwIfDisposed();const[o,a]=De(t,s);this.setOutputMatrixTextureDriver(e,o,a)}setOutputMatrixWriteRegion(e,t,s,o){this.setOutputMatrixWriteRegionDriver(s,e,o,t)}setOutputPackedMatrixWriteRegion(e,t,s,o){throw new Error("setOutputPackedMatrixWriteRegion not implemented.")}debugValidate(){this.program!=null&&lt(this.gl,this.program),Ge(this.gl)}executeProgram(){this.throwIfDisposed(),this.throwIfNoProgram();const e=this.gl;if(this.debug){const t=this.getVertexArray();console.assert(t===this.program.vao,"VAO changed between setProgram and executeProgram!"),this.debugValidate()}y(e,()=>e.drawElements(e.TRIANGLES,6,e.UNSIGNED_SHORT,0))}blockUntilAllProgramsCompleted(){this.throwIfDisposed(),y(this.gl,()=>this.gl.finish())}getQueryTimerExtension(){return this.disjointQueryTimerExtension==null&&(this.disjointQueryTimerExtension=Me(this.gl,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")===2?"EXT_disjoint_timer_query_webgl2":"EXT_disjoint_timer_query")),this.disjointQueryTimerExtension}getQueryTimerExtensionWebGL2(){return this.getQueryTimerExtension()}getQueryTimerExtensionWebGL1(){return this.getQueryTimerExtension()}beginQuery(){if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")===2){const s=this.gl,o=this.getQueryTimerExtensionWebGL2(),a=s.createQuery();return s.beginQuery(o.TIME_ELAPSED_EXT,a),a}const e=this.getQueryTimerExtensionWebGL1(),t=e.createQueryEXT();return e.beginQueryEXT(e.TIME_ELAPSED_EXT,t),t}endQuery(){if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")===2){const t=this.gl,s=this.getQueryTimerExtensionWebGL2();t.endQuery(s.TIME_ELAPSED_EXT);return}const e=this.getQueryTimerExtensionWebGL1();e.endQueryEXT(e.TIME_ELAPSED_EXT)}async waitForQueryAndGetTime(e){return await ln(()=>this.disposed||this.isQueryAvailable(e,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION"))),this.getQueryTime(e,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION"))}getQueryTime(e,t){if(t===0)return null;if(t===2){const s=this.gl;return s.getQueryParameter(e,s.QUERY_RESULT)/1e6}else{const s=this.getQueryTimerExtensionWebGL1();return s.getQueryObjectEXT(e,s.QUERY_RESULT_EXT)/1e6}}isQueryAvailable(e,t){if(t===0)return!0;if(t===2){const s=this.gl,o=this.getQueryTimerExtensionWebGL2(),a=s.getQueryParameter(e,s.QUERY_RESULT_AVAILABLE);return this.disjoint==null&&(this.disjoint=this.gl.getParameter(o.GPU_DISJOINT_EXT)),a&&!this.disjoint}else{const s=this.getQueryTimerExtensionWebGL1(),o=s.getQueryObjectEXT(e,s.QUERY_RESULT_AVAILABLE_EXT);return this.disjoint==null&&(this.disjoint=this.gl.getParameter(s.GPU_DISJOINT_EXT)),o&&!this.disjoint}}pollFence(e){return new Promise(t=>{this.addItemToPoll(()=>e.isFencePassed(),()=>t())})}pollItems(){const e=Du(this.itemsToPoll.map(t=>t.isDoneFn));for(let t=0;t<=e;++t){const{resolveFn:s}=this.itemsToPoll[t];s()}this.itemsToPoll=this.itemsToPoll.slice(e+1)}addItemToPoll(e,t){if(this.itemsToPoll.push({isDoneFn:e,resolveFn:t}),this.itemsToPoll.length>1)return;let s;"setTimeoutCustom"in $().platform&&(s=$().platform.setTimeoutCustom.bind($().platform)),ln(()=>(this.pollItems(),this.itemsToPoll.length===0),()=>0,null,s)}bindTextureToFrameBuffer(e){this.throwIfDisposed(),dt(this.gl,e,this.framebuffer),this.debug&&Ge(this.gl)}unbindTextureToFrameBuffer(){this.outputTexture!=null?(dt(this.gl,this.outputTexture,this.framebuffer),this.debug&&Ge(this.gl)):Pt(this.gl,this.framebuffer)}downloadMatrixDriver(e,t){this.bindTextureToFrameBuffer(e);const s=t();return this.unbindTextureToFrameBuffer(),s}setOutputMatrixTextureDriver(e,t,s){this.throwIfDisposed();const o=this.gl;dt(o,e,this.framebuffer),this.debug&&Ge(o),this.outputTexture=e,y(o,()=>o.viewport(0,0,t,s)),y(o,()=>o.scissor(0,0,t,s))}setOutputMatrixWriteRegionDriver(e,t,s,o){this.throwIfDisposed(),y(this.gl,()=>this.gl.scissor(e,t,s,o))}throwIfDisposed(){if(this.disposed)throw new Error("Attempted to use disposed GPGPUContext.")}throwIfNoProgram(){if(this.program==null)throw new Error("No GPU program is currently set.")}}function Du(n){let e=0;for(;e<n.length&&n[e]();++e);return e-1}/**
+ */class Et{constructor(e){this.outputTexture=null,this.program=null,this.disposed=!1,this.itemsToPoll=[];const t=$().getNumber("WEBGL_VERSION");if(e!=null?(this.gl=e,wc(t,e)):this.gl=te(t),e=this.gl,$().getNumber("WEBGL_VERSION")===2){const a=e;this.createVertexArray=()=>y(a,()=>a.createVertexArray()),this.bindVertexArray=r=>y(a,()=>a.bindVertexArray(r)),this.deleteVertexArray=r=>y(a,()=>a.deleteVertexArray(r)),this.getVertexArray=()=>y(a,()=>a.getParameter(a.VERTEX_ARRAY_BINDING))}else if(e!=null){const a=e.getExtension("OES_vertex_array_object");if(a==null)throw new Error("All WebGL1 implementations are expected to offer OES_vertex_array_object.");this.createVertexArray=()=>y(e,()=>a.createVertexArrayOES()),this.bindVertexArray=r=>y(e,()=>a.bindVertexArrayOES(r)),this.deleteVertexArray=r=>y(e,()=>a.deleteVertexArrayOES(r)),this.getVertexArray=()=>y(e,()=>e.getParameter(a.VERTEX_ARRAY_BINDING_OES))}let s="WEBGL_color_buffer_float";const o="EXT_color_buffer_half_float";if(this.parallelCompilationExtension=this.gl.getExtension("KHR_parallel_shader_compile"),$().getNumber("WEBGL_VERSION")===1){const a="OES_texture_float",r="OES_texture_half_float";if(this.textureFloatExtension=Me(this.gl,a),Q(this.gl,r))this.textureHalfFloatExtension=Me(this.gl,r);else if($().get("WEBGL_FORCE_F16_TEXTURES"))throw new Error("GL context does not support half float textures, yet the environment flag WEBGL_FORCE_F16_TEXTURES is set to true.");if(this.colorBufferFloatExtension=this.gl.getExtension(s),Q(this.gl,o))this.colorBufferHalfFloatExtension=Me(this.gl,o);else if($().get("WEBGL_FORCE_F16_TEXTURES"))throw new Error("GL context does not support color renderable half floats, yet the environment flag WEBGL_FORCE_F16_TEXTURES is set to true.")}else if(s="EXT_color_buffer_float",Q(this.gl,s))this.colorBufferFloatExtension=this.gl.getExtension(s);else if(Q(this.gl,o))this.colorBufferHalfFloatExtension=this.gl.getExtension(o);else throw new Error("GL context does not support color renderable floats");this.vertexBuffer=$s(this.gl),this.indexBuffer=vs(this.gl),this.framebuffer=Jn(this.gl),this.textureConfig=Xt(this.gl,this.textureHalfFloatExtension)}get debug(){return $().getBool("DEBUG")}dispose(){if(this.disposed)return;this.program!=null &&console.warn("Disposing a GPGPUContext that still has a bound WebGLProgram. This is probably a resource leak, delete the program with GPGPUContext.deleteProgram before disposing."),this.outputTexture!=null &&console.warn("Disposing a GPGPUContext that still has a bound output matrix texture.  This is probably a resource leak, delete the output matrix texture with GPGPUContext.deleteMatrixTexture before disposing.");const e=this.gl;y(e,()=>e.finish()),y(e,()=>e.bindFramebuffer(e.FRAMEBUFFER,null)),y(e,()=>e.deleteFramebuffer(this.framebuffer)),y(e,()=>e.bindBuffer(e.ARRAY_BUFFER,null)),y(e,()=>e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,null)),y(e,()=>e.deleteBuffer(this.indexBuffer)),this.disposed=!0}createFloat32MatrixTexture(e,t){return this.throwIfDisposed(),bs(this.gl,e,t,this.textureConfig)}createFloat16MatrixTexture(e,t){return this.throwIfDisposed(),Rs(this.gl,e,t,this.textureConfig)}createUnsignedBytesMatrixTexture(e,t){return this.throwIfDisposed(),Ss(this.gl,e,t,this.textureConfig)}uploadPixelDataToTexture(e,t){this.throwIfDisposed(),Ns(this.gl,e,t)}uploadDenseMatrixToTexture(e,t,s,o){this.throwIfDisposed(),Is(this.gl,e,t,s,o,this.textureConfig)}createFloat16PackedMatrixTexture(e,t){return this.throwIfDisposed(),ws(this.gl,e,t,this.textureConfig)}createPackedMatrixTexture(e,t){return this.throwIfDisposed(),ys(this.gl,e,t,this.textureConfig)}deleteMatrixTexture(e){this.throwIfDisposed(),this.outputTexture===e &&(Pt(this.gl,this.framebuffer),this.outputTexture=null),y(this.gl,()=>this.gl.deleteTexture(e))}downloadByteEncodedFloatMatrixFromOutputTexture(e,t,s){return this.downloadMatrixDriver(e,()=>Os(this.gl,t,s,this.textureConfig))}downloadPackedMatrixFromBuffer(e,t,s,o,a,r){return As(this.gl,e,t,s,o,a,r,this.textureConfig)}downloadFloat32MatrixFromBuffer(e,t){return ks(this.gl,e,t)}createBufferFromTexture(e,t,s){this.bindTextureToFrameBuffer(e);const o=Es(this.gl,t,s,this.textureConfig);return this.unbindTextureToFrameBuffer(),o}createAndWaitForFence(){const e=this.createFence(this.gl);return this.pollFence(e)}createFence(e){let t,s;if($().getBool("WEBGL_FENCE_API_ENABLED")){const o=e,a=o.fenceSync(o.SYNC_GPU_COMMANDS_COMPLETE,0);e.flush(),s=()=>{const r=o.clientWaitSync(a,0,0);return r===o.ALREADY_SIGNALED||r===o.CONDITION_SATISFIED},t=a}else $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")>0?(t=this.beginQuery(),this.endQuery(),s=()=>this.isQueryAvailable(t,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION"))):s=()=>!0;return{query:t,isFencePassed:s}}downloadMatrixFromPackedTexture(e,t,s){return this.downloadMatrixDriver(e,()=>Ds(this.gl,t,s))}createProgram(e){this.throwIfDisposed();const t=this.gl;this.vertexShader==null &&(this.vertexShader=Cs(t));const s=Kn(t);y(t,()=>t.attachShader(s,this.vertexShader)),y(t,()=>t.attachShader(s,e)),jn(t,s);const o=Object.assign(s,{vao:this.createVertexArray()});return this.debug &&lt(t,o),o}buildVao(e){this.setProgram(e),this.bindVertexArray(e.vao);const t=this.gl;y(t,()=>t.bindBuffer(t.ELEMENT_ARRAY_BUFFER,this.indexBuffer)),Ts(t,e,this.vertexBuffer)}deleteProgram(e){this.throwIfDisposed(),e===this.program &&(this.program=null),e!=null &&(y(this.gl,()=>this.gl.deleteProgram(e)),this.deleteVertexArray(e.vao))}setProgram(e){this.throwIfDisposed(),this.program=e,this.program!=null &&this.debug &&lt(this.gl,this.program),y(this.gl,()=>this.gl.useProgram(e))}getUniformLocation(e,t,s=!0){return this.throwIfDisposed(),s?ts(this.gl,e,t):ns(this.gl,e,t)}getAttributeLocation(e,t){return this.throwIfDisposed(),y(this.gl,()=>this.gl.getAttribLocation(e,t))}getUniformLocationNoThrow(e,t){return this.throwIfDisposed(),this.gl.getUniformLocation(e,t)}setInputMatrixTexture(e,t,s){this.throwIfDisposed(),this.throwIfNoProgram(),ss(this.gl,e,t,s)}setOutputMatrixTexture(e,t,s){this.setOutputMatrixTextureDriver(e,s,t)}setOutputPackedMatrixTexture(e,t,s){this.throwIfDisposed();const[o,a]=De(t,s);this.setOutputMatrixTextureDriver(e,o,a)}setOutputMatrixWriteRegion(e,t,s,o){this.setOutputMatrixWriteRegionDriver(s,e,o,t)}setOutputPackedMatrixWriteRegion(e,t,s,o){throw new Error("setOutputPackedMatrixWriteRegion not implemented.")}debugValidate(){this.program!=null &&lt(this.gl,this.program),Ge(this.gl)}executeProgram(){this.throwIfDisposed(),this.throwIfNoProgram();const e=this.gl;if(this.debug){const t=this.getVertexArray();console.assert(t===this.program.vao,"VAO changed between setProgram and executeProgram!"),this.debugValidate()}y(e,()=>e.drawElements(e.TRIANGLES,6,e.UNSIGNED_SHORT,0))}blockUntilAllProgramsCompleted(){this.throwIfDisposed(),y(this.gl,()=>this.gl.finish())}getQueryTimerExtension(){return this.disjointQueryTimerExtension==null &&(this.disjointQueryTimerExtension=Me(this.gl,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")===2?"EXT_disjoint_timer_query_webgl2":"EXT_disjoint_timer_query")),this.disjointQueryTimerExtension}getQueryTimerExtensionWebGL2(){return this.getQueryTimerExtension()}getQueryTimerExtensionWebGL1(){return this.getQueryTimerExtension()}beginQuery(){if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")===2){const s=this.gl,o=this.getQueryTimerExtensionWebGL2(),a=s.createQuery();return s.beginQuery(o.TIME_ELAPSED_EXT,a),a}const e=this.getQueryTimerExtensionWebGL1(),t=e.createQueryEXT();return e.beginQueryEXT(e.TIME_ELAPSED_EXT,t),t}endQuery(){if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION")===2){const t=this.gl,s=this.getQueryTimerExtensionWebGL2();t.endQuery(s.TIME_ELAPSED_EXT);return}const e=this.getQueryTimerExtensionWebGL1();e.endQueryEXT(e.TIME_ELAPSED_EXT)}async waitForQueryAndGetTime(e){return await ln(()=>this.disposed||this.isQueryAvailable(e,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION"))),this.getQueryTime(e,$().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_VERSION"))}getQueryTime(e,t){if(t===0)return null;if(t===2){const s=this.gl;return s.getQueryParameter(e,s.QUERY_RESULT)/1e6}else{const s=this.getQueryTimerExtensionWebGL1();return s.getQueryObjectEXT(e,s.QUERY_RESULT_EXT)/1e6}}isQueryAvailable(e,t){if(t===0)return!0;if(t===2){const s=this.gl,o=this.getQueryTimerExtensionWebGL2(),a=s.getQueryParameter(e,s.QUERY_RESULT_AVAILABLE);return this.disjoint==null &&(this.disjoint=this.gl.getParameter(o.GPU_DISJOINT_EXT)),a &&!this.disjoint}else{const s=this.getQueryTimerExtensionWebGL1(),o=s.getQueryObjectEXT(e,s.QUERY_RESULT_AVAILABLE_EXT);return this.disjoint==null &&(this.disjoint=this.gl.getParameter(s.GPU_DISJOINT_EXT)),o &&!this.disjoint}}pollFence(e){return new Promise(t=>{this.addItemToPoll(()=>e.isFencePassed(),()=>t())})}pollItems(){const e=Du(this.itemsToPoll.map(t=>t.isDoneFn));for(let t=0;t<=e;++t){const{resolveFn:s}=this.itemsToPoll[t];s()}this.itemsToPoll=this.itemsToPoll.slice(e+1)}addItemToPoll(e,t){if(this.itemsToPoll.push({isDoneFn:e,resolveFn:t}),this.itemsToPoll.length>1)return;let s;"setTimeoutCustom"in $().platform &&(s=$().platform.setTimeoutCustom.bind($().platform)),ln(()=>(this.pollItems(),this.itemsToPoll.length===0),()=>0,null,s)}bindTextureToFrameBuffer(e){this.throwIfDisposed(),dt(this.gl,e,this.framebuffer),this.debug &&Ge(this.gl)}unbindTextureToFrameBuffer(){this.outputTexture!=null?(dt(this.gl,this.outputTexture,this.framebuffer),this.debug &&Ge(this.gl)):Pt(this.gl,this.framebuffer)}downloadMatrixDriver(e,t){this.bindTextureToFrameBuffer(e);const s=t();return this.unbindTextureToFrameBuffer(),s}setOutputMatrixTextureDriver(e,t,s){this.throwIfDisposed();const o=this.gl;dt(o,e,this.framebuffer),this.debug &&Ge(o),this.outputTexture=e,y(o,()=>o.viewport(0,0,t,s)),y(o,()=>o.scissor(0,0,t,s))}setOutputMatrixWriteRegionDriver(e,t,s,o){this.throwIfDisposed(),y(this.gl,()=>this.gl.scissor(e,t,s,o))}throwIfDisposed(){if(this.disposed)throw new Error("Attempted to use disposed GPGPUContext.")}throwIfNoProgram(){if(this.program==null)throw new Error("No GPU program is currently set.")}}function Du(n){let e=0;for(;e<n.length &&n[e]();++e);return e-1}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1325,7 +1325,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Ls(n,e){return["x","y","z","w","u","v"].slice(0,e).map(t=>`${n}.${t}`)}function W(n,e){return e===1?[n]:Ls(n,e)}function wl(n,e){if(n===1)return"rc";let t="";for(let s=0;s<n;s++)t+=e[s],s<n-1&&(t+=",");return t}/**
+ */function Ls(n,e){return["x","y","z","w","u","v"].slice(0,e).map(t=>`${n}.${t}`)}function W(n,e){return e===1?[n]:Ls(n,e)}function wl(n,e){if(n===1)return"rc";let t="";for(let s=0;s<n;s++)t+=e[s],s<n-1 &&(t+=",");return t}/**
  * @license
  * Copyright 2018 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1356,7 +1356,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
             setOutput(vec4(${r}));
           }
         }
-      `}}getSourceCoordsArr(e){const t=[];for(let s=0;s<=1;s++)for(let o=0;o<=1;o++){let a=`${s===0?"r":"rp1"}, ${o===0?"c":"cp1"}`;for(let r=2;r<this.rank;r++)a=`${e[e.length-1-r]},`+a;t.push(a)}return t}getOutOfBoundsCondition(e){if(this.rank===1)return`rc > ${this.enableShapeUniforms?"outShape":this.outputShape[0]}`;let t="";for(let s=this.rank-2;s<this.rank;s++)t+=`${e[s]} >= ${this.enableShapeUniforms?`outShape[${s}]`:this.outputShape[s]}`,s<this.rank-1&&(t+="||");return t}getSetup(e){if(this.rank===1)return"";const t=e.slice(-2),s=this.enableShapeUniforms?`outShape[${this.rank} - 1]`:this.outputShape[this.rank-1],o=this.enableShapeUniforms?`outShape[${this.rank} - 2]`:this.outputShape[this.rank-2];return`
+      `}}getSourceCoordsArr(e){const t=[];for(let s=0;s<=1;s++)for(let o=0;o<=1;o++){let a=`${s===0?"r":"rp1"}, ${o===0?"c":"cp1"}`;for(let r=2;r<this.rank;r++)a=`${e[e.length-1-r]},`+a;t.push(a)}return t}getOutOfBoundsCondition(e){if(this.rank===1)return`rc > ${this.enableShapeUniforms?"outShape":this.outputShape[0]}`;let t="";for(let s=this.rank-2;s<this.rank;s++)t+=`${e[s]} >= ${this.enableShapeUniforms?`outShape[${s}]`:this.outputShape[s]}`,s<this.rank-1 &&(t+="||");return t}getSetup(e){if(this.rank===1)return"";const t=e.slice(-2),s=this.enableShapeUniforms?`outShape[${this.rank} - 1]`:this.outputShape[this.rank-1],o=this.enableShapeUniforms?`outShape[${this.rank} - 2]`:this.outputShape[this.rank-2];return`
       int r = ${t[0]};
       int c = ${t[1]};
       int rp1 = r + 1;
@@ -1382,9 +1382,9 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Bs{constructor(e,t){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.customUniforms=[{name:"inputShape",type:"ivec3"}],this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);let s="";for(let o=0;o<4;o++){let a="thisRC = rc;";o%2===1&&(a+="thisRC.z += 1;"),o>1&&(a+="thisRC.y += 1;"),s+=`
+ */class Bs{constructor(e,t){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.customUniforms=[{name:"inputShape",type:"ivec3"}],this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);let s="";for(let o=0;o<4;o++){let a="thisRC = rc;";o%2===1 &&(a+="thisRC.z += 1;"),o>1 &&(a+="thisRC.y += 1;"),s+=`
         ${a}
-        ${o>0?"if(thisRC.y < rows && thisRC.z < cols){":""}
+        ${o>0?"if(thisRC.y < rows  && thisRC.z < cols){":""}
           int flatIndex = getFlatIndex(thisRC);
 
           ivec3 inputRC = inputCoordsFromReshapedOutCoords(flatIndex);
@@ -1430,7 +1430,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Nl{constructor(e){this.gpgpu=e,this.numUsedTextures=0,this.numFreeTextures=0,this._numBytesAllocated=0,this._numBytesFree=0,this.freeTextures={},this.usedTextures={},this.logEnabled=!1}acquireTexture(e,t,s){const o=mn(t,s),a=gn(e,o,s);a in this.freeTextures||(this.freeTextures[a]=[]),a in this.usedTextures||(this.usedTextures[a]=[]);const r=xn(e,o,this.gpgpu.gl,this.gpgpu.textureConfig,s);if(this.freeTextures[a].length>0){this.numFreeTextures--,this.numUsedTextures++,this._numBytesFree-=r,this.log();const i=this.freeTextures[a].pop();return this.usedTextures[a].push(i),i}let c;return o===L.PACKED_2X2_FLOAT32?c=this.gpgpu.createPackedMatrixTexture(e[0],e[1]):o===L.PACKED_2X2_FLOAT16?c=this.gpgpu.createFloat16PackedMatrixTexture(e[0],e[1]):o===L.UNPACKED_FLOAT32?c=this.gpgpu.createFloat32MatrixTexture(e[0],e[1]):o===L.UNPACKED_FLOAT16?c=this.gpgpu.createFloat16MatrixTexture(e[0],e[1]):o===L.PACKED_4X1_UNSIGNED_BYTE&&(c=this.gpgpu.createUnsignedBytesMatrixTexture(e[0],e[1])),this.usedTextures[a].push(c),this.numUsedTextures++,this._numBytesAllocated+=r,this.log(),c}releaseTexture(e,t,s,o){if(this.freeTextures==null)return;const a=mn(s,o),r=gn(t,a,o);r in this.freeTextures||(this.freeTextures[r]=[]);const c=xn(t,a,this.gpgpu.gl,this.gpgpu.textureConfig,o),i=$().getNumber("WEBGL_DELETE_TEXTURE_THRESHOLD");i!==-1&&this._numBytesAllocated>i?(this.gpgpu.deleteMatrixTexture(e.texture),this._numBytesAllocated-=c):(this.freeTextures[r].push(e),this.numFreeTextures++,this._numBytesFree+=c),this.numUsedTextures--;const u=this.usedTextures[r],l=u&&u.indexOf(e);if(l==null||l<0)throw new Error("Cannot release a texture that was never provided by this texture manager");u[l]=u[u.length-1],u.pop(),this.log()}log(){if(!this.logEnabled)return;const e=this.numFreeTextures+this.numUsedTextures;console.log("Free/Used",`${this.numFreeTextures} / ${this.numUsedTextures}`,`(${e})`);const t=this._numBytesFree/this._numBytesAllocated;console.log(`Bytes allocated: ${this._numBytesAllocated}`),console.log(`Bytes unused: ${this._numBytesFree} (${Math.round(100*t)}%)`)}get numBytesAllocated(){return this._numBytesAllocated}get numBytesFree(){return this._numBytesFree}getNumUsedTextures(){return this.numUsedTextures}getNumFreeTextures(){return this.numFreeTextures}dispose(){if(this.freeTextures!=null){for(const e in this.freeTextures)this.freeTextures[e].forEach(t=>{this.gpgpu.deleteMatrixTexture(t.texture)});for(const e in this.usedTextures)this.usedTextures[e].forEach(t=>{this.gpgpu.deleteMatrixTexture(t.texture)});this.freeTextures=null,this.usedTextures=null,this.numUsedTextures=0,this.numFreeTextures=0,this._numBytesAllocated=0,this._numBytesFree=0}}}function El(n,e){const t=n;if(e===t.R32F)return 4;if(e===t.R16F)return 2;if(e===t.RGBA32F)return 16;if(e===n.RGBA)return 16;if(e===t.RGBA16F)return 8;if(e===t.RGBA8)return 4;throw new Error(`Unknown internal format ${e}`)}function xn(n,e,t,s,o){const a=kl(e,s);let r;if(o){const[i,u]=De(n[0],n[1]);r=i*u}else{const[i,u]=et(n[0],n[1]);r=i*u}const c=El(t,a);return r*c}function kl(n,e){switch(n){case L.PACKED_2X2_FLOAT32:return en(e);case L.PACKED_2X2_FLOAT16:return tn(e);case L.UNPACKED_FLOAT32:return Qt(e);case L.UNPACKED_FLOAT16:return Zt(e);case L.PACKED_4X1_UNSIGNED_BYTE:return Jt(e);default:throw new Error(`Unknown physical texture type ${n}`)}}function Ol(n){return $().getBool("WEBGL_RENDER_FLOAT32_ENABLED")?n?L.PACKED_2X2_FLOAT32:L.UNPACKED_FLOAT32:n?L.PACKED_2X2_FLOAT16:L.UNPACKED_FLOAT16}function mn(n,e){if(n===Y.UPLOAD)return L.PACKED_2X2_FLOAT32;if(n===Y.RENDER||n==null)return Ol(e);if(n===Y.DOWNLOAD||n===Y.PIXELS)return L.PACKED_4X1_UNSIGNED_BYTE;throw new Error(`Unknown logical texture type ${n}`)}function gn(n,e,t){return`${n[0]}_${n[1]}_${e}_${t}`}/**
+ */class Nl{constructor(e){this.gpgpu=e,this.numUsedTextures=0,this.numFreeTextures=0,this._numBytesAllocated=0,this._numBytesFree=0,this.freeTextures={},this.usedTextures={},this.logEnabled=!1}acquireTexture(e,t,s){const o=mn(t,s),a=gn(e,o,s);a in this.freeTextures||(this.freeTextures[a]=[]),a in this.usedTextures||(this.usedTextures[a]=[]);const r=xn(e,o,this.gpgpu.gl,this.gpgpu.textureConfig,s);if(this.freeTextures[a].length>0){this.numFreeTextures--,this.numUsedTextures++,this._numBytesFree-=r,this.log();const i=this.freeTextures[a].pop();return this.usedTextures[a].push(i),i}let c;return o===L.PACKED_2X2_FLOAT32?c=this.gpgpu.createPackedMatrixTexture(e[0],e[1]):o===L.PACKED_2X2_FLOAT16?c=this.gpgpu.createFloat16PackedMatrixTexture(e[0],e[1]):o===L.UNPACKED_FLOAT32?c=this.gpgpu.createFloat32MatrixTexture(e[0],e[1]):o===L.UNPACKED_FLOAT16?c=this.gpgpu.createFloat16MatrixTexture(e[0],e[1]):o===L.PACKED_4X1_UNSIGNED_BYTE &&(c=this.gpgpu.createUnsignedBytesMatrixTexture(e[0],e[1])),this.usedTextures[a].push(c),this.numUsedTextures++,this._numBytesAllocated+=r,this.log(),c}releaseTexture(e,t,s,o){if(this.freeTextures==null)return;const a=mn(s,o),r=gn(t,a,o);r in this.freeTextures||(this.freeTextures[r]=[]);const c=xn(t,a,this.gpgpu.gl,this.gpgpu.textureConfig,o),i=$().getNumber("WEBGL_DELETE_TEXTURE_THRESHOLD");i!==-1 &&this._numBytesAllocated>i?(this.gpgpu.deleteMatrixTexture(e.texture),this._numBytesAllocated-=c):(this.freeTextures[r].push(e),this.numFreeTextures++,this._numBytesFree+=c),this.numUsedTextures--;const u=this.usedTextures[r],l=u &&u.indexOf(e);if(l==null||l<0)throw new Error("Cannot release a texture that was never provided by this texture manager");u[l]=u[u.length-1],u.pop(),this.log()}log(){if(!this.logEnabled)return;const e=this.numFreeTextures+this.numUsedTextures;console.log("Free/Used",`${this.numFreeTextures} / ${this.numUsedTextures}`,`(${e})`);const t=this._numBytesFree/this._numBytesAllocated;console.log(`Bytes allocated: ${this._numBytesAllocated}`),console.log(`Bytes unused: ${this._numBytesFree} (${Math.round(100*t)}%)`)}get numBytesAllocated(){return this._numBytesAllocated}get numBytesFree(){return this._numBytesFree}getNumUsedTextures(){return this.numUsedTextures}getNumFreeTextures(){return this.numFreeTextures}dispose(){if(this.freeTextures!=null){for(const e in this.freeTextures)this.freeTextures[e].forEach(t=>{this.gpgpu.deleteMatrixTexture(t.texture)});for(const e in this.usedTextures)this.usedTextures[e].forEach(t=>{this.gpgpu.deleteMatrixTexture(t.texture)});this.freeTextures=null,this.usedTextures=null,this.numUsedTextures=0,this.numFreeTextures=0,this._numBytesAllocated=0,this._numBytesFree=0}}}function El(n,e){const t=n;if(e===t.R32F)return 4;if(e===t.R16F)return 2;if(e===t.RGBA32F)return 16;if(e===n.RGBA)return 16;if(e===t.RGBA16F)return 8;if(e===t.RGBA8)return 4;throw new Error(`Unknown internal format ${e}`)}function xn(n,e,t,s,o){const a=kl(e,s);let r;if(o){const[i,u]=De(n[0],n[1]);r=i*u}else{const[i,u]=et(n[0],n[1]);r=i*u}const c=El(t,a);return r*c}function kl(n,e){switch(n){case L.PACKED_2X2_FLOAT32:return en(e);case L.PACKED_2X2_FLOAT16:return tn(e);case L.UNPACKED_FLOAT32:return Qt(e);case L.UNPACKED_FLOAT16:return Zt(e);case L.PACKED_4X1_UNSIGNED_BYTE:return Jt(e);default:throw new Error(`Unknown physical texture type ${n}`)}}function Ol(n){return $().getBool("WEBGL_RENDER_FLOAT32_ENABLED")?n?L.PACKED_2X2_FLOAT32:L.UNPACKED_FLOAT32:n?L.PACKED_2X2_FLOAT16:L.UNPACKED_FLOAT16}function mn(n,e){if(n===Y.UPLOAD)return L.PACKED_2X2_FLOAT32;if(n===Y.RENDER||n==null)return Ol(e);if(n===Y.DOWNLOAD||n===Y.PIXELS)return L.PACKED_4X1_UNSIGNED_BYTE;throw new Error(`Unknown logical texture type ${n}`)}function gn(n,e,t){return`${n[0]}_${n[1]}_${e}_${t}`}/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1552,7 +1552,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Gl=Io,zl=1e-7,Hl=1e-4,ct={};function Xl(n){return n in ct||(ct[n]={}),ct[n]}const Kl=$().getNumber("CPU_HANDOFF_SIZE_THRESHOLD"),jl=600;function ql(){return $().global.screen==null?1024:$().global.screen.height*$().global.screen.width*window.devicePixelRatio*jl/1024/1024}class St extends Co{nextDataId(){return St.nextDataId++}constructor(e){if(super(),this.pendingRead=new WeakMap,this.pendingDisposal=new WeakSet,this.dataRefCount=new WeakMap,this.numBytesInGPU=0,this.uploadWaitMs=0,this.downloadWaitMs=0,this.lastGlFlushTime=0,this.warnedAboutMemory=!1,this.pendingDeletes=0,this.disposed=!1,!$().getBool("HAS_WEBGL"))throw new Error("WebGL is not supported on this device");let t;if(e!=null){if(e instanceof Et)t=e;else{const s=te($().getNumber("WEBGL_VERSION"),e);t=new Et(s)}this.binaryCache={},this.gpgpuCreatedLocally=!1}else{const s=te($().getNumber("WEBGL_VERSION"));t=new Et(s),this.binaryCache=Xl($().getNumber("WEBGL_VERSION")),this.gpgpuCreatedLocally=!0}this.gpgpu=t,this.canvas=this.gpgpu.gl.canvas,this.textureManager=new Nl(this.gpgpu),this.numMBBeforeWarning=ql(),this.texData=new $o(this,ue())}numDataIds(){return this.texData.numDataIds()-this.pendingDeletes}writeTexture(e,t,s,o,a,r){const c=this.makeTensorInfo(t,s),i=this.texData.get(c.dataId);i.isPacked=!1,i.texture={texture:e,texShape:[o,a]},i.texShape=[o,a];const u=ze(t),l=new fn(u,!1,r),d=this.runWebGLProgram(l,[c],s,[[o,a]]);return d.shape=t,i.texture=null,this.disposeIntermediateTensorInfo(c),d.dataId}write(e,t,s){if(($().getBool("WEBGL_CHECK_NUMERICAL_PROBLEMS")||$().getBool("DEBUG"))&&this.checkNumericalProblems(e),s==="complex64"&&e!=null)throw new Error("Cannot write to a complex64 dtype. Please use tf.complex(real, imag).");const o={id:this.nextDataId()};return this.texData.set(o,{shape:t,dtype:s,values:e,usage:Y.UPLOAD,refCount:1}),o}refCount(e){return this.texData.has(e)?this.texData.get(e).refCount:0}incRef(e){const t=this.texData.get(e);t.refCount++}decRef(e){if(this.texData.has(e)){const t=this.texData.get(e);t.refCount--}}move(e,t,s,o,a){if($().getBool("DEBUG")&&this.checkNumericalProblems(t),o==="complex64")throw new Error("Cannot write to a complex64 dtype. Please use tf.complex(real, imag).");this.texData.set(e,{shape:s,dtype:o,values:t,usage:Y.UPLOAD,refCount:a})}disposeIntermediateTensorInfo(e){this.disposeData(e.dataId)}readSync(e){const t=this.texData.get(e),{values:s,dtype:o,complexTensorInfos:a,slice:r,shape:c,isPacked:i}=t;if(r!=null){let p;i?p=new de(c,le):p=new ae(c,le);const h=this.runWebGLProgram(p,[{dataId:e,shape:c,dtype:o}],o),f=this.readSync(h.dataId);return this.disposeIntermediateTensorInfo(h),f}if(s!=null)return this.convertAndCacheOnCPU(e);if(o==="string")return s;const u=this.activeTimers!=null;let l;u&&(l=me());let d;if(o==="complex64"){const p=this.readSync(a.real.dataId),h=this.readSync(a.imag.dataId);d=dn(p,h)}else d=this.getValuesFromTexture(e);return u&&(this.downloadWaitMs+=me()-l),this.convertAndCacheOnCPU(e,d)}async read(e){if(this.pendingRead.has(e)){const f=this.pendingRead.get(e);return new Promise(m=>f.push(m))}const t=this.texData.get(e),{values:s,shape:o,slice:a,dtype:r,complexTensorInfos:c,isPacked:i}=t;if(a!=null){let f;i?f=new de(o,le):f=new ae(o,le);const m=this.runWebGLProgram(f,[{dataId:e,shape:o,dtype:r}],r),g=this.read(m.dataId);return this.disposeIntermediateTensorInfo(m),g}if(s!=null)return this.convertAndCacheOnCPU(e);if($().getBool("DEBUG")&&!$().getBool("WEBGL_DOWNLOAD_FLOAT_ENABLED")&&$().getNumber("WEBGL_VERSION")===2)throw new Error("tensor.data() with WEBGL_DOWNLOAD_FLOAT_ENABLED=false and WEBGL_VERSION=2 not yet supported.");let u=null,l;if(r!=="complex64"&&$().get("WEBGL_BUFFER_SUPPORTED")){l=this.decode(e);const f=this.texData.get(l.dataId);u=this.gpgpu.createBufferFromTexture(f.texture.texture,...rt(o))}this.pendingRead.set(e,[]),r!=="complex64"&&await this.gpgpu.createAndWaitForFence();let d;if(r==="complex64"){const f=await Promise.all([this.read(c.real.dataId),this.read(c.imag.dataId)]),m=f[0],g=f[1];d=dn(m,g)}else if(u==null)d=this.getValuesFromTexture(e);else{const f=E(o);d=this.gpgpu.downloadFloat32MatrixFromBuffer(u,f)}if(l!=null&&this.disposeIntermediateTensorInfo(l),u!=null){const f=this.gpgpu.gl;y(f,()=>f.deleteBuffer(u))}const p=this.convertAndCacheOnCPU(e,d),h=this.pendingRead.get(e);return this.pendingRead.delete(e),h.forEach(f=>f(p)),this.pendingDisposal.has(e)&&(this.pendingDisposal.delete(e),this.disposeData(e)&&ue().removeDataId(e,this),this.pendingDeletes--),p}readToGPU(e,t={}){const s=this.texData.get(e),{values:o,shape:a,slice:r,dtype:c,isPacked:i,texture:u}=s;if(c==="complex64")throw new Error("Does not support reading texture for complex64 dtype.");if(r!=null){let h;i?h=new de(a,le):h=new ae(a,le);const f=this.runWebGLProgram(h,[{dataId:e,shape:a,dtype:c}],c),m=this.readToGPU(f,t);return this.disposeIntermediateTensorInfo(f),m}if(u==null)throw o!=null?new Error("Data is not on GPU but on CPU."):new Error("There is no data on GPU or CPU.");const l=this.decode(e,t.customTexShape),d=ue().makeTensorFromTensorInfo(l),p=this.texData.get(l.dataId);return Object.assign({tensorRef:d},p.texture)}bufferSync(e){const t=this.readSync(e.dataId);if(e.dtype==="string")try{const s=t.map(o=>Wt(o));return xt(e.shape,e.dtype,s)}catch{throw new Error("Failed to decode encoded string bytes into utf-8")}return xt(e.shape,e.dtype,t)}checkNumericalProblems(e){if(e!=null)for(let t=0;t<e.length;t++){const s=e[t];if(!Gn(s))throw $().getBool("WEBGL_RENDER_FLOAT32_CAPABLE")?Error(`The value ${s} cannot be represented with your current settings. Consider enabling float32 rendering: 'tf.env().set('WEBGL_RENDER_FLOAT32_ENABLED', true);'`):Error(`The value ${s} cannot be represented on this device.`)}}getValuesFromTexture(e){const{shape:t,dtype:s,isPacked:o}=this.texData.get(e),a=E(t);if($().getBool("WEBGL_DOWNLOAD_FLOAT_ENABLED")){const p=this.decode(e),h=this.texData.get(p.dataId),f=this.gpgpu.downloadMatrixFromPackedTexture(h.texture.texture,...rt(t)).subarray(0,a);return this.disposeIntermediateTensorInfo(p),f}const r=$().getBool("WEBGL_PACK")&&o===!0,c=r?ze(t):t,i=r?new ku(c):new Eu(c),u=this.runWebGLProgram(i,[{shape:c,dtype:s,dataId:e}],"float32"),l=this.texData.get(u.dataId),d=this.gpgpu.downloadByteEncodedFloatMatrixFromOutputTexture(l.texture.texture,l.texShape[0],l.texShape[1]).subarray(0,a);return this.disposeIntermediateTensorInfo(u),d}timerAvailable(){return $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0}time(e){const t=this.activeTimers,s=[];let o=!1;this.programTimersStack==null?(this.programTimersStack=s,o=!0):this.activeTimers.push(s),this.activeTimers=s,e();const a=pn(this.activeTimers.map(i=>i.query)).filter(i=>i!=null),r=pn(this.activeTimers.map(i=>i.name)).filter(i=>i!=null);this.activeTimers=t,o&&(this.programTimersStack=null);const c={uploadWaitMs:this.uploadWaitMs,downloadWaitMs:this.downloadWaitMs,kernelMs:null,wallMs:null};return(async()=>{if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0){const i=await Promise.all(a);c.kernelMs=vo(i),c.getExtraProfileInfo=()=>i.map((u,l)=>({name:r[l],ms:u})).map(u=>`${u.name}: ${u.ms}`).join(", ")}else c.kernelMs={error:"WebGL query timers are not supported in this environment."};return this.uploadWaitMs=0,this.downloadWaitMs=0,c})()}memory(){return{unreliable:!1,numBytesInGPU:this.numBytesInGPU,numBytesInGPUAllocated:this.textureManager.numBytesAllocated,numBytesInGPUFree:this.textureManager.numBytesFree}}startTimer(){return $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0?this.gpgpu.beginQuery():{startMs:me(),endMs:null}}endTimer(e){return $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0?(this.gpgpu.endQuery(),e):(e.endMs=me(),e)}async getQueryTime(e){if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0)return this.gpgpu.waitForQueryAndGetTime(e);const t=e;return t.endMs-t.startMs}disposeData(e,t=!1){if(this.pendingDisposal.has(e))return!1;if(!this.texData.has(e))return!0;if(t?this.texData.get(e).refCount=0:this.texData.get(e).refCount--,!t&&this.texData.get(e).refCount>0)return!1;if(this.pendingRead.has(e))return this.pendingDisposal.add(e),this.pendingDeletes++,!1;this.releaseGPUData(e);const{complexTensorInfos:s}=this.texData.get(e);return s!=null&&(this.disposeData(s.real.dataId,t),this.disposeData(s.imag.dataId,t)),this.texData.delete(e),!0}releaseGPUData(e){const{texture:t,dtype:s,texShape:o,usage:a,isPacked:r,slice:c}=this.texData.get(e),i=c&&c.origDataId||e,u=this.dataRefCount.get(i);u>1?this.dataRefCount.set(i,u-1):(this.dataRefCount.delete(i),t!=null&&(this.numBytesInGPU-=this.computeBytes(o,s),this.textureManager.releaseTexture(t,o,a,r)));const l=this.texData.get(e);l.texture=null,l.texShape=null,l.isPacked=!1,l.slice=null}getTexture(e){return this.uploadToGPU(e),this.texData.get(e).texture.texture}getDataInfo(e){return this.texData.get(e)}shouldExecuteOnCPU(e,t=Kl){return $().getBool("WEBGL_CPU_FORWARD")&&e.every(s=>this.texData.get(s.dataId).texture==null&&E(s.shape)<t)}getGPGPUContext(){return this.gpgpu}where(e){$t("tf.where() in webgl locks the UI thread. Call tf.whereAsync() instead");const t=e.dataSync();return Gl(e.shape,t)}packedUnaryOp(e,t,s){const o=new de(e.shape,t),a=this.compileAndRun(o,[e],s);return ue().makeTensorFromTensorInfo(a)}abs(e){if(this.shouldExecuteOnCPU([e])&&e.dtype!=="complex64"){const o=Fs(this.texData.get(e.dataId).values);return this.makeOutput(e.shape,e.dtype,o)}if($().getBool("WEBGL_PACK_UNARY_OPERATIONS"))return this.packedUnaryOp(e,Cn,e.dtype);const t=new ae(e.shape,Cn),s=this.compileAndRun(t,[e]);return ue().makeTensorFromTensorInfo(s)}makeTensorInfo(e,t,s){let o;if(t==="string"&&s!=null&&s.length>0&&bo(s[0])){const a=s.map(r=>Ro(r));o=this.write(a,e,t)}else o=this.write(s,e,t);return this.texData.get(o).usage=null,{dataId:o,shape:e,dtype:t}}makeOutput(e,t,s){return ue().makeTensorFromTensorInfo(this.makeTensorInfo(e,t,s),this)}unpackTensor(e){const t=new Ml(e.shape);return this.runWebGLProgram(t,[e],e.dtype)}packTensor(e){const t=new Tl(e.shape);return this.runWebGLProgram(t,[e],e.dtype,null,!0)}packedReshape(e,t){const s=[$e(e.shape),...ve(e.shape)],o={dtype:e.dtype,shape:s,dataId:e.dataId},a=[$e(t),...ve(t)],r=new Bs(a,s),c=!0,i=[s],u=this.runWebGLProgram(r,[o],e.dtype,i,c);return{dataId:u.dataId,shape:t,dtype:u.dtype}}decode(e,t){const s=this.texData.get(e),{isPacked:o,shape:a,dtype:r}=s;if(t!=null){const p=E(a),h=t[0]*t[1]*4;_(p<=h,()=>"customTexShape is too small. Row * Column * 4 should be equal or larger than the size of the tensor data.")}const c=ze(a);let i;o?i=new Nu(c):i=new Iu(c);const u=!0,l=[t??rt(c)],d=this.runWebGLProgram(i,[{shape:c,dtype:r,dataId:e}],r,l,u,t);return{dtype:r,shape:a,dataId:d.dataId}}runWebGLProgram(e,t,s,o,a=!1,r){const c=this.makeTensorInfo(e.outputShape,s),i=this.texData.get(c.dataId);if(e.packedOutput&&(i.isPacked=!0),e.outPackingScheme===Xe.DENSE){const x=r??rt(e.outputShape);i.texShape=x.map(C=>C*2)}if(e.outTexUsage!=null&&(i.usage=e.outTexUsage),E(c.shape)===0)return i.values=Bn(c.dtype,0),c;const u=[],l=t.map(x=>{if(x.dtype==="complex64")throw new Error("GPGPUProgram does not support complex64 input. For complex64 dtypes, please separate the program into real and imaginary parts.");let C=this.texData.get(x.dataId);if(C.texture==null){if(!e.packedInputs&&E(x.shape)<=$().getNumber("WEBGL_SIZE_UPLOAD_UNIFORM"))return{shape:x.shape,texData:null,isUniform:!0,uniformValues:C.values};e.packedInputs&&(C.isPacked=!0,C.shape=x.shape)}if(this.uploadToGPU(x.dataId),!!C.isPacked!=!!e.packedInputs)x=C.isPacked?this.unpackTensor(x):this.packTensor(x),u.push(x),C=this.texData.get(x.dataId);else if(C.isPacked&&!Ke(C.shape,x.shape)){const b=x,v=x.shape;x.shape=C.shape,x=this.packedReshape(x,v),u.push(x),C=this.texData.get(x.dataId),b.shape=v}return{shape:x.shape,texData:C,isUniform:!1}});this.uploadToGPU(c.dataId);const d={shape:c.shape,texData:i,isUniform:!1},p=Tu(e,l,d),h=this.getAndSaveBinary(p,()=>yu(this.gpgpu,e,l,d)),f=this.activeTimers!=null;let m;f&&(m=this.startTimer()),$().get("ENGINE_COMPILE_ONLY")||wu(this.gpgpu,h,l,d,o),u.forEach(x=>this.disposeIntermediateTensorInfo(x)),f&&(m=this.endTimer(m),this.activeTimers.push({name:e.constructor.name,query:this.getQueryTime(m)}));const g=$().getNumber("WEBGL_FLUSH_THRESHOLD");if(g>0){const x=me();x-this.lastGlFlushTime>g&&(this.gpgpu.gl.flush(),this.lastGlFlushTime=x)}if(!$().getBool("WEBGL_LAZILY_UNPACK")&&i.isPacked&&a===!1){const x=this.unpackTensor(c);return this.disposeIntermediateTensorInfo(c),x}return c}compileAndRun(e,t,s,o,a=!1){return s=s||t[0].dtype,this.runWebGLProgram(e,t,s,o,a)}getAndSaveBinary(e,t){return e in this.binaryCache||(this.binaryCache[e]=t()),this.binaryCache[e]}getTextureManager(){return this.textureManager}dispose(){this.disposed||($().getBool("IS_TEST")||Object.keys(this.binaryCache).forEach(t=>{this.gpgpu.deleteProgram(this.binaryCache[t].webGLProgram),delete this.binaryCache[t]}),this.textureManager.dispose(),this.canvas!=null&&typeof HTMLCanvasElement<"u"&&this.canvas instanceof HTMLCanvasElement?this.canvas.remove():this.canvas=null,this.gpgpuCreatedLocally&&(this.gpgpu.program=null,this.gpgpu.dispose()),this.disposed=!0)}floatPrecision(){return this.floatPrecisionValue==null&&(this.floatPrecisionValue=So(()=>{if(!$().get("WEBGL_RENDER_FLOAT32_ENABLED")){const e=$().getBool("DEBUG");$().set("DEBUG",!1);const t=this.abs(yo(1e-8)).dataSync()[0];if($().set("DEBUG",e),t>0)return 32}return 16})),this.floatPrecisionValue}epsilon(){return this.floatPrecision()===32?zl:Hl}uploadToGPU(e){const t=this.texData.get(e),{shape:s,dtype:o,values:a,texture:r,usage:c,isPacked:i}=t;if(r!=null)return;const u=this.activeTimers!=null;let l;u&&(l=me());let d=t.texShape;if(d==null&&(d=rs(s,i),t.texShape=d),a!=null){const p=ze(s);let h,f=d[1],m=d[0];const g=a instanceof Uint8Array||a instanceof Uint8ClampedArray;(i||!g)&&([f,m]=De(d[0],d[1])),i?h=new Au(p,g):h=new fn(p,g);const x=g?[m,f]:d,C=this.makeTensorInfo(x,o),b=this.texData.get(C.dataId);g?b.usage=Y.PIXELS:b.usage=Y.UPLOAD,b.texShape=x,this.gpgpu.uploadDenseMatrixToTexture(this.getTexture(C.dataId),f,m,a);const v=[[m,f]],N=this.runWebGLProgram(h,[C],o,v,!0),I=this.texData.get(N.dataId);t.texShape=I.texShape,t.isPacked=I.isPacked,t.usage=I.usage,$().get("ENGINE_COMPILE_ONLY")?this.disposeData(N.dataId):(t.texture=I.texture,t.values=null,this.texData.delete(N.dataId)),this.disposeIntermediateTensorInfo(C),u&&(this.uploadWaitMs+=me()-l)}else{const p=this.acquireTexture(d,c,o,i);t.texture=p}}convertAndCacheOnCPU(e,t){const s=this.texData.get(e),{dtype:o}=s;return t!=null&&(s.values=Yl(t,o)),s.values}acquireTexture(e,t,s,o){if(this.numBytesInGPU+=this.computeBytes(e,s),!this.warnedAboutMemory&&this.numBytesInGPU>this.numMBBeforeWarning*1024*1024){const a=(this.numBytesInGPU/1024/1024).toFixed(2);this.warnedAboutMemory=!0,console.warn(`High memory usage in GPU: ${a} MB, most likely due to a memory leak`)}return this.textureManager.acquireTexture(e,t,o)}computeBytes(e,t){return e[0]*e[1]*wo(t)}checkCompileCompletion(){for(const[,e]of Object.entries(this.binaryCache))this.checkCompletion_(e)}async checkCompileCompletionAsync(){const e=[];if(this.gpgpu.parallelCompilationExtension){for(const[,t]of Object.entries(this.binaryCache))e.push(this.checkCompletionAsync_(t));return Promise.all(e)}else{for(const[,t]of Object.entries(this.binaryCache)){const s=new Promise(o=>{try{this.checkCompletion_(t),o(!0)}catch(a){throw a}});e.push(s)}return Promise.all(e)}}async checkCompletionAsync_(e){return this.gpgpu.gl.getProgramParameter(e.webGLProgram,this.gpgpu.parallelCompilationExtension.COMPLETION_STATUS_KHR)?this.checkCompletion_(e):(await To(),this.checkCompletionAsync_(e))}checkCompletion_(e){if(this.gpgpu.gl.getProgramParameter(e.webGLProgram,this.gpgpu.gl.LINK_STATUS)===!1)throw console.log(this.gpgpu.gl.getProgramInfoLog(e.webGLProgram)),this.gpgpu.gl.getShaderParameter(e.fragmentShader,this.gpgpu.gl.COMPILE_STATUS)===!1?(Kt(e.source,this.gpgpu.gl.getShaderInfoLog(e.fragmentShader)),new Error("Failed to compile fragment shader.")):new Error("Failed to link vertex and fragment shaders.");return!0}getUniformLocations(){for(const e of Object.values(this.binaryCache)){this.gpgpu.buildVao(e.webGLProgram);const{variablesLocations:t,customUniformLocations:s,infLoc:o,nanLoc:a,outShapeLocation:r,outShapeStridesLocation:c,outTexShapeLocation:i}=gs(this.gpgpu,e.program,e.webGLProgram);e.variablesLocations=t,e.customUniformLocations=s,e.infLoc=o,e.nanLoc=a,e.outShapeLocation=r,e.outShapeStridesLocation=c,e.outTexShapeLocation=i}}createTensorFromGPUData(e,t,s){e.channels=e.channels||"RGBA";const{texture:o,height:a,width:r,channels:c}=e,i=ue().backend;if(!i.gpgpu.gl.isTexture(o))throw new Error("The texture is invalid. Also, please make sure the texture and the TFJS WebGL backend are using the same canvas. If you want to use your own custom canvas, you have to create and use the custom TFJS WebGL backend created from the canvas through 'new tf.MathBackendWebGL(customCanvas)'.");const u=i.writeTexture(o,t,s,a,r,c);return ue().makeTensorFromDataId(u,t,s,i)}}St.nextDataId=0;function Yl(n,e){if(e==="float32"||e==="complex64")return n;if(e==="int32"||e==="bool"){const t=e==="int32"?new Int32Array(n.length):new Uint8Array(n.length);for(let s=0;s<t.length;++s)t[s]=Math.round(n[s]);return t}else throw new Error(`Unknown dtype ${e}`)}/** @license See the LICENSE file. */const V$="4.22.0";/**
+ */const Gl=Io,zl=1e-7,Hl=1e-4,ct={};function Xl(n){return n in ct||(ct[n]={}),ct[n]}const Kl=$().getNumber("CPU_HANDOFF_SIZE_THRESHOLD"),jl=600;function ql(){return $().global.screen==null?1024:$().global.screen.height*$().global.screen.width*window.devicePixelRatio*jl/1024/1024}class St extends Co{nextDataId(){return St.nextDataId++}constructor(e){if(super(),this.pendingRead=new WeakMap,this.pendingDisposal=new WeakSet,this.dataRefCount=new WeakMap,this.numBytesInGPU=0,this.uploadWaitMs=0,this.downloadWaitMs=0,this.lastGlFlushTime=0,this.warnedAboutMemory=!1,this.pendingDeletes=0,this.disposed=!1,!$().getBool("HAS_WEBGL"))throw new Error("WebGL is not supported on this device");let t;if(e!=null){if(e instanceof Et)t=e;else{const s=te($().getNumber("WEBGL_VERSION"),e);t=new Et(s)}this.binaryCache={},this.gpgpuCreatedLocally=!1}else{const s=te($().getNumber("WEBGL_VERSION"));t=new Et(s),this.binaryCache=Xl($().getNumber("WEBGL_VERSION")),this.gpgpuCreatedLocally=!0}this.gpgpu=t,this.canvas=this.gpgpu.gl.canvas,this.textureManager=new Nl(this.gpgpu),this.numMBBeforeWarning=ql(),this.texData=new $o(this,ue())}numDataIds(){return this.texData.numDataIds()-this.pendingDeletes}writeTexture(e,t,s,o,a,r){const c=this.makeTensorInfo(t,s),i=this.texData.get(c.dataId);i.isPacked=!1,i.texture={texture:e,texShape:[o,a]},i.texShape=[o,a];const u=ze(t),l=new fn(u,!1,r),d=this.runWebGLProgram(l,[c],s,[[o,a]]);return d.shape=t,i.texture=null,this.disposeIntermediateTensorInfo(c),d.dataId}write(e,t,s){if(($().getBool("WEBGL_CHECK_NUMERICAL_PROBLEMS")||$().getBool("DEBUG")) &&this.checkNumericalProblems(e),s==="complex64" &&e!=null)throw new Error("Cannot write to a complex64 dtype. Please use tf.complex(real, imag).");const o={id:this.nextDataId()};return this.texData.set(o,{shape:t,dtype:s,values:e,usage:Y.UPLOAD,refCount:1}),o}refCount(e){return this.texData.has(e)?this.texData.get(e).refCount:0}incRef(e){const t=this.texData.get(e);t.refCount++}decRef(e){if(this.texData.has(e)){const t=this.texData.get(e);t.refCount--}}move(e,t,s,o,a){if($().getBool("DEBUG") &&this.checkNumericalProblems(t),o==="complex64")throw new Error("Cannot write to a complex64 dtype. Please use tf.complex(real, imag).");this.texData.set(e,{shape:s,dtype:o,values:t,usage:Y.UPLOAD,refCount:a})}disposeIntermediateTensorInfo(e){this.disposeData(e.dataId)}readSync(e){const t=this.texData.get(e),{values:s,dtype:o,complexTensorInfos:a,slice:r,shape:c,isPacked:i}=t;if(r!=null){let p;i?p=new de(c,le):p=new ae(c,le);const h=this.runWebGLProgram(p,[{dataId:e,shape:c,dtype:o}],o),f=this.readSync(h.dataId);return this.disposeIntermediateTensorInfo(h),f}if(s!=null)return this.convertAndCacheOnCPU(e);if(o==="string")return s;const u=this.activeTimers!=null;let l;u &&(l=me());let d;if(o==="complex64"){const p=this.readSync(a.real.dataId),h=this.readSync(a.imag.dataId);d=dn(p,h)}else d=this.getValuesFromTexture(e);return u &&(this.downloadWaitMs+=me()-l),this.convertAndCacheOnCPU(e,d)}async read(e){if(this.pendingRead.has(e)){const f=this.pendingRead.get(e);return new Promise(m=>f.push(m))}const t=this.texData.get(e),{values:s,shape:o,slice:a,dtype:r,complexTensorInfos:c,isPacked:i}=t;if(a!=null){let f;i?f=new de(o,le):f=new ae(o,le);const m=this.runWebGLProgram(f,[{dataId:e,shape:o,dtype:r}],r),g=this.read(m.dataId);return this.disposeIntermediateTensorInfo(m),g}if(s!=null)return this.convertAndCacheOnCPU(e);if($().getBool("DEBUG") &&!$().getBool("WEBGL_DOWNLOAD_FLOAT_ENABLED") &&$().getNumber("WEBGL_VERSION")===2)throw new Error("tensor.data() with WEBGL_DOWNLOAD_FLOAT_ENABLED=false and WEBGL_VERSION=2 not yet supported.");let u=null,l;if(r!=="complex64" &&$().get("WEBGL_BUFFER_SUPPORTED")){l=this.decode(e);const f=this.texData.get(l.dataId);u=this.gpgpu.createBufferFromTexture(f.texture.texture,...rt(o))}this.pendingRead.set(e,[]),r!=="complex64" &&await this.gpgpu.createAndWaitForFence();let d;if(r==="complex64"){const f=await Promise.all([this.read(c.real.dataId),this.read(c.imag.dataId)]),m=f[0],g=f[1];d=dn(m,g)}else if(u==null)d=this.getValuesFromTexture(e);else{const f=E(o);d=this.gpgpu.downloadFloat32MatrixFromBuffer(u,f)}if(l!=null &&this.disposeIntermediateTensorInfo(l),u!=null){const f=this.gpgpu.gl;y(f,()=>f.deleteBuffer(u))}const p=this.convertAndCacheOnCPU(e,d),h=this.pendingRead.get(e);return this.pendingRead.delete(e),h.forEach(f=>f(p)),this.pendingDisposal.has(e) &&(this.pendingDisposal.delete(e),this.disposeData(e) &&ue().removeDataId(e,this),this.pendingDeletes--),p}readToGPU(e,t={}){const s=this.texData.get(e),{values:o,shape:a,slice:r,dtype:c,isPacked:i,texture:u}=s;if(c==="complex64")throw new Error("Does not support reading texture for complex64 dtype.");if(r!=null){let h;i?h=new de(a,le):h=new ae(a,le);const f=this.runWebGLProgram(h,[{dataId:e,shape:a,dtype:c}],c),m=this.readToGPU(f,t);return this.disposeIntermediateTensorInfo(f),m}if(u==null)throw o!=null?new Error("Data is not on GPU but on CPU."):new Error("There is no data on GPU or CPU.");const l=this.decode(e,t.customTexShape),d=ue().makeTensorFromTensorInfo(l),p=this.texData.get(l.dataId);return Object.assign({tensorRef:d},p.texture)}bufferSync(e){const t=this.readSync(e.dataId);if(e.dtype==="string")try{const s=t.map(o=>Wt(o));return xt(e.shape,e.dtype,s)}catch{throw new Error("Failed to decode encoded string bytes into utf-8")}return xt(e.shape,e.dtype,t)}checkNumericalProblems(e){if(e!=null)for(let t=0;t<e.length;t++){const s=e[t];if(!Gn(s))throw $().getBool("WEBGL_RENDER_FLOAT32_CAPABLE")?Error(`The value ${s} cannot be represented with your current settings. Consider enabling float32 rendering: 'tf.env().set('WEBGL_RENDER_FLOAT32_ENABLED', true);'`):Error(`The value ${s} cannot be represented on this device.`)}}getValuesFromTexture(e){const{shape:t,dtype:s,isPacked:o}=this.texData.get(e),a=E(t);if($().getBool("WEBGL_DOWNLOAD_FLOAT_ENABLED")){const p=this.decode(e),h=this.texData.get(p.dataId),f=this.gpgpu.downloadMatrixFromPackedTexture(h.texture.texture,...rt(t)).subarray(0,a);return this.disposeIntermediateTensorInfo(p),f}const r=$().getBool("WEBGL_PACK") &&o===!0,c=r?ze(t):t,i=r?new ku(c):new Eu(c),u=this.runWebGLProgram(i,[{shape:c,dtype:s,dataId:e}],"float32"),l=this.texData.get(u.dataId),d=this.gpgpu.downloadByteEncodedFloatMatrixFromOutputTexture(l.texture.texture,l.texShape[0],l.texShape[1]).subarray(0,a);return this.disposeIntermediateTensorInfo(u),d}timerAvailable(){return $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0}time(e){const t=this.activeTimers,s=[];let o=!1;this.programTimersStack==null?(this.programTimersStack=s,o=!0):this.activeTimers.push(s),this.activeTimers=s,e();const a=pn(this.activeTimers.map(i=>i.query)).filter(i=>i!=null),r=pn(this.activeTimers.map(i=>i.name)).filter(i=>i!=null);this.activeTimers=t,o &&(this.programTimersStack=null);const c={uploadWaitMs:this.uploadWaitMs,downloadWaitMs:this.downloadWaitMs,kernelMs:null,wallMs:null};return(async()=>{if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0){const i=await Promise.all(a);c.kernelMs=vo(i),c.getExtraProfileInfo=()=>i.map((u,l)=>({name:r[l],ms:u})).map(u=>`${u.name}: ${u.ms}`).join(", ")}else c.kernelMs={error:"WebGL query timers are not supported in this environment."};return this.uploadWaitMs=0,this.downloadWaitMs=0,c})()}memory(){return{unreliable:!1,numBytesInGPU:this.numBytesInGPU,numBytesInGPUAllocated:this.textureManager.numBytesAllocated,numBytesInGPUFree:this.textureManager.numBytesFree}}startTimer(){return $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0?this.gpgpu.beginQuery():{startMs:me(),endMs:null}}endTimer(e){return $().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0?(this.gpgpu.endQuery(),e):(e.endMs=me(),e)}async getQueryTime(e){if($().getNumber("WEBGL_DISJOINT_QUERY_TIMER_EXTENSION_RELIABLE")>0)return this.gpgpu.waitForQueryAndGetTime(e);const t=e;return t.endMs-t.startMs}disposeData(e,t=!1){if(this.pendingDisposal.has(e))return!1;if(!this.texData.has(e))return!0;if(t?this.texData.get(e).refCount=0:this.texData.get(e).refCount--,!t &&this.texData.get(e).refCount>0)return!1;if(this.pendingRead.has(e))return this.pendingDisposal.add(e),this.pendingDeletes++,!1;this.releaseGPUData(e);const{complexTensorInfos:s}=this.texData.get(e);return s!=null &&(this.disposeData(s.real.dataId,t),this.disposeData(s.imag.dataId,t)),this.texData.delete(e),!0}releaseGPUData(e){const{texture:t,dtype:s,texShape:o,usage:a,isPacked:r,slice:c}=this.texData.get(e),i=c &&c.origDataId||e,u=this.dataRefCount.get(i);u>1?this.dataRefCount.set(i,u-1):(this.dataRefCount.delete(i),t!=null &&(this.numBytesInGPU-=this.computeBytes(o,s),this.textureManager.releaseTexture(t,o,a,r)));const l=this.texData.get(e);l.texture=null,l.texShape=null,l.isPacked=!1,l.slice=null}getTexture(e){return this.uploadToGPU(e),this.texData.get(e).texture.texture}getDataInfo(e){return this.texData.get(e)}shouldExecuteOnCPU(e,t=Kl){return $().getBool("WEBGL_CPU_FORWARD") &&e.every(s=>this.texData.get(s.dataId).texture==null &&E(s.shape)<t)}getGPGPUContext(){return this.gpgpu}where(e){$t("tf.where() in webgl locks the UI thread. Call tf.whereAsync() instead");const t=e.dataSync();return Gl(e.shape,t)}packedUnaryOp(e,t,s){const o=new de(e.shape,t),a=this.compileAndRun(o,[e],s);return ue().makeTensorFromTensorInfo(a)}abs(e){if(this.shouldExecuteOnCPU([e]) &&e.dtype!=="complex64"){const o=Fs(this.texData.get(e.dataId).values);return this.makeOutput(e.shape,e.dtype,o)}if($().getBool("WEBGL_PACK_UNARY_OPERATIONS"))return this.packedUnaryOp(e,Cn,e.dtype);const t=new ae(e.shape,Cn),s=this.compileAndRun(t,[e]);return ue().makeTensorFromTensorInfo(s)}makeTensorInfo(e,t,s){let o;if(t==="string" &&s!=null &&s.length>0 &&bo(s[0])){const a=s.map(r=>Ro(r));o=this.write(a,e,t)}else o=this.write(s,e,t);return this.texData.get(o).usage=null,{dataId:o,shape:e,dtype:t}}makeOutput(e,t,s){return ue().makeTensorFromTensorInfo(this.makeTensorInfo(e,t,s),this)}unpackTensor(e){const t=new Ml(e.shape);return this.runWebGLProgram(t,[e],e.dtype)}packTensor(e){const t=new Tl(e.shape);return this.runWebGLProgram(t,[e],e.dtype,null,!0)}packedReshape(e,t){const s=[$e(e.shape),...ve(e.shape)],o={dtype:e.dtype,shape:s,dataId:e.dataId},a=[$e(t),...ve(t)],r=new Bs(a,s),c=!0,i=[s],u=this.runWebGLProgram(r,[o],e.dtype,i,c);return{dataId:u.dataId,shape:t,dtype:u.dtype}}decode(e,t){const s=this.texData.get(e),{isPacked:o,shape:a,dtype:r}=s;if(t!=null){const p=E(a),h=t[0]*t[1]*4;_(p<=h,()=>"customTexShape is too small. Row * Column * 4 should be equal or larger than the size of the tensor data.")}const c=ze(a);let i;o?i=new Nu(c):i=new Iu(c);const u=!0,l=[t??rt(c)],d=this.runWebGLProgram(i,[{shape:c,dtype:r,dataId:e}],r,l,u,t);return{dtype:r,shape:a,dataId:d.dataId}}runWebGLProgram(e,t,s,o,a=!1,r){const c=this.makeTensorInfo(e.outputShape,s),i=this.texData.get(c.dataId);if(e.packedOutput &&(i.isPacked=!0),e.outPackingScheme===Xe.DENSE){const x=r??rt(e.outputShape);i.texShape=x.map(C=>C*2)}if(e.outTexUsage!=null &&(i.usage=e.outTexUsage),E(c.shape)===0)return i.values=Bn(c.dtype,0),c;const u=[],l=t.map(x=>{if(x.dtype==="complex64")throw new Error("GPGPUProgram does not support complex64 input. For complex64 dtypes, please separate the program into real and imaginary parts.");let C=this.texData.get(x.dataId);if(C.texture==null){if(!e.packedInputs &&E(x.shape)<=$().getNumber("WEBGL_SIZE_UPLOAD_UNIFORM"))return{shape:x.shape,texData:null,isUniform:!0,uniformValues:C.values};e.packedInputs &&(C.isPacked=!0,C.shape=x.shape)}if(this.uploadToGPU(x.dataId),!!C.isPacked!=!!e.packedInputs)x=C.isPacked?this.unpackTensor(x):this.packTensor(x),u.push(x),C=this.texData.get(x.dataId);else if(C.isPacked &&!Ke(C.shape,x.shape)){const b=x,v=x.shape;x.shape=C.shape,x=this.packedReshape(x,v),u.push(x),C=this.texData.get(x.dataId),b.shape=v}return{shape:x.shape,texData:C,isUniform:!1}});this.uploadToGPU(c.dataId);const d={shape:c.shape,texData:i,isUniform:!1},p=Tu(e,l,d),h=this.getAndSaveBinary(p,()=>yu(this.gpgpu,e,l,d)),f=this.activeTimers!=null;let m;f &&(m=this.startTimer()),$().get("ENGINE_COMPILE_ONLY")||wu(this.gpgpu,h,l,d,o),u.forEach(x=>this.disposeIntermediateTensorInfo(x)),f &&(m=this.endTimer(m),this.activeTimers.push({name:e.constructor.name,query:this.getQueryTime(m)}));const g=$().getNumber("WEBGL_FLUSH_THRESHOLD");if(g>0){const x=me();x-this.lastGlFlushTime>g &&(this.gpgpu.gl.flush(),this.lastGlFlushTime=x)}if(!$().getBool("WEBGL_LAZILY_UNPACK") &&i.isPacked &&a===!1){const x=this.unpackTensor(c);return this.disposeIntermediateTensorInfo(c),x}return c}compileAndRun(e,t,s,o,a=!1){return s=s||t[0].dtype,this.runWebGLProgram(e,t,s,o,a)}getAndSaveBinary(e,t){return e in this.binaryCache||(this.binaryCache[e]=t()),this.binaryCache[e]}getTextureManager(){return this.textureManager}dispose(){this.disposed||($().getBool("IS_TEST")||Object.keys(this.binaryCache).forEach(t=>{this.gpgpu.deleteProgram(this.binaryCache[t].webGLProgram),delete this.binaryCache[t]}),this.textureManager.dispose(),this.canvas!=null &&typeof HTMLCanvasElement<"u" &&this.canvas instanceof HTMLCanvasElement?this.canvas.remove():this.canvas=null,this.gpgpuCreatedLocally &&(this.gpgpu.program=null,this.gpgpu.dispose()),this.disposed=!0)}floatPrecision(){return this.floatPrecisionValue==null &&(this.floatPrecisionValue=So(()=>{if(!$().get("WEBGL_RENDER_FLOAT32_ENABLED")){const e=$().getBool("DEBUG");$().set("DEBUG",!1);const t=this.abs(yo(1e-8)).dataSync()[0];if($().set("DEBUG",e),t>0)return 32}return 16})),this.floatPrecisionValue}epsilon(){return this.floatPrecision()===32?zl:Hl}uploadToGPU(e){const t=this.texData.get(e),{shape:s,dtype:o,values:a,texture:r,usage:c,isPacked:i}=t;if(r!=null)return;const u=this.activeTimers!=null;let l;u &&(l=me());let d=t.texShape;if(d==null &&(d=rs(s,i),t.texShape=d),a!=null){const p=ze(s);let h,f=d[1],m=d[0];const g=a instanceof Uint8Array||a instanceof Uint8ClampedArray;(i||!g) &&([f,m]=De(d[0],d[1])),i?h=new Au(p,g):h=new fn(p,g);const x=g?[m,f]:d,C=this.makeTensorInfo(x,o),b=this.texData.get(C.dataId);g?b.usage=Y.PIXELS:b.usage=Y.UPLOAD,b.texShape=x,this.gpgpu.uploadDenseMatrixToTexture(this.getTexture(C.dataId),f,m,a);const v=[[m,f]],N=this.runWebGLProgram(h,[C],o,v,!0),I=this.texData.get(N.dataId);t.texShape=I.texShape,t.isPacked=I.isPacked,t.usage=I.usage,$().get("ENGINE_COMPILE_ONLY")?this.disposeData(N.dataId):(t.texture=I.texture,t.values=null,this.texData.delete(N.dataId)),this.disposeIntermediateTensorInfo(C),u &&(this.uploadWaitMs+=me()-l)}else{const p=this.acquireTexture(d,c,o,i);t.texture=p}}convertAndCacheOnCPU(e,t){const s=this.texData.get(e),{dtype:o}=s;return t!=null &&(s.values=Yl(t,o)),s.values}acquireTexture(e,t,s,o){if(this.numBytesInGPU+=this.computeBytes(e,s),!this.warnedAboutMemory &&this.numBytesInGPU>this.numMBBeforeWarning*1024*1024){const a=(this.numBytesInGPU/1024/1024).toFixed(2);this.warnedAboutMemory=!0,console.warn(`High memory usage in GPU: ${a} MB, most likely due to a memory leak`)}return this.textureManager.acquireTexture(e,t,o)}computeBytes(e,t){return e[0]*e[1]*wo(t)}checkCompileCompletion(){for(const[,e]of Object.entries(this.binaryCache))this.checkCompletion_(e)}async checkCompileCompletionAsync(){const e=[];if(this.gpgpu.parallelCompilationExtension){for(const[,t]of Object.entries(this.binaryCache))e.push(this.checkCompletionAsync_(t));return Promise.all(e)}else{for(const[,t]of Object.entries(this.binaryCache)){const s=new Promise(o=>{try{this.checkCompletion_(t),o(!0)}catch(a){throw a}});e.push(s)}return Promise.all(e)}}async checkCompletionAsync_(e){return this.gpgpu.gl.getProgramParameter(e.webGLProgram,this.gpgpu.parallelCompilationExtension.COMPLETION_STATUS_KHR)?this.checkCompletion_(e):(await To(),this.checkCompletionAsync_(e))}checkCompletion_(e){if(this.gpgpu.gl.getProgramParameter(e.webGLProgram,this.gpgpu.gl.LINK_STATUS)===!1)throw console.log(this.gpgpu.gl.getProgramInfoLog(e.webGLProgram)),this.gpgpu.gl.getShaderParameter(e.fragmentShader,this.gpgpu.gl.COMPILE_STATUS)===!1?(Kt(e.source,this.gpgpu.gl.getShaderInfoLog(e.fragmentShader)),new Error("Failed to compile fragment shader.")):new Error("Failed to link vertex and fragment shaders.");return!0}getUniformLocations(){for(const e of Object.values(this.binaryCache)){this.gpgpu.buildVao(e.webGLProgram);const{variablesLocations:t,customUniformLocations:s,infLoc:o,nanLoc:a,outShapeLocation:r,outShapeStridesLocation:c,outTexShapeLocation:i}=gs(this.gpgpu,e.program,e.webGLProgram);e.variablesLocations=t,e.customUniformLocations=s,e.infLoc=o,e.nanLoc=a,e.outShapeLocation=r,e.outShapeStridesLocation=c,e.outTexShapeLocation=i}}createTensorFromGPUData(e,t,s){e.channels=e.channels||"RGBA";const{texture:o,height:a,width:r,channels:c}=e,i=ue().backend;if(!i.gpgpu.gl.isTexture(o))throw new Error("The texture is invalid. Also, please make sure the texture and the TFJS WebGL backend are using the same canvas. If you want to use your own custom canvas, you have to create and use the custom TFJS WebGL backend created from the canvas through 'new tf.MathBackendWebGL(customCanvas)'.");const u=i.writeTexture(o,t,s,a,r,c);return ue().makeTensorFromDataId(u,t,s,i)}}St.nextDataId=0;function Yl(n,e){if(e==="float32"||e==="complex64")return n;if(e==="int32"||e==="bool"){const t=e==="int32"?new Int32Array(n.length):new Uint8Array(n.length);for(let s=0;s<t.length;++s)t[s]=Math.round(n[s]);return t}else throw new Error(`Unknown dtype ${e}`)}/** @license See the LICENSE file. */const V$="4.22.0";/**
  * @license
  * Copyright 2019 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1582,7 +1582,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */No()&&Eo("webgl",()=>new St,2);const U$={forceHalfFloat:Ql};/**
+ */No() &&Eo("webgl",()=>new St,2);const U$={forceHalfFloat:Ql};/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1755,7 +1755,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Ue="if (isnan(x)) return x;";function A({opSnippet:n,packedOpSnippet:e,cpuKernelImpl:t,dtype:s}){return({inputs:o,backend:a})=>{const{x:r}=o,c=a,i=s||r.dtype;if(c.shouldExecuteOnCPU([r])&&t!=null){const d=c.texData.get(r.dataId),p=t(d.values,i);return c.makeTensorInfo(r.shape,i,p)}const u=$().getBool("WEBGL_PACK_UNARY_OPERATIONS")&&e!=null;let l;return u?l=new de(r.shape,e):l=new ae(r.shape,n),c.runWebGLProgram(l,[r],i)}}function B({opSnippet:n,packedOpSnippet:e,checkOutOfBounds:t=!1,supportsComplex:s=!1,cpuKernelImpl:o,dtype:a}){return({inputs:r,backend:c})=>{const{a:i,b:u}=r,l=c;if(s&&i.dtype==="complex64"){const f=l.texData.get(i.dataId),m=l.texData.get(u.dataId),[g,x]=[[f.complexTensorInfos.real,m.complexTensorInfos.real],[f.complexTensorInfos.imag,m.complexTensorInfos.imag]].map(b=>{const[v,R]=b,N={dataId:v.dataId,dtype:v.dtype,shape:i.shape},I={dataId:R.dataId,dtype:R.dtype,shape:u.shape},w=new be(n,i.shape,u.shape);return l.runWebGLProgram(w,[N,I],ke(v.dtype,R.dtype))}),C=xe({inputs:{real:g,imag:x},backend:l});return l.disposeIntermediateTensorInfo(g),l.disposeIntermediateTensorInfo(x),C}const d=a||ke(i.dtype,u.dtype);if((i.dtype==="string"||u.dtype==="string"||l.shouldExecuteOnCPU([i,u]))&&o!=null){const f=l.texData.get(i.dataId).values,m=l.texData.get(u.dataId).values,g=i.dtype==="string"?At(f):f,x=i.dtype==="string"?At(m):m,[C,b]=o(i.shape,u.shape,g,x,d),v=l.makeTensorInfo(b,d),R=l.texData.get(v.dataId);return R.values=C,v}const p=$().getBool("WEBGL_PACK_BINARY_OPERATIONS")&&e!=null;let h;return p?h=new Ve(e,i.shape,u.shape,t):h=new be(n,i.shape,u.shape),l.runWebGLProgram(h,[i,u],d)}}function je(n,e=!1){if(n==="linear")return e?Ll:Al;if(n==="relu")return e?Vl:Pl;if(n==="elu")return e?Bl:Dl;if(n==="relu6")return e?Ul:Fl;if(n==="prelu")return e?Ms:Ws;if(n==="leakyrelu")return e?Us:Vs;if(n==="sigmoid")return e?Wl:_l;throw new Error(`Activation ${n} has not been implemented for the WebGL backend.`)}/**
+ */const Ue="if (isnan(x)) return x;";function A({opSnippet:n,packedOpSnippet:e,cpuKernelImpl:t,dtype:s}){return({inputs:o,backend:a})=>{const{x:r}=o,c=a,i=s||r.dtype;if(c.shouldExecuteOnCPU([r]) &&t!=null){const d=c.texData.get(r.dataId),p=t(d.values,i);return c.makeTensorInfo(r.shape,i,p)}const u=$().getBool("WEBGL_PACK_UNARY_OPERATIONS") &&e!=null;let l;return u?l=new de(r.shape,e):l=new ae(r.shape,n),c.runWebGLProgram(l,[r],i)}}function B({opSnippet:n,packedOpSnippet:e,checkOutOfBounds:t=!1,supportsComplex:s=!1,cpuKernelImpl:o,dtype:a}){return({inputs:r,backend:c})=>{const{a:i,b:u}=r,l=c;if(s &&i.dtype==="complex64"){const f=l.texData.get(i.dataId),m=l.texData.get(u.dataId),[g,x]=[[f.complexTensorInfos.real,m.complexTensorInfos.real],[f.complexTensorInfos.imag,m.complexTensorInfos.imag]].map(b=>{const[v,R]=b,N={dataId:v.dataId,dtype:v.dtype,shape:i.shape},I={dataId:R.dataId,dtype:R.dtype,shape:u.shape},w=new be(n,i.shape,u.shape);return l.runWebGLProgram(w,[N,I],ke(v.dtype,R.dtype))}),C=xe({inputs:{real:g,imag:x},backend:l});return l.disposeIntermediateTensorInfo(g),l.disposeIntermediateTensorInfo(x),C}const d=a||ke(i.dtype,u.dtype);if((i.dtype==="string"||u.dtype==="string"||l.shouldExecuteOnCPU([i,u])) &&o!=null){const f=l.texData.get(i.dataId).values,m=l.texData.get(u.dataId).values,g=i.dtype==="string"?At(f):f,x=i.dtype==="string"?At(m):m,[C,b]=o(i.shape,u.shape,g,x,d),v=l.makeTensorInfo(b,d),R=l.texData.get(v.dataId);return R.values=C,v}const p=$().getBool("WEBGL_PACK_BINARY_OPERATIONS") &&e!=null;let h;return p?h=new Ve(e,i.shape,u.shape,t):h=new be(n,i.shape,u.shape),l.runWebGLProgram(h,[i,u],d)}}function je(n,e=!1){if(n==="linear")return e?Ll:Al;if(n==="relu")return e?Vl:Pl;if(n==="elu")return e?Bl:Dl;if(n==="relu6")return e?Ul:Fl;if(n==="prelu")return e?Ms:Ws;if(n==="leakyrelu")return e?Us:Vs;if(n==="sigmoid")return e?Wl:_l;throw new Error(`Activation ${n} has not been implemented for the WebGL backend.`)}/**
  * @license
  * Copyright 2018 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1770,7 +1770,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Gs{constructor(e,t,s,o=!1,a=!1,r=!1,c=null,i=!1,u=!1){this.variableNames=["matrixA","matrixB"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=s,this.enableShapeUniforms=V(this.outputShape.length);const l=o?e[1]:e[2],d=Math.ceil(l/2),p=o?"i * 2, rc.y":"rc.y, i * 2",h=a?"rc.z, i * 2":"i * 2, rc.z",f=o?["a.xxyy","a.zzww"]:["a.xxzz","a.yyww"],m=a?["b.xzxz","b.ywyw"]:["b.xyxy","b.zwzw"];let g="",x="";c&&(i?g=`vec4 activation(vec4 a) {
+ */class Gs{constructor(e,t,s,o=!1,a=!1,r=!1,c=null,i=!1,u=!1){this.variableNames=["matrixA","matrixB"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=s,this.enableShapeUniforms=V(this.outputShape.length);const l=o?e[1]:e[2],d=Math.ceil(l/2),p=o?"i * 2, rc.y":"rc.y, i * 2",h=a?"rc.z, i * 2":"i * 2, rc.z",f=o?["a.xxyy","a.zzww"]:["a.xxzz","a.yyww"],m=a?["b.xzxz","b.ywyw"]:["b.xyxy","b.zwzw"];let g="",x="";c &&(i?g=`vec4 activation(vec4 a) {
           vec4 b = getPreluActivationWeightsAtOutCoords();
           ${c}
         }`:u?g=`vec4 activation(vec4 a) {
@@ -1778,7 +1778,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
           ${c}
         }`:g=`vec4 activation(vec4 x) {
           ${c}
-        }`,x="result = activation(result);");const C=r?"result += getBiasAtOutCoords();":"";r&&this.variableNames.push("bias"),i&&this.variableNames.push("preluActivationWeights"),u&&this.variableNames.push("leakyreluAlpha");let b="rc.x",v="rc.x";e[0]<t[0]?b=`imod(rc.x, ${e[0]})`:t[0]<e[0]&&(v=`imod(rc.x, ${t[0]})`),this.userCode=`
+        }`,x="result = activation(result);");const C=r?"result += getBiasAtOutCoords();":"";r &&this.variableNames.push("bias"),i &&this.variableNames.push("preluActivationWeights"),u &&this.variableNames.push("leakyreluAlpha");let b="rc.x",v="rc.x";e[0]<t[0]?b=`imod(rc.x, ${e[0]})`:t[0]<e[0] &&(v=`imod(rc.x, ${t[0]})`),this.userCode=`
       ${g}
       // Don't use uniform for sharedDimensionPacked for performance.
       const float sharedDimension = ${d}.0;
@@ -1882,7 +1882,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function S(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{shape:a}=s,r=t,c=E(o.shape),i=_o(a,c),u=E(i);_(c===u,()=>`The new shape (${i}) has ${u} elements and the old shape (${o.shape}) has ${c} elements. The new shape and old shape must have the same number of elements.`);const l=r.texData.get(o.dataId);return l.isPacked&&!Ke(o.shape,i)&&!(l.texture!==null&&Ke(l.shape,i))?ad(o,i,r):(r.incRef(o.dataId),{dataId:o.dataId,shape:i,dtype:o.dtype})}const rd={kernelName:Fo,backendName:"webgl",kernelFunc:S};/**
+ */function S(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{shape:a}=s,r=t,c=E(o.shape),i=_o(a,c),u=E(i);_(c===u,()=>`The new shape (${i}) has ${u} elements and the old shape (${o.shape}) has ${c} elements. The new shape and old shape must have the same number of elements.`);const l=r.texData.get(o.dataId);return l.isPacked &&!Ke(o.shape,i) &&!(l.texture!==null &&Ke(l.shape,i))?ad(o,i,r):(r.incRef(o.dataId),{dataId:o.dataId,shape:i,dtype:o.dtype})}const rd={kernelName:Fo,backendName:"webgl",kernelFunc:S};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1897,7 +1897,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Rn{constructor(e,t){this.variableNames=["x"];const{windowSize:s,batchSize:o,inSize:a,outSize:r}=e;this.outputShape=[o,r];const c=Math.floor(s/4)*4,i=s%4;let u="sumValue += dot(values, ones);";if(t!=null){const d=1/t;u=`sumValue += dot(values * ${Lo(d)?d.toPrecision(2):d}, ones);`}let l="";a%s>0&&(l=`
+ */class Rn{constructor(e,t){this.variableNames=["x"];const{windowSize:s,batchSize:o,inSize:a,outSize:r}=e;this.outputShape=[o,r];const c=Math.floor(s/4)*4,i=s%4;let u="sumValue += dot(values, ones);";if(t!=null){const d=1/t;u=`sumValue += dot(values * ${Lo(d)?d.toPrecision(2):d}, ones);`}let l="";a%s>0 &&(l=`
         if (inIdx < 0 || inIdx >= ${a}) {
           return 0.0;
         }
@@ -1965,7 +1965,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class id{constructor(e,t){this.variableNames=["x"];const{windowSize:s,batchSize:o,inSize:a,outSize:r}=e;this.outputShape=[o,r];let c="0.0",i="";t==="prod"?c="1.0":t==="min"?(c="1.0 / 1e-20",i="min"):t==="max"&&(c="-1.0 / 1e-20",i="max");let u=`${t}(${t}(${t}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;t==="sum"?u="sumValue":t==="prod"?u="prodValue":t==="all"?u="allValue":t==="any"&&(u="anyValue");const l=Math.floor(s/4)*4,d=s%4;let p=`
+ */class id{constructor(e,t){this.variableNames=["x"];const{windowSize:s,batchSize:o,inSize:a,outSize:r}=e;this.outputShape=[o,r];let c="0.0",i="";t==="prod"?c="1.0":t==="min"?(c="1.0 / 1e-20",i="min"):t==="max" &&(c="-1.0 / 1e-20",i="max");let u=`${t}(${t}(${t}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;t==="sum"?u="sumValue":t==="prod"?u="prodValue":t==="all"?u="allValue":t==="any" &&(u="anyValue");const l=Math.floor(s/4)*4,d=s%4;let p=`
       if (${t==="sum"}) {
         sumValue += dot(values, ones);
       } else if (${t==="prod"}) {
@@ -1984,12 +1984,12 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
     `,h="vec4";t==="all"?(c="1.0",p=`
         bool reducedAllValue = all(values);
         float floatedReducedAllValue = float(reducedAllValue);
-        allValue = float(allValue >= 1.0 && floatedReducedAllValue >= 1.0);
-      `,h="bvec4"):t==="any"&&(c="0.0",p=`
+        allValue = float(allValue >= 1.0  && floatedReducedAllValue >= 1.0);
+      `,h="bvec4"):t==="any" &&(c="0.0",p=`
         bool reducedAnyValue = any(values);
         float floatedReducedAnyValue = float(reducedAnyValue);
         anyValue = float(anyValue >= 1.0 || floatedReducedAnyValue >= 1.0);
-      `,h="bvec4");let f="";a%s>0&&(f=`
+      `,h="bvec4");let f="";a%s>0 &&(f=`
         if (inIdx < 0 || inIdx >= ${a}) {
           return initializationValue;
         }
@@ -2072,7 +2072,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function cd(n){const e=[];for(;e.length===0||e[e.length-1].outSize!==1;){const t=e.length?e[e.length-1].outSize:n[1],s=Mt(t);e.push({inSize:t,windowSize:s,outSize:Math.ceil(t/s)})}return e}function Te(n,e,t,s){const o=cd(n.shape);let a=n;for(let r=0;r<o.length;r++){const{inSize:c,windowSize:i,outSize:u}=o[r];let l,d;t==="mean"?l=r===0?new Rn({windowSize:i,inSize:c,batchSize:n.shape[0],outSize:u},c):new Rn({windowSize:i,inSize:c,batchSize:n.shape[0],outSize:u}):l=new id({windowSize:i,inSize:c,batchSize:n.shape[0],outSize:u},t),d=a,a=s.runWebGLProgram(l,[a],e),d.dataId!==n.dataId&&s.disposeIntermediateTensorInfo(d)}return a}/**
+ */function cd(n){const e=[];for(;e.length===0||e[e.length-1].outSize!==1;){const t=e.length?e[e.length-1].outSize:n[1],s=Mt(t);e.push({inSize:t,windowSize:s,outSize:Math.ceil(t/s)})}return e}function Te(n,e,t,s){const o=cd(n.shape);let a=n;for(let r=0;r<o.length;r++){const{inSize:c,windowSize:i,outSize:u}=o[r];let l,d;t==="mean"?l=r===0?new Rn({windowSize:i,inSize:c,batchSize:n.shape[0],outSize:u},c):new Rn({windowSize:i,inSize:c,batchSize:n.shape[0],outSize:u}):l=new id({windowSize:i,inSize:c,batchSize:n.shape[0],outSize:u},t),d=a,a=s.runWebGLProgram(l,[a],e),d.dataId!==n.dataId &&s.disposeIntermediateTensorInfo(d)}return a}/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2154,7 +2154,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function pd(n,e,t,s){const o=e,a=n.shape.length,r=K(o,n.shape);let c=r;const i=ne(c,a),u=i!=null;let l=n;u&&(l=yt(n,i,s),c=se(c.length,a)),re("sum",c,a);const[d,p]=pe(l.shape,c);let h=d;t&&(h=he(d,r));const f=E(p),g=E(n.shape)/f,x=S({inputs:{x:l},attrs:{shape:[g,f]},backend:s}),C=Gt(n.dtype),b=Te(x,C,"sum",s),v=S({inputs:{x:b},attrs:{shape:h},backend:s});return s.disposeIntermediateTensorInfo(x),s.disposeIntermediateTensorInfo(b),u&&s.disposeIntermediateTensorInfo(l),v}/**
+ */function pd(n,e,t,s){const o=e,a=n.shape.length,r=K(o,n.shape);let c=r;const i=ne(c,a),u=i!=null;let l=n;u &&(l=yt(n,i,s),c=se(c.length,a)),re("sum",c,a);const[d,p]=pe(l.shape,c);let h=d;t &&(h=he(d,r));const f=E(p),g=E(n.shape)/f,x=S({inputs:{x:l},attrs:{shape:[g,f]},backend:s}),C=Gt(n.dtype),b=Te(x,C,"sum",s),v=S({inputs:{x:b},attrs:{shape:h},backend:s});return s.disposeIntermediateTensorInfo(x),s.disposeIntermediateTensorInfo(b),u &&s.disposeIntermediateTensorInfo(l),v}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2199,7 +2199,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const zs=1e3;function mt({a:n,b:e,transposeA:t,transposeB:s,backend:o,bias:a=null,preluActivationWeights:r=null,leakyreluAlpha:c=0,activation:i=null}){const u=n.shape.length,l=e.shape.length,d=t?n.shape[u-2]:n.shape[u-1],p=s?e.shape[l-1]:e.shape[l-2],h=t?n.shape[u-1]:n.shape[u-2],f=s?e.shape[l-2]:e.shape[l-1],m=n.shape.slice(0,-2),g=e.shape.slice(0,-2),x=E(m),C=E(g),v=q(n.shape.slice(0,-2),e.shape.slice(0,-2)).concat([h,f]);_(d===p,()=>`Error in matMul: inner shapes (${d}) and (${p}) of Tensors with shapes ${n.shape} and ${e.shape} and transposeA=${t} and transposeB=${s} must match.`);const R=t?[x,d,h]:[x,h,d],N=s?[C,f,p]:[C,p,f],I=S({inputs:{x:n},backend:o,attrs:{shape:R}}),w=S({inputs:{x:e},backend:o,attrs:{shape:N}}),O=[I,w],k=Math.max(x,C),P=t?I.shape[1]:I.shape[2],F=a!=null,oe=r!=null,H=i==="leakyrelu",j=i!=null?je(i,!0):null,Z=F||oe||H||j!=null;let ee;if((h===1||f===1)&&P>zs&&Z===!1){let ce=I,Ie=w;t&&(ce=M({inputs:{x:I},backend:o,attrs:{perm:[0,2,1]}}),O.push(ce)),s&&(Ie=M({inputs:{x:w},backend:o,attrs:{perm:[0,2,1]}}),O.push(Ie));const Ne=f!==1,ot=f===1;let It=ce;Ne&&(It=S({inputs:{x:ce},backend:o,attrs:{shape:[k,P,1]}}),O.push(It));const xo=f===1?2:1;let Nt=Ie;ot&&(Nt=S({inputs:{x:Ie},backend:o,attrs:{shape:[k,1,P]}}),O.push(Nt));const cn=on({inputs:{a:It,b:Nt},backend:o});ee=wt({inputs:{x:cn},backend:o,attrs:{axis:xo,keepDims:!0}}),O.push(cn)}else{const ce=ke(n.dtype,e.dtype),Ie=new Gs(R,N,[k,h,f],t,s,F,j,oe,H),Ne=[I,w];if(a!=null&&Ne.push(a),oe&&Ne.push(r),H){const ot=o.makeTensorInfo([],"float32",Qe(c,"float32"));Ne.push(ot),O.push(ot)}ee=o.runWebGLProgram(Ie,Ne,ce)}const U=S({inputs:{x:ee},backend:o,attrs:{shape:v}});O.push(ee);for(const ce of O)o.disposeIntermediateTensorInfo(ce);return U}/**
+ */const zs=1e3;function mt({a:n,b:e,transposeA:t,transposeB:s,backend:o,bias:a=null,preluActivationWeights:r=null,leakyreluAlpha:c=0,activation:i=null}){const u=n.shape.length,l=e.shape.length,d=t?n.shape[u-2]:n.shape[u-1],p=s?e.shape[l-1]:e.shape[l-2],h=t?n.shape[u-1]:n.shape[u-2],f=s?e.shape[l-2]:e.shape[l-1],m=n.shape.slice(0,-2),g=e.shape.slice(0,-2),x=E(m),C=E(g),v=q(n.shape.slice(0,-2),e.shape.slice(0,-2)).concat([h,f]);_(d===p,()=>`Error in matMul: inner shapes (${d}) and (${p}) of Tensors with shapes ${n.shape} and ${e.shape} and transposeA=${t} and transposeB=${s} must match.`);const R=t?[x,d,h]:[x,h,d],N=s?[C,f,p]:[C,p,f],I=S({inputs:{x:n},backend:o,attrs:{shape:R}}),w=S({inputs:{x:e},backend:o,attrs:{shape:N}}),O=[I,w],k=Math.max(x,C),P=t?I.shape[1]:I.shape[2],F=a!=null,oe=r!=null,H=i==="leakyrelu",j=i!=null?je(i,!0):null,Z=F||oe||H||j!=null;let ee;if((h===1||f===1) &&P>zs &&Z===!1){let ce=I,Ie=w;t &&(ce=M({inputs:{x:I},backend:o,attrs:{perm:[0,2,1]}}),O.push(ce)),s &&(Ie=M({inputs:{x:w},backend:o,attrs:{perm:[0,2,1]}}),O.push(Ie));const Ne=f!==1,ot=f===1;let It=ce;Ne &&(It=S({inputs:{x:ce},backend:o,attrs:{shape:[k,P,1]}}),O.push(It));const xo=f===1?2:1;let Nt=Ie;ot &&(Nt=S({inputs:{x:Ie},backend:o,attrs:{shape:[k,1,P]}}),O.push(Nt));const cn=on({inputs:{a:It,b:Nt},backend:o});ee=wt({inputs:{x:cn},backend:o,attrs:{axis:xo,keepDims:!0}}),O.push(cn)}else{const ce=ke(n.dtype,e.dtype),Ie=new Gs(R,N,[k,h,f],t,s,F,j,oe,H),Ne=[I,w];if(a!=null &&Ne.push(a),oe &&Ne.push(r),H){const ot=o.makeTensorInfo([],"float32",Qe(c,"float32"));Ne.push(ot),O.push(ot)}ee=o.runWebGLProgram(Ie,Ne,ce)}const U=S({inputs:{x:ee},backend:o,attrs:{shape:v}});O.push(ee);for(const ce of O)o.disposeIntermediateTensorInfo(ce);return U}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the License);
@@ -2229,7 +2229,7 @@ vec2 packedUVfrom3D(int texNumR, int texNumC,
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Sn="return abs(x);";function gd(n){const{inputs:e,backend:t}=n,{x:s}=e;if(t.shouldExecuteOnCPU([s])&&s.dtype!=="complex64"){const a=t.texData.get(s.dataId),r=Fs(a.values);return t.makeTensorInfo(s.shape,s.dtype,r)}let o;return $().getBool("WEBGL_PACK_UNARY_OPERATIONS")?o=new de(s.shape,Sn):o=new ae(s.shape,Sn),t.runWebGLProgram(o,[s],s.dtype)}const Cd={kernelName:Wo,backendName:"webgl",kernelFunc:gd};/**
+ */const Sn="return abs(x);";function gd(n){const{inputs:e,backend:t}=n,{x:s}=e;if(t.shouldExecuteOnCPU([s]) &&s.dtype!=="complex64"){const a=t.texData.get(s.dataId),r=Fs(a.values);return t.makeTensorInfo(s.shape,s.dtype,r)}let o;return $().getBool("WEBGL_PACK_UNARY_OPERATIONS")?o=new de(s.shape,Sn):o=new ae(s.shape,Sn),t.runWebGLProgram(o,[s],s.dtype)}const Cd={kernelName:Wo,backendName:"webgl",kernelFunc:gd};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2357,7 +2357,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function kd(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c);let d=o;l!=null&&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),u=se(u.length,c)),re("all",u,c);const[p,h]=pe(d.shape,u),f=E(h),m=S({inputs:{x:d},backend:t,attrs:{shape:[-1,f]}}),g=Te(m,m.dtype,"all",t);let x;if(r){const C=he(p,i);x=S({inputs:{x:g},backend:t,attrs:{shape:C}})}else x=S({inputs:{x:g},backend:t,attrs:{shape:p}});return t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),l!=null&&t.disposeIntermediateTensorInfo(d),x}const Od={kernelName:Xo,backendName:"webgl",kernelFunc:kd};/**
+ */function kd(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c);let d=o;l!=null &&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),u=se(u.length,c)),re("all",u,c);const[p,h]=pe(d.shape,u),f=E(h),m=S({inputs:{x:d},backend:t,attrs:{shape:[-1,f]}}),g=Te(m,m.dtype,"all",t);let x;if(r){const C=he(p,i);x=S({inputs:{x:g},backend:t,attrs:{shape:C}})}else x=S({inputs:{x:g},backend:t,attrs:{shape:p}});return t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),l!=null &&t.disposeIntermediateTensorInfo(d),x}const Od={kernelName:Xo,backendName:"webgl",kernelFunc:kd};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2372,7 +2372,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Ad(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c);let d=o;l!=null&&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),u=se(u.length,c)),re("any",u,c);const[p,h]=pe(d.shape,u),f=E(h),m=S({inputs:{x:d},backend:t,attrs:{shape:[-1,f]}}),g=Te(m,m.dtype,"any",t);let x;if(r){const C=he(p,i);x=S({inputs:{x:g},backend:t,attrs:{shape:C}})}else x=S({inputs:{x:g},backend:t,attrs:{shape:p}});return t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),l!=null&&t.disposeIntermediateTensorInfo(d),x}const Dd={kernelName:Ko,backendName:"webgl",kernelFunc:Ad};/**
+ */function Ad(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c);let d=o;l!=null &&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),u=se(u.length,c)),re("any",u,c);const[p,h]=pe(d.shape,u),f=E(h),m=S({inputs:{x:d},backend:t,attrs:{shape:[-1,f]}}),g=Te(m,m.dtype,"any",t);let x;if(r){const C=he(p,i);x=S({inputs:{x:g},backend:t,attrs:{shape:C}})}else x=S({inputs:{x:g},backend:t,attrs:{shape:p}});return t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),l!=null &&t.disposeIntermediateTensorInfo(d),x}const Dd={kernelName:Ko,backendName:"webgl",kernelFunc:Ad};/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2422,7 +2422,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Fd{constructor(e,t,s,o){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,_(e.length>2,()=>`Packed arg${s.charAt(0).toUpperCase()+s.slice(1)} supports only inputs with rank above 2.`);const a=e[e.length-1],r=Math.ceil(a/t);this.outputShape=e.slice(0,-1),r>1&&this.outputShape.push(r),o||this.variableNames.push("bestIndicesA");const c=this.outputShape,i=c.length,u=D(i),l=W("coords",i);let d,p;if(r===1){p=i+1;const w=D(p);d=`
+ */class Fd{constructor(e,t,s,o){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,_(e.length>2,()=>`Packed arg${s.charAt(0).toUpperCase()+s.slice(1)} supports only inputs with rank above 2.`);const a=e[e.length-1],r=Math.ceil(a/t);this.outputShape=e.slice(0,-1),r>1 &&this.outputShape.push(r),o||this.variableNames.push("bestIndicesA");const c=this.outputShape,i=c.length,u=D(i),l=W("coords",i);let d,p;if(r===1){p=i+1;const w=D(p);d=`
         ${w} sourceLocR = ${w}(${l.join()}, 0);
         ++${l[i-1]};
         ${w} sourceLocG = ${w}(${l.join()}, 0);
@@ -2446,7 +2446,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
             getAChannel(${g.join()}),
             hasNextCol ? getAChannel(${x.join()}) : 0.,
             hasNextRow ? getAChannel(${C.join()}) : 0.,
-            hasNextRow && hasNextCol ? getAChannel(${b.join()}) : 0.)`,I=o?"":`
+            hasNextRow  && hasNextCol ? getAChannel(${b.join()}) : 0.)`,I=o?"":`
       float getBestIndicesAChannel(${m.join()}) {
         return getChannel(getBestIndicesA(${h.join()}),
                                           vec2(${h.slice(-2).join()}));
@@ -2499,7 +2499,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Hs(n,e,t,s=null){let o=e.shape[0],a=e.shape[1];s!=null&&(o=s.shape[0],a=s.shape[1]);const r=Mt(a),c={windowSize:r,inSize:a,batchSize:o,outSize:Math.ceil(a/r)},i=new Pd(c,t,s==null),u=[e];s!=null&&u.push(s);const l=n.runWebGLProgram(i,u,"int32");if(l.shape[1]===1)return l;const d=Hs(n,e,t,l);return n.disposeIntermediateTensorInfo(l),d}function Xs(n,e,t,s=null){const o=s!=null?s.shape:e.shape,a=o[o.length-1],r=Mt(a),c=new Fd(o,r,t,s==null),i=s==null?[e]:[e,s],u=n.runWebGLProgram(c,i,"int32");if(u.shape.length===e.shape.length){const l=Xs(n,e,t,u);return n.disposeIntermediateTensorInfo(u),l}return u}function Ks(n,e,t,s){const o=[t];if(re("arg"+s.charAt(0).toUpperCase()+s.slice(1),o,e.shape.length),!$().getBool("WEBGL_PACK_REDUCE")||e.shape.length<=2){const a=[],r=n.texData.get(e.dataId),c=r!==null&&r.isPacked;let i=e;c&&(i=n.unpackTensor(e),a.push(i));const[u,l]=pe(i.shape,o),d=E(l),p=S({inputs:{x:i},backend:n,attrs:{shape:[-1,d]}});a.push(p);const h=Hs(n,p,s);a.push(h);const f=S({inputs:{x:h},backend:n,attrs:{shape:u}});return a.forEach(m=>n.disposeIntermediateTensorInfo(m)),f}return Xs(n,e,s)}/**
+ */function Hs(n,e,t,s=null){let o=e.shape[0],a=e.shape[1];s!=null &&(o=s.shape[0],a=s.shape[1]);const r=Mt(a),c={windowSize:r,inSize:a,batchSize:o,outSize:Math.ceil(a/r)},i=new Pd(c,t,s==null),u=[e];s!=null &&u.push(s);const l=n.runWebGLProgram(i,u,"int32");if(l.shape[1]===1)return l;const d=Hs(n,e,t,l);return n.disposeIntermediateTensorInfo(l),d}function Xs(n,e,t,s=null){const o=s!=null?s.shape:e.shape,a=o[o.length-1],r=Mt(a),c=new Fd(o,r,t,s==null),i=s==null?[e]:[e,s],u=n.runWebGLProgram(c,i,"int32");if(u.shape.length===e.shape.length){const l=Xs(n,e,t,u);return n.disposeIntermediateTensorInfo(u),l}return u}function Ks(n,e,t,s){const o=[t];if(re("arg"+s.charAt(0).toUpperCase()+s.slice(1),o,e.shape.length),!$().getBool("WEBGL_PACK_REDUCE")||e.shape.length<=2){const a=[],r=n.texData.get(e.dataId),c=r!==null &&r.isPacked;let i=e;c &&(i=n.unpackTensor(e),a.push(i));const[u,l]=pe(i.shape,o),d=E(l),p=S({inputs:{x:i},backend:n,attrs:{shape:[-1,d]}});a.push(p);const h=Hs(n,p,s);a.push(h);const f=S({inputs:{x:h},backend:n,attrs:{shape:u}});return a.forEach(m=>n.disposeIntermediateTensorInfo(m)),f}return Xs(n,e,s)}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2514,7 +2514,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function _d(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a}=s;let r=K(a,o.shape);const c=ne(r,o.shape.length);let i=o;const u=[];c!=null&&(i=M({inputs:{x:o},backend:t,attrs:{perm:c}}),u.push(i),r=se(r.length,i.shape.length)),re("argMax",[r[0]],i.shape.length);const l=Ks(t,i,r[0],"max");return u.forEach(d=>t.disposeIntermediateTensorInfo(d)),l}const Ld={kernelName:jo,backendName:"webgl",kernelFunc:_d};/**
+ */function _d(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a}=s;let r=K(a,o.shape);const c=ne(r,o.shape.length);let i=o;const u=[];c!=null &&(i=M({inputs:{x:o},backend:t,attrs:{perm:c}}),u.push(i),r=se(r.length,i.shape.length)),re("argMax",[r[0]],i.shape.length);const l=Ks(t,i,r[0],"max");return u.forEach(d=>t.disposeIntermediateTensorInfo(d)),l}const Ld={kernelName:jo,backendName:"webgl",kernelFunc:_d};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2529,7 +2529,7 @@ return log(x + sqrt(x * x - 1.0));`,Sd=A({opSnippet:Rd}),yd={kernelName:Go,backe
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Bd(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a}=s;let r=K(a,o.shape);const c=ne(r,o.shape.length);let i=o;const u=[];c!=null&&(i=M({inputs:{x:o},backend:t,attrs:{perm:c}}),u.push(i),r=se(r.length,i.shape.length)),re("argMin",[r[0]],i.shape.length);const l=Ks(t,i,r[0],"min");return u.forEach(d=>t.disposeIntermediateTensorInfo(d)),l}const Vd={kernelName:qo,backendName:"webgl",kernelFunc:Bd};/**
+ */function Bd(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a}=s;let r=K(a,o.shape);const c=ne(r,o.shape.length);let i=o;const u=[];c!=null &&(i=M({inputs:{x:o},backend:t,attrs:{perm:c}}),u.push(i),r=se(r.length,i.shape.length)),re("argMin",[r[0]],i.shape.length);const l=Ks(t,i,r[0],"min");return u.forEach(d=>t.disposeIntermediateTensorInfo(d)),l}const Vd={kernelName:qo,backendName:"webgl",kernelFunc:Bd};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -2637,7 +2637,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class qe{constructor(e,t,s,o=!1,a=!1){if(this.variableNames=["x"],t==="avg"&&s)throw new Error("Cannot compute positions for average pool.");const r=e.filterWidth,c=e.strideHeight,i=e.strideWidth,u=e.dilationHeight,l=e.dilationWidth,d=e.effectiveFilterHeight,p=e.effectiveFilterWidth,h=e.padInfo.top,f=e.padInfo.left;this.outputShape=e.outShape;const m=t==="avg",g=`((batch  * ${e.inHeight} + xR) * ${e.inWidth} + xC) * ${e.inChannels} + d`,x=`(xR * ${e.inWidth} + xC) * ${e.inChannels} + d`;let C="0.0";if(m||(C="-1.0 / 1e-20"),s){const w=">=";this.userCode=`
+ */class qe{constructor(e,t,s,o=!1,a=!1){if(this.variableNames=["x"],t==="avg" &&s)throw new Error("Cannot compute positions for average pool.");const r=e.filterWidth,c=e.strideHeight,i=e.strideWidth,u=e.dilationHeight,l=e.dilationWidth,d=e.effectiveFilterHeight,p=e.effectiveFilterWidth,h=e.padInfo.top,f=e.padInfo.left;this.outputShape=e.outShape;const m=t==="avg",g=`((batch  * ${e.inHeight} + xR) * ${e.inWidth} + xC) * ${e.inChannels} + d`,x=`(xR * ${e.inWidth} + xC) * ${e.inChannels} + d`;let C="0.0";if(m||(C="-1.0 / 1e-20"),s){const w=">=";this.userCode=`
         const ivec2 strides = ivec2(${c}, ${i});
         const ivec2 pads = ivec2(${h}, ${f});
 
@@ -2688,7 +2688,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           }
           setOutput(float(minMaxPosition));
         }
-      `;return}const b="max";let v=`${t}(${t}(${t}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;t==="avg"&&(v="avgValue / max(count, 1.0)");const R=Math.floor(r/4)*4,N=r%4,I=`
+      `;return}const b="max";let v=`${t}(${t}(${t}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;t==="avg" &&(v="avgValue / max(count, 1.0)");const R=Math.floor(r/4)*4,N=r%4,I=`
       if (${m}) {
         avgValue += dot(values, ones);
       } else {
@@ -2778,7 +2778,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
         }
         setOutput(${v});
       }
-    `}}class an{constructor(e,t,s,o=!1,a=!1){if(this.variableNames=["x"],t==="avg"&&s)throw new Error("Cannot compute positions for average pool.");const r=e.filterWidth,c=e.strideDepth,i=e.strideHeight,u=e.strideWidth,l=e.dilationDepth,d=e.dilationHeight,p=e.dilationWidth,h=e.effectiveFilterDepth,f=e.effectiveFilterHeight,m=e.effectiveFilterWidth,g=e.padInfo.front,x=e.padInfo.top,C=e.padInfo.left;this.outputShape=e.outShape;const b=t==="avg";let v="0.0";if(b||(v="-1.0 / 1e-20"),s){const k=">=";this.userCode=`
+    `}}class an{constructor(e,t,s,o=!1,a=!1){if(this.variableNames=["x"],t==="avg" &&s)throw new Error("Cannot compute positions for average pool.");const r=e.filterWidth,c=e.strideDepth,i=e.strideHeight,u=e.strideWidth,l=e.dilationDepth,d=e.dilationHeight,p=e.dilationWidth,h=e.effectiveFilterDepth,f=e.effectiveFilterHeight,m=e.effectiveFilterWidth,g=e.padInfo.front,x=e.padInfo.top,C=e.padInfo.left;this.outputShape=e.outShape;const b=t==="avg";let v="0.0";if(b||(v="-1.0 / 1e-20"),s){const k=">=";this.userCode=`
         const ivec3 strides =
             ivec3(${c}, ${i}, ${u});
         const ivec3 pads = ivec3(${g}, ${x}, ${C});
@@ -2840,7 +2840,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           }
           setOutput(float(minMaxPosition));
         }
-      `;return}const R="max";let N=`${t}(${t}(${t}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;t==="avg"&&(N="avgValue / max(count, 1.0)");const I=Math.floor(r/4)*4,w=r%4,O=`
+      `;return}const R="max";let N=`${t}(${t}(${t}(minMaxValue[0], minMaxValue[1]), minMaxValue[2]), minMaxValue[3])`;t==="avg" &&(N="avgValue / max(count, 1.0)");const I=Math.floor(r/4)*4,w=r%4,O=`
       if (${b}) {
         avgValue += dot(values, ones);
       } else {
@@ -2956,7 +2956,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function np(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e;Pe(o,"avgPool");const{filterSize:a,strides:r,pad:c,dimRoundingMode:i}=s,u=1;_(Ze(r,u),()=>`Error in avgPool: Either strides or dilations must be 1. Got strides ${r} and dilations '${u}'`);const l=Je(o.shape,a,r,u,c,i);if(l.filterWidth===1&&l.filterHeight===1&&z(l.inShape,l.outShape))return X({inputs:{x:o},backend:t});const d=new qe(l,"avg",!1);return t.runWebGLProgram(d,[o],"float32")}const sp={kernelName:ta,backendName:"webgl",kernelFunc:np};/**
+ */function np(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e;Pe(o,"avgPool");const{filterSize:a,strides:r,pad:c,dimRoundingMode:i}=s,u=1;_(Ze(r,u),()=>`Error in avgPool: Either strides or dilations must be 1. Got strides ${r} and dilations '${u}'`);const l=Je(o.shape,a,r,u,c,i);if(l.filterWidth===1 &&l.filterHeight===1 &&z(l.inShape,l.outShape))return X({inputs:{x:o},backend:t});const d=new qe(l,"avg",!1);return t.runWebGLProgram(d,[o],"float32")}const sp={kernelName:ta,backendName:"webgl",kernelFunc:np};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -3144,7 +3144,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class fp{constructor(e,t,s,o,a,r){this.outputShape=[],this.variableNames=["x","mean","variance"],q(e,t),q(e,s);let c="0.0";o!=null&&(q(e,o),this.variableNames.push("offset"),c="getOffsetAtOutCoords()");let i="1.0";a!=null&&(q(e,a),this.variableNames.push("scale"),i="getScaleAtOutCoords()"),this.outputShape=e,this.userCode=`
+ */class fp{constructor(e,t,s,o,a,r){this.outputShape=[],this.variableNames=["x","mean","variance"],q(e,t),q(e,s);let c="0.0";o!=null &&(q(e,o),this.variableNames.push("offset"),c="getOffsetAtOutCoords()");let i="1.0";a!=null &&(q(e,a),this.variableNames.push("scale"),i="getScaleAtOutCoords()"),this.outputShape=e,this.userCode=`
       void main() {
         float x = getXAtOutCoords();
         float mean = getMeanAtOutCoords();
@@ -3169,7 +3169,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class xp{constructor(e,t,s,o,a,r){this.packedInputs=!0,this.packedOutput=!0,this.variableNames=["x","mean","variance"],q(e,t),q(e,s);let c="vec4(0.0)";o!=null&&(q(e,o),this.variableNames.push("offset"),c="getOffsetAtOutCoords()");let i="vec4(1.0)";a!=null&&(q(e,a),this.variableNames.push("scale"),i="getScaleAtOutCoords()"),this.outputShape=e,this.userCode=`
+ */class xp{constructor(e,t,s,o,a,r){this.packedInputs=!0,this.packedOutput=!0,this.variableNames=["x","mean","variance"],q(e,t),q(e,s);let c="vec4(0.0)";o!=null &&(q(e,o),this.variableNames.push("offset"),c="getOffsetAtOutCoords()");let i="vec4(1.0)";a!=null &&(q(e,a),this.variableNames.push("scale"),i="getScaleAtOutCoords()"),this.outputShape=e,this.userCode=`
       void main() {
         vec4 offset = ${c};
         vec4 scale = ${i};
@@ -3197,7 +3197,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const mp=({inputs:n,backend:e,attrs:t})=>{const{x:s,mean:o,variance:a,offset:r,scale:c}=n;_(o.shape.length===a.shape.length,()=>"Batch normalization gradient requires mean and variance to have equal ranks."),_(r==null||o.shape.length===r.shape.length,()=>"Batch normalization gradient requires mean and offset to have equal ranks."),_(c==null||o.shape.length===c.shape.length,()=>"Batch normalization gradient requires mean and scale to have equal ranks.");let{varianceEpsilon:i}=t;i==null&&(i=.001);const u=[s,o,a];let l=null;r!=null&&(l=r.shape,u.push(r));let d=null;c!=null&&(d=c.shape,u.push(c));const p=$().getBool("WEBGL_PACK_NORMALIZATION")?new xp(s.shape,o.shape,a.shape,l,d,i):new fp(s.shape,o.shape,a.shape,l,d,i);return e.runWebGLProgram(p,u,u[0].dtype)},gp={kernelName:ra,backendName:"webgl",kernelFunc:mp};/**
+ */const mp=({inputs:n,backend:e,attrs:t})=>{const{x:s,mean:o,variance:a,offset:r,scale:c}=n;_(o.shape.length===a.shape.length,()=>"Batch normalization gradient requires mean and variance to have equal ranks."),_(r==null||o.shape.length===r.shape.length,()=>"Batch normalization gradient requires mean and offset to have equal ranks."),_(c==null||o.shape.length===c.shape.length,()=>"Batch normalization gradient requires mean and scale to have equal ranks.");let{varianceEpsilon:i}=t;i==null &&(i=.001);const u=[s,o,a];let l=null;r!=null &&(l=r.shape,u.push(r));let d=null;c!=null &&(d=c.shape,u.push(c));const p=$().getBool("WEBGL_PACK_NORMALIZATION")?new xp(s.shape,o.shape,a.shape,l,d,i):new fp(s.shape,o.shape,a.shape,l,d,i);return e.runWebGLProgram(p,u,u[0].dtype)},gp={kernelName:ra,backendName:"webgl",kernelFunc:mp};/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -3281,7 +3281,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function bp(n,e,t,s){const o=s.texData.get(n.dataId),a=s.makeTensorInfo(t,n.dtype),r=s.texData.get(a.dataId);Object.assign(r,o),r.refCount=1,r.shape=t,r.dtype=n.dtype;let c=da(e,Ae(n.shape));o.slice&&(c+=o.slice.flatOffset),r.slice={flatOffset:c,origDataId:o.slice&&o.slice.origDataId||n.dataId};const i=s.dataRefCount.get(r.slice.origDataId)||1;return s.dataRefCount.set(r.slice.origDataId,i+1),a}function We(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{begin:a,size:r}=s,[c,i]=ca(o,a,r);if(ua(o,c,i),E(i)===0)return t.makeTensorInfo(i,o.dtype,[]);if(t.shouldExecuteOnCPU([o])||o.dtype==="string"){const d=t.texData.get(o.dataId),p=pl(d.values,c,i,o.shape,o.dtype);return t.makeTensorInfo(i,o.dtype,p)}const{isPacked:u}=t.texData.get(o.dataId),l=la(o.shape,c,i);if(u||!l){const d=$().getBool("WEBGL_PACK_ARRAY_OPERATIONS")?new vp(i):new Cp(i),p=[c];return t.runWebGLProgram(d,[o],o.dtype,p)}return t.uploadToGPU(o.dataId),bp(o,c,i,t)}const Rp={kernelName:ia,backendName:"webgl",kernelFunc:We};/**
+ */function bp(n,e,t,s){const o=s.texData.get(n.dataId),a=s.makeTensorInfo(t,n.dtype),r=s.texData.get(a.dataId);Object.assign(r,o),r.refCount=1,r.shape=t,r.dtype=n.dtype;let c=da(e,Ae(n.shape));o.slice &&(c+=o.slice.flatOffset),r.slice={flatOffset:c,origDataId:o.slice &&o.slice.origDataId||n.dataId};const i=s.dataRefCount.get(r.slice.origDataId)||1;return s.dataRefCount.set(r.slice.origDataId,i+1),a}function We(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{begin:a,size:r}=s,[c,i]=ca(o,a,r);if(ua(o,c,i),E(i)===0)return t.makeTensorInfo(i,o.dtype,[]);if(t.shouldExecuteOnCPU([o])||o.dtype==="string"){const d=t.texData.get(o.dataId),p=pl(d.values,c,i,o.shape,o.dtype);return t.makeTensorInfo(i,o.dtype,p)}const{isPacked:u}=t.texData.get(o.dataId),l=la(o.shape,c,i);if(u||!l){const d=$().getBool("WEBGL_PACK_ARRAY_OPERATIONS")?new vp(i):new Cp(i),p=[c];return t.runWebGLProgram(d,[o],o.dtype,p)}return t.uploadToGPU(o.dataId),bp(o,c,i,t)}const Rp={kernelName:ia,backendName:"webgl",kernelFunc:We};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -3327,13 +3327,13 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * limitations under the License.
  * =============================================================================
  */const Ip=`
-  int r = int(a.r) & int(b.r);
-  int g = int(a.g) & int(b.g);
-  int rb = int(a.b) & int(b.b);
-  int ra = int(a.a) & int(b.a);
+  int r = int(a.r)  & int(b.r);
+  int g = int(a.g)  & int(b.g);
+  int rb = int(a.b)  & int(b.b);
+  int ra = int(a.a)  & int(b.a);
   return vec4(r, g, rb, ra);
 `,Np=`
-  return float(int(a.r) & int(b.r));
+  return float(int(a.r)  & int(b.r));
 `;function Ep(n){const{inputs:e,backend:t}=n,{a:s,b:o}=e,a=$().getBool("WEBGL_PACK_BINARY_OPERATIONS"),r=$().getNumber("WEBGL_VERSION");if(t.shouldExecuteOnCPU([s,o])||r===1){const i=t.texData.get(s.dataId).values,u=t.texData.get(o.dataId).values,[l,d]=_u(s.shape,o.shape,i,u,s.dtype),p=t.makeTensorInfo(d,s.dtype),h=t.texData.get(p.dataId);return h.values=l,p}let c;return a?c=new Ve(Ip,s.shape,o.shape,!1):c=new be(Np,s.shape,o.shape),t.runWebGLProgram(c,[s,o],s.dtype)}const kp={kernelName:ma,backendName:"webgl",kernelFunc:Ep};/**
  * @license
  * Copyright 2021 Google LLC. All Rights Reserved.
@@ -3577,7 +3577,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
         return getChannel(
             getT0(${d}), vec2(${l.join()}));
         }`;for(let m=1;m<i.length;m++){const g=i[m-1];p+=`
-        if (${u} < ${i[m]}  && ${u} >= ${i[m-1]}) {
+        if (${u} < ${i[m]}   && ${u} >= ${i[m-1]}) {
           return getChannel(
             getT${m}(${ut(c,u,g)}),
             vec2(${ut(l,u,g)}));
@@ -3604,7 +3604,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
         }
 
         ${r[o-1]} = ${r[o-1]} - 1;
-        if (${r[o-2]} < ${s[o-2]} &&
+        if (${r[o-2]} < ${s[o-2]}  &&
             ${r[o-1]} < ${s[o-1]}) {
           result.b = getValue(${r});
         }
@@ -3640,7 +3640,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function He(n,e,t){const s=n[0].dtype;if(s==="complex64"){const h=n.map(C=>nt({inputs:{input:C},backend:t})),f=n.map(C=>Tt({inputs:{input:C},backend:t})),m=He(h,e,t),g=He(f,e,t),x=xe({inputs:{real:m,imag:g},backend:t});return h.forEach(C=>t.disposeIntermediateTensorInfo(C)),f.forEach(C=>t.disposeIntermediateTensorInfo(C)),t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),x}let o=t.shouldExecuteOnCPU(n);if(s==="string"&&(o=!0),o){const h=n.map(v=>{const N=[-1,E(v.shape.slice(e))];return S({inputs:{x:v},backend:t,attrs:{shape:N}})}),f=h.map(v=>({vals:t.readSync(v.dataId),shape:v.shape})),m=Oe(h.map(v=>v.shape),1),g=h[0].shape[0]===1,x=Vu(f,m,s,g),C=Oe(n.map(v=>v.shape),e),b=t.makeTensorInfo(C,s,x);return h.forEach(v=>t.disposeIntermediateTensorInfo(v)),b}const a=n.filter(h=>E(h.shape)>0),r=$().getBool("WEBGL_PACK_ARRAY_OPERATIONS")&&a[0].shape.length>1;if(a.length===1){const h=r?new ae(n[0].shape,le):new de(n[0].shape,le);return t.runWebGLProgram(h,n,s)}const c=$().getNumber("WEBGL_MAX_TEXTURES_IN_SHADER");if(a.length>c){const h=[];for(let m=0;m<a.length;m+=c){const g=a.slice(m,m+c);h.push(He(g,e,t))}const f=He(h,e,t);for(const m of h)t.disposeIntermediateTensorInfo(m);return f}if(r){const h=new qp(a.map(f=>f.shape),e);return t.runWebGLProgram(h,a,s)}const{tensors2D:i,outShape:u}=Qp(a,e,t),l=new jp(i.map(h=>h.shape)),d=t.runWebGLProgram(l,i,s);i.forEach(h=>t.disposeIntermediateTensorInfo(h));const p=S({inputs:{x:d},attrs:{shape:u},backend:t});return t.disposeIntermediateTensorInfo(d),p}function Qp(n,e,t){const s=Oe(n.map(a=>a.shape),e);return{tensors2D:n.map(a=>S({inputs:{x:a},attrs:{shape:[-1,E(a.shape.slice(e))]},backend:t})),outShape:s}}/**
+ */function He(n,e,t){const s=n[0].dtype;if(s==="complex64"){const h=n.map(C=>nt({inputs:{input:C},backend:t})),f=n.map(C=>Tt({inputs:{input:C},backend:t})),m=He(h,e,t),g=He(f,e,t),x=xe({inputs:{real:m,imag:g},backend:t});return h.forEach(C=>t.disposeIntermediateTensorInfo(C)),f.forEach(C=>t.disposeIntermediateTensorInfo(C)),t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),x}let o=t.shouldExecuteOnCPU(n);if(s==="string" &&(o=!0),o){const h=n.map(v=>{const N=[-1,E(v.shape.slice(e))];return S({inputs:{x:v},backend:t,attrs:{shape:N}})}),f=h.map(v=>({vals:t.readSync(v.dataId),shape:v.shape})),m=Oe(h.map(v=>v.shape),1),g=h[0].shape[0]===1,x=Vu(f,m,s,g),C=Oe(n.map(v=>v.shape),e),b=t.makeTensorInfo(C,s,x);return h.forEach(v=>t.disposeIntermediateTensorInfo(v)),b}const a=n.filter(h=>E(h.shape)>0),r=$().getBool("WEBGL_PACK_ARRAY_OPERATIONS") &&a[0].shape.length>1;if(a.length===1){const h=r?new ae(n[0].shape,le):new de(n[0].shape,le);return t.runWebGLProgram(h,n,s)}const c=$().getNumber("WEBGL_MAX_TEXTURES_IN_SHADER");if(a.length>c){const h=[];for(let m=0;m<a.length;m+=c){const g=a.slice(m,m+c);h.push(He(g,e,t))}const f=He(h,e,t);for(const m of h)t.disposeIntermediateTensorInfo(m);return f}if(r){const h=new qp(a.map(f=>f.shape),e);return t.runWebGLProgram(h,a,s)}const{tensors2D:i,outShape:u}=Qp(a,e,t),l=new jp(i.map(h=>h.shape)),d=t.runWebGLProgram(l,i,s);i.forEach(h=>t.disposeIntermediateTensorInfo(h));const p=S({inputs:{x:d},attrs:{shape:u},backend:t});return t.disposeIntermediateTensorInfo(d),p}function Qp(n,e,t){const s=Oe(n.map(a=>a.shape),e);return{tensors2D:n.map(a=>S({inputs:{x:a},attrs:{shape:[-1,E(a.shape.slice(e))]},backend:t})),outShape:s}}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -3670,7 +3670,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Ys{constructor(e,t=!1,s=null,o=!1,a=!1){this.variableNames=["x","W"],this.outputShape=e.outShape;const r=e.padInfo.top,c=e.padInfo.left,i=e.strideHeight,u=e.strideWidth,l=e.dilationHeight,d=e.dilationWidth,p=e.filterHeight,h=e.filterWidth,f=Math.floor(e.inChannels/4)*4,m=e.inChannels%4,g=e.dataFormat==="channelsLast",x=g?1:2,C=g?2:3,b=g?3:1;let v="",R="";s&&(o?v=`float activation(float a) {
+ */class Ys{constructor(e,t=!1,s=null,o=!1,a=!1){this.variableNames=["x","W"],this.outputShape=e.outShape;const r=e.padInfo.top,c=e.padInfo.left,i=e.strideHeight,u=e.strideWidth,l=e.dilationHeight,d=e.dilationWidth,p=e.filterHeight,h=e.filterWidth,f=Math.floor(e.inChannels/4)*4,m=e.inChannels%4,g=e.dataFormat==="channelsLast",x=g?1:2,C=g?2:3,b=g?3:1;let v="",R="";s &&(o?v=`float activation(float a) {
           float b = getPreluActivationWeightsAtOutCoords();
           ${s}
         }`:a?v=`float activation(float a) {
@@ -3680,7 +3680,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           float activation(float x) {
             ${s}
           }
-        `,R="result = activation(result);");const N=t?"result += getBiasAtOutCoords();":"";t&&this.variableNames.push("bias"),o&&this.variableNames.push("preluActivationWeights"),a&&this.variableNames.push("leakyreluAlpha"),this.userCode=`
+        `,R="result = activation(result);");const N=t?"result += getBiasAtOutCoords();":"";t &&this.variableNames.push("bias"),o &&this.variableNames.push("preluActivationWeights"),a &&this.variableNames.push("leakyreluAlpha"),this.userCode=`
       ${v}
 
       const ivec2 strides = ivec2(${i}, ${u});
@@ -3924,12 +3924,12 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
            xTexelC${g*2+1}Ready = 0;
            xC${g} = vec4(0.0);`;p+=`
          xR = xRCorner + r * dilations[0];
-         if (xR >=0 && xR < inDims[0]) {
+         if (xR >=0  && xR < inDims[0]) {
        `;for(let g=0;g<(d+1)/2;g++){const x=g*2;if(p+=`
            xC = xCCorner + ${x*i};
-           `,c===1){if(x<l&&(r%2===1?(p+=`
+           `,c===1){if(x<l &&(r%2===1?(p+=`
                  xCOffset = xC + 1;
-                 if (xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${x}Ready == 0) {
+                 if (xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${x}Ready == 0) {
                    xTexelC${x} = getX(batch, xR, xCOffset, d1);
 
                    // Need to manually clear unused channels in case
@@ -3939,12 +3939,12 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                    }
                    xTexelC${x}Ready = 1;
                  }
-               `,i===1&&x>0?p+=`
+               `,i===1 &&x>0?p+=`
                  xC${x} = vec4(xTexelC${x-2}.zw, xTexelC${x}.xy);
                  `:p+=`
                    xCOffset = xC + 1 - 2;
 
-                   if (xCOffset >= 0 && xCOffset < inDims[1]) {
+                   if (xCOffset >= 0  && xCOffset < inDims[1]) {
                      previous = getX(batch, xR, xCOffset, d1);
 
                      // Need to manually clear unused channels in case
@@ -3958,7 +3958,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                      xC${x} = vec4(0.0, 0.0, xTexelC${x}.xy);
                    }
                    `):p+=`
-                 if (xC >= 0 && xC < inDims[1] && xTexelC${x}Ready == 0) {
+                 if (xC >= 0  && xC < inDims[1]  && xTexelC${x}Ready == 0) {
                    xTexelC${x} = getX(batch, xR, xC, d1);
                    if (xC + 1 >= inDims[1]) {
                      xTexelC${x}.zw = vec2(0.0);
@@ -3967,10 +3967,10 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                  }
 
                  xC${x} = xTexelC${x};
-                 `,x+1<l)){const C=r%2===0?Ut(i):i;i%2===0&&r%2===1||i%2!==0&&r%2!==1?(p+=`
+                 `,x+1<l)){const C=r%2===0?Ut(i):i;i%2===0 &&r%2===1||i%2!==0 &&r%2!==1?(p+=`
                    xCOffset = xC + imod(pads[1], 2) + ${C};
 
-                   if (xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${x+1}Ready == 0) {
+                   if (xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${x+1}Ready == 0) {
                      xTexelC${x+1} = getX(batch, xR, xCOffset, d1);
 
                      // Need to manually clear unused channels in case
@@ -3982,7 +3982,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                    }
                    `,i>1?p+=`
                      xCOffset -= 2;
-                     if (xCOffset >= 0 && xCOffset < inDims[1]) {
+                     if (xCOffset >= 0  && xCOffset < inDims[1]) {
                       previous = getX(batch, xR, xCOffset, d1);
                       xC${x+1} = vec4(previous.zw, xTexelC${x+1}.xy);
                      } else {
@@ -3995,7 +3995,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                      `:p+=`
                      xCOffset = xC + ${C};
 
-                     if (xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${x+1}Ready == 0) {
+                     if (xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${x+1}Ready == 0) {
                        xTexelC${x+1} = getX(batch, xR, xCOffset, d1);
                        if (xCOffset + 1 >= inDims[1]) {
                          xTexelC${x+1}.zw = vec2(0.0);
@@ -4004,9 +4004,9 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                      }
 
                      xC${x+1} = xTexelC${x+1};
-                     `}}else x<l&&(r%2===1?(p+=`
+                     `}}else x<l &&(r%2===1?(p+=`
                  xCOffset = xC + 1 - strides[1];
-                 if(xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${x}Ready == 0) {
+                 if(xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${x}Ready == 0) {
                    xTexelC${x} = getX(batch, xR, xCOffset, d1);
                    // Need to manually clear unused channels in case
                    // we're reading from recycled texture.
@@ -4016,7 +4016,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                    xTexelC${x}Ready = 1;
                  }
 
-                 if(xC + 1 >= 0 && xC + 1 < inDims[1] && xTexelC${x+1}Ready == 0) {
+                 if(xC + 1 >= 0  && xC + 1 < inDims[1]  && xTexelC${x+1}Ready == 0) {
                    xTexelC${x+1} = getX(batch, xR, xC + 1, d1);
                    // Need to manually clear unused channels in case
                    // we're reading from recycled texture.
@@ -4027,15 +4027,15 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                  }
 
                  xC${x} = vec4(xTexelC${x}.zw, xTexelC${x+1}.zw);
-               `,x+1<l&&(p+=`
+               `,x+1<l &&(p+=`
                    final = vec4(0.0);
                    xCOffset = xC + 1 + strides[1];
-                   if(xCOffset >= 0 && xCOffset < inDims[1]) {
+                   if(xCOffset >= 0  && xCOffset < inDims[1]) {
                      final = getX(batch, xR, xCOffset, d1);
                    }
                    xC${x+1} = vec4(xTexelC${x+1}.xy, final.xy);
                  `)):(p+=`
-                 if(xC >= 0 && xC < inDims[1] && xTexelC${x}Ready == 0) {
+                 if(xC >= 0  && xC < inDims[1]  && xTexelC${x}Ready == 0) {
                    xTexelC${x} = getX(batch, xR, xC, d1);
                    if (xC + 1 >= inDims[1]) {
                      xTexelC${x}.zw = vec2(0.0);
@@ -4044,7 +4044,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                  }
 
                  xCOffset = xC + strides[1];
-                 if(xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${x+1}Ready == 0) {
+                 if(xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${x+1}Ready == 0) {
                    xTexelC${x+1} = getX(batch, xR, xCOffset, d1);
                    if (xCOffset + 1 >= inDims[1]) {
                      xTexelC${x+1}.zw = vec2(0.);
@@ -4054,15 +4054,15 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
 
                  xC${x} = vec4(
                    xTexelC${x}.xy, xTexelC${x+1}.xy);
-               `,x+1<l&&(p+=`
+               `,x+1<l &&(p+=`
                    xC${x+1} = vec4(xTexelC${x}.zw, xTexelC${x+1}.zw);
-                 `)));x<l&&(p+=`
+                 `)));x<l &&(p+=`
              wTexel = getW(r, ${x}, d1, d2);
              dotProd += xC${x}.xxzz * vec4(wTexel.xy, wTexel.xy);
              if(d1 + 1 < ${e.inChannels}) {
                dotProd += xC${x}.yyww * vec4(wTexel.zw, wTexel.zw);
              }
-           `,x+1<l&&(p+=`
+           `,x+1<l &&(p+=`
                wTexel = getW(r, ${x+1}, d1, d2);
                dotProd += xC${x+1}.xxzz * vec4(wTexel.xy, wTexel.xy);
                if(d1 + 1 < ${e.inChannels}) {
@@ -4074,7 +4074,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
      }
    `,p+=`
      }
-   `;let h="",f="";s&&(o?h=`vec4 activation(vec4 a) {
+   `;let h="",f="";s &&(o?h=`vec4 activation(vec4 a) {
            vec4 b = getPreluActivationWeightsAtOutCoords();
            ${s}
          }`:a?h=`vec4 activation(vec4 a) {
@@ -4082,7 +4082,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
            ${s}
          }`:h=`vec4 activation(vec4 x) {
            ${s}
-         }`,f="result = activation(result);");const m=t?"result += getBiasAtOutCoords();":"";t&&this.variableNames.push("bias"),o&&this.variableNames.push("preluActivationWeights"),a&&this.variableNames.push("leakyreluAlpha"),this.userCode=`
+         }`,f="result = activation(result);");const m=t?"result += getBiasAtOutCoords();":"";t &&this.variableNames.push("bias"),o &&this.variableNames.push("preluActivationWeights"),a &&this.variableNames.push("leakyreluAlpha"),this.userCode=`
        ${h}
 
        void main() {
@@ -4118,7 +4118,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class eh{constructor(e,t){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.customUniforms=[{name:"inputShape",type:"ivec4"},{name:"pad",type:"ivec2"},{name:"stride",type:"ivec2"},{name:"dilation",type:"ivec2"},{name:"inChannels",type:"int"},{name:"itemsPerBlockRow",type:"int"},{name:"outWidth",type:"int"}],this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);const{dataFormat:s}=t,o=G(),a=s==="channelsLast",r=a?1:2,c=a?2:3,i=this.enableShapeUniforms?"if(blockIndex < outShape[2] && pos < outShape[1]) {":`if(blockIndex < ${e[2]} && pos < ${e[1]}) {`;let u="";for(let l=0;l<=1;l++)for(let d=0;d<=1;d++)u+=`
+ */class eh{constructor(e,t){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.customUniforms=[{name:"inputShape",type:"ivec4"},{name:"pad",type:"ivec2"},{name:"stride",type:"ivec2"},{name:"dilation",type:"ivec2"},{name:"inChannels",type:"int"},{name:"itemsPerBlockRow",type:"int"},{name:"outWidth",type:"int"}],this.outputShape=e,this.enableShapeUniforms=V(this.outputShape.length);const{dataFormat:s}=t,o=G(),a=s==="channelsLast",r=a?1:2,c=a?2:3,i=this.enableShapeUniforms?"if(blockIndex < outShape[2]  && pos < outShape[1]) {":`if(blockIndex < ${e[2]}  && pos < ${e[1]}) {`;let u="";for(let l=0;l<=1;l++)for(let d=0;d<=1;d++)u+=`
           blockIndex = rc.z + ${d};
           pos = rc.y + ${l};
 
@@ -4126,7 +4126,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
             offsetY = int(blockIndex / outWidth) * stride[0] - pad[0];
             d0 = offsetY + dilation[0] * (pos / itemsPerBlockRow);
 
-            if(d0 < inputShape[${r}] && d0 >= 0) {
+            if(d0 < inputShape[${r}]  && d0 >= 0) {
               // Use custom imod instead mod. On Intel GPU, mod may generate
               // unexpected value.
               // https://github.com/tensorflow/tfjs/issues/5447
@@ -4134,7 +4134,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
               d1 = offsetX + dilation[1] * (imod(pos, itemsPerBlockRow) /
                   inChannels);
 
-              if(d1 < inputShape[${c}] && d1 >= 0) {
+              if(d1 < inputShape[${c}]  && d1 >= 0) {
 
                 ch = imod(pos, inChannels);
 
@@ -4180,7 +4180,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function gt(n,e){const t=n.length;return t>=3?e?[...n.slice(0,-3),n[t-3]*n[t-2],n[t-1]]:[...n.slice(0,-3),n[t-3],n[t-2]*n[t-1]]:!e&&t===1&&n[0]>1?[n[0],1]:null}function Zs({x:n,filter:e,convInfo:t,backend:s,bias:o=null,preluActivationWeights:a=null,leakyreluAlpha:r=0,activation:c=null}){const i=n.shape,u=s.texData.get(n.dataId),l=t.inChannels,d=i[0]*i[1]*i[2],p=t.outChannels,h=t.dataFormat==="channelsLast",f=!1,m=!1;let g;const x=[];if(a!=null){const v=gt(a.shape,h);v!=null&&(a=S({inputs:{x:a},backend:s,attrs:{shape:v}}),x.push(a))}if(o!=null){const v=gt(o.shape,h);v!=null&&(o=S({inputs:{x:o},backend:s,attrs:{shape:v}}),x.push(o))}if(!((d===1||p===1)&&l>zs)&&u.isPacked&&h&&u.texture!=null&&i[2]%2!==0&&z(u.shape.slice(-3),i.slice(-3))){const v=i[0]*i[1]*(i[2]+1),R={dataId:n.dataId,shape:[1,v,t.inChannels],dtype:n.dtype},N=u.shape;u.shape=u.shape.slice(),u.shape[u.shape.length-2]++,_(Ke(u.shape,R.shape),()=>`packed reshape ${u.shape} to ${R.shape} isn't free`);const I=S({inputs:{x:e},backend:s,attrs:{shape:[1,t.inChannels,t.outChannels]}});x.push(I);const w=mt({a:R,b:I,backend:s,transposeA:f,transposeB:m,bias:o,activation:c,preluActivationWeights:a,leakyreluAlpha:r}),O=s.texData.get(w.dataId);_(O.isPacked,()=>"batchMatMul result is expected to be packed"),u.shape=N,O.shape=t.outShape,g=X({inputs:{x:w},backend:s}),g.shape=t.outShape,x.push(w)}else{const v=t.outHeight*t.outWidth,R=S({inputs:{x:n},backend:s,attrs:{shape:h?[t.batchSize,v,t.inChannels]:[t.batchSize,t.inChannels,v]}}),N=S({inputs:{x:e},backend:s,attrs:{shape:[1,t.inChannels,t.outChannels]}}),I=mt({a:h?R:N,b:h?N:R,transposeA:!h,transposeB:m,backend:s,bias:o,activation:c,preluActivationWeights:a,leakyreluAlpha:r});g=S({inputs:{x:I},backend:s,attrs:{shape:t.outShape}}),x.push(R),x.push(N),x.push(I)}for(const v of x)s.disposeIntermediateTensorInfo(v);return g}function Js({x:n,filter:e,convInfo:t,backend:s,bias:o=null,preluActivationWeights:a=null,leakyreluAlpha:r=0,activation:c=null}){const{filterWidth:i,filterHeight:u,inChannels:l,outWidth:d,outHeight:p,dataFormat:h}=t,f=h==="channelsLast",m=i*u*l,g=p*d,x=[t.batchSize,m,g],C=!0,b=!1,v=[];if(a!=null){const U=gt(a.shape,f);U!=null&&(a=S({inputs:{x:a},backend:s,attrs:{shape:U}}),v.push(a))}if(o!=null){const U=gt(o.shape,f);U!=null&&(o=S({inputs:{x:o},backend:s,attrs:{shape:U}}),v.push(o))}const R=S({inputs:{x:e},backend:s,attrs:{shape:[1,m,E(e.shape)/m]}});v.push(R);const N=new eh(x,t),I=[n.shape,[t.padInfo.top,t.padInfo.left],[t.strideHeight,t.strideWidth],[t.dilationHeight,t.dilationWidth],[t.inChannels],[t.filterWidth*t.inChannels],[t.outWidth]],w=s.runWebGLProgram(N,[n],"float32",I),O=S({inputs:{x:w},backend:s,attrs:{shape:x}});v.push(w),v.push(O);const k=o!=null,P=a!=null,F=c==="leakyrelu",oe=c?je(c,!0):null,H=new Gs(f?O.shape:R.shape,f?R.shape:O.shape,f?[t.batchSize,g,t.outChannels]:[t.batchSize,t.outChannels,g],C,b,k,oe,P,F),j=f?[O,R]:[R,O];if(o&&j.push(o),P&&j.push(a),F){const U=s.makeTensorInfo([],"float32",Qe(r,"float32"));j.push(U),v.push(U)}const Z=s.runWebGLProgram(H,j,"float32"),ee=S({inputs:{x:Z},backend:s,attrs:{shape:t.outShape}});v.push(Z);for(const U of v)s.disposeIntermediateTensorInfo(U);return ee}/**
+ */function gt(n,e){const t=n.length;return t>=3?e?[...n.slice(0,-3),n[t-3]*n[t-2],n[t-1]]:[...n.slice(0,-3),n[t-3],n[t-2]*n[t-1]]:!e &&t===1 &&n[0]>1?[n[0],1]:null}function Zs({x:n,filter:e,convInfo:t,backend:s,bias:o=null,preluActivationWeights:a=null,leakyreluAlpha:r=0,activation:c=null}){const i=n.shape,u=s.texData.get(n.dataId),l=t.inChannels,d=i[0]*i[1]*i[2],p=t.outChannels,h=t.dataFormat==="channelsLast",f=!1,m=!1;let g;const x=[];if(a!=null){const v=gt(a.shape,h);v!=null &&(a=S({inputs:{x:a},backend:s,attrs:{shape:v}}),x.push(a))}if(o!=null){const v=gt(o.shape,h);v!=null &&(o=S({inputs:{x:o},backend:s,attrs:{shape:v}}),x.push(o))}if(!((d===1||p===1) &&l>zs) &&u.isPacked &&h &&u.texture!=null &&i[2]%2!==0 &&z(u.shape.slice(-3),i.slice(-3))){const v=i[0]*i[1]*(i[2]+1),R={dataId:n.dataId,shape:[1,v,t.inChannels],dtype:n.dtype},N=u.shape;u.shape=u.shape.slice(),u.shape[u.shape.length-2]++,_(Ke(u.shape,R.shape),()=>`packed reshape ${u.shape} to ${R.shape} isn't free`);const I=S({inputs:{x:e},backend:s,attrs:{shape:[1,t.inChannels,t.outChannels]}});x.push(I);const w=mt({a:R,b:I,backend:s,transposeA:f,transposeB:m,bias:o,activation:c,preluActivationWeights:a,leakyreluAlpha:r}),O=s.texData.get(w.dataId);_(O.isPacked,()=>"batchMatMul result is expected to be packed"),u.shape=N,O.shape=t.outShape,g=X({inputs:{x:w},backend:s}),g.shape=t.outShape,x.push(w)}else{const v=t.outHeight*t.outWidth,R=S({inputs:{x:n},backend:s,attrs:{shape:h?[t.batchSize,v,t.inChannels]:[t.batchSize,t.inChannels,v]}}),N=S({inputs:{x:e},backend:s,attrs:{shape:[1,t.inChannels,t.outChannels]}}),I=mt({a:h?R:N,b:h?N:R,transposeA:!h,transposeB:m,backend:s,bias:o,activation:c,preluActivationWeights:a,leakyreluAlpha:r});g=S({inputs:{x:I},backend:s,attrs:{shape:t.outShape}}),x.push(R),x.push(N),x.push(I)}for(const v of x)s.disposeIntermediateTensorInfo(v);return g}function Js({x:n,filter:e,convInfo:t,backend:s,bias:o=null,preluActivationWeights:a=null,leakyreluAlpha:r=0,activation:c=null}){const{filterWidth:i,filterHeight:u,inChannels:l,outWidth:d,outHeight:p,dataFormat:h}=t,f=h==="channelsLast",m=i*u*l,g=p*d,x=[t.batchSize,m,g],C=!0,b=!1,v=[];if(a!=null){const U=gt(a.shape,f);U!=null &&(a=S({inputs:{x:a},backend:s,attrs:{shape:U}}),v.push(a))}if(o!=null){const U=gt(o.shape,f);U!=null &&(o=S({inputs:{x:o},backend:s,attrs:{shape:U}}),v.push(o))}const R=S({inputs:{x:e},backend:s,attrs:{shape:[1,m,E(e.shape)/m]}});v.push(R);const N=new eh(x,t),I=[n.shape,[t.padInfo.top,t.padInfo.left],[t.strideHeight,t.strideWidth],[t.dilationHeight,t.dilationWidth],[t.inChannels],[t.filterWidth*t.inChannels],[t.outWidth]],w=s.runWebGLProgram(N,[n],"float32",I),O=S({inputs:{x:w},backend:s,attrs:{shape:x}});v.push(w),v.push(O);const k=o!=null,P=a!=null,F=c==="leakyrelu",oe=c?je(c,!0):null,H=new Gs(f?O.shape:R.shape,f?R.shape:O.shape,f?[t.batchSize,g,t.outChannels]:[t.batchSize,t.outChannels,g],C,b,k,oe,P,F),j=f?[O,R]:[R,O];if(o &&j.push(o),P &&j.push(a),F){const U=s.makeTensorInfo([],"float32",Qe(r,"float32"));j.push(U),v.push(U)}const Z=s.runWebGLProgram(H,j,"float32"),ee=S({inputs:{x:Z},backend:s,attrs:{shape:t.outShape}});v.push(Z);for(const U of v)s.disposeIntermediateTensorInfo(U);return ee}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -4195,7 +4195,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function th(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a}=e,{strides:r,pad:c,dataFormat:i,dilations:u,dimRoundingMode:l}=s,d=bt(i),p=fe(o.shape,a.shape,r,u,c,l,!1,d);let h;if(p.filterHeight===1&&p.filterWidth===1&&p.dilationHeight===1&&p.dilationWidth===1&&p.strideHeight===1&&p.strideWidth===1&&(p.padInfo.type==="SAME"||p.padInfo.type==="VALID"))h=Zs({x:o,filter:a,convInfo:p,backend:t});else if(p.strideWidth<=2&&d==="channelsLast"&&$().getBool("WEBGL_EXP_CONV")){const m=new Qs(p),g=[[p.padInfo.top,p.padInfo.left],[p.strideHeight,p.strideWidth],[p.dilationHeight,p.dilationWidth],[p.inHeight,p.inWidth]];h=t.runWebGLProgram(m,[o,a],"float32",g)}else if($().getBool("WEBGL_CONV_IM2COL"))h=Js({x:o,filter:a,convInfo:p,backend:t});else{const m=new Ys(p);h=t.runWebGLProgram(m,[o,a],"float32")}const f=S({inputs:{x:h},backend:t,attrs:{shape:p.outShape}});return t.disposeIntermediateTensorInfo(h),f}const nh={kernelName:Ea,backendName:"webgl",kernelFunc:th};/**
+ */function th(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a}=e,{strides:r,pad:c,dataFormat:i,dilations:u,dimRoundingMode:l}=s,d=bt(i),p=fe(o.shape,a.shape,r,u,c,l,!1,d);let h;if(p.filterHeight===1 &&p.filterWidth===1 &&p.dilationHeight===1 &&p.dilationWidth===1 &&p.strideHeight===1 &&p.strideWidth===1 &&(p.padInfo.type==="SAME"||p.padInfo.type==="VALID"))h=Zs({x:o,filter:a,convInfo:p,backend:t});else if(p.strideWidth<=2 &&d==="channelsLast" &&$().getBool("WEBGL_EXP_CONV")){const m=new Qs(p),g=[[p.padInfo.top,p.padInfo.left],[p.strideHeight,p.strideWidth],[p.dilationHeight,p.dilationWidth],[p.inHeight,p.inWidth]];h=t.runWebGLProgram(m,[o,a],"float32",g)}else if($().getBool("WEBGL_CONV_IM2COL"))h=Js({x:o,filter:a,convInfo:p,backend:t});else{const m=new Ys(p);h=t.runWebGLProgram(m,[o,a],"float32")}const f=S({inputs:{x:h},backend:t,attrs:{shape:p.outShape}});return t.disposeIntermediateTensorInfo(h),f}const nh={kernelName:Ea,backendName:"webgl",kernelFunc:th};/**
  * @license
  * Copyright 2017 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -4454,16 +4454,16 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
             int wCPerm = ${s} - 1 - wC;
 
             float dyC = float(dyCCorner + wC) / strides[1];
-            bool idyCVal = (dyC >= 0.0) && (dyC < ${e.outWidth}.0)
-              && (fract(dyC) == 0.0);
+            bool idyCVal = (dyC >= 0.0)  && (dyC < ${e.outWidth}.0)
+               && (fract(dyC) == 0.0);
             int idyC = int(dyC);
 
             float dyC2 = float(dyCCorner + wC + 1) / strides[1];
-            bool idyCVal2 = (dyC2 >= 0.0) && (dyC2 < ${e.outWidth}.0)
-              && (fract(dyC2) == 0.0);
+            bool idyCVal2 = (dyC2 >= 0.0)  && (dyC2 < ${e.outWidth}.0)
+               && (fract(dyC2) == 0.0);
             int idyC2 = int(dyC2);
 
-            if (idyCVal && idyCVal2) {
+            if (idyCVal  && idyCVal2) {
               for (int d2 = 0; d2 < ${e.outChannels}; d2 += 2) {
                 vec4 wValue = getW(wRPerm, wCPerm, d1, d2);
                 vec4 dySample = getDy(batch, idyR, idyC, d2);
@@ -4518,7 +4518,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function lh(n){const{inputs:e,backend:t,attrs:s}=n,{dy:o,filter:a}=e,{inputShape:r,strides:c,pad:i,dataFormat:u,dimRoundingMode:l}=s,d=bt(u),p=fe(r,a.shape,c,1,i,l,!1,d);if($().getBool("WEBGL_PACK_CONV2DTRANSPOSE")&&d==="channelsLast"){const h=[[p.strideHeight,p.strideWidth]],f=new uh(p);return t.runWebGLProgram(f,[o,a],"float32",h)}else{const h=new oh(p);return t.runWebGLProgram(h,[o,a],"float32")}}const dh={kernelName:Oa,backendName:"webgl",kernelFunc:lh};/**
+ */function lh(n){const{inputs:e,backend:t,attrs:s}=n,{dy:o,filter:a}=e,{inputShape:r,strides:c,pad:i,dataFormat:u,dimRoundingMode:l}=s,d=bt(u),p=fe(r,a.shape,c,1,i,l,!1,d);if($().getBool("WEBGL_PACK_CONV2DTRANSPOSE") &&d==="channelsLast"){const h=[[p.strideHeight,p.strideWidth]],f=new uh(p);return t.runWebGLProgram(f,[o,a],"float32",h)}else{const h=new oh(p);return t.runWebGLProgram(h,[o,a],"float32")}}const dh={kernelName:Oa,backendName:"webgl",kernelFunc:lh};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -4722,7 +4722,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function eo(n,e,t,s,o,a){const r=e.shape.length,c=ne([s],r);let i=e;c!=null&&(i=M({inputs:{x:e},backend:t,attrs:{perm:c}}));const u=se(1,r)[0];if(u!==r-1)throw new Error(`WebGL cumprod shader expects an inner-most axis=${e.shape.length-1} but got axis=${s}`);const l=i.shape[u];let d=X({inputs:{x:i},backend:t});for(let p=0;p<=Math.ceil(Math.log2(l))-1;p++){const h=new In(n,i.shape,!1,a),f=[[p]],m=d;d=t.runWebGLProgram(h,[d],d.dtype,f),t.disposeIntermediateTensorInfo(m)}if(o){const p=new In(n,i.shape,o,a),h=d;d=t.runWebGLProgram(p,[d],d.dtype),t.disposeIntermediateTensorInfo(h)}if(c!=null){const p=Mn(c),h=M({inputs:{x:d},backend:t,attrs:{perm:p}});return t.disposeIntermediateTensorInfo(d),t.disposeIntermediateTensorInfo(i),h}return d}/**
+ */function eo(n,e,t,s,o,a){const r=e.shape.length,c=ne([s],r);let i=e;c!=null &&(i=M({inputs:{x:e},backend:t,attrs:{perm:c}}));const u=se(1,r)[0];if(u!==r-1)throw new Error(`WebGL cumprod shader expects an inner-most axis=${e.shape.length-1} but got axis=${s}`);const l=i.shape[u];let d=X({inputs:{x:i},backend:t});for(let p=0;p<=Math.ceil(Math.log2(l))-1;p++){const h=new In(n,i.shape,!1,a),f=[[p]],m=d;d=t.runWebGLProgram(h,[d],d.dtype,f),t.disposeIntermediateTensorInfo(m)}if(o){const p=new In(n,i.shape,o,a),h=d;d=t.runWebGLProgram(p,[d],d.dtype),t.disposeIntermediateTensorInfo(h)}if(c!=null){const p=Mn(c),h=M({inputs:{x:d},backend:t,attrs:{perm:p}});return t.disposeIntermediateTensorInfo(d),t.disposeIntermediateTensorInfo(i),h}return d}/**
  * @license
  * Copyright 2022 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -4831,7 +4831,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class to{constructor(e,t=!1,s=null,o=!1,a=!1){this.variableNames=["x","W"],this.customUniforms=[{name:"pads",type:"ivec2"},{name:"strides",type:"ivec2"},{name:"dilations",type:"ivec2"},{name:"inDims",type:"ivec2"}],this.outputShape=e.outShape,this.enableShapeUniforms=V(this.outputShape.length);const r=e.filterHeight,c=e.filterWidth,i=e.outChannels/e.inChannels;let u="",l="";s&&(o?u=`float activation(float a) {
+ */class to{constructor(e,t=!1,s=null,o=!1,a=!1){this.variableNames=["x","W"],this.customUniforms=[{name:"pads",type:"ivec2"},{name:"strides",type:"ivec2"},{name:"dilations",type:"ivec2"},{name:"inDims",type:"ivec2"}],this.outputShape=e.outShape,this.enableShapeUniforms=V(this.outputShape.length);const r=e.filterHeight,c=e.filterWidth,i=e.outChannels/e.inChannels;let u="",l="";s &&(o?u=`float activation(float a) {
           float b = getPreluActivationWeightsAtOutCoords();
           ${s}
         }`:a?u=`float activation(float a) {
@@ -4841,7 +4841,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           float activation(float x) {
             ${s}
           }
-        `,l="result = activation(result);");const d=t?"result += getBiasAtOutCoords();":"";t&&this.variableNames.push("bias"),o&&this.variableNames.push("preluActivationWeights"),a&&this.variableNames.push("leakyreluAlpha"),this.userCode=`
+        `,l="result = activation(result);");const d=t?"result += getBiasAtOutCoords();":"";t &&this.variableNames.push("bias"),o &&this.variableNames.push("preluActivationWeights"),a &&this.variableNames.push("leakyreluAlpha"),this.userCode=`
       ${u}
 
       void main() {
@@ -4915,12 +4915,12 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           xTexelC${x*2+1}Ready = 0;
           xC${x} = vec4(0.0);`;h+=`
         xR = xRCorner + r * dilations[0];
-        if (xR >=0 && xR < inDims[0]) {
+        if (xR >=0  && xR < inDims[0]) {
       `;for(let x=0;x<(p+1)/2;x++){const C=x*2;if(h+=`
           xC = xCCorner + ${C*u};
-          `,i===1){if(C<d&&(c%2===1?(h+=`
+          `,i===1){if(C<d &&(c%2===1?(h+=`
                 xCOffset = xC + 1;
-                if (xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${C}Ready == 0) {
+                if (xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${C}Ready == 0) {
                   xTexelC${C} = getX(batch, xR, xCOffset, d1);
 
                   // Need to manually clear unused channels in case
@@ -4930,12 +4930,12 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                   }
                   xTexelC${C}Ready = 1;
                 }
-              `,u===1&&C>0?h+=`
+              `,u===1 &&C>0?h+=`
                 xC${C} = vec4(xTexelC${C-2}.zw, xTexelC${C}.xy);
                 `:h+=`
                   xCOffset = xC + 1 - 2;
 
-                  if (xCOffset >= 0 && xCOffset < inDims[1]) {
+                  if (xCOffset >= 0  && xCOffset < inDims[1]) {
                     previous = getX(batch, xR, xCOffset, d1);
 
                     // Need to manually clear unused channels in case
@@ -4949,7 +4949,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                     xC${C} = vec4(0.0, 0.0, xTexelC${C}.xy);
                   }
                   `):h+=`
-                if (xC >= 0 && xC < inDims[1] && xTexelC${C}Ready == 0) {
+                if (xC >= 0  && xC < inDims[1]  && xTexelC${C}Ready == 0) {
                   xTexelC${C} = getX(batch, xR, xC, d1);
                   if (xC + 1 >= inDims[1]) {
                     xTexelC${C}.zw = vec2(0.0);
@@ -4958,10 +4958,10 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                 }
 
                 xC${C} = xTexelC${C};
-                `,C+1<d)){const b=c%2===0?Ut(u):u;u%2===0&&c%2===1||u%2!==0&&c%2!==1?(h+=`
+                `,C+1<d)){const b=c%2===0?Ut(u):u;u%2===0 &&c%2===1||u%2!==0 &&c%2!==1?(h+=`
                   xCOffset = xC + imod(pads[1], 2) + ${b};
 
-                  if (xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${C+1}Ready == 0) {
+                  if (xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${C+1}Ready == 0) {
                     xTexelC${C+1} = getX(batch, xR, xCOffset, d1);
 
                     // Need to manually clear unused channels in case
@@ -4973,7 +4973,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                   }
                   `,u>1?h+=`
                     xCOffset -= 2;
-                    if (xCOffset >= 0 && xCOffset < inDims[1]) {
+                    if (xCOffset >= 0  && xCOffset < inDims[1]) {
                      previous = getX(batch, xR, xCOffset, d1);
                      xC${C+1} = vec4(previous.zw, xTexelC${C+1}.xy);
                     } else {
@@ -4986,7 +4986,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                     `:h+=`
                     xCOffset = xC + ${b};
 
-                    if (xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${C+1}Ready == 0) {
+                    if (xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${C+1}Ready == 0) {
                       xTexelC${C+1} = getX(batch, xR, xCOffset, d1);
                       if (xCOffset + 1 >= inDims[1]) {
                         xTexelC${C+1}.zw = vec2(0.0);
@@ -4995,9 +4995,9 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                     }
 
                     xC${C+1} = xTexelC${C+1};
-                    `}}else C<d&&(c%2===1?(h+=`
+                    `}}else C<d &&(c%2===1?(h+=`
                 xCOffset = xC + 1 - strides[1];
-                if(xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${C}Ready == 0) {
+                if(xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${C}Ready == 0) {
                   xTexelC${C} = getX(batch, xR, xCOffset, d1);
                   // Need to manually clear unused channels in case
                   // we're reading from recycled texture.
@@ -5007,7 +5007,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                   xTexelC${C}Ready = 1;
                 }
 
-                if(xC + 1 >= 0 && xC + 1 < inDims[1] && xTexelC${C+1}Ready == 0) {
+                if(xC + 1 >= 0  && xC + 1 < inDims[1]  && xTexelC${C+1}Ready == 0) {
                   xTexelC${C+1} = getX(batch, xR, xC + 1, d1);
                   // Need to manually clear unused channels in case
                   // we're reading from recycled texture.
@@ -5018,15 +5018,15 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                 }
 
                 xC${C} = vec4(xTexelC${C}.zw, xTexelC${C+1}.zw);
-              `,C+1<d&&(h+=`
+              `,C+1<d &&(h+=`
                   final = vec4(0.0);
                   xCOffset = xC + 1 + strides[1];
-                  if(xCOffset >= 0 && xCOffset < inDims[1]) {
+                  if(xCOffset >= 0  && xCOffset < inDims[1]) {
                     final = getX(batch, xR, xCOffset, d1);
                   }
                   xC${C+1} = vec4(xTexelC${C+1}.xy, final.xy);
                 `)):(h+=`
-                if(xC >= 0 && xC < inDims[1] && xTexelC${C}Ready == 0) {
+                if(xC >= 0  && xC < inDims[1]  && xTexelC${C}Ready == 0) {
                   xTexelC${C} = getX(batch, xR, xC, d1);
                   if (xC + 1 >= inDims[1]) {
                     xTexelC${C}.zw = vec2(0.0);
@@ -5035,7 +5035,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
                 }
 
                 xCOffset = xC + strides[1];
-                if(xCOffset >= 0 && xCOffset < inDims[1] && xTexelC${C+1}Ready == 0) {
+                if(xCOffset >= 0  && xCOffset < inDims[1]  && xTexelC${C+1}Ready == 0) {
                   xTexelC${C+1} = getX(batch, xR, xCOffset, d1);
                   if (xCOffset + 1 >= inDims[1]) {
                     xTexelC${C+1}.zw = vec2(0.);
@@ -5045,19 +5045,19 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
 
                 xC${C} = vec4(
                   xTexelC${C}.xy, xTexelC${C+1}.xy);
-              `,C+1<d&&(h+=`
+              `,C+1<d &&(h+=`
                   xC${C+1} = vec4(xTexelC${C}.zw, xTexelC${C+1}.zw);
-                `)));C<d&&(h+=`
+                `)));C<d &&(h+=`
             wTexel = getW(r, ${C}, d1, q);
             dotProd += xC${C} * vec4(wTexel.xz, wTexel.xz);
-          `,C+1<d&&(h+=`
+          `,C+1<d &&(h+=`
               wTexel = getW(r, ${C+1}, d1, q);
               dotProd += xC${C+1} * vec4(wTexel.xz, wTexel.xz);
             `))}h+=`
     }
   `,h+=`
       }
-    `;let f="",m="";s&&(o?f=`vec4 activation(vec4 a) {
+    `;let f="",m="";s &&(o?f=`vec4 activation(vec4 a) {
           vec4 b = getPreluActivationWeightsAtOutCoords();
           ${s}
         }`:a?f=`vec4 activation(vec4 a) {
@@ -5065,7 +5065,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           ${s}
         }`:f=`vec4 activation(vec4 x) {
           ${s}
-        }`,m="result = activation(result);");const g=t?"result += getBiasAtOutCoords();":"";t&&this.variableNames.push("bias"),o&&this.variableNames.push("preluActivationWeights"),a&&this.variableNames.push("leakyreluAlpha"),this.userCode=`
+        }`,m="result = activation(result);");const g=t?"result += getBiasAtOutCoords();":"";t &&this.variableNames.push("bias"),o &&this.variableNames.push("preluActivationWeights"),a &&this.variableNames.push("leakyreluAlpha"),this.userCode=`
       ${f}
 
       void main() {
@@ -5103,7 +5103,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Lh(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a}=e,{strides:r,pad:c,dilations:i,dimRoundingMode:u}=s;let l=i;l==null&&(l=[1,1]),_(Ze(r,l),()=>`Error in depthwiseConv2d: Either strides or dilations must be 1. Got strides ${r} and dilations '${l}'`);const d=fe(o.shape,a.shape,r,l,c,u,!0);let p;$().getBool("WEBGL_PACK_DEPTHWISECONV")&&d.strideWidth<=2&&d.outChannels/d.inChannels===1?p=new no(d):p=new to(d);const h=[[d.padInfo.top,d.padInfo.left],[d.strideHeight,d.strideWidth],[d.dilationHeight,d.dilationWidth],[d.inHeight,d.inWidth]];return t.runWebGLProgram(p,[o,a],"float32",h)}const Bh={kernelName:Ma,backendName:"webgl",kernelFunc:Lh};/**
+ */function Lh(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a}=e,{strides:r,pad:c,dilations:i,dimRoundingMode:u}=s;let l=i;l==null &&(l=[1,1]),_(Ze(r,l),()=>`Error in depthwiseConv2d: Either strides or dilations must be 1. Got strides ${r} and dilations '${l}'`);const d=fe(o.shape,a.shape,r,l,c,u,!0);let p;$().getBool("WEBGL_PACK_DEPTHWISECONV") &&d.strideWidth<=2 &&d.outChannels/d.inChannels===1?p=new no(d):p=new to(d);const h=[[d.padInfo.top,d.padInfo.left],[d.strideHeight,d.strideWidth],[d.dilationHeight,d.dilationWidth],[d.inHeight,d.inWidth]];return t.runWebGLProgram(p,[o,a],"float32",h)}const Bh={kernelName:Ma,backendName:"webgl",kernelFunc:Lh};/**
  * @license
  * Copyright 2018 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -5297,11 +5297,11 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
         for (int h = 0; h < ${c}; h++) {
           int hIn = hBeg + h * ${u};
 
-          if (hIn >= 0 && hIn < ${t}) {
+          if (hIn >= 0  && hIn < ${t}) {
             for (int w = 0; w < ${i}; w++) {
               int wIn = wBeg + w * ${l};
 
-              if (wIn >= 0 && wIn < ${s}) {
+              if (wIn >= 0  && wIn < ${s}) {
                 float xVal = getX(batch, hIn, wIn, d1);
                 float wVal = getW(h, w, d1);
 
@@ -5347,7 +5347,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Qh(n){const{inputs:e,backend:t,attrs:s}=n,{equation:o}=s,a=e,{allDims:r,summedDims:c,idDims:i}=qa(o,a.length);Ya(r.length,i,a);const{path:u,steps:l}=Qa(c,i),d=l.length;let p=null,h=r.length;const f=[];for(let m=0;m<d;++m){for(const g of l[m]){const{permutationIndices:x,expandDims:C}=Za(h,i[g]);let b;Ja(x)?b=a[g]:(b=M({inputs:{x:a[g]},backend:t,attrs:{perm:x}}),f.push(b));const v=b.shape.slice();for(let R=0;R<C.length;++R)v.splice(C[R],0,1);z(b.shape,v)||(b=S({inputs:{x:b},backend:t,attrs:{shape:v}}),f.push(b)),p===null?p=b:(p=on({inputs:{a:b,b:p},backend:t}),f.push(p))}m<d-1&&(u[m]>=0&&(p=wt({inputs:{x:p},backend:t,attrs:{axis:u[m]-(r.length-h),keepDims:!1}}),f.push(p)),h--)}for(const m of f)m!==p&&t.disposeIntermediateTensorInfo(m);return p}const Zh={kernelName:ja,backendName:"webgl",kernelFunc:Qh};/**
+ */function Qh(n){const{inputs:e,backend:t,attrs:s}=n,{equation:o}=s,a=e,{allDims:r,summedDims:c,idDims:i}=qa(o,a.length);Ya(r.length,i,a);const{path:u,steps:l}=Qa(c,i),d=l.length;let p=null,h=r.length;const f=[];for(let m=0;m<d;++m){for(const g of l[m]){const{permutationIndices:x,expandDims:C}=Za(h,i[g]);let b;Ja(x)?b=a[g]:(b=M({inputs:{x:a[g]},backend:t,attrs:{perm:x}}),f.push(b));const v=b.shape.slice();for(let R=0;R<C.length;++R)v.splice(C[R],0,1);z(b.shape,v)||(b=S({inputs:{x:b},backend:t,attrs:{shape:v}}),f.push(b)),p===null?p=b:(p=on({inputs:{a:b,b:p},backend:t}),f.push(p))}m<d-1 &&(u[m]>=0 &&(p=wt({inputs:{x:p},backend:t,attrs:{axis:u[m]-(r.length-h),keepDims:!1}}),f.push(p)),h--)}for(const m of f)m!==p &&t.disposeIntermediateTensorInfo(m);return p}const Zh={kernelName:ja,backendName:"webgl",kernelFunc:Qh};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -5477,7 +5477,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Vt(n){const{inputs:e,attrs:t,backend:s}=n,{dim:o}=t,{input:a}=e,r=a.shape.length,c=a.shape.slice();let i=o;return o<0&&(_(-(r+1)<=o,()=>`Axis must be in the interval [${-(r+1)}, ${r}]`),i=r+o+1),c.splice(i,0,1),S({inputs:{x:a},backend:s,attrs:{shape:c}})}const Cf={kernelName:dr,backendName:"webgl",kernelFunc:Vt};/**
+ */function Vt(n){const{inputs:e,attrs:t,backend:s}=n,{dim:o}=t,{input:a}=e,r=a.shape.length,c=a.shape.slice();let i=o;return o<0 &&(_(-(r+1)<=o,()=>`Axis must be in the interval [${-(r+1)}, ${r}]`),i=r+o+1),c.splice(i,0,1),S({inputs:{x:a},backend:s,attrs:{shape:c}})}const Cf={kernelName:dr,backendName:"webgl",kernelFunc:Vt};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -5627,7 +5627,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
 
           int coordX = ${t} - x - 1;
           float outputValue;
-          if(coordX >= 0 && coordX < ${t}) {
+          if(coordX >= 0  && coordX < ${t}) {
             outputValue = getImage(coords[0], coords[1], coordX, coords[3]);
           } else {
             outputValue = getImage(coords[0], coords[1], coords[2], coords[3]);
@@ -5811,7 +5811,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Ff={kernelName:vr,backendName:"webgl",kernelFunc:_f};let Ee,kt=$().getBool("CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU");function _f(n){const{inputs:e,backend:t,attrs:s}=n;let{pixels:o}=e;const{numChannels:a}=s,r=typeof HTMLVideoElement<"u"&&o instanceof HTMLVideoElement,c=typeof HTMLImageElement<"u"&&o instanceof HTMLImageElement,[i,u]=r?[o.videoWidth,o.videoHeight]:[o.width,o.height],l=[u,i],d=[u,i,a];if(c||r){const m=$().getBool("CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU");(Ee==null||m!==kt)&&(kt=m,Ee=document.createElement("canvas").getContext("2d",{willReadFrequently:kt})),Ee.canvas.width=i,Ee.canvas.height=u,Ee.drawImage(o,0,0,i,u),o=Ee.canvas}const p=t.makeTensorInfo(l,"int32");t.texData.get(p.dataId).usage=Y.PIXELS,t.gpgpu.uploadPixelDataToTexture(t.getTexture(p.dataId),o);const h=$().getBool("WEBGL_PACK")?new Pf(d):new Df(d),f=t.runWebGLProgram(h,[p],"int32");return t.disposeData(p.dataId),f}/**
+ */const Ff={kernelName:vr,backendName:"webgl",kernelFunc:_f};let Ee,kt=$().getBool("CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU");function _f(n){const{inputs:e,backend:t,attrs:s}=n;let{pixels:o}=e;const{numChannels:a}=s,r=typeof HTMLVideoElement<"u" &&o instanceof HTMLVideoElement,c=typeof HTMLImageElement<"u" &&o instanceof HTMLImageElement,[i,u]=r?[o.videoWidth,o.videoHeight]:[o.width,o.height],l=[u,i],d=[u,i,a];if(c||r){const m=$().getBool("CANVAS2D_WILL_READ_FREQUENTLY_FOR_GPU");(Ee==null||m!==kt) &&(kt=m,Ee=document.createElement("canvas").getContext("2d",{willReadFrequently:kt})),Ee.canvas.width=i,Ee.canvas.height=u,Ee.drawImage(o,0,0,i,u),o=Ee.canvas}const p=t.makeTensorInfo(l,"int32");t.texData.get(p.dataId).usage=Y.PIXELS,t.gpgpu.uploadPixelDataToTexture(t.getTexture(p.dataId),o);const h=$().getBool("WEBGL_PACK")?new Pf(d):new Df(d),f=t.runWebGLProgram(h,[p],"int32");return t.disposeData(p.dataId),f}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -5826,7 +5826,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Lf(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a,bias:r,preluActivationWeights:c}=e,{strides:i,pad:u,dataFormat:l,dilations:d,dimRoundingMode:p,activation:h,leakyreluAlpha:f}=s,m=bt(l),g=fe(o.shape,a.shape,i,d,u,p,!1,m);let x;const C=[],b=r!=null,v=c!=null,R=h==="leakyrelu",N=()=>{const w=[o,a],O=(k,P)=>{if(P==="NCHW"&&k.shape.length===1&&k.shape[0]!==1){const F=S({inputs:{x:k},backend:t,attrs:{shape:[k.shape[0],1,1]}});return C.push(F),F}return k};if(b&&w.push(O(r,l)),v&&w.push(O(c,l)),R){const k=t.makeTensorInfo([],"float32",Qe(f,"float32"));w.push(k),C.push(k)}return w};if(g.filterHeight===1&&g.filterWidth===1&&g.dilationHeight===1&&g.dilationWidth===1&&g.strideHeight===1&&g.strideWidth===1&&(g.padInfo.type==="SAME"||g.padInfo.type==="VALID"))x=Zs({x:o,filter:a,convInfo:g,backend:t,bias:r,activation:h,preluActivationWeights:c,leakyreluAlpha:f});else if(g.strideWidth<=2&&m==="channelsLast"&&$().getBool("WEBGL_EXP_CONV")){const w=h?je(h,!0):null,O=new Qs(g,b,w,v,R),k=[[g.padInfo.top,g.padInfo.left],[g.strideHeight,g.strideWidth],[g.dilationHeight,g.dilationWidth],[g.inHeight,g.inWidth]],P=N();x=t.runWebGLProgram(O,P,"float32",k)}else if($().getBool("WEBGL_CONV_IM2COL"))x=Js({x:o,filter:a,convInfo:g,backend:t,bias:r,activation:h,preluActivationWeights:c,leakyreluAlpha:f});else{const w=h?je(h,!1):null,O=new Ys(g,b,w,v,R),k=N();x=t.runWebGLProgram(O,k,"float32")}const I=S({inputs:{x},backend:t,attrs:{shape:g.outShape}});return C.push(x),C.forEach(w=>t.disposeIntermediateTensorInfo(w)),I}const Bf={kernelName:br,backendName:"webgl",kernelFunc:Lf};/**
+ */function Lf(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a,bias:r,preluActivationWeights:c}=e,{strides:i,pad:u,dataFormat:l,dilations:d,dimRoundingMode:p,activation:h,leakyreluAlpha:f}=s,m=bt(l),g=fe(o.shape,a.shape,i,d,u,p,!1,m);let x;const C=[],b=r!=null,v=c!=null,R=h==="leakyrelu",N=()=>{const w=[o,a],O=(k,P)=>{if(P==="NCHW" &&k.shape.length===1 &&k.shape[0]!==1){const F=S({inputs:{x:k},backend:t,attrs:{shape:[k.shape[0],1,1]}});return C.push(F),F}return k};if(b &&w.push(O(r,l)),v &&w.push(O(c,l)),R){const k=t.makeTensorInfo([],"float32",Qe(f,"float32"));w.push(k),C.push(k)}return w};if(g.filterHeight===1 &&g.filterWidth===1 &&g.dilationHeight===1 &&g.dilationWidth===1 &&g.strideHeight===1 &&g.strideWidth===1 &&(g.padInfo.type==="SAME"||g.padInfo.type==="VALID"))x=Zs({x:o,filter:a,convInfo:g,backend:t,bias:r,activation:h,preluActivationWeights:c,leakyreluAlpha:f});else if(g.strideWidth<=2 &&m==="channelsLast" &&$().getBool("WEBGL_EXP_CONV")){const w=h?je(h,!0):null,O=new Qs(g,b,w,v,R),k=[[g.padInfo.top,g.padInfo.left],[g.strideHeight,g.strideWidth],[g.dilationHeight,g.dilationWidth],[g.inHeight,g.inWidth]],P=N();x=t.runWebGLProgram(O,P,"float32",k)}else if($().getBool("WEBGL_CONV_IM2COL"))x=Js({x:o,filter:a,convInfo:g,backend:t,bias:r,activation:h,preluActivationWeights:c,leakyreluAlpha:f});else{const w=h?je(h,!1):null,O=new Ys(g,b,w,v,R),k=N();x=t.runWebGLProgram(O,k,"float32")}const I=S({inputs:{x},backend:t,attrs:{shape:g.outShape}});return C.push(x),C.forEach(w=>t.disposeIntermediateTensorInfo(w)),I}const Bf={kernelName:br,backendName:"webgl",kernelFunc:Lf};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -5841,7 +5841,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Vf(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a,bias:r,preluActivationWeights:c}=e,{strides:i,pad:u,dilations:l,dimRoundingMode:d,activation:p,leakyreluAlpha:h}=s,f=[];let m=l;m==null&&(m=[1,1]),_(Ze(i,m),()=>`Error in depthwiseConv2d: Either strides or dilations must be 1. Got strides ${i} and dilations '${m}'`);const g=fe(o.shape,a.shape,i,m,u,d,!0),x=$().getBool("WEBGL_PACK_DEPTHWISECONV")&&g.strideWidth<=2&&g.outChannels/g.inChannels===1,C=p?je(p,x):null,b=[o,a],v=r!=null,R=c!=null,N=p==="leakyrelu";if(v&&b.push(r),R&&b.push(c),N){const k=t.makeTensorInfo([],"float32",Qe(h,"float32"));b.push(k),f.push(k)}let I;x?I=new no(g,v,C,R,N):I=new to(g,v,C,R,N);const w=[[g.padInfo.top,g.padInfo.left],[g.strideHeight,g.strideWidth],[g.dilationHeight,g.dilationWidth],[g.inHeight,g.inWidth]],O=t.runWebGLProgram(I,b,"float32",w);return f.forEach(k=>t.disposeIntermediateTensorInfo(k)),O}const Uf={kernelName:Rr,backendName:"webgl",kernelFunc:Vf};class Wf{constructor(e,t,s,o){this.sliceDim=e,this.strides=t,this.paramsShape=o,this.variableNames=["x","indices"],this.outputShape=s;const a=D(s.length);let r=`
+ */function Vf(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,filter:a,bias:r,preluActivationWeights:c}=e,{strides:i,pad:u,dilations:l,dimRoundingMode:d,activation:p,leakyreluAlpha:h}=s,f=[];let m=l;m==null &&(m=[1,1]),_(Ze(i,m),()=>`Error in depthwiseConv2d: Either strides or dilations must be 1. Got strides ${i} and dilations '${m}'`);const g=fe(o.shape,a.shape,i,m,u,d,!0),x=$().getBool("WEBGL_PACK_DEPTHWISECONV") &&g.strideWidth<=2 &&g.outChannels/g.inChannels===1,C=p?je(p,x):null,b=[o,a],v=r!=null,R=c!=null,N=p==="leakyrelu";if(v &&b.push(r),R &&b.push(c),N){const k=t.makeTensorInfo([],"float32",Qe(h,"float32"));b.push(k),f.push(k)}let I;x?I=new no(g,v,C,R,N):I=new to(g,v,C,R,N);const w=[[g.padInfo.top,g.padInfo.left],[g.strideHeight,g.strideWidth],[g.dilationHeight,g.dilationWidth],[g.inHeight,g.inWidth]],O=t.runWebGLProgram(I,b,"float32",w);return f.forEach(k=>t.disposeIntermediateTensorInfo(k)),O}const Uf={kernelName:Rr,backendName:"webgl",kernelFunc:Vf};class Wf{constructor(e,t,s,o){this.sliceDim=e,this.strides=t,this.paramsShape=o,this.variableNames=["x","indices"],this.outputShape=s;const a=D(s.length);let r=`
     int index;`;for(let c=0;c<this.sliceDim;c++)r+=`
           index = round(getIndices(coords[0], ${c}));
           out_of_bounds = out_of_bounds || index < 0;
@@ -5890,7 +5890,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
       void main() {
         ${s} resRC = getOutputCoords();
         int index = int(getIndices(resRC.x, resRC.z));
-        float inBounds = (index >= 0) && (index < ${e[2]}) ? 1.0 : 0.0;
+        float inBounds = (index >= 0)  && (index < ${e[2]}) ? 1.0 : 0.0;
         setOutput(inBounds * getA(${o}));
       }
     `}}function Hf(n,e){const t=["resRC.x","resRC.y","resRC.z","resRC.w"],s=[];for(let o=0;o<n.length;o++)o===2?s.push("index"):s.push(`${t[o]}`);return s.join()}/**
@@ -5908,7 +5908,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function ao(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,indices:a}=e,{axis:r,batchDims:c}=s,i=K(r,o.shape)[0];if($().get("DEBUG")){const C=t.readSync(a.dataId),b=o.shape[i];for(let v=0;v<C.length;++v){const R=C[v];_(R<=b-1&&R>=0,()=>`GatherV2: the index value ${R} is not in [0, ${b-1}]`)}}const u=Tr(o,a,i,c),l=E(a.shape),d=[],p=S({inputs:{x:o},backend:t,attrs:{shape:[u.batchSize,u.outerSize,u.dimSize,u.sliceSize]}}),h=S({inputs:{x:a},backend:t,attrs:{shape:[u.batchSize,l/u.batchSize]}});d.push(p),d.push(h);const f=[u.batchSize,u.outerSize,l/u.batchSize,u.sliceSize];if(t.shouldExecuteOnCPU([o,a])||o.dtype==="string"){const C=t.bufferSync(h),b=t.bufferSync(p),v=Hu(b,C,f);return d.forEach(R=>t.disposeIntermediateTensorInfo(R)),t.makeTensorInfo(u.outputShape,v.dtype,v.values)}const m=new zf(p.shape,f),g=t.runWebGLProgram(m,[p,h],p.dtype);d.push(g);const x=S({inputs:{x:g},backend:t,attrs:{shape:u.outputShape}});return d.forEach(C=>t.disposeIntermediateTensorInfo(C)),x}const Xf={kernelName:wr,backendName:"webgl",kernelFunc:ao};/**
+ */function ao(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,indices:a}=e,{axis:r,batchDims:c}=s,i=K(r,o.shape)[0];if($().get("DEBUG")){const C=t.readSync(a.dataId),b=o.shape[i];for(let v=0;v<C.length;++v){const R=C[v];_(R<=b-1 &&R>=0,()=>`GatherV2: the index value ${R} is not in [0, ${b-1}]`)}}const u=Tr(o,a,i,c),l=E(a.shape),d=[],p=S({inputs:{x:o},backend:t,attrs:{shape:[u.batchSize,u.outerSize,u.dimSize,u.sliceSize]}}),h=S({inputs:{x:a},backend:t,attrs:{shape:[u.batchSize,l/u.batchSize]}});d.push(p),d.push(h);const f=[u.batchSize,u.outerSize,l/u.batchSize,u.sliceSize];if(t.shouldExecuteOnCPU([o,a])||o.dtype==="string"){const C=t.bufferSync(h),b=t.bufferSync(p),v=Hu(b,C,f);return d.forEach(R=>t.disposeIntermediateTensorInfo(R)),t.makeTensorInfo(u.outputShape,v.dtype,v.values)}const m=new zf(p.shape,f),g=t.runWebGLProgram(m,[p,h],p.dtype);d.push(g);const x=S({inputs:{x:g},backend:t,attrs:{shape:u.outputShape}});return d.forEach(C=>t.disposeIntermediateTensorInfo(C)),x}const Xf={kernelName:wr,backendName:"webgl",kernelFunc:ao};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -5972,7 +5972,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const sx="return float(!isnan(x) && !isinf(x));",ox=A({opSnippet:sx,dtype:"bool"}),ax={kernelName:kr,backendName:"webgl",kernelFunc:ox};/**
+ */const sx="return float(!isnan(x)  && !isinf(x));",ox=A({opSnippet:sx,dtype:"bool"}),ax={kernelName:kr,backendName:"webgl",kernelFunc:ox};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -6108,7 +6108,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const Ex="return float(a >= 1.0 && b >= 1.0);",kx=`
+ */const Ex="return float(a >= 1.0  && b >= 1.0);",kx=`
   return vec4(
     vec4(greaterThanEqual(a, vec4(1.0))) *
     vec4(greaterThanEqual(b, vec4(1.0))));
@@ -6173,7 +6173,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
         float sum = 0.0;
         for (int j = -${r}; j <= ${r}; j++) {
           int idx = d + j;
-          if (idx >= 0 && idx <=  ${c}) {
+          if (idx >= 0  && idx <=  ${c}) {
             float z = getX(b, r, c, idx);
             sum += z * z;
           }
@@ -6216,7 +6216,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
             getChannel(xFragAtOutputCoords, vec2(c, d + 1)) : 0.0,
           hasNextRow ?
             getChannel(xFragAtOutputCoords , vec2(c + 1, d)) : 0.0,
-          (hasNextRow && hasNextCol) ?
+          (hasNextRow  && hasNextCol) ?
             getChannel(xFragAtOutputCoords, vec2(c + 1, d + 1)) : 0.0
         );
 
@@ -6236,14 +6236,14 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
           bvec2 aboveLowerBound = greaterThanEqual(idx, ivec2(0));
           bvec2 belowUpperBound = lessThanEqual(idx, ivec2(${c}));
 
-          bool depthInRange = aboveLowerBound.x && belowUpperBound.x;
-          bool depthPlusOneInRange = aboveLowerBound.y && belowUpperBound.y;
+          bool depthInRange = aboveLowerBound.x  && belowUpperBound.x;
+          bool depthPlusOneInRange = aboveLowerBound.y  && belowUpperBound.y;
 
           if(depthInRange || depthPlusOneInRange){
             vec4 z = vec4(0.);
             vec4 xFragAtCurrentDepth;
             z.xz = cache.xy;
-            if(depthPlusOneInRange && hasNextCol){
+            if(depthPlusOneInRange  && hasNextCol){
               xFragAtCurrentDepth = idx.y != d ?
                 getX(b, r, c, idx.y) : xFragAtOutputCoords;
               z.y = getChannel(xFragAtCurrentDepth, vec2(c, idx.y));
@@ -6309,7 +6309,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
             if (k < depthBegin){
               continue;
             }
-            else if (k >= depthBegin && k < depthEnd) {
+            else if (k >= depthBegin  && k < depthEnd) {
               norm += getInputImage(b, r, c, k) * getInputImage(b, r, c, k);
             }
             else {
@@ -6323,7 +6323,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
             if (k < depthBegin){
               continue;
             }
-            else if (k >= depthBegin && k < depthEnd){
+            else if (k >= depthBegin  && k < depthEnd){
               float dyi = -2.0 * float(${o})
                 * float(${a})
                 * getInputImage(b, r, c, k) * getOutputImage(b, r, c, d)
@@ -6388,7 +6388,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function ro(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{reductionIndices:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c),d=l!=null,p=t.shouldExecuteOnCPU([o]);let h=o;if(d){if(p){const b=t.texData.get(h.dataId).values,v=new Array(c);for(let I=0;I<v.length;I++)v[I]=o.shape[l[I]];const R=nn(b,o.shape,o.dtype,l,v);h=t.makeTensorInfo(v,o.dtype);const N=t.texData.get(h.dataId);N.values=R}else h=yt(o,l,t);u=se(u.length,c)}re("max",u,c);const[f,m]=pe(h.shape,u);let g=f;r&&(g=he(f,i));let x;if(p){const b=t.texData.get(h.dataId).values,v=Zu(b,E(m),g,o.dtype);x=t.makeTensorInfo(g,o.dtype);const R=t.texData.get(x.dataId);R.values=v}else x=Kx(h,m,g,t);return d&&t.disposeIntermediateTensorInfo(h),x}const jx={kernelName:Gr,backendName:"webgl",kernelFunc:ro};/**
+ */function ro(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{reductionIndices:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c),d=l!=null,p=t.shouldExecuteOnCPU([o]);let h=o;if(d){if(p){const b=t.texData.get(h.dataId).values,v=new Array(c);for(let I=0;I<v.length;I++)v[I]=o.shape[l[I]];const R=nn(b,o.shape,o.dtype,l,v);h=t.makeTensorInfo(v,o.dtype);const N=t.texData.get(h.dataId);N.values=R}else h=yt(o,l,t);u=se(u.length,c)}re("max",u,c);const[f,m]=pe(h.shape,u);let g=f;r &&(g=he(f,i));let x;if(p){const b=t.texData.get(h.dataId).values,v=Zu(b,E(m),g,o.dtype);x=t.makeTensorInfo(g,o.dtype);const R=t.texData.get(x.dataId);R.values=v}else x=Kx(h,m,g,t);return d &&t.disposeIntermediateTensorInfo(h),x}const jx={kernelName:Gr,backendName:"webgl",kernelFunc:ro};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -6427,7 +6427,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function Jx(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e;Pe(o,"maxPool");const{filterSize:a,strides:r,pad:c,dimRoundingMode:i}=s,u=1;_(Ze(r,u),()=>`Error in maxPool: Either strides or dilations must be 1. Got strides ${r} and dilations '${u}'`);const l=Je(o.shape,a,r,u,c,i);if(l.filterWidth===1&&l.filterHeight===1&&z(l.inShape,l.outShape))return X({inputs:{x:o},backend:t});const d=new qe(l,"max",!1);return t.runWebGLProgram(d,[o],o.dtype)}const em={kernelName:Hr,backendName:"webgl",kernelFunc:Jx};/**
+ */function Jx(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e;Pe(o,"maxPool");const{filterSize:a,strides:r,pad:c,dimRoundingMode:i}=s,u=1;_(Ze(r,u),()=>`Error in maxPool: Either strides or dilations must be 1. Got strides ${r} and dilations '${u}'`);const l=Je(o.shape,a,r,u,c,i);if(l.filterWidth===1 &&l.filterHeight===1 &&z(l.inShape,l.outShape))return X({inputs:{x:o},backend:t});const d=new qe(l,"max",!1);return t.runWebGLProgram(d,[o],o.dtype)}const em={kernelName:Hr,backendName:"webgl",kernelFunc:Jx};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -6657,7 +6657,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */const pm={kernelName:Yr,backendName:"webgl",kernelFunc:({inputs:n,attrs:e,backend:t})=>{const{x:s}=n,{keepDims:o,axis:a}=e,r=t,c=s.shape.length,i=K(a,s.shape);let u=i;const l=ne(u,c),d=l!=null,p=r.shouldExecuteOnCPU([s]),h=[];let f=s;if(d){if(p){const v=r.texData.get(f.dataId).values,R=new Array(c);for(let w=0;w<R.length;w++)R[w]=s.shape[l[w]];const N=nn(v,s.shape,s.dtype,l,R);f=r.makeTensorInfo(R,s.dtype);const I=r.texData.get(f.dataId);I.values=N}else f=yt(s,l,r);h.push(f),u=se(u.length,c)}re("sum",u,c);const[m,g]=pe(f.shape,u);let x=m;o&&(x=he(m,i));const C=dm(f,g,x,r);for(const b of h)r.disposeIntermediateTensorInfo(b);return C}};/**
+ */const pm={kernelName:Yr,backendName:"webgl",kernelFunc:({inputs:n,attrs:e,backend:t})=>{const{x:s}=n,{keepDims:o,axis:a}=e,r=t,c=s.shape.length,i=K(a,s.shape);let u=i;const l=ne(u,c),d=l!=null,p=r.shouldExecuteOnCPU([s]),h=[];let f=s;if(d){if(p){const v=r.texData.get(f.dataId).values,R=new Array(c);for(let w=0;w<R.length;w++)R[w]=s.shape[l[w]];const N=nn(v,s.shape,s.dtype,l,R);f=r.makeTensorInfo(R,s.dtype);const I=r.texData.get(f.dataId);I.values=N}else f=yt(s,l,r);h.push(f),u=se(u.length,c)}re("sum",u,c);const[m,g]=pe(f.shape,u);let x=m;o &&(x=he(m,i));const C=dm(f,g,x,r);for(const b of h)r.disposeIntermediateTensorInfo(b);return C}};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -6672,7 +6672,7 @@ return (log(1.0 + x) - log(1.0 - x)) / 2.0;`,ep=A({opSnippet:Jd}),tp={kernelName
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function hm(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c);let d=o;l!=null&&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),u=se(u.length,o.shape.length)),re("min",u,c);const[p,h]=pe(d.shape,u),f=E(h),m=S({inputs:{x:d},backend:t,attrs:{shape:[-1,f]}}),g=Te(m,m.dtype,"min",t);let x;if(r){const C=he(p,i);x=S({inputs:{x:g},backend:t,attrs:{shape:C}})}else x=S({inputs:{x:g},backend:t,attrs:{shape:p}});return t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),l!=null&&t.disposeIntermediateTensorInfo(d),x}const fm={kernelName:Qr,backendName:"webgl",kernelFunc:hm};/**
+ */function hm(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=K(a,o.shape);let u=i;const l=ne(u,c);let d=o;l!=null &&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),u=se(u.length,o.shape.length)),re("min",u,c);const[p,h]=pe(d.shape,u),f=E(h),m=S({inputs:{x:d},backend:t,attrs:{shape:[-1,f]}}),g=Te(m,m.dtype,"min",t);let x;if(r){const C=he(p,i);x=S({inputs:{x:g},backend:t,attrs:{shape:C}})}else x=S({inputs:{x:g},backend:t,attrs:{shape:p}});return t.disposeIntermediateTensorInfo(m),t.disposeIntermediateTensorInfo(g),l!=null &&t.disposeIntermediateTensorInfo(d),x}const fm={kernelName:Qr,backendName:"webgl",kernelFunc:hm};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -7228,7 +7228,7 @@ return a / b;`,Em=`
  * limitations under the License.
  * =============================================================================
  */const og=`
-  if(a < 0.0 && floor(b) < b){
+  if(a < 0.0  && floor(b) < b){
     return NAN;
   }
   if (b == 0.0) {
@@ -7251,7 +7251,7 @@ return a / b;`,Em=`
 
   bvec4 isNaN1 = lessThan(a, vec4(0.0));
   bvec4 isNaN2 = lessThan(floor(b), b);
-  bvec4 isNaN = bvec4(isNaN1.x && isNaN2.x, isNaN1.y && isNaN2.y, isNaN1.z && isNaN2.z, isNaN1.w && isNaN2.w);
+  bvec4 isNaN = bvec4(isNaN1.x  && isNaN2.x, isNaN1.y  && isNaN2.y, isNaN1.z  && isNaN2.z, isNaN1.w  && isNaN2.w);
   `+we+`
   return result;
 `,rg=B({opSnippet:og,packedOpSnippet:ag}),ig={kernelName:Ci,backendName:"webgl",kernelFunc:rg};/**
@@ -7269,7 +7269,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function cg(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=[],u=K(a,o.shape);let l=u;const d=ne(l,c);let p=o;d!=null&&(p=M({inputs:{x:o},backend:t,attrs:{perm:d}}),l=se(l.length,c),i.push(p)),re("prod",l,c);let h;if(t.shouldExecuteOnCPU([p])){const f=t.texData.get(p.dataId).values,{outVals:m,outShape:g,outDtype:x}=ol(p.shape,p.dtype,f,l);h=t.makeTensorInfo(g,x,m)}else{const[f,m]=pe(p.shape,l),g=E(m),x=S({inputs:{x:p},backend:t,attrs:{shape:[-1,g]}}),C=Gt(o.dtype),b=Te(x,C,"prod",t);h=S({inputs:{x:b},backend:t,attrs:{shape:f}}),i.push(x),i.push(b)}if(r){i.push(h);const f=he(h.shape,u);h=S({inputs:{x:h},backend:t,attrs:{shape:f}})}return i.forEach(f=>t.disposeIntermediateTensorInfo(f)),h}const ug={kernelName:$i,backendName:"webgl",kernelFunc:cg};/**
+ */function cg(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{axis:a,keepDims:r}=s,c=o.shape.length,i=[],u=K(a,o.shape);let l=u;const d=ne(l,c);let p=o;d!=null &&(p=M({inputs:{x:o},backend:t,attrs:{perm:d}}),l=se(l.length,c),i.push(p)),re("prod",l,c);let h;if(t.shouldExecuteOnCPU([p])){const f=t.texData.get(p.dataId).values,{outVals:m,outShape:g,outDtype:x}=ol(p.shape,p.dtype,f,l);h=t.makeTensorInfo(g,x,m)}else{const[f,m]=pe(p.shape,l),g=E(m),x=S({inputs:{x:p},backend:t,attrs:{shape:[-1,g]}}),C=Gt(o.dtype),b=Te(x,C,"prod",t);h=S({inputs:{x:b},backend:t,attrs:{shape:f}}),i.push(x),i.push(b)}if(r){i.push(h);const f=he(h.shape,u);h=S({inputs:{x:h},backend:t,attrs:{shape:f}})}return i.forEach(f=>t.disposeIntermediateTensorInfo(f)),h}const ug={kernelName:$i,backendName:"webgl",kernelFunc:cg};/**
  * @license
  * Copyright 2022 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -7413,7 +7413,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Ng{constructor(e,t,s,o,a){this.variableNames=["A"],this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o&&t>1?c-1:c,o&&s>1?i-1:i],d=[o&&t>1?t-1:t,o&&s>1?s-1:s];let p;a?p="(vec2(yRC) + vec2(0.5)) * effectiveInputOverOutputRatioRC - vec2(0.5)":p="vec2(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
+ */class Ng{constructor(e,t,s,o,a){this.variableNames=["A"],this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o &&t>1?c-1:c,o &&s>1?i-1:i],d=[o &&t>1?t-1:t,o &&s>1?s-1:s];let p;a?p="(vec2(yRC) + vec2(0.5)) * effectiveInputOverOutputRatioRC - vec2(0.5)":p="vec2(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
       const vec2 effectiveInputOverOutputRatioRC = vec2(
           ${l[0]/d[0]},
           ${l[1]/d[1]});
@@ -7461,7 +7461,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Eg{constructor(e,t,s,o,a){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o&&t>1?c-1:c,o&&s>1?i-1:i],d=[o&&t>1?t-1:t,o&&s>1?s-1:s];let p;a?p="(vec3(yRC) + vec3(0.5)) * effectiveInputOverOutputRatioRC - vec3(0.5)":p="vec3(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
+ */class Eg{constructor(e,t,s,o,a){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o &&t>1?c-1:c,o &&s>1?i-1:i],d=[o &&t>1?t-1:t,o &&s>1?s-1:s];let p;a?p="(vec3(yRC) + vec3(0.5)) * effectiveInputOverOutputRatioRC - vec3(0.5)":p="vec3(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
       const vec3 effectiveInputOverOutputRatioRC = vec3(
           ${l[0]/d[0]},
           ${l[1]/d[1]},
@@ -7500,7 +7500,7 @@ return a / b;`,Em=`
                      : 0.0,
           hasNextRow ? getAValue(b, sourceFloorRC.x, sourceFloorRC.z, d)
                      : 0.0,
-          (hasNextRow && hasNextCol) ?
+          (hasNextRow  && hasNextCol) ?
             getAValue(b, sourceFloorRC.x, sourceFloorRC.z, d + 1) : 0.0);
 
         vec4 bottomLeft = vec4(
@@ -7509,7 +7509,7 @@ return a / b;`,Em=`
                      : 0.0,
           hasNextRow ? getAValue(b, sourceCeilRC.x, sourceFloorRC.z, d)
                      : 0.0,
-          (hasNextRow && hasNextCol) ?
+          (hasNextRow  && hasNextCol) ?
             getAValue(b, sourceCeilRC.x, sourceFloorRC.z, d + 1) : 0.0);
 
         vec4 topRight = vec4(
@@ -7518,7 +7518,7 @@ return a / b;`,Em=`
                      : 0.0,
           hasNextRow ? getAValue(b, sourceFloorRC.x, sourceCeilRC.z, d)
                      : 0.0,
-          (hasNextRow && hasNextCol) ?
+          (hasNextRow  && hasNextCol) ?
             getAValue(b, sourceFloorRC.x, sourceCeilRC.z, d + 1) : 0.0);
 
         vec4 bottomRight = vec4(
@@ -7527,7 +7527,7 @@ return a / b;`,Em=`
                      : 0.0,
           hasNextRow ? getAValue(b, sourceCeilRC.x, sourceCeilRC.z, d)
                      : 0.0,
-          (hasNextRow && hasNextCol) ?
+          (hasNextRow  && hasNextCol) ?
             getAValue(b, sourceCeilRC.x, sourceCeilRC.z, d + 1) : 0.0);
 
         vec3 fracRC = sourceFracIndexRC - vec3(sourceFloorRC);
@@ -7568,7 +7568,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Ag{constructor(e,t,s){this.variableNames=["dy"],this.outputShape=[],this.outputShape=t;const[,o,a]=t,[,r,c]=e,i=[s&&r>1?o-1:o,s&&c>1?a-1:a],u=[s&&r>1?r-1:r,s&&c>1?c-1:c],l=i[0]/u[0],d=i[1]/u[1],p=1/l,h=1/d,f=Math.ceil(p)*2+2,m=Math.ceil(h)*2+2;this.userCode=`
+ */class Ag{constructor(e,t,s){this.variableNames=["dy"],this.outputShape=[],this.outputShape=t;const[,o,a]=t,[,r,c]=e,i=[s &&r>1?o-1:o,s &&c>1?a-1:a],u=[s &&r>1?r-1:r,s &&c>1?c-1:c],l=i[0]/u[0],d=i[1]/u[1],p=1/l,h=1/d,f=Math.ceil(p)*2+2,m=Math.ceil(h)*2+2;this.userCode=`
       void main() {
         ivec4 coords = getOutputCoords();
         int b = coords[0];
@@ -7623,23 +7623,23 @@ return a / b;`,Em=`
             float dxCLerp = dxC - float(leftDxCIndex);
             float inverseDxCLerp = 1.0 - dxCLerp;
 
-            if (r == topDxRIndex && c == leftDxCIndex) {
+            if (r == topDxRIndex  && c == leftDxCIndex) {
               // topLeft
               accumulator +=
                 getDy(b, dyR, dyC, d) * inverseDxRLerp * inverseDxCLerp;
             }
 
-            if (r == topDxRIndex && c == rightDxCIndex) {
+            if (r == topDxRIndex  && c == rightDxCIndex) {
               // topRight
               accumulator += getDy(b, dyR, dyC, d) * inverseDxRLerp * dxCLerp;
             }
 
-            if (r == bottomDxRIndex && c == leftDxCIndex) {
+            if (r == bottomDxRIndex  && c == leftDxCIndex) {
               // bottomLeft
               accumulator += getDy(b, dyR, dyC, d) * dxRLerp * inverseDxCLerp;
             }
 
-            if (r == bottomDxRIndex && c == rightDxCIndex) {
+            if (r == bottomDxRIndex  && c == rightDxCIndex) {
               // bottomRight
               accumulator += getDy(b, dyR, dyC, d) * dxRLerp * dxCLerp;
             }
@@ -7679,7 +7679,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Fg{constructor(e,t,s,o,a){this.variableNames=["A"],this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o&&t>1?c-1:c,o&&s>1?i-1:i],d=[o&&t>1?t-1:t,o&&s>1?s-1:s],p=o?"0.5":"0.0";let h;a?h="max((vec2(yRC) + vec2(0.5)) * effectiveInputOverOutputRatioRC, vec2(0.0))":h="vec2(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
+ */class Fg{constructor(e,t,s,o,a){this.variableNames=["A"],this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o &&t>1?c-1:c,o &&s>1?i-1:i],d=[o &&t>1?t-1:t,o &&s>1?s-1:s],p=o?"0.5":"0.0";let h;a?h="max((vec2(yRC) + vec2(0.5)) * effectiveInputOverOutputRatioRC, vec2(0.0))":h="vec2(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
       const vec2 effectiveInputOverOutputRatioRC = vec2(
           ${l[0]/d[0]},
           ${l[1]/d[1]});
@@ -7716,7 +7716,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class _g{constructor(e,t,s,o,a){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o&&t>1?c-1:c,o&&s>1?i-1:i],d=[o&&t>1?t-1:t,o&&s>1?s-1:s],p=o?"0.5":"0.0";let h;a?h="max((vec3(yRC) + vec3(0.5)) * effectiveInputOverOutputRatioRC, vec3(0.0))":h="vec3(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
+ */class _g{constructor(e,t,s,o,a){this.variableNames=["A"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=[];const[r,c,i,u]=e;this.outputShape=[r,t,s,u];const l=[o &&t>1?c-1:c,o &&s>1?i-1:i],d=[o &&t>1?t-1:t,o &&s>1?s-1:s],p=o?"0.5":"0.0";let h;a?h="max((vec3(yRC) + vec3(0.5)) * effectiveInputOverOutputRatioRC, vec3(0.0))":h="vec3(yRC) * effectiveInputOverOutputRatioRC",this.userCode=`
       const vec3 effectiveInputOverOutputRatioRC = vec3(
           ${l[0]/d[0]},
           ${l[1]/d[1]},
@@ -7752,7 +7752,7 @@ return a / b;`,Em=`
                      : 0.0,
           hasNextRow ? getAValue(b, sourceNearestRC.x, sourceNearestRC.z, d)
                      : 0.0,
-          (hasNextRow && hasNextCol) ?
+          (hasNextRow  && hasNextCol) ?
             getAValue(b, sourceNearestRC.x, sourceNearestRC.z, d + 1) : 0.0);
 
         setOutput(newValue);
@@ -7787,7 +7787,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class Vg{constructor(e,t,s){this.variableNames=["dy"],this.outputShape=[],this.outputShape=t;const[,o,a]=t,[,r,c]=e,i=[s&&r>1?o-1:o,s&&c>1?a-1:a],u=[s&&r>1?r-1:r,s&&c>1?c-1:c],l=i[0]/u[0],d=i[1]/u[1],p=1/l,h=1/d,f=Math.ceil(p)*2+2,m=Math.ceil(h)*2+2;this.userCode=`
+ */class Vg{constructor(e,t,s){this.variableNames=["dy"],this.outputShape=[],this.outputShape=t;const[,o,a]=t,[,r,c]=e,i=[s &&r>1?o-1:o,s &&c>1?a-1:a],u=[s &&r>1?r-1:r,s &&c>1?c-1:c],l=i[0]/u[0],d=i[1]/u[1],p=1/l,h=1/d,f=Math.ceil(p)*2+2,m=Math.ceil(h)*2+2;this.userCode=`
       void main() {
         ivec4 coords = getOutputCoords();
         int b = coords[0];
@@ -7848,7 +7848,7 @@ return a / b;`,Em=`
                 ${s} ? float(round(sourceFracCol)) :
                                   float(floor(sourceFracCol))));
 
-            if (r == sourceNearestRow && c == sourceNearestCol) {
+            if (r == sourceNearestRow  && c == sourceNearestCol) {
               accumulator += getDy(b, dyR, dyC, d);
             }
           }
@@ -7892,7 +7892,7 @@ return a / b;`,Em=`
           int coord = getOutputCoords();
           setOutput(getX(${e[0]} - coord - 1));
         }
-      `;return}const o=c=>t.indexOf(c)!==-1&&e[c]!==1?`${e[c]} - coords[${c}] - 1`:`coords[${c}]`,a=e.map((c,i)=>o(i)).join(","),r=D(s);this.userCode=`
+      `;return}const o=c=>t.indexOf(c)!==-1 &&e[c]!==1?`${e[c]} - coords[${c}] - 1`:`coords[${c}]`,a=e.map((c,i)=>o(i)).join(","),r=D(s);this.userCode=`
       void main() {
         ${r} coords = getOutputCoords();
         setOutput(getX(${a}));
@@ -7940,7 +7940,7 @@ return a / b;`,Em=`
           }
           setOutput(result);
         }
-    `;function i(f){return p(f)}function u(f){return f[s-1]="("+f[s-1]+" + 1)",p(f)}function l(f){return f[s-2]="("+f[s-2]+" + 1)",p(f)}function d(f){return f[s-1]="("+f[s-1]+" + 1)",f[s-2]="("+f[s-2]+" + 1)",p(f)}function p(f){const m=e.map((C,b)=>h(b,f)),g=m.join(","),x=m.slice(-2).join(",");return`getChannel(getX(${g}), vec2(${x}))`}function h(f,m){return t.indexOf(f)!==-1&&e[f]!==1?`${e[f]} - ${m[f]} - 1`:`${m[f]}`}}}/**
+    `;function i(f){return p(f)}function u(f){return f[s-1]="("+f[s-1]+" + 1)",p(f)}function l(f){return f[s-2]="("+f[s-2]+" + 1)",p(f)}function d(f){return f[s-1]="("+f[s-1]+" + 1)",f[s-2]="("+f[s-2]+" + 1)",p(f)}function p(f){const m=e.map((C,b)=>h(b,f)),g=m.join(","),x=m.slice(-2).join(",");return`getChannel(getX(${g}), vec2(${x}))`}function h(f,m){return t.indexOf(f)!==-1 &&e[f]!==1?`${e[f]} - ${m[f]} - 1`:`${m[f]}`}}}/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -7984,7 +7984,7 @@ return a / b;`,Em=`
           int coordX = int(round(coordXFloat + params[0]));
           int coordY = int(round(coordYFloat + params[1]));
           ${a}
-          if(coordX >= 0 && coordX < ${o} && coordY >= 0 && coordY < ${s}) {
+          if(coordX >= 0  && coordX < ${o}  && coordY >= 0  && coordY < ${s}) {
             outputValue = getImage(coords[0], coordY, coordX, coords[3]);
           }
           setOutput(outputValue);
@@ -8064,7 +8064,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class rn{constructor(e,t,s,o,a,r,c=!0,i=!1){this.variableNames=["updates","indices","defaultValue"],this.outputShape=r;const u=D(a.length),l=D(r.length);let d="";s===1?d="i":s===2&&(d="i, j");const p=`getIndices(${d})`;let h="";o===1?h="i":o===2&&(h="i, coords[1]");const f=`getUpdates(${h})`;let m="";i&&(m="coords[0], coords[1]");const g=`getDefaultValue(${m})`,x=t>1?"strides[j]":"strides";this.userCode=`
+ */class rn{constructor(e,t,s,o,a,r,c=!0,i=!1){this.variableNames=["updates","indices","defaultValue"],this.outputShape=r;const u=D(a.length),l=D(r.length);let d="";s===1?d="i":s===2 &&(d="i, j");const p=`getIndices(${d})`;let h="";o===1?h="i":o===2 &&(h="i, coords[1]");const f=`getUpdates(${h})`;let m="";i &&(m="coords[0], coords[1]");const g=`getDefaultValue(${m})`,x=t>1?"strides[j]":"strides";this.userCode=`
         ${u} strides = ${u}(${a});
 
         void main() {
@@ -8099,7 +8099,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class eC{constructor(e,t,s,o,a,r,c=!0,i=!1){this.variableNames=["updates","indices","defaultValue"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=r;const u=D(a.length),l=D(r.length);let d="";s===1?d="i":s===2&&(d="i, j");const p=`getIndices(${d})`;let h="";o===1?h="i":o===2&&(h="i, coords[1]");const f=`getUpdates(${h})`;let m="";i&&(m="coords[0], coords[1]");const g=`getDefaultValue(${m})`,x=t>1?"strides[j]":"strides",C=t>1?"strides[j + 1]":"strides";this.userCode=`
+ */class eC{constructor(e,t,s,o,a,r,c=!0,i=!1){this.variableNames=["updates","indices","defaultValue"],this.packedInputs=!0,this.packedOutput=!0,this.outputShape=r;const u=D(a.length),l=D(r.length);let d="";s===1?d="i":s===2 &&(d="i, j");const p=`getIndices(${d})`;let h="";o===1?h="i":o===2 &&(h="i, coords[1]");const f=`getUpdates(${h})`;let m="";i &&(m="coords[0], coords[1]");const g=`getDefaultValue(${m})`,x=t>1?"strides[j]":"strides",C=t>1?"strides[j + 1]":"strides";this.userCode=`
         ${u} strides = ${u}(${a});
 
         void main() {
@@ -8221,7 +8221,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */class rC{constructor(e,t,s){this.variableNames=["c","a","b"],this.outputShape=t;let o,a;if(s>4)throw Error(`Where for rank ${s} is not yet supported`);if(s===1)a="resRC",o="resRC";else{const c=["resRC.x","resRC.y","resRC.z","resRC.w"],i=[],u=[];for(let l=0;l<t.length;l++)u.push(`${c[l]}`),l<e&&i.push(`${c[l]}`);o=i.join(),a=u.join()}const r=D(s);this.userCode=`
+ */class rC{constructor(e,t,s){this.variableNames=["c","a","b"],this.outputShape=t;let o,a;if(s>4)throw Error(`Where for rank ${s} is not yet supported`);if(s===1)a="resRC",o="resRC";else{const c=["resRC.x","resRC.y","resRC.z","resRC.w"],i=[],u=[];for(let l=0;l<t.length;l++)u.push(`${c[l]}`),l<e &&i.push(`${c[l]}`);o=i.join(),a=u.join()}const r=D(s);this.userCode=`
       void main() {
         ${r} resRC = getOutputCoords();
         float cVal = getC(${o});
@@ -8771,7 +8771,7 @@ return a / b;`,Em=`
 
          // Denotes which direction indices are in (ascending or descending).
          bool reverse = imod(elemIdx, 2 * dir) >= dir;
-         bool isGreater = x0 > x1 || (x0 == x1 && i1 > i0);
+         bool isGreater = x0 > x1 || (x0 == x1  && i1 > i0);
          if (reverse == isGreater) { // Elements in opposite order of direction
            int iTemp = i0;
            i0 = i1;
@@ -8832,7 +8832,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function ge(n,e){e!==null&&n.disposeIntermediateTensorInfo(e)}function _n(n){let e=1;for(;e<n;)e*=2;return e}function R$(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{k:a,sorted:r}=s,c=$().getNumber("TOPK_LAST_DIM_CPU_HANDOFF_SIZE_THRESHOLD"),i=$().getNumber("TOPK_K_CPU_HANDOFF_THRESHOLD"),u=o.shape,l=u[u.length-1];if(t.shouldExecuteOnCPU([o])||l<c||a>i){const k=t.readSync(o.dataId),[P,F]=Sl(k,u,o.dtype,a,r);return[t.makeTensorInfo(P.shape,P.dtype,P.values),t.makeTensorInfo(F.shape,F.dtype,F.values)]}if(a===0)return u[u.length-1]=0,[t.makeTensorInfo(u,o.dtype,[]),t.makeTensorInfo(u,"int32",[])];if(l===1)return[o,st({attrs:{shape:u,dtype:"int32",value:0},backend:t})];const d=t.texData.get(o.dataId),p=d!==null&&d.isPacked,h=p?t.unpackTensor(o):o,m=E(u)/l,g=S({inputs:{x:h},attrs:{shape:[m,l]},backend:t});p&&ge(t,h);const x=_n(a),C=_n(l);let b=null;const v=()=>b===null?[g,g]:[g,b],R=(k,P,F)=>{const oe=v(),H=new v$(F),Z=[[l],[b===null?1:0],[Number.NEGATIVE_INFINITY],[k],[P]],ee=b;b=t.runWebGLProgram(H,oe,"int32",Z),ge(t,ee)};for(let k=1;k<x;k*=2){const P=k*2;for(let F=k;F>=1;F/=2)R(P,F,[m,C])}for(let k=C;k>x;k/=2){const P=v(),F=new b$([m,k/2]),H=[[l],[b===null?1:0],[x]],j=b;b=t.runWebGLProgram(F,P,"int32",H),ge(t,j);const Z=x/2,ee=Z*2;for(let U=Z;U>=1;U/=2)R(ee,U,b.shape)}let N=b;b=We({inputs:{x:b},backend:t,attrs:{begin:0,size:[m,a]}}),ge(t,N);let I=ao({inputs:{x:g,indices:b},backend:t,attrs:{axis:1,batchDims:1}});ge(t,g);const w=u.slice(0,-1);w.push(a),N=b,b=S({inputs:{x:b},attrs:{shape:w},backend:t}),ge(t,N);const O=I;return I=S({inputs:{x:I},attrs:{shape:w},backend:t}),ge(t,O),[I,b]}const S$={kernelName:mc,backendName:"webgl",kernelFunc:R$};/**
+ */function ge(n,e){e!==null &&n.disposeIntermediateTensorInfo(e)}function _n(n){let e=1;for(;e<n;)e*=2;return e}function R$(n){const{inputs:e,backend:t,attrs:s}=n,{x:o}=e,{k:a,sorted:r}=s,c=$().getNumber("TOPK_LAST_DIM_CPU_HANDOFF_SIZE_THRESHOLD"),i=$().getNumber("TOPK_K_CPU_HANDOFF_THRESHOLD"),u=o.shape,l=u[u.length-1];if(t.shouldExecuteOnCPU([o])||l<c||a>i){const k=t.readSync(o.dataId),[P,F]=Sl(k,u,o.dtype,a,r);return[t.makeTensorInfo(P.shape,P.dtype,P.values),t.makeTensorInfo(F.shape,F.dtype,F.values)]}if(a===0)return u[u.length-1]=0,[t.makeTensorInfo(u,o.dtype,[]),t.makeTensorInfo(u,"int32",[])];if(l===1)return[o,st({attrs:{shape:u,dtype:"int32",value:0},backend:t})];const d=t.texData.get(o.dataId),p=d!==null &&d.isPacked,h=p?t.unpackTensor(o):o,m=E(u)/l,g=S({inputs:{x:h},attrs:{shape:[m,l]},backend:t});p &&ge(t,h);const x=_n(a),C=_n(l);let b=null;const v=()=>b===null?[g,g]:[g,b],R=(k,P,F)=>{const oe=v(),H=new v$(F),Z=[[l],[b===null?1:0],[Number.NEGATIVE_INFINITY],[k],[P]],ee=b;b=t.runWebGLProgram(H,oe,"int32",Z),ge(t,ee)};for(let k=1;k<x;k*=2){const P=k*2;for(let F=k;F>=1;F/=2)R(P,F,[m,C])}for(let k=C;k>x;k/=2){const P=v(),F=new b$([m,k/2]),H=[[l],[b===null?1:0],[x]],j=b;b=t.runWebGLProgram(F,P,"int32",H),ge(t,j);const Z=x/2,ee=Z*2;for(let U=Z;U>=1;U/=2)R(ee,U,b.shape)}let N=b;b=We({inputs:{x:b},backend:t,attrs:{begin:0,size:[m,a]}}),ge(t,N);let I=ao({inputs:{x:g,indices:b},backend:t,attrs:{axis:1,batchDims:1}});ge(t,g);const w=u.slice(0,-1);w.push(a),N=b,b=S({inputs:{x:b},attrs:{shape:w},backend:t}),ge(t,N);const O=I;return I=S({inputs:{x:I},attrs:{shape:w},backend:t}),ge(t,O),[I,b]}const S$={kernelName:mc,backendName:"webgl",kernelFunc:R$};/**
  * @license
  * Copyright 2021 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -8901,7 +8901,7 @@ return a / b;`,Em=`
             float readWithFillValue(int batch, int coordY, int coordX,
               int channel) {
               float outputValue;
-              if (0 <= coordY && coordY < ${e} && 0 <= coordX && coordX < ${t}) {
+              if (0 <= coordY  && coordY < ${e}  && 0 <= coordX  && coordX < ${t}) {
                   outputValue = getImage(batch, coordY, coordX, channel);
               } else {
                 outputValue = float(${a});
@@ -9004,7 +9004,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function E$(n){const{inputs:e,backend:t,attrs:s}=n,{value:o}=e;let{axis:a}=s;a<0&&(a+=o.shape.length);const r=o,c=r.shape.length,i=o.shape[a],u=new Array(c-1);let l=0;for(let m=0;m<c;m++)m!==a&&(u[l++]=r.shape[m]);const d=[],p=new Array(c).fill(0),h=r.shape.slice();h[a]=1;const f=new Array(i);for(let m=0;m<f.length;m++){p[a]=m;const g=We({inputs:{x:r},backend:t,attrs:{begin:p,size:h}}),x=S({inputs:{x:g},backend:t,attrs:{shape:u}});f[m]=x,d.push(g)}return d.forEach(m=>t.disposeIntermediateTensorInfo(m)),f}const k$={kernelName:$c,backendName:"webgl",kernelFunc:E$};/**
+ */function E$(n){const{inputs:e,backend:t,attrs:s}=n,{value:o}=e;let{axis:a}=s;a<0 &&(a+=o.shape.length);const r=o,c=r.shape.length,i=o.shape[a],u=new Array(c-1);let l=0;for(let m=0;m<c;m++)m!==a &&(u[l++]=r.shape[m]);const d=[],p=new Array(c).fill(0),h=r.shape.slice();h[a]=1;const f=new Array(i);for(let m=0;m<f.length;m++){p[a]=m;const g=We({inputs:{x:r},backend:t,attrs:{begin:p,size:h}}),x=S({inputs:{x:g},backend:t,attrs:{shape:u}});f[m]=x,d.push(g)}return d.forEach(m=>t.disposeIntermediateTensorInfo(m)),f}const k$={kernelName:$c,backendName:"webgl",kernelFunc:E$};/**
  * @license
  * Copyright 2018 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -9021,11 +9021,11 @@ return a / b;`,Em=`
  * =============================================================================
  */class O${constructor(e,t){this.variableNames=["x","segmentIds"];const s=e.windowSize,o=e.batchSize,a=e.inSize,r=e.numSegments,c=r*Math.ceil(a/s);this.outputShape=[o,c];const i="0.0",u="sumValue",l=Math.floor(s/4)*4,d=s%4,p=`
         sumValue += dot(values, segFilter);
-    `;let h="";a%s>0&&(h=`
+    `;let h="";a%s>0 &&(h=`
         if (inIdx < 0 || inIdx >= ${a}) {
           return initializationValue;
         }
-      `);let f="";a%s>0&&(f=`
+      `);let f="";a%s>0 &&(f=`
         if (inIdx < 0 || inIdx >= ${a}) {
           return -1.0;
         }
@@ -9140,7 +9140,7 @@ return a / b;`,Em=`
  * See the License for the specific language governing permissions and
  * limitations under the License.
  * =============================================================================
- */function A$(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,segmentIds:a}=e,{numSegments:r}=s,c=o.shape.length,i=[];let u=0;const l=ne([u],c);let d=o;l!=null&&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),i.push(d),u=se(1,c)[0]);const p=bc(d.shape,u,r),h=E([d.shape[u]]),f=S({inputs:{x:d},backend:t,attrs:{shape:[-1,h]}});i.push(f);const m=Gt(o.dtype),g=(v,R,N,I,w)=>{const O=v.shape[0],k=v.shape[1],P=Rc(k,w),F={windowSize:P,inSize:k,batchSize:O,numSegments:w},oe=new O$(F,R),H=t.compileAndRun(oe,[v,N],I);if(i.push(H),H.shape[1]===w)return H;const j=ho({backend:t,attrs:{start:0,stop:w,step:1,dtype:"float32"}}),Z=fo({inputs:{x:j},backend:t,attrs:{reps:[k/P]}});return i.push(j),i.push(Z),g(H,R,Z,I,w)},x=g(f,"unsortedSegmentSum",a,m,r),C=S({inputs:{x},backend:t,attrs:{shape:p}});let b=C;if(l!=null){i.push(C);const v=Mn(l);b=M({inputs:{x:b},backend:t,attrs:{perm:v}})}return i.forEach(v=>t.disposeIntermediateTensorInfo(v)),b}const D$={kernelName:vc,backendName:"webgl",kernelFunc:A$};/**
+ */function A$(n){const{inputs:e,backend:t,attrs:s}=n,{x:o,segmentIds:a}=e,{numSegments:r}=s,c=o.shape.length,i=[];let u=0;const l=ne([u],c);let d=o;l!=null &&(d=M({inputs:{x:o},backend:t,attrs:{perm:l}}),i.push(d),u=se(1,c)[0]);const p=bc(d.shape,u,r),h=E([d.shape[u]]),f=S({inputs:{x:d},backend:t,attrs:{shape:[-1,h]}});i.push(f);const m=Gt(o.dtype),g=(v,R,N,I,w)=>{const O=v.shape[0],k=v.shape[1],P=Rc(k,w),F={windowSize:P,inSize:k,batchSize:O,numSegments:w},oe=new O$(F,R),H=t.compileAndRun(oe,[v,N],I);if(i.push(H),H.shape[1]===w)return H;const j=ho({backend:t,attrs:{start:0,stop:w,step:1,dtype:"float32"}}),Z=fo({inputs:{x:j},backend:t,attrs:{reps:[k/P]}});return i.push(j),i.push(Z),g(H,R,Z,I,w)},x=g(f,"unsortedSegmentSum",a,m,r),C=S({inputs:{x},backend:t,attrs:{shape:p}});let b=C;if(l!=null){i.push(C);const v=Mn(l);b=M({inputs:{x:b},backend:t,attrs:{perm:v}})}return i.forEach(v=>t.disposeIntermediateTensorInfo(v)),b}const D$={kernelName:vc,backendName:"webgl",kernelFunc:A$};/**
  * @license
  * Copyright 2020 Google LLC. All Rights Reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");

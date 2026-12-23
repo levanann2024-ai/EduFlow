@@ -79,7 +79,7 @@ export function ClassDetail({ classData, onBack }: { classData: ClassDetailData;
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Cột chính bên trái (chiếm 2 phần) */}
         <div className="lg:col-span-2 space-y-6">
-          {activeTab === 'overview' && (
+          {activeTab === 'overview'  && (
             <>
               {/* Khối giới thiệu */}
               <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
@@ -133,14 +133,14 @@ export function ClassDetail({ classData, onBack }: { classData: ClassDetailData;
             </>
           )}
 
-          {activeTab !== 'overview' && (
+          {activeTab !== 'overview'  && (
             <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center shadow-sm">
               <p className="text-slate-500 font-medium">Nội dung của mục [{tabs.find(t => t.id === activeTab)?.label}] đang được cập nhật...</p>
             </div>
           )}
         </div>
 
-        {/* Cột phụ bên phải (chiếm 1 phần - Thông tin buổi học tiếp theo & Thông báo) */}
+        {/* Cột phụ bên phải (chiếm 1 phần - Thông tin buổi học tiếp theo  & Thông báo) */}
         <div className="space-y-6">
           <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
             <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Buổi học tiếp theo</h3>

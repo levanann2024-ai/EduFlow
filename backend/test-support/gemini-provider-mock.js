@@ -86,10 +86,10 @@ function inactiveMock() {
 }
 
 const activationRequested = process.env[MOCK_FLAG] === 'true';
-if (activationRequested && process.env.NODE_ENV === 'production') {
+if (activationRequested  && process.env.NODE_ENV === 'production') {
   throw new Error('EduFlow Gemini provider mock cannot be enabled in production.');
 }
-if (activationRequested && process.env.NODE_ENV !== 'test') {
+if (activationRequested  && process.env.NODE_ENV !== 'test') {
   throw new Error('EduFlow Gemini provider mock requires NODE_ENV=test.');
 }
 
@@ -138,7 +138,7 @@ if (!activationRequested) {
         typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : promptText(part)
       )).join('\n');
     }
-    if (value && typeof value === 'object') {
+    if (value  && typeof value === 'object') {
       if (Array.isArray(value.parts)) return promptText(value.parts);
       if (Array.isArray(value.contents)) return promptText(value.contents);
     }
@@ -213,8 +213,8 @@ if (!activationRequested) {
     const candidate = {
       content: { parts: [{ text: fixture.text }] },
     };
-    if (Array.isArray(body.tools) && body.tools.some((tool) => tool.google_search)
-      && !JSON.stringify(body.contents ?? []).includes('[E2E_NO_GROUNDING]')) {
+    if (Array.isArray(body.tools)  && body.tools.some((tool) => tool.google_search)
+       && !JSON.stringify(body.contents ?? []).includes('[E2E_NO_GROUNDING]')) {
       candidate.groundingMetadata = {
         groundingChunks: [
           {
@@ -296,7 +296,7 @@ if (!activationRequested) {
 
     const model = decodeURIComponent(modelMatch[1]);
     const imageRequest = model === 'gemini-2.5-flash-image'
-      && body.generationConfig?.responseModalities?.includes('IMAGE');
+       && body.generationConfig?.responseModalities?.includes('IMAGE');
     const requestType = imageRequest
       ? 'question-image'
       : requestTypeFromInstruction(body.systemInstruction);

@@ -93,7 +93,7 @@ function parseStudentSchedulePlan(raw: string): StudentSchedulePlan | null {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const plan = value as Record<string, unknown>;
     if (typeof plan.overview !== 'string'
-      || (plan.lifeBalanceTip !== undefined && typeof plan.lifeBalanceTip !== 'string')
+      || (plan.lifeBalanceTip !== undefined  && typeof plan.lifeBalanceTip !== 'string')
       || typeof plan.startDate !== 'string'
       || !isValidDateKey(plan.startDate)
       || !Array.isArray(plan.priorities)
@@ -101,7 +101,7 @@ function parseStudentSchedulePlan(raw: string): StudentSchedulePlan | null {
       || !Array.isArray(plan.timeline)
       || plan.timeline.length > 28
       || (plan.adjustments !== undefined
-        && (!Array.isArray(plan.adjustments)
+         && (!Array.isArray(plan.adjustments)
           || plan.adjustments.length > 3
           || !plan.adjustments.every((item) => typeof item === 'string')))) return null;
 
@@ -221,12 +221,12 @@ function planDateLabel(value: string, language: 'vi' | 'en') {
 function isValidDateKey(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return !Number.isNaN(date.getTime())  && date.toISOString().slice(0, 10) === value;
 }
 
 function getAvailabilityIntervals(text: string, startDate: string, defaultSection: 'free' | 'busy' = 'free') {
   const intervals: Array<{ date: string; startTime: string; endTime: string }> = [];
-  const weekdayPattern = /(chủ\s*nhật|thứ\s*[2-7](?:\s*(?:,|và|&)?\s*[2-7])*)/giu;
+  const weekdayPattern = /(chủ\s*nhật|thứ\s*[2-7](?:\s*(?:,|và| &)?\s*[2-7])*)/giu;
   const timeRangePattern = /(\d{1,2}(?::\d{2}|h\d{0,2})?)\s*(sáng|trưa|chiều|tối)?\s*(?:-|–|—|đến|tới)\s*(\d{1,2}(?::\d{2}|h\d{0,2})?)\s*(sáng|trưa|chiều|tối)?/giu;
   let section = defaultSection;
   const parseTime = (value: string, period: string) => {
@@ -235,8 +235,8 @@ function getAvailabilityIntervals(text: string, startDate: string, defaultSectio
     let hour = Number(match[1]);
     const minute = Number(match[2] ?? match[3] ?? 0);
     if (hour > 23 || minute > 59) return null;
-    if (period === 'sáng' && hour === 12) hour = 0;
-    if (['trưa', 'chiều', 'tối'].includes(period) && hour > 0 && hour < 12) hour += 12;
+    if (period === 'sáng'  && hour === 12) hour = 0;
+    if (['trưa', 'chiều', 'tối'].includes(period)  && hour > 0  && hour < 12) hour += 12;
     return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   };
   for (const line of text.split(/\r?\n/)) {
@@ -253,11 +253,11 @@ function getAvailabilityIntervals(text: string, startDate: string, defaultSectio
       const end = parseTime(match[3], match[4] || sharedPeriod);
       if (!start || !end || start >= end) return [];
       const ranges = [{ startTime: start, endTime: end }];
-      if (section === 'busy' && !match[2] && !match[4]) {
+      if (section === 'busy'  && !match[2]  && !match[4]) {
         const afternoonStart = parseTime(match[1], 'chiều');
         const afternoonEnd = parseTime(match[3], 'chiều');
-        if (afternoonStart && afternoonEnd && afternoonStart < afternoonEnd
-          && (afternoonStart !== start || afternoonEnd !== end)) {
+        if (afternoonStart  && afternoonEnd  && afternoonStart < afternoonEnd
+           && (afternoonStart !== start || afternoonEnd !== end)) {
           ranges.push({ startTime: afternoonStart, endTime: afternoonEnd });
         }
       }
@@ -305,8 +305,8 @@ function loadStudentStudyPreferences(key: string) {
       throw new Error('Dữ liệu thiết lập không đúng định dạng.');
     }
     const value = parsed as Record<string, unknown>;
-    const rawPreferences = value.preferences && typeof value.preferences === 'object'
-      && !Array.isArray(value.preferences)
+    const rawPreferences = value.preferences  && typeof value.preferences === 'object'
+       && !Array.isArray(value.preferences)
       ? value.preferences as Record<string, unknown>
       : {};
     const priorities = ['high', 'medium', 'low'] as const;
@@ -315,12 +315,12 @@ function loadStudentStudyPreferences(key: string) {
       subjectCombination: typeof rawPreferences.subjectCombination === 'string'
         ? rawPreferences.subjectCombination.slice(0, 200) : '',
       dailyStudyMinutes: Number.isInteger(rawPreferences.dailyStudyMinutes)
-        && Number(rawPreferences.dailyStudyMinutes) >= 15
-        && Number(rawPreferences.dailyStudyMinutes) <= 480
+         && Number(rawPreferences.dailyStudyMinutes) >= 15
+         && Number(rawPreferences.dailyStudyMinutes) <= 480
         ? Number(rawPreferences.dailyStudyMinutes) : null,
       sessionMinutes: Number.isInteger(rawPreferences.sessionMinutes)
-        && Number(rawPreferences.sessionMinutes) >= 10
-        && Number(rawPreferences.sessionMinutes) <= 180
+         && Number(rawPreferences.sessionMinutes) >= 10
+         && Number(rawPreferences.sessionMinutes) <= 180
         ? Number(rawPreferences.sessionMinutes) : null,
       preferredStudyTime: preferredTimes.includes(rawPreferences.preferredStudyTime as typeof preferredTimes[number])
         ? rawPreferences.preferredStudyTime as typeof preferredTimes[number] : 'flexible',
@@ -336,7 +336,7 @@ function loadStudentStudyPreferences(key: string) {
         if (typeof commitment.title !== 'string' || !commitment.title.trim()
           || typeof commitment.date !== 'string'
           || !isValidDateKey(commitment.date)
-          || (commitment.type !== undefined && commitment.type !== 'deadline')
+          || (commitment.type !== undefined  && commitment.type !== 'deadline')
           || !priorities.includes(commitment.priority as typeof priorities[number])) return [];
         return [{
           title: commitment.title.slice(0, 120),
@@ -379,7 +379,7 @@ function loadSavedPlan(key: string) {
       suggestion: typeof value.suggestion === 'string' ? value.suggestion : '',
       completedPriorities: Array.isArray(value.completedPriorities)
         ? value.completedPriorities.filter((index): index is number => (
-          typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < 3
+          typeof index === 'number'  && Number.isInteger(index)  && index >= 0  && index < 3
         ))
         : [],
       remainingTimeIsFree: value.remainingTimeIsFree === true,
@@ -440,8 +440,8 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
       ...parsed,
       timeline: parsed.timeline.filter((item) => (
         item.date >= planClock.date
-        && item.date <= endDate
-        && (item.date > planClock.date || item.startTime > planClock.time)
+         && item.date <= endDate
+         && (item.date > planClock.date || item.startTime > planClock.time)
       )),
     };
   }, [planClock, suggestion]);
@@ -656,7 +656,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
     if (timelineDraft.length > 28 || timelineDraft.some((item) => (
       item.date < plan.startDate || item.date > endDate
       || (item.date < now.date)
-      || (item.date === now.date && item.startTime <= now.time)
+      || (item.date === now.date  && item.startTime <= now.time)
       || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.startTime)
       || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.endTime)
       || item.startTime >= item.endTime
@@ -667,26 +667,26 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
     }
     for (const item of sortedTimeline) {
       const previousEnd = previousEndByDate.get(item.date);
-      if (previousEnd && item.startTime < previousEnd) {
+      if (previousEnd  && item.startTime < previousEnd) {
         setError('Các hoạt động trong lịch cá nhân không được trùng giờ.');
         return;
       }
       if (busyIntervals.some((interval) => (
-        interval.date === item.date && item.startTime < interval.endTime && item.endTime > interval.startTime
+        interval.date === item.date  && item.startTime < interval.endTime  && item.endTime > interval.startTime
       ))) {
         setError('Khung giờ trong lịch cá nhân đang trùng với thời gian bận đã ghi.');
         return;
       }
       if (plan.classWindows.some((window) => (
-        window.date === item.date && item.startTime < window.endTime && item.endTime > window.startTime
+        window.date === item.date  && item.startTime < window.endTime  && item.endTime > window.startTime
       ))) {
         setError('Khung giờ trong lịch cá nhân đang trùng với tiết học đã có trong thời khóa biểu.');
         return;
       }
-      if (!remainingTimeIsFree && !freeIntervals.some((interval) => (
+      if (!remainingTimeIsFree  && !freeIntervals.some((interval) => (
         interval.date === item.date
-        && item.startTime >= interval.startTime
-        && item.endTime <= interval.endTime
+         && item.startTime >= interval.startTime
+         && item.endTime <= interval.endTime
       ))) {
         setError('Chỉ lưu hoạt động nằm trọn trong khung giờ rảnh đã ghi, hoặc bật “Thời gian chưa ghi là rảnh”.');
         return;
@@ -696,11 +696,11 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
         const [endHour, endMinute] = item.endTime.split(':').map(Number);
         const duration = endHour * 60 + endMinute - (startHour * 60 + startMinute);
         const dailyTotal = (studyMinutesByDate.get(item.date) ?? 0) + duration;
-        if (studyPreferences.sessionMinutes !== null && duration > studyPreferences.sessionMinutes) {
+        if (studyPreferences.sessionMinutes !== null  && duration > studyPreferences.sessionMinutes) {
           setError(`Mỗi phiên tự học không được dài hơn ${studyPreferences.sessionMinutes} phút theo thiết lập của bạn.`);
           return;
         }
-        if (studyPreferences.dailyStudyMinutes !== null && dailyTotal > studyPreferences.dailyStudyMinutes) {
+        if (studyPreferences.dailyStudyMinutes !== null  && dailyTotal > studyPreferences.dailyStudyMinutes) {
           setError(`Tổng thời gian tự học trong ngày không được vượt ${studyPreferences.dailyStudyMinutes} phút theo thiết lập của bạn.`);
           return;
         }
@@ -744,7 +744,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
     : isFocusWeek ? focusWeekLabel : t(language, hasPassedTimetableCutoff(new Date()) ? 'schedule.goToNextWeek' : 'Về tuần này');
 
   const createPlan = async () => {
-    if (studyPreferences.preferredStudyTime === 'custom' && !studyPreferences.customStudyTime.trim()) {
+    if (studyPreferences.preferredStudyTime === 'custom'  && !studyPreferences.customStudyTime.trim()) {
       setError('Hãy nhập khung giờ học phù hợp của bạn.');
       return;
     }
@@ -809,12 +809,12 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
       const upcomingAssignments = progress.assignments.filter((assignment) => {
         const dueTime = Date.parse(assignment.dueAt);
         return assignment.classId === classroom.id
-          && assignment.academicYear === classroom.academicYear
-          && assignment.semester === semester
-          && !assignment.submittedAt
-          && Number.isFinite(dueTime)
-          && dueTime >= rangeStart
-          && dueTime < rangeEnd;
+           && assignment.academicYear === classroom.academicYear
+           && assignment.semester === semester
+           && !assignment.submittedAt
+           && Number.isFinite(dueTime)
+           && dueTime >= rangeStart
+           && dueTime < rangeEnd;
       });
       const calendarEvents = entries
         .filter((entry) => entry.type !== 'cancelled')
@@ -823,7 +823,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
           date: dateKey(addDays(weekStart, entry.weekday - 1)),
           session: timetable.session,
           period: entry.period,
-          title: `${entry.subject}${entry.hasExam && entry.examTitle ? ` - ${entry.examTitle}` : ''}`,
+          title: `${entry.subject}${entry.hasExam  && entry.examTitle ? ` - ${entry.examTitle}` : ''}`,
           description: [
             `Lớp: ${classroom.code}`,
             entry.topic ? `Tài liệu: ${entry.topic}` : '',
@@ -831,7 +831,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
             entry.hasExam ? `Kiểm tra: ${entry.examTitle || 'Bài kiểm tra'}` : '',
             entry.roomExamTitle ? `Phòng thi: ${entry.roomExamTitle}` : '',
           ].filter(Boolean).join('\n'),
-          reminders: Boolean(entry.hasExam && entry.examStartsAt),
+          reminders: Boolean(entry.hasExam  && entry.examStartsAt),
         }));
       for (const assignment of upcomingAssignments) {
         const deadline = createDeadlineCalendarEvent({
@@ -843,11 +843,11 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
         if (deadline) calendarEvents.push(deadline);
       }
       for (const entry of entries) {
-        if (entry.hasHomework && entry.homeworkDueAt) {
+        if (entry.hasHomework  && entry.homeworkDueAt) {
           const matchesAssignment = progress.assignments.some((assignment) => (
             assignment.classId === classroom.id
-            && assignment.subject === entry.subject
-            && Date.parse(assignment.dueAt) === Date.parse(entry.homeworkDueAt ?? '')
+             && assignment.subject === entry.subject
+             && Date.parse(assignment.dueAt) === Date.parse(entry.homeworkDueAt ?? '')
           ));
           if (!matchesAssignment) {
             const deadline = createDeadlineCalendarEvent({
@@ -859,7 +859,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
             if (deadline) calendarEvents.push(deadline);
           }
         }
-        if (entry.hasExamReturn && entry.examReturnAt) {
+        if (entry.hasExamReturn  && entry.examReturnAt) {
           const returnEvent = createDeadlineCalendarEvent({
             id: `student-exam-return-${classroom.code}-${entry.weekday}-${entry.period}-${entry.examReturnAt}`,
             startsAt: entry.examReturnAt,
@@ -901,7 +901,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
             type="button"
             onClick={() => void exportCalendar()}
             disabled={loading || exportingCalendar || !timetable || !classroom}
-            data-guide-target={!loading && !exportingCalendar && timetable && classroom ? "student-schedule-export" : undefined}
+            data-guide-target={!loading  && !exportingCalendar  && timetable  && classroom ? "student-schedule-export" : undefined}
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {exportingCalendar
@@ -909,7 +909,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
               : <CalendarDays className="h-4 w-4" />}
             {exportingCalendar ? t(language, "Đang chuẩn bị...") : t(language, "Xuất .ics")}
           </button>
-          {calendarExportError && (
+          {calendarExportError  && (
             <p className="max-w-xs text-right text-xs text-rose-700" role="alert">{calendarExportError}</p>
           )}
         </div>
@@ -934,7 +934,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
           <LoaderCircle className="mr-2 h-4 w-4 animate-spin text-blue-600" />
           {t(language, "Đang tải thời khóa biểu...")}
         </div>
-      ) : error && !scheduleData ? (
+      ) : error  && !scheduleData ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
           <p>{error}</p>
           <button type="button" onClick={() => setRetryToken((value) => value + 1)} className="mt-3 rounded-lg bg-white px-3 py-2 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">
@@ -1105,7 +1105,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                     </select>
                   </label>
                 </div>
-                {studyPreferences.preferredStudyTime === 'custom' && (
+                {studyPreferences.preferredStudyTime === 'custom'  && (
                   <input
                     value={studyPreferences.customStudyTime}
                     onChange={(event) => updateStudyPreferences({ ...studyPreferences, customStudyTime: event.target.value })}
@@ -1169,7 +1169,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                     <Plus className="h-4 w-4" /> Thêm hoạt động
                   </button>
                 </div>
-                {externalCommitments.length > 0 && (
+                {externalCommitments.length > 0  && (
                   <ul className="mt-3 space-y-2">
                     {externalCommitments.map((commitment, index) => (
                       <li key={`${commitment.date}-${commitment.title}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -1198,13 +1198,13 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
             <span></span>
             <span className="rounded-full bg-white/70 px-2.5 py-1 font-medium text-slate-500">{availability.length}/4000</span>
           </div>
-          {storageError && (
+          {storageError  && (
             <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert">{storageError}</p>
           )}
-          {error && scheduleData && (
+          {error  && scheduleData  && (
             <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>
           )}
-          {suggestion && plan && (
+          {suggestion  && plan  && (
             <article className="relative mt-6 overflow-hidden rounded-3xl border border-white/80 bg-white/90 shadow-xl shadow-indigo-100/70 ring-1 ring-indigo-100/80">
               <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-cyan-400 via-blue-500 via-violet-500 to-fuchsia-400" />
               <div className="relative overflow-hidden p-4 sm:p-6">
@@ -1215,7 +1215,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                       {plan.overview}
                     </p>
 
-                    {plan.adjustments.length > 0 && (
+                    {plan.adjustments.length > 0  && (
                       <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900" role="status">
                         <p className="font-semibold">Điều chỉnh cần lưu ý</p>
                         <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -1224,7 +1224,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                       </div>
                     )}
 
-                    {plan.lifeBalanceTip && (
+                    {plan.lifeBalanceTip  && (
                       <p className="flex items-start gap-2 rounded-2xl border border-fuchsia-100 bg-gradient-to-r from-fuchsia-50 to-amber-50 px-4 py-3 text-sm leading-6 text-slate-700">
                         <Sparkles className="mt-1 h-4 w-4 shrink-0 text-fuchsia-500" />
                         <span>{plan.lifeBalanceTip}</span>
@@ -1241,7 +1241,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                           {completedPriorities.length}/3 hoàn thành
                         </span>
                       </div>
-                      {editingPlanSection === 'priorities' && priorityDraft ? (
+                      {editingPlanSection === 'priorities'  && priorityDraft ? (
                         <div className="grid gap-3 md:grid-cols-3">
                           {priorityDraft.map((priority, index) => (
                             <article key={index} className={`space-y-3 rounded-2xl border p-4 ${priorityCards[index].cardStyle}`}>
@@ -1358,7 +1358,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                           </div>
                         </div>
                       </div>
-                      {editingPlanSection === 'timeline' && timelineDraft ? (
+                      {editingPlanSection === 'timeline'  && timelineDraft ? (
                         <div className="space-y-3">
                           {timelineDraft.map((item, index) => (
                             <article key={`${index}-${item.date}`} className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
@@ -1425,7 +1425,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                           ))}
                           <button
                             type="button"
-                            onClick={() => setTimelineDraft((current) => current && current.length < 28
+                            onClick={() => setTimelineDraft((current) => current  && current.length < 28
                               ? [...current, { date: plan.startDate, startTime: '19:00', endTime: '19:45', activity: '', kind: 'study' }]
                               : current)}
                             disabled={timelineDraft.length >= 28}
@@ -1449,7 +1449,7 @@ export function StudentSchedule({ studentId }: StudentScheduleProps) {
                                 >
                                   <div className="flex items-center justify-between gap-2 border-b border-white/80 pb-2">
                                     <h5 className="font-bold text-slate-800">{planDateLabel(date, language)}</h5>
-                                    {date === getPlanDateTime().date && (
+                                    {date === getPlanDateTime().date  && (
                                       <span className="rounded-full bg-white/80 px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-600">Hôm nay</span>
                                     )}
                                   </div>

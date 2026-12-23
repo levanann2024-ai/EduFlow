@@ -87,7 +87,7 @@ class FakeAuthPool {
     }
     if (normalized.startsWith('UPDATE auth_sessions SET revoked_at = COALESCE')) {
       const token = this.refreshTokens.get(values[0]);
-      const session = token && this.sessions.get(token.session_id);
+      const session = token  && this.sessions.get(token.session_id);
       if (session) session.revoked_at = new Date();
       return { rowCount: session ? 1 : 0, rows: [] };
     }
@@ -114,7 +114,7 @@ class FakeAuthPool {
         }],
       };
     }
-    if (normalized.includes('FROM users u') && normalized.includes('WHERE u.id = $1')) {
+    if (normalized.includes('FROM users u')  && normalized.includes('WHERE u.id = $1')) {
       if (values[0] !== this.user.id || this.user.status !== 'active') return { rows: [] };
       return { rows: [this.user] };
     }
@@ -128,7 +128,7 @@ class FakeAuthPool {
       return { rows: [...this.onboardingPages].sort().map((page_key) => ({ page_key })) };
     }
     if (normalized.startsWith('INSERT INTO user_onboarding_progress')) {
-      if (values[0] === this.user.id && values[1] === this.user.role) this.onboardingPages.add(values[2]);
+      if (values[0] === this.user.id  && values[1] === this.user.role) this.onboardingPages.add(values[2]);
       return { rowCount: 1, rows: [] };
     }
     throw new Error(`Unexpected pool query in auth test: ${normalized}`);
@@ -154,7 +154,7 @@ class FakeAuthPool {
       };
     }
     if (normalized.startsWith('SELECT 1 FROM schools WHERE id = $1 AND status = $2')) {
-      const exists = values[0] === DIRECT_SCHOOL_ID && values[1] === 'active';
+      const exists = values[0] === DIRECT_SCHOOL_ID  && values[1] === 'active';
       return { rowCount: exists ? 1 : 0, rows: exists ? [{}] : [] };
     }
     if (normalized.startsWith('SELECT 1 FROM users WHERE lower(email) = $1')) {
@@ -214,10 +214,10 @@ class FakeAuthPool {
       return { rowCount: 1, rows: [] };
     }
     if (normalized.startsWith('UPDATE auth_sessions SET revoked_at = COALESCE')
-      && normalized.includes('WHERE user_id = $1 AND id <> $2')) {
+       && normalized.includes('WHERE user_id = $1 AND id <> $2')) {
       let rowCount = 0;
       for (const session of this.sessions.values()) {
-        if (session.user_id === values[0] && session.id !== values[1] && !session.revoked_at) {
+        if (session.user_id === values[0]  && session.id !== values[1]  && !session.revoked_at) {
           session.revoked_at = new Date();
           rowCount += 1;
         }
@@ -228,7 +228,7 @@ class FakeAuthPool {
       const target = this.targetUsers.get(values[0]);
       const inScope = values[1] || target?.school_ids?.some((schoolId) => values[2].includes(schoolId));
       return {
-        rows: target && inScope
+        rows: target  && inScope
           ? [{ id: target.id, role: target.role, admin_scope: target.admin_scope, status: target.status }]
           : [],
       };
@@ -237,7 +237,7 @@ class FakeAuthPool {
       const target = this.targetUsers.get(values[0]);
       const inScope = values[1] || target?.school_ids?.some((schoolId) => values[2].includes(schoolId));
       return {
-        rows: target && inScope
+        rows: target  && inScope
           ? [{ id: target.id, email: target.email, role: target.role, admin_scope: target.admin_scope }]
           : [],
       };
@@ -246,7 +246,7 @@ class FakeAuthPool {
       const target = this.targetUsers.get(values[0]);
       const inScope = values[1] || target?.school_ids?.some((schoolId) => values[2].includes(schoolId));
       return {
-        rows: target && inScope
+        rows: target  && inScope
           ? [{ id: target.id, role: target.role, admin_scope: target.admin_scope }]
           : [],
       };
@@ -270,10 +270,10 @@ class FakeAuthPool {
       return { rowCount: target ? 1 : 0, rows: [] };
     }
     if (normalized.startsWith('UPDATE auth_sessions SET revoked_at = COALESCE')
-      && normalized.includes('WHERE user_id = $1')) {
+       && normalized.includes('WHERE user_id = $1')) {
       let rowCount = 0;
       for (const session of this.sessions.values()) {
-        if (session.user_id === values[0] && !session.revoked_at) {
+        if (session.user_id === values[0]  && !session.revoked_at) {
           session.revoked_at = new Date();
           rowCount += 1;
         }
@@ -352,7 +352,7 @@ class FakeAuthPool {
       if (session) session.revoked_at = new Date();
       return { rowCount: session ? 1 : 0, rows: [] };
     }
-    if (normalized.includes('FROM users u') && normalized.includes('WHERE u.id = $1')) {
+    if (normalized.includes('FROM users u')  && normalized.includes('WHERE u.id = $1')) {
       return this.query(sql, values);
     }
     throw new Error(`Unexpected client query in auth test: ${normalized}`);

@@ -126,7 +126,7 @@ export function MobileExamUploadPage() {
               {t(language, 'mobileUpload.capture')}
             </button>
 
-            {previewUrl && file && (
+            {previewUrl  && file  && (
               <div className="mt-5 space-y-3">
                 <p className="text-sm font-semibold text-slate-700">{t(language, 'mobileUpload.preview')}</p>
                 <img
@@ -149,9 +149,9 @@ export function MobileExamUploadPage() {
             )}
           </>
         )}
-        {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+        {error  && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       </section>
-      {guideOpen && (
+      {guideOpen  && (
         <OnboardingGuide
           role="student"
           page="mobile-upload"

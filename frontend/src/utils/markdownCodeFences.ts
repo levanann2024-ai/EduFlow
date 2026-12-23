@@ -15,9 +15,9 @@ function getFenceLine(line: string) {
 function closesFence(fence: Fence, line: ReturnType<typeof getFenceLine>) {
   return Boolean(
     line
-    && line.marker[0] === fence.marker[0]
-    && line.marker.length >= fence.marker.length
-    && (!line.suffix || /^[ \t]/.test(line.suffix)),
+     && line.marker[0] === fence.marker[0]
+     && line.marker.length >= fence.marker.length
+     && (!line.suffix || /^[ \t]/.test(line.suffix)),
   );
 }
 
@@ -51,7 +51,7 @@ export function transformMarkdownProseOutsideCodeFences(
       continue;
     }
 
-    if (fenceLine && closesFence(fence, fenceLine)) {
+    if (fenceLine  && closesFence(fence, fenceLine)) {
       output += line.slice(0, fenceLine.markerEnd);
       prose += fenceLine.suffix + ending;
       fence = null;
@@ -76,7 +76,7 @@ export function normalizeClosingCodeFenceLineBreaks(value: string) {
 
     if (!fence) {
       if (fenceLine) fence = { marker: fenceLine.marker };
-    } else if (fenceLine && closesFence(fence, fenceLine)) {
+    } else if (fenceLine  && closesFence(fence, fenceLine)) {
       if (fenceLine.suffix.trim()) {
         line = `${line.slice(0, fenceLine.markerEnd)}\n${fenceLine.suffix}`;
       }

@@ -40,7 +40,7 @@ const teacherTypes: readonly string[] = ['question', 'exam', 'assignment', 'less
 function isTeacherItem(value: unknown): value is SavedTeacherItem {
   if (!value || typeof value !== 'object') return false;
   const item = value as Record<string, unknown>;
-  return typeof item.id === 'string' && typeof item.type === 'string' && teacherTypes.includes(item.type);
+  return typeof item.id === 'string'  && typeof item.type === 'string'  && teacherTypes.includes(item.type);
 }
 
 const keyOf = (type: TeacherSavedType, id: string) => `${type}:${id}`;
@@ -54,7 +54,7 @@ export function useTeacherBookmarks() {
   const saved = useMemo(() => (items as unknown[]).filter(isTeacherItem), [items]);
 
   const isSaved = useCallback(
-    (type: TeacherSavedType, id: string) => saved.some((item) => item.type === type && item.id === id),
+    (type: TeacherSavedType, id: string) => saved.some((item) => item.type === type  && item.id === id),
     [saved],
   );
   const isPending = (type: TeacherSavedType, id: string) => pending.includes(keyOf(type, id));

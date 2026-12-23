@@ -41,7 +41,7 @@ function displayCorrectAnswer(question: ExamQuestion, language: 'vi' | 'en') {
     if (question.kind === 'choice') {
       return question.options?.[Number(question.correctAnswer)] ?? question.correctAnswer;
     }
-    if (question.kind === 'essay' && !question.correctAnswer) return t(language, 'examResult.teacherManualGrade');
+    if (question.kind === 'essay'  && !question.correctAnswer) return t(language, 'examResult.teacherManualGrade');
     return question.correctAnswer;
   }
   return Object.entries(question.correctAnswer)
@@ -51,18 +51,18 @@ function displayCorrectAnswer(question: ExamQuestion, language: 'vi' | 'en') {
 
 function isAnswerCorrect(question: ExamQuestion, rawAnswer: string | undefined) {
   if (!rawAnswer) return false;
-  if (question.kind === 'true-false' && typeof question.correctAnswer !== 'string') {
+  if (question.kind === 'true-false'  && typeof question.correctAnswer !== 'string') {
     try {
       const submitted = JSON.parse(rawAnswer) as Record<number, string>;
       return Object.keys(question.correctAnswer).length === Object.keys(submitted).length
-        && Object.entries(question.correctAnswer).every(([key, value]) => submitted[Number(key)] === value);
+         && Object.entries(question.correctAnswer).every(([key, value]) => submitted[Number(key)] === value);
     } catch {
       return false;
     }
   }
-  if (question.kind === 'essay' && !question.correctAnswer) return false;
+  if (question.kind === 'essay'  && !question.correctAnswer) return false;
   return typeof question.correctAnswer === 'string'
-    && rawAnswer.trim().toLocaleLowerCase('vi') === question.correctAnswer.trim().toLocaleLowerCase('vi');
+     && rawAnswer.trim().toLocaleLowerCase('vi') === question.correctAnswer.trim().toLocaleLowerCase('vi');
 }
 
 export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: ExamResultAnalyticsProps) {
@@ -85,7 +85,7 @@ export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: Exa
         const stored: unknown = JSON.parse(localStorage.getItem('eduflow-exam-appeals') ?? '[]');
         if (!Array.isArray(stored)) throw new Error(t(language, 'examResult.error.invalidAppeals'));
         const appeal = stored.find((item): item is Record<string, unknown> => (
-          typeof item === 'object' && item !== null && 'id' in item && item.id === appealId
+          typeof item === 'object'  && item !== null  && 'id' in item  && item.id === appealId
         ));
         if (appeal?.teacherStatus === 'Đã duyệt' || appeal?.teacherStatus === 'Đã từ chối') {
           setAppealDecision(appeal.teacherStatus);
@@ -244,11 +244,11 @@ export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: Exa
             {detailsOpen ? <ArrowUp className="h-5 w-5 text-slate-500" /> : <ArrowDown className="h-5 w-5 text-slate-500" />}
           </button>
 
-          {detailsOpen && (
+          {detailsOpen  && (
             <div className="space-y-3 border-t border-slate-100 p-4 sm:p-6">
               {examQuestions.map((question) => {
                 const correct = isAnswerCorrect(question, summary.answers[question.id]);
-                const manualGrade = question.kind === 'essay' && !question.correctAnswer;
+                const manualGrade = question.kind === 'essay'  && !question.correctAnswer;
                 return (
                   <article key={question.id} className="rounded-xl border border-slate-200 p-4">
                     <div className="flex items-start gap-2">
@@ -258,7 +258,7 @@ export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: Exa
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-6 text-slate-800">{t(language, 'examResult.question')} {question.id}. {question.prompt}</p>
                         <p className="mt-2 text-sm leading-6 text-slate-600"><span className="font-semibold">{t(language, 'examResult.yourAnswer')}</span> {displayAnswer(question, summary.answers[question.id], language)}</p>
-                        {summary.images[question.id]?.length > 0 && (
+                        {summary.images[question.id]?.length > 0  && (
                           <div className="mt-3">
                             <p className="text-sm font-semibold leading-6 text-slate-600">{t(language, 'examResult.imageAttachments')}</p>
                             <div className="mt-2 flex flex-wrap gap-2">
@@ -272,7 +272,7 @@ export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: Exa
                           </div>
                         )}
                         <p className="mt-1 text-sm leading-6 text-emerald-700"><span className="font-semibold">{t(language, 'examResult.answer')}</span> {displayCorrectAnswer(question, language)}</p>
-                        {manualGrade && <p className="mt-1 text-xs font-semibold text-amber-700">{t(language, 'examResult.pendingGrade')}</p>}
+                        {manualGrade  && <p className="mt-1 text-xs font-semibold text-amber-700">{t(language, 'examResult.pendingGrade')}</p>}
                       </div>
                     </div>
                   </article>
@@ -283,7 +283,7 @@ export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: Exa
         </section>
       </div>
 
-      {appealOpen && (
+      {appealOpen  && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAppealOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="appeal-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
@@ -319,7 +319,7 @@ export function ExamResultAnalytics({ examTitle, subject, summary, onBack }: Exa
                   <p>{t(language, 'examResult.deviceLogAvailable')}</p>
                   <p>{t(language, 'examResult.videoUnavailable')}</p>
                 </div>
-                {appealError && <p role="alert" className="text-sm text-rose-700">{appealError}</p>}
+                {appealError  && <p role="alert" className="text-sm text-rose-700">{appealError}</p>}
                 <button type="button" onClick={submitAppeal} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"><Send className="h-4 w-4" /> {t(language, 'examResult.saveAppeal')}</button>
               </div>
             )}

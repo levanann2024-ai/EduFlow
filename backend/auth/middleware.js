@@ -3,7 +3,7 @@ const { hasValidSchoolScope } = require('./school-scope');
 const { verifyAccessToken } = require('./tokens');
 
 function demoModeEnabled() {
-  return process.env.NODE_ENV !== 'production' && process.env.EDUFLOW_DEMO_MODE === 'true';
+  return process.env.NODE_ENV !== 'production'  && process.env.EDUFLOW_DEMO_MODE === 'true';
 }
 
 async function requireAuth(req, res, next, { allowMissingSchool = false } = {}) {
@@ -64,7 +64,7 @@ async function requireAuth(req, res, next, { allowMissingSchool = false } = {}) 
       adminScope: user.admin_scope,
       schoolIds: user.school_ids,
     };
-    if (!allowMissingSchool && !hasValidSchoolScope(authUser)) {
+    if (!allowMissingSchool  && !hasValidSchoolScope(authUser)) {
       if (user.role === 'student' || user.role === 'lecturer') {
         return res.status(409).json({
           success: false,
