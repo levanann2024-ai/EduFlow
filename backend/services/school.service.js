@@ -147,6 +147,31 @@ async function getSingleActiveSchool(userId, expectedRole) {
   return user.school_id;
 }
 
+function defaultSectionDescription(type, questionCount) {
+  if (questionCount < 1) return '';
+  const range = `Thí sinh trả lời từ câu 1 đến câu ${questionCount}.`;
+  if (type === 'multiple-choice') {
+    return `${range} Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án`;
+  }
+  if (type === 'true-false') {
+    return `${range} Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.`;
+  }
+  return range;
+}
+
+function isDefaultSectionDescription(type, description) {
+  if (type === 'multiple-choice') {
+    return /^Thí sinh trả lời từ câu 1 đến câu \d+\. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án$/.test(description);
+  }
+  if (type === 'true-false') {
+    return /^Thí sinh trả lời từ câu 1 đến câu \d+\. Trong mỗi ý a\), b\), c\), d\) ở mỗi câu, thí sinh chọn đúng hoặc sai\.$/.test(description);
+  }
+  if (type === 'short-answer') {
+    return /^Thí sinh trả lời từ câu 1 đến câu \d+\.$/.test(description);
+  }
+  return type === 'essay' && (description === '' || /^Thí sinh trả lời từ câu 1 đến câu \d+\.$/.test(description));
+}
+
 function defaultAssessmentSections(questions) {
   const normalizedQuestions = questions.map((question, index) => ({
     ...question,
@@ -159,19 +184,24 @@ function defaultAssessmentSections(questions) {
     .filter((type) => normalizedQuestions.some((question) => question.type === type));
   const types = sectionTypes.length > 0 ? sectionTypes : ['essay'];
   const labels = {
-    'multiple-choice': ['Trắc nghiệm nhiều phương án lựa chọn', 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án'],
-    'true-false': ['Trắc nghiệm lựa chọn đúng sai', 'Thí sinh trả lời từ câu 1 đến câu 2. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.'],
-    'short-answer': ['Câu hỏi trắc nghiệm trả ngắn', 'Thí sinh trả lời từ câu 1 đến câu 4.'],
-    essay: ['Câu hỏi tự luận', ''],
+    'multiple-choice': 'Trắc nghiệm nhiều phương án lựa chọn',
+    'true-false': 'Trắc nghiệm lựa chọn đúng sai',
+    'short-answer': 'Câu hỏi trắc nghiệm trả ngắn',
+    essay: 'Câu hỏi tự luận',
   };
   const romanNumbers = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-  return types.map((type, index) => ({
-    id: `section-${type}`,
-    title: `Phần ${romanNumbers[index] ?? index + 1}: ${labels[type][0]}`,
-    description: labels[type][1],
-    questionIds: normalizedQuestions.filter((question) => question.type === type).map((question) => question.id),
-    questionType: type,
-  }));
+  return types.map((type, index) => {
+    const questionIds = normalizedQuestions
+      .filter((question) => question.type === type)
+      .map((question) => question.id);
+    return {
+      id: `section-${type}`,
+      title: `Phần ${romanNumbers[index] ?? index + 1}: ${labels[type]}`,
+      description: defaultSectionDescription(type, questionIds.length),
+      questionIds,
+      questionType: type,
+    };
+  });
 }
 
 function validateAssessmentIllustration(illustration) {
@@ -278,7 +308,13 @@ function validateTeacherAssessment(kind, assessment) {
         || section.questionIds.some((id) => questions.find((question) => question.id === id)?.type !== questionType)) {
         throw serviceError(400, 'SCHOOL_INVALID_ASSESSMENT', 'Mỗi phần chỉ được chứa một loại câu hỏi.');
       }
-      return { ...section, questionType };
+      return {
+        ...section,
+        description: isDefaultSectionDescription(questionType, section.description)
+          ? defaultSectionDescription(questionType, section.questionIds.length)
+          : section.description,
+        questionType,
+      };
     });
   }
   if (assessment.sectionPoints !== undefined) {

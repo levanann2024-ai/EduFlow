@@ -3767,6 +3767,18 @@ export async function downloadEduFlowPdf(input: {
     sectionTitle?: string;
     sectionDescription?: string;
     question: string;
+    passage?: string;
+    passageTitle?: string;
+    passageFormat?: 'prose' | 'poetry';
+    passageMetadata?: {
+      title?: string;
+      author?: string;
+      source?: string;
+      origin?: string;
+      position?: string;
+    };
+    passageNotes?: string;
+    points?: number;
     options: string[];
     answer: string;
     explanation: string;

@@ -79,7 +79,7 @@ export const demoSampleExam: SavedExam = {
   subject: 'Toán học',
   grade: 'Khối 10',
   createdAt: 'Dữ liệu minh họa',
-  durationMinutes: 45,
+  durationMinutes: 90,
   status: 'ready',
   questions: [
     { id: 'demo-q1', type: 'multiple-choice', question: 'Đồ thị hàm số y = x² có trục đối xứng là đường thẳng nào?', options: ['x = 0', 'y = 0', 'x = 1', 'y = 1'], correctIndex: 0, correctAnswer: 'x = 0', explanation: '', difficulty: 'easy', points: 1 },
@@ -173,7 +173,7 @@ export const demoRoomSeed: ExamRoomRecord[] = [
     title: 'Ôn tập hàm số bậc hai - 10A1',
     classId: 'c1',
     startsInMinutes: -20,
-    durationMinutes: 45,
+    durationMinutes: 90,
     status: 'open',
     settings: {
       requireCamera: true,
@@ -181,7 +181,7 @@ export const demoRoomSeed: ExamRoomRecord[] = [
       monitorObjectCheck: true,
     },
     sessions: [
-      { id: 'demo-session-1', studentId: 's1', studentName: 'Học sinh mẫu 01', className: '10A1', status: 'in-progress', startedAt: new Date(Date.now() - 18 * 60_000).toISOString(), submittedAt: null, remainingMinutes: 27, eventCount: 1, risk: 'none', events: [{ id: 'e1', at: '08:02', label: 'Bắt đầu lượt làm bài', kind: 'info' }], score: null, needsManualGrading: 0 },
+      { id: 'demo-session-1', studentId: 's1', studentName: 'Học sinh mẫu 01', className: '10A1', status: 'in-progress', startedAt: new Date(Date.now() - 18 * 60_000).toISOString(), submittedAt: null,       remainingMinutes: 72, eventCount: 1, risk: 'none', events: [{ id: 'e1', at: '08:02', label: 'Bắt đầu lượt làm bài', kind: 'info' }], score: null, needsManualGrading: 0 },
       {
         id: 'demo-session-2',
         studentId: 's2',
@@ -190,7 +190,7 @@ export const demoRoomSeed: ExamRoomRecord[] = [
         status: 'review',
         startedAt: new Date(Date.now() - 22 * 60_000).toISOString(),
         submittedAt: null,
-        remainingMinutes: 23,
+        remainingMinutes: 68,
         eventCount: 2,
         risk: 'low',
         events: [
@@ -260,8 +260,8 @@ export const demoRoomSeed: ExamRoomRecord[] = [
         score: null,
         needsManualGrading: 0,
       },
-      { id: 'demo-session-3', studentId: 'demo-s3', studentName: 'Học sinh mẫu 03', className: '10A1', status: 'submitted', startedAt: new Date(Date.now() - 40 * 60_000).toISOString(), submittedAt: new Date(Date.now() - 4 * 60_000).toISOString(), remainingMinutes: 12, eventCount: 0, risk: 'none', events: [{ id: 'e4', at: '08:01', label: 'Bắt đầu lượt làm bài', kind: 'info' }, { id: 'e5', at: '08:27', label: 'Học sinh chủ động nộp bài', kind: 'info' }], score: 8, needsManualGrading: 1 },
-      { id: 'demo-session-4', studentId: 'demo-s4', studentName: 'Học sinh mẫu 04', className: '10A1', status: 'disconnected', startedAt: new Date(Date.now() - 14 * 60_000).toISOString(), submittedAt: null, remainingMinutes: 31, eventCount: 1, risk: 'review', events: [{ id: 'e6', at: '08:09', label: 'Mất kết nối - đang chờ cập nhật phiên', kind: 'warning' }], score: null, needsManualGrading: 0 },
+      { id: 'demo-session-3', studentId: 'demo-s3', studentName: 'Học sinh mẫu 03', className: '10A1', status: 'submitted', startedAt: new Date(Date.now() - 40 * 60_000).toISOString(), submittedAt: new Date(Date.now() - 4 * 60_000).toISOString(), remainingMinutes: 62, eventCount: 0, risk: 'none', events: [{ id: 'e4', at: '08:01', label: 'Bắt đầu lượt làm bài', kind: 'info' }, { id: 'e5', at: '08:27', label: 'Học sinh chủ động nộp bài', kind: 'info' }], score: 8, needsManualGrading: 1 },
+      { id: 'demo-session-4', studentId: 'demo-s4', studentName: 'Học sinh mẫu 04', className: '10A1', status: 'disconnected', startedAt: new Date(Date.now() - 14 * 60_000).toISOString(), submittedAt: null, remainingMinutes: 76, eventCount: 1, risk: 'review', events: [{ id: 'e6', at: '08:09', label: 'Mất kết nối - đang chờ cập nhật phiên', kind: 'warning' }], score: null, needsManualGrading: 0 },
     ],
   }),
   makeSampleRoom({

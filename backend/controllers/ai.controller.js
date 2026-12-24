@@ -852,7 +852,9 @@ async function generateQuestions(req, res, {
       throw error;
     }
     const isStudent = req.auth?.role === 'student';
-    const outputLanguage = isStudent  && req.body?.language === 'en' ? 'English' : 'Vietnamese';
+    const normalizedSubject = typeof subject === 'string' ? subject.trim().toLocaleLowerCase('vi') : '';
+    const englishSubject = ['tiếng anh', 'anh', 'english'].includes(normalizedSubject);
+    const outputLanguage = englishSubject || (isStudent && req.body?.language === 'en') ? 'English' : 'Vietnamese';
     const prompt = requireText(topic, 'Topic');
     const supportedTypes = ['multiple-choice', 'true-false', 'short-answer', 'essay'];
     const safeQuantity = Number(quantity);
@@ -934,23 +936,29 @@ async function generateQuestions(req, res, {
       },
       { text: formatInstruction, inputKind: 'user_prompt' },
       {
+        text: 'Mỗi câu chỉ gồm nội dung thực tế học sinh cần trả lời; không thêm nhãn/lời dẫn như "Đề tham khảo ôn tập" hoặc lặp lại tên môn, lớp, bài, bộ sách, chủ đề ở đầu từng câu. Dùng các thông tin này làm ngữ cảnh để viết câu hỏi trực tiếp.',
+        inputKind: 'user_prompt',
+      },
+      {
         text: `Viết toàn bộ nội dung câu hỏi, phương án trả lời, đáp án và giải thích bằng ${outputLanguage}. Giữ nguyên ký hiệu, công thức và tên riêng cần thiết.`,
         inputKind: 'user_prompt',
       },
       {
         text: req.body?.useWebGrounding === true ? [
           'Bắt buộc sử dụng kết quả tìm kiếm Google Search được cung cấp qua công cụ grounding, không dựa riêng vào trí nhớ của mô hình.',
-          `Tìm bằng truy vấn cụ thể kết hợp chủ đề, ${typeof subject === 'string'  && subject.trim() ? `môn ${subject.trim()}, ` : ''}${verifiedGrade ? `khối lớp ${verifiedGrade}, ` : ''}học kỳ và bộ sách được yêu cầu. Ưu tiên sách giáo khoa/nhà xuất bản, cơ quan giáo dục và nguồn chính thức. Với nội dung ôn tập phổ thông Việt Nam, có thể tham khảo trang công khai phù hợp trên VietJack (vietjack.com), Loigiaihay (loigiaihay.com), VnDoc (vndoc.com), Tuyensinh247 (tuyensinh247.com) hoặc OLM (olm.vn); không cần cố dùng tất cả và không coi các trang này là nguồn chính thức.`,
-          'Chỉ nêu thông tin thực tế có thể đối chiếu với các nguồn tìm được; khi có thể, kiểm tra dữ kiện quan trọng bằng nguồn sơ cấp/chính thức hoặc nhà xuất bản.',
+          `Tìm theo hai lượt: trước tiên tìm cụm chính xác của nhan đề, tác giả, tên bài/nguồn hoặc năm kỳ thi (thử biến thể có/không dấu khi cần); sau đó mới mở rộng bằng chủ đề${typeof subject === 'string' && subject.trim() ? `, môn ${subject.trim()}` : ''}${verifiedGrade ? `, khối lớp ${verifiedGrade}` : ''}, học kỳ và bộ sách nếu các thông tin đó liên quan. Không yêu cầu học kỳ hay bộ sách khi đề bài không cung cấp hoặc chúng không giúp tìm đúng nguồn.`,
+          'Ưu tiên nguồn sơ cấp: Bộ GDĐT (moet.gov.vn), nhà xuất bản và cổng học liệu/sách giáo khoa của họ (nxbgd.vn, hanhtrangso.nxbgd.vn, giaoducso.nxbgd.vn, hoc10.vn, sachcanhdieu.vn), cơ quan nhà nước, trường/viện và tổ chức chuyên môn. Với thông tin về đề thi, tìm cả đề thi/PDF theo đúng năm, môn và kỳ thi; báo chí uy tín như VTV, Tuổi Trẻ, VnExpress hoặc Thanh Niên có thể dùng để đối chiếu bối cảnh và thông tin thư mục, không thay thế văn bản gốc khi cần kiểm chứng nội dung.',
+          'Mở rộng theo môn khi phù hợp: Ngữ văn tìm nhan đề+tác giả+nguồn trích và đề thi/năm thi, có thể đối chiếu nhà xuất bản, thư viện, tạp chí hoặc báo chí uy tín; Toán và Khoa học tự nhiên ưu tiên sách/chương trình, nhà xuất bản, trường/viện và tổ chức khoa học; Lịch sử/GDCD ưu tiên văn bản pháp luật, cơ quan nhà nước, bảo tàng và lưu trữ; Địa lý ưu tiên cơ quan thống kê, bản đồ và dữ liệu chính thức; Tiếng Anh có thể đối chiếu sách giáo khoa, từ điển uy tín và tổ chức dạy tiếng Anh. Các nguồn học tập công khai như VietJack (vietjack.com), Loigiaihay (loigiaihay.com), VnDoc (vndoc.com), Tuyensinh247 (tuyensinh247.com) và OLM (olm.vn) chỉ là nguồn bổ trợ, không mặc định là nguồn chính thức.',
+          'Chỉ nêu thông tin thực tế có thể đối chiếu với các nguồn tìm được; kiểm tra dữ kiện quan trọng bằng nguồn sơ cấp/chính thức hoặc nhà xuất bản khi có thể.',
           'Không bịa nhan đề, tác giả, trích dẫn, xuất xứ, dữ kiện, câu hỏi, đáp án hoặc nội dung văn bản. Không coi đoạn trích kết quả tìm kiếm ngắn là toàn văn.',
           'Nếu giáo viên đã dán toàn văn, dùng chính văn bản đó và tìm nguồn web để kiểm chứng thông tin liên quan. Nếu chưa có toàn văn, chỉ dùng toàn văn truy cập được từ nguồn công cộng thuộc phạm vi công cộng hoặc có giấy phép mở; không chép tác phẩm có bản quyền.',
           'Không tạo câu hỏi đọc hiểu nếu chỉ tìm thấy tiêu đề, mô tả hoặc đoạn trích ngắn mà không truy cập được toàn văn hợp pháp. Khi không tìm thấy nguồn đáng tin cậy hoặc không thể xác minh, trả về [] thay vì suy đoán.',
-          'Trong câu đọc hiểu đầu tiên, ghi nhan đề và URL nguồn chính thống để học sinh có thể mở văn bản gốc. Không sao chép dài nội dung có bản quyền vào câu hỏi.',
+          'Khi được yêu cầu thông tin nguồn, ghi nhan đề và URL nguồn chính thống trong passageMetadata của câu đọc hiểu đầu tiên để học sinh có thể mở văn bản gốc; passageNotes chỉ dành cho cước chú đánh số [1], [2] trong ngữ liệu. Không sao chép dài nội dung có bản quyền vào câu hỏi.',
         ].join('\n') : '',
         inputKind: 'user_prompt',
       },
       {
-        text: 'Trả về JSON array. Mỗi phần tử phải có id, type, question, options, correctIndex, correctAnswer, correctAnswers, points, explanation, difficulty.',
+        text: 'Trả về JSON array. Mỗi phần tử phải có id, type, question, options, correctIndex, correctAnswer, correctAnswers, points, explanation, difficulty. Với đề đọc hiểu, đặt ngữ liệu chung trong passage của câu đầu tiên; không gộp vào question hoặc lặp ở câu sau. Có thể trả passageTitle, passageFormat ("prose" hoặc "poetry") và passageMetadata ({title, author, source, origin, position}) để dàn trang. Thông tin nguồn thuộc passageMetadata; passageNotes chỉ dành cho cước chú đánh số trong văn bản.',
         inputKind: 'user_prompt',
       },
       { text: 'type phải là multiple-choice, true-false, short-answer hoặc essay.', inputKind: 'user_prompt' },
@@ -972,6 +980,21 @@ async function generateQuestions(req, res, {
       },
     ].filter((segment) => Boolean(segment.text));
     const questionPrompt = questionPromptSegments.map((segment) => segment.text).join('\n');
+    const searchPrompt = [
+      'Dùng Google Search để tìm nguồn đề kiểm tra/đề ôn tập phù hợp; đây là lượt tra cứu nguồn, chưa tạo câu hỏi.',
+      `Môn học: ${subject || 'chưa cung cấp'}. Khối lớp: ${verifiedGrade || 'chưa cung cấp'}. Yêu cầu tìm kiếm: ${prompt}.`,
+      englishSubject
+        ? [
+          'Với đề Tiếng Anh, tìm cả truy vấn tiếng Việt và tiếng Anh.',
+          `Nếu yêu cầu có sách Kết nối tri thức, tìm cả tên sách Tiếng Anh ${verifiedGrade ? `${verifiedGrade} ` : ''}Global Success / English ${verifiedGrade ? `${verifiedGrade} ` : ''}Global Success.`,
+          `Thử các cụm như "đề kiểm tra cuối học kì 1 Tiếng Anh ${verifiedGrade ? `${verifiedGrade} ` : ''}Global Success có đáp án" và "English ${verifiedGrade ? `${verifiedGrade} ` : ''}Global Success semester 1 final test with answers".`,
+          'Tra cả cổng sách chính thức Hành Trang Số (hanhtrangso.nxbgd.vn) và nguồn đề tham khảo như khoahoc.vietjack.com, thuvienhoclieu.com, dethichuan.com, venglish.org; phân biệt rõ đề tham khảo với đề của trường/Sở.',
+        ].join(' ')
+        : 'Tìm cụm chính xác từ yêu cầu trước, sau đó mở rộng bằng môn, khối lớp, học kỳ và bộ sách nếu có.',
+      safeQuantity >= 10 ? `Ưu tiên nguồn có cấu trúc gần ${safeQuantity} câu.` : '',
+      'Ưu tiên đề thi từ Bộ/Sở/trường và nhà xuất bản; mở rộng sang ngân hàng đề công khai như VietJack, Loigiaihay, VnDoc, Thư Viện Học Liệu, OLM, Tuyensinh247 và các trang luyện thi phù hợp.',
+      'Chỉ báo cáo nguồn thật sự tìm được, nêu rõ năm, lớp, bộ sách và nguồn là đề chính thức hay đề tham khảo; không gọi đề do bên thứ ba soạn là đề chính thức. Không chép lại toàn bộ đề có bản quyền.',
+    ].join('\n');
     let responseGeneration = null;
     let generated;
     let questions;
@@ -1104,6 +1127,7 @@ async function generateQuestions(req, res, {
         ? await generateGroundedJsonRequest({
           type: 'questions',
           prompt: questionPrompt,
+          searchPrompt,
           schema: 'questions',
         })
         : await generateJsonRequest({

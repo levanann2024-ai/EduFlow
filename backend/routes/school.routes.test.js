@@ -3580,7 +3580,7 @@ test('teacher assessments are persisted and scoped to their owner and assessment
     sections: [{
       id: 'section-multiple-choice',
       title: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn',
-      description: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
+      description: 'Thí sinh trả lời từ câu 1 đến câu 1. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
       questionIds: ['question-1'],
       questionType: 'multiple-choice',
       questions: [{ ...assessment.questions[0], type: 'multiple-choice' }],
@@ -3611,10 +3611,44 @@ test('teacher assessments are persisted and scoped to their owner and assessment
       'short-answer': 2,
       essay: 3,
     },
+    sections: [
+      {
+        id: 'section-multiple-choice',
+        title: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn',
+        description: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
+        questionIds: ['question-1', 'question-2'],
+        questionType: 'multiple-choice',
+      },
+      {
+        id: 'section-true-false',
+        title: 'Phần II: Trắc nghiệm lựa chọn đúng sai',
+        description: 'Thí sinh trả lời từ câu 1 đến câu 2. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.',
+        questionIds: ['question-3', 'question-4', 'question-5'],
+        questionType: 'true-false',
+      },
+      {
+        id: 'section-short-answer',
+        title: 'Phần III: Câu hỏi trắc nghiệm trả ngắn',
+        description: 'Thí sinh trả lời từ câu 1 đến câu 4.',
+        questionIds: ['question-6', 'question-7'],
+        questionType: 'short-answer',
+      },
+      {
+        id: 'section-essay',
+        title: 'Phần IV: Câu hỏi tự luận',
+        description: '',
+        questionIds: ['question-8'],
+        questionType: 'essay',
+      },
+    ],
     questions: [
-      { type: 'multiple-choice', question: 'MC', points: 3 },
-      { type: 'true-false', question: 'Đúng sai', points: 2 },
-      { type: 'short-answer', question: 'Trả lời ngắn', points: 2 },
+      { type: 'multiple-choice', question: 'MC 1', points: 1.5 },
+      { type: 'multiple-choice', question: 'MC 2', points: 1.5 },
+      { type: 'true-false', question: 'Đúng sai 1', points: 0.67 },
+      { type: 'true-false', question: 'Đúng sai 2', points: 0.67 },
+      { type: 'true-false', question: 'Đúng sai 3', points: 0.66 },
+      { type: 'short-answer', question: 'Trả lời ngắn 1', points: 1 },
+      { type: 'short-answer', question: 'Trả lời ngắn 2', points: 1 },
       { type: 'essay', question: 'Câu hỏi tự luận', points: 3 },
     ],
   };
@@ -3627,12 +3661,22 @@ test('teacher assessments are persisted and scoped to their owner and assessment
   assert.deepEqual(savedScoredExam.body.assessment.sectionPoints, scoredExam.sectionPoints);
   assert.deepEqual(
     savedScoredExam.body.assessment.questions.map((question) => question.points),
-    [3, 2, 2, 3],
+    [1.5, 1.5, 0.67, 0.67, 0.66, 1, 1, 3],
+  );
+  assert.deepEqual(
+    savedScoredExam.body.assessment.sections.map((section) => section.description),
+    [
+      'Thí sinh trả lời từ câu 1 đến câu 2. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
+      'Thí sinh trả lời từ câu 1 đến câu 3. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.',
+      'Thí sinh trả lời từ câu 1 đến câu 2.',
+      'Thí sinh trả lời từ câu 1 đến câu 1.',
+    ],
   );
   const savedScoredExamList = await request('/teacher/assessments/exam', ids.teacherA);
   assert.equal(savedScoredExamList.body.assessments.length, 1);
   assert.deepEqual(savedScoredExamList.body.assessments[0].questions.map((question) => question.id), [
     'question-1', 'question-2', 'question-3', 'question-4',
+    'question-5', 'question-6', 'question-7', 'question-8',
   ]);
   assert.deepEqual(savedScoredExamList.body.assessments[0].sections.map((section) => section.title), [
     'Phần I: Trắc nghiệm nhiều phương án lựa chọn',

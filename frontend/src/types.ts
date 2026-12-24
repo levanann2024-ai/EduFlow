@@ -76,6 +76,18 @@ export interface ActivityItem {
 export interface QuizQuestion {
   id: string;
   question: string;
+  passage?: string;
+  passageTitle?: string;
+  passageFormat?: 'prose' | 'poetry';
+  passageMetadata?: {
+    title?: string;
+    author?: string;
+    source?: string;
+    origin?: string;
+    position?: string;
+  };
+  passageNotes?: string;
+  sectionLabel?: string;
   options: string[];
   illustration?: {
     dataUrl: string;

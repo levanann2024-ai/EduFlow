@@ -25,27 +25,22 @@ interface LoadedExam {
 const examSections: Array<{
   type: TeacherExamGradingQuestion['type'];
   title: string;
-  instruction: string;
 }> = [
   {
     type: 'multiple-choice',
     title: 'Phần I: Trắc nghiệm nhiều phương án lựa chọn chọn',
-    instruction: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
   },
   {
     type: 'true-false',
     title: 'Phần II: Trắc nghiệm đúng sai',
-    instruction: 'Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.',
   },
   {
     type: 'short-answer',
     title: 'Phần III: Câu hỏi trắc nghiệm trả ngắn',
-    instruction: 'Thí sinh trả lời từ câu 1 đến câu 4.',
   },
   {
     type: 'essay',
     title: 'Phần IV: Câu hỏi tự luận',
-    instruction: 'Giáo viên chấm phần này dựa trên bài làm và hướng dẫn chấm.',
   },
 ];
 
@@ -284,12 +279,23 @@ export function ExamGradingWorkspace() {
   const selectedStudent = selectedExam?.students.find((student) => student.studentId === selectedStudentId) ?? null;
   const selectedStudentAppeal = appeals.find((appeal) => appeal.sessionId === selectedStudent?.sessionId);
   const questions = selectedExam?.room.examSnapshot.questions ?? [];
-  const groupedQuestions = examSections.map((section) => ({
-    ...section,
-    questions: questions
+  const groupedQuestions = examSections.map((section) => {
+    const sectionQuestions = questions
       .map((question, index) => ({ question, index }))
-      .filter(({ question }) => question.type === section.type),
-  }));
+      .filter(({ question }) => question.type === section.type);
+    const range = `Thí sinh trả lời từ câu 1 đến câu ${sectionQuestions.length}.`;
+    const instructions: Record<TeacherExamGradingQuestion['type'], string> = {
+      'multiple-choice': `${range} Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án`,
+      'true-false': `${range} Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.`,
+      'short-answer': range,
+      essay: `${range} Giáo viên chấm phần này dựa trên bài làm và hướng dẫn chấm.`,
+    };
+    return {
+      ...section,
+      instruction: instructions[section.type],
+      questions: sectionQuestions,
+    };
+  });
   const totalPoints = questions.reduce((total, question) => total + question.points, 0);
   const currentTotal = questions.reduce((total, question, index) => {
     const score = Number(scoreInputs[getQuestionId(question, index)]);

@@ -70,23 +70,26 @@ function readPhoneReviewPause(storageKey: string): PhoneReviewPauseState {
   }
 }
 
-function fallbackSectionLabels(language: AppLanguage): Record<ExamQuestion['kind'], { title: string; instruction: string }> {
+function fallbackSectionLabels(
+  language: AppLanguage,
+  questionCount: number,
+): Record<ExamQuestion['kind'], { title: string; instruction: string }> {
   return {
     choice: {
       title: t(language, 'examWorkspace.multipleChoice'),
-      instruction: t(language, 'examWorkspace.multipleChoiceInstruction'),
+      instruction: t(language, 'examWorkspace.multipleChoiceInstruction', { count: questionCount }),
     },
     'true-false': {
       title: t(language, 'examWorkspace.trueFalse'),
-      instruction: t(language, 'examWorkspace.trueFalseInstruction'),
+      instruction: t(language, 'examWorkspace.trueFalseInstruction', { count: questionCount }),
     },
     short: {
       title: t(language, 'examWorkspace.shortQuestion'),
-      instruction: t(language, 'examWorkspace.shortQuestionInstruction'),
+      instruction: t(language, 'examWorkspace.shortQuestionInstruction', { count: questionCount }),
     },
     essay: {
       title: t(language, 'examWorkspace.essay'),
-      instruction: t(language, 'examWorkspace.essayInstruction'),
+      instruction: t(language, 'examWorkspace.essayInstruction', { count: questionCount }),
     },
   };
 }
@@ -750,7 +753,7 @@ export function ExamWorkspace({
           [source[index], source[swapIndex]] = [source[swapIndex], source[index]];
         }
       }
-      const labels = fallbackSectionLabels(language)[source[0].kind];
+      const labels = fallbackSectionLabels(language, source.length)[source[0].kind];
       return source.map((question, index) => ({
         ...question,
         sectionId,

@@ -7,10 +7,14 @@ const { SVG } = require('mathjax-full/js/output/svg.js');
 const { liteAdaptor } = require('mathjax-full/js/adaptors/liteAdaptor.js');
 const { RegisterHTMLHandler } = require('mathjax-full/js/handlers/html.js');
 const { AllPackages } = require('mathjax-full/js/input/tex/AllPackages.js');
+const passageModule = import('../../shared/examPassage.mjs');
+const examDurationModule = import('../../shared/examDuration.mjs');
 
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
 const CANVAS_SCALE = 3;
+const MATHJAX_EX_SIZE_PX = 8;
+const MATHJAX_EM_SIZE_PX = MATHJAX_EX_SIZE_PX * 2;
 const PDF_FONT_FAMILY = 'EduFlow Noto Serif';
 const FONT_FILES = path.join(__dirname, '..', 'node_modules', '@fontsource', 'noto-serif', 'files');
 
@@ -171,6 +175,13 @@ function commandEnd(source, start) {
   return end;
 }
 
+function visibleBoundaryCharacter(source, direction) {
+  const visible = source
+    .replace(/<[^>]*>/g, '')
+    .replace(/\*\*/g, '');
+  return direction === 'before' ? visible.slice(-1) : visible[0] || '';
+}
+
 function parseInlineTokens(value, style = {}) {
   let source = normalizeText(value)
     .replace(/<br\s*\/?>/gi, '\n')
@@ -180,9 +191,23 @@ function parseInlineTokens(value, style = {}) {
     .replace(/<(?!\/?(?:b|strong|i|em)\b)[^>]*>/gi, '');
   const tokens = [];
   let plain = '';
-  const flushPlain = () => {
+  const flushPlain = (preserveBoundaryWhitespace = false) => {
     if (!plain) return;
-    normalizeExamText(plain).split(/(\s+)/).filter(Boolean).forEach((text) => tokens.push({ type: 'text', text, ...style }));
+    const normalized = normalizeExamText(plain);
+    if (!normalized) {
+      if (preserveBoundaryWhitespace && tokens.length && /\s/u.test(plain)) {
+        tokens.push({ type: 'text', text: ' ', ...style });
+      }
+      plain = '';
+      return;
+    }
+    if (tokens.length && /^\s/u.test(plain)) {
+      tokens.push({ type: 'text', text: ' ', ...style });
+    }
+    normalized.split(/(\s+)/).filter(Boolean).forEach((text) => tokens.push({ type: 'text', text, ...style }));
+    if (preserveBoundaryWhitespace && /\s$/u.test(plain)) {
+      tokens.push({ type: 'text', text: ' ', ...style });
+    }
     plain = '';
   };
   for (let index = 0; index < source.length;) {
@@ -190,25 +215,39 @@ function parseInlineTokens(value, style = {}) {
     const italicTag = source.slice(index).match(/^<(?:i|em)\b[^>]*>([\s\S]*?)<\/(?:i|em)>/i);
     const markdown = source.slice(index).match(/^\*\*([\s\S]*?)\*\*/);
     if (boldTag || italicTag || markdown) {
-      flushPlain();
+      flushPlain(true);
       const match = boldTag || italicTag || markdown;
+      const emphasizedText = match[1].trim();
+      const startsWithWord = /^[\p{L}\p{N}]/u.test(emphasizedText);
+      const endsWithWord = /[\p{L}\p{N}]$/u.test(emphasizedText);
+      const hasWordContent = emphasizedText.length >= 3 && startsWithWord && endsWithWord;
+      const previousCharacter = visibleBoundaryCharacter(source.slice(0, index), 'before');
+      const nextCharacter = visibleBoundaryCharacter(source.slice(index + match[0].length), 'after');
+      const previousEmphasisEndsHere = /<\/(?:b|strong|i|em)>\s*$/i.test(source.slice(0, index))
+        || /\*\*\s*$/.test(source.slice(0, index));
+      if (hasWordContent && /[\p{L}\p{N}]/u.test(previousCharacter) && !previousEmphasisEndsHere) {
+        tokens.push({ type: 'text', text: ' ', ...style });
+      }
       tokens.push(...parseInlineTokens(match[1], {
         ...style,
         ...(italicTag ? { italic: true } : { bold: true }),
       }));
       index += match[0].length;
+      if (hasWordContent && /[\p{L}\p{N}]/u.test(nextCharacter)) {
+        tokens.push({ type: 'text', text: ' ', ...style });
+      }
       continue;
     }
     const mathDelimited = source.slice(index).match(/^\$\$([\s\S]+?)\$\$|^\$([^$\n]+?)\$|^\\\(([\s\S]+?)\\\)|^\\\[([\s\S]+?)\\\]/);
     if (mathDelimited) {
-      flushPlain();
+      flushPlain(true);
       const formula = mathDelimited.slice(1).find((part) => part !== undefined);
       tokens.push({ type: 'math', text: formula, ...style });
       index += mathDelimited[0].length;
       continue;
     }
     if (source[index] === '\\'  && source[index + 1] !== '\\') {
-      flushPlain();
+      flushPlain(true);
       const end = commandEnd(source, index);
       tokens.push({ type: 'math', text: source.slice(index, end), ...style });
       index = end;
@@ -245,7 +284,7 @@ async function mathImage(formula) {
   const node = mathDocument.convert(formula, { display: false });
   let svg = mathAdaptor.outerHTML(node);
   svg = svg.slice(svg.indexOf('<svg'), svg.indexOf('</svg>') + 6)
-    .replace(/([0-9.]+)ex/g, (_match, value) => `${Number(value) * 8}px`);
+    .replace(/([0-9.]+)ex/g, (_match, value) => `${Number(value) * MATHJAX_EX_SIZE_PX}px`);
   const image = await loadImage(Buffer.from(svg));
   mathImageCache.set(formula, image);
   return image;
@@ -256,8 +295,9 @@ async function prepareInlineTokens(tokens, context, fontSize) {
   return Promise.all(tokens.map(async (token) => {
     if (token.type === 'math') {
       const image = await mathImage(token.text);
-      const height = fontHeight;
-      const width = image.width * height / image.height;
+      const scale = fontHeight / MATHJAX_EM_SIZE_PX;
+      const width = image.width * scale;
+      const height = image.height * scale;
       return { ...token, image, width, height };
     }
     context.font = `${token.bold ? 'bold ' : ''}${token.italic ? 'italic ' : ''}${fontHeight}px "${PDF_FONT_FAMILY}", serif`;
@@ -292,9 +332,14 @@ function wrapInlineTokens(tokens, maxWidth, firstLineIndent = 0) {
   return lines;
 }
 
-function drawInlineLine(context, line, x, y, fontSize) {
+function drawInlineLine(context, line, x, y, fontSize, justifyWidth = 0) {
   let cursor = x + line.indent;
   const fontHeight = toCanvasPoint(fontSize);
+  const naturalWidth = line.tokens.reduce((total, token) => total + token.width, 0);
+  const stretchableSpaces = line.tokens.filter((token) => token.type === 'text' && /^\s+$/u.test(token.text)).length;
+  const extraSpace = stretchableSpaces > 0 && justifyWidth > naturalWidth
+    ? (justifyWidth - naturalWidth) / stretchableSpaces
+    : 0;
   for (const token of line.tokens) {
     if (token.type === 'math') {
       context.drawImage(token.image, cursor, y + Math.max(0, (fontHeight - token.height) / 2), token.width, token.height);
@@ -303,7 +348,7 @@ function drawInlineLine(context, line, x, y, fontSize) {
       context.fillStyle = '#000000';
       context.fillText(token.text, cursor, y);
     }
-    cursor += token.width;
+    cursor += token.width + (token.type === 'text' && /^\s+$/u.test(token.text) ? extraSpace : 0);
   }
 }
 
@@ -315,6 +360,23 @@ function normalizeSchoolName(value) {
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, ' ')
     .trim();
+}
+
+function isLiteratureSubject(value) {
+  const normalized = normalizeSchoolName(value);
+  return normalized === 'VAN'
+    || normalized === 'LITERATURE'
+    || normalized.includes('NGU VAN');
+}
+
+function formatLiteratureSectionHeading(sectionTitle, points) {
+  const match = normalizeSectionHeading(sectionTitle).match(/^PHẦN\s+([IVX]+)\.\s*(.*?)\.?$/iu);
+  if (!match) return normalizeSectionHeading(sectionTitle).toLocaleUpperCase('vi');
+  const title = match[2].trim().toLocaleUpperCase('vi');
+  const score = Number.isFinite(points) && points > 0
+    ? ` (${points.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} điểm)`
+    : '';
+  return `${match[1].toUpperCase()}. ${title}${score}`;
 }
 
 function isTranPhuSchoolName(value) {
@@ -414,11 +476,74 @@ function normalizeSectionHeading(value) {
   return title ? `PHẦN ${match[1].toUpperCase()}. ${title}.` : `PHẦN ${match[1].toUpperCase()}.`;
 }
 
-function drawFooter(context, code, pageNumber, totalPages) {
+function passageDetails(question) {
+  const rawMetadata = question?.passageMetadata;
+  const metadata = rawMetadata && typeof rawMetadata === 'object' && !Array.isArray(rawMetadata)
+    ? Object.fromEntries(
+      ['title', 'author', 'source', 'origin', 'position']
+        .map((key) => [key, normalizeText(rawMetadata[key])])
+        .filter((entry) => entry[1]),
+    )
+    : {};
+  const legacyLabels = [
+    { key: 'title', pattern: /^(?:nhan đề(?: văn bản)?|tên văn bản)\s*:\s*/iu },
+    { key: 'author', pattern: /^tác giả\s*:\s*/iu },
+    { key: 'source', pattern: /^(?:nguồn trích dẫn|nguồn)\s*:\s*/iu },
+    { key: 'origin', pattern: /^xuất xứ\s*:\s*/iu },
+    { key: 'position', pattern: /^vị trí(?: đoạn trích)?\s*:\s*/iu },
+  ];
+  const footnotes = [];
+  for (const line of normalizeText(question?.passageNotes).split('\n')) {
+    if (!line.trim()) continue;
+    const legacy = legacyLabels
+      .map(({ key, pattern }) => ({ key, match: line.match(pattern) }))
+      .find((item) => item.match);
+    if (legacy) {
+      metadata[legacy.key] ||= line.slice(legacy.match[0].length).trim();
+    } else {
+      footnotes.push(line);
+    }
+  }
+  metadata.title ||= normalizeText(question?.passageTitle);
+  return { metadata, footnotes };
+}
+
+function formatPassageCitation(metadata) {
+  const author = normalizeText(metadata.author);
+  let source = normalizeText(metadata.source);
+  if (author) {
+    const authorPrefix = source.match(/^(.+?)\s*[-–,]\s*(.+)$/u);
+    if (authorPrefix?.[1].trim().toLocaleLowerCase('vi') === author.toLocaleLowerCase('vi')) {
+      source = authorPrefix[2].trim();
+    }
+  }
+  const parts = [author, source, normalizeText(metadata.position)].filter(Boolean);
+  const origin = normalizeText(metadata.origin);
+  const distinctOrigin = origin
+    && !parts.some((part) => part.toLocaleLowerCase('vi').includes(origin.toLocaleLowerCase('vi')))
+    ? `; ${origin}`
+    : '';
+  return parts.length ? `(${parts.join(', ')}${distinctOrigin})` : '';
+}
+
+function stripOptionPrefix(value, optionIndex, type) {
+  const letter = String.fromCharCode((type === 'true-false' ? 97 : 65) + optionIndex);
+  const prefix = new RegExp(`^${letter}\\s*[.)]\\s*`, 'iu');
+  return normalizeText(value).replace(prefix, '');
+}
+
+function shouldShowSectionHeadings(questions) {
+  const sectionTitles = new Set(
+    questions.map((question) => normalizeSectionHeading(question?.sectionTitle)).filter(Boolean),
+  );
+  return sectionTitles.size > 1;
+}
+
+function drawFooter(context, code, pageNumber, totalPages, showCode = true) {
   const y = toCanvasPoint(PAGE_HEIGHT - 22);
   setFont(context, TRAN_PHU_TEMPLATE.fonts.footer, false);
   context.textAlign = 'left';
-  context.fillText(`Mã đề ${code}`, toCanvasPoint(TRAN_PHU_TEMPLATE.marginsPt.left), y);
+  if (showCode) context.fillText(`Mã đề ${code}`, toCanvasPoint(TRAN_PHU_TEMPLATE.marginsPt.left), y);
   context.textAlign = 'center';
   context.fillText(`Trang ${pageNumber}${totalPages ? `/${totalPages}` : ''}`, toCanvasPoint(PAGE_WIDTH / 2), y);
   context.textAlign = 'left';
@@ -431,25 +556,36 @@ function drawFooter(context, code, pageNumber, totalPages) {
 }
 
 async function renderTranPhuExam(body) {
+  const { getExamQuestionDisplay, splitExamPassage } = await passageModule;
+  const { getDefaultExamDurationMinutes } = await examDurationModule;
   const pdf = await PDFDocument.create();
   const code = normalizeText(body.code || body.examCode || '').slice(0, 20);
   const examTitle = normalizeText(body.examTitle || body.title || 'ĐỀ KIỂM TRA GIỮA HỌC KÌ I');
   const academicYear = normalizeText(body.academicYear || '2026 - 2027');
   const subject = normalizeText(body.subject || 'TOÁN').toUpperCase();
   const grade = normalizeText(body.grade || 'KHỐI 11').toLocaleUpperCase('vi');
-  const duration = normalizeText(body.durationMinutes ? String(body.durationMinutes) : '90');
+  const duration = normalizeText(body.durationMinutes
+    ? String(body.durationMinutes)
+    : String(getDefaultExamDurationMinutes(subject)));
+  const literatureSubject = isLiteratureSubject(subject);
 
   const questions = Array.isArray(body.questions) ? body.questions : [];
   const pages = [];
   let page = createCanvasPage();
+  const firstPageContext = page.context;
   let y = toCanvasPoint(TRAN_PHU_TEMPLATE.marginsPt.top);
 
   const addPage = () => {
     pages.push(page.canvas);
     page = createCanvasPage();
+    currentPageNumber += 1;
     y = toCanvasPoint(TRAN_PHU_TEMPLATE.marginsPt.top);
   };
-  const pageBottom = () => toCanvasPoint(PAGE_HEIGHT - TRAN_PHU_TEMPLATE.marginsPt.bottom - 24);
+  let currentPageNumber = 1;
+  const pageBottom = () => toCanvasPoint(
+    PAGE_HEIGHT - TRAN_PHU_TEMPLATE.marginsPt.bottom - 24
+      - (currentPageNumber === 1 ? footnoteBlockHeightPt : 0),
+  );
 
   const ensureSpace = (height) => {
     if (y + height <= pageBottom()) return true;
@@ -506,39 +642,90 @@ async function renderTranPhuExam(body) {
   page.context.fillText('Họ và tên: ................................................', toCanvasPoint(42), y);
   page.context.fillText('Số báo danh: ................', toCanvasPoint(260), y);
   setFont(page.context, TRAN_PHU_TEMPLATE.fonts.studentInfo, true);
-  page.context.fillText(`Mã đề: ${code}`, toCanvasPoint(430), y);
+  if (!literatureSubject) page.context.fillText(`Mã đề: ${code}`, toCanvasPoint(430), y);
   y += toCanvasPoint(24);
 
   let currentSection = null;
   let sectionQuestionCount = 0;
+  const printedPassages = new Set();
+  const sectionPointTotals = new Map();
+  if (literatureSubject) {
+    for (const question of questions) {
+      const sectionTitle = normalizeSectionHeading(question?.sectionTitle);
+      const points = Number(question?.points);
+      if (!sectionTitle || !Number.isFinite(points) || points <= 0) continue;
+      sectionPointTotals.set(sectionTitle, (sectionPointTotals.get(sectionTitle) || 0) + points);
+    }
+  }
+  const firstFootnotes = literatureSubject
+    ? questions.map((question) => passageDetails(question).footnotes.join('\n')).find(Boolean) || ''
+    : '';
+  const showSectionHeadings = shouldShowSectionHeadings(questions);
+  const footnoteLineHeightPt = 11;
+  const footnoteRows = [];
+  if (firstFootnotes) {
+    const footnoteContext = page.context;
+    const titleTokens = await prepareInlineTokens(parseInlineTokens('Chú thích:', { bold: true }), footnoteContext, 9.5);
+    footnoteRows.push({ lines: wrapInlineTokens(titleTokens, toCanvasPoint(280)) });
+    for (const paragraph of firstFootnotes.split('\n')) {
+      if (!paragraph.trim()) continue;
+      const tokens = await prepareInlineTokens(parseInlineTokens(paragraph), footnoteContext, 9.5);
+      footnoteRows.push({ lines: wrapInlineTokens(tokens, toCanvasPoint(350)) });
+    }
+  }
+  const footnoteBlockHeightPt = footnoteRows.length
+    ? 6 + footnoteRows.reduce((total, row) => total + row.lines.length * footnoteLineHeightPt, 0) + 4
+    : 0;
   const context = () => page.context;
   for (let index = 0; index < questions.length; index += 1) {
     const question = questions[index];
-    const text = normalizeText(question?.question)
+    const split = splitExamPassage(getExamQuestionDisplay(normalizeText(question?.question)).question, body.subject, question?.passage);
+    const text = split.question
       .replace(/^(?:\s*<p[^>]*>)+/i, '')
       .replace(/^Câu\s+\d+\s*[:.]?\s*/i, '')
       .replace(/<\/p>$/i, '');
     if (!text) continue;
     const sectionTitle = normalizeSectionHeading(question?.sectionTitle);
     const sectionDescription = normalizeText(question?.sectionDescription);
+    const passage = normalizeText(split.passage);
+    const details = passageDetails(question);
+    const passageNotes = details.footnotes.join('\n');
+    const passageMetadata = details.metadata;
+    const passageTitle = normalizeText(question?.passageTitle || passageMetadata.title);
+    const passageFormat = question?.passageFormat === 'poetry' ? 'poetry' : 'prose';
+    const passageKey = `${sectionTitle}|${passageTitle}|${passage}`;
+    const passageText = (() => {
+      if (!passageTitle) return passage;
+      const [firstLine, ...remainingLines] = passage.split('\n');
+      const normalizeTitle = (value) => normalizeText(value)
+        .replace(/[.:]+$/u, '')
+        .toLocaleLowerCase('vi');
+      return normalizeTitle(firstLine) === normalizeTitle(passageTitle)
+        ? remainingLines.join('\n').replace(/^\n+/u, '')
+        : passage;
+    })();
+    const printPassage = passage && !printedPassages.has(passageKey);
+    if (printPassage) printedPassages.add(passageKey);
     let sectionHeadingLines = [];
     let sectionHeadingHeight = 0;
-    if (sectionTitle  && sectionTitle !== currentSection) {
+    if (showSectionHeadings && sectionTitle && sectionTitle !== currentSection) {
       currentSection = sectionTitle;
       sectionQuestionCount = 0;
       const headingText = sectionTitle.match(/^(PHẦN\s+[IVX]+\.)(.*)$/iu);
-      const headerTokens = headingText
-        ? [
-          { type: 'text', text: `${headingText[1]} `, bold: true },
-          ...parseInlineTokens(headingText[2].trim(), { bold: true }),
-          ...(sectionDescription
-            ? [{ type: 'text', text: ' ' }, ...parseInlineTokens(sectionDescription, { italic: true })]
-            : []),
-        ]
-        : [
-          ...parseInlineTokens(sectionTitle, { bold: true }),
-          ...parseInlineTokens(sectionDescription ? ` ${sectionDescription}` : '', { italic: true }),
-        ];
+      const headerTokens = literatureSubject
+        ? parseInlineTokens(formatLiteratureSectionHeading(sectionTitle, sectionPointTotals.get(sectionTitle) || 0), { bold: true })
+        : headingText
+          ? [
+            { type: 'text', text: `${headingText[1]} `, bold: true },
+            ...parseInlineTokens(headingText[2].trim(), { bold: true }),
+            ...(sectionDescription
+              ? [{ type: 'text', text: ' ' }, ...parseInlineTokens(sectionDescription, { italic: true })]
+              : []),
+          ]
+          : [
+            ...parseInlineTokens(sectionTitle, { bold: true }),
+            ...parseInlineTokens(sectionDescription ? ` ${sectionDescription}` : '', { italic: true }),
+          ];
       const preparedHeading = await prepareInlineTokens(headerTokens, context(), TRAN_PHU_TEMPLATE.fonts.body);
       sectionHeadingLines = wrapInlineTokens(preparedHeading, toCanvasPoint(PAGE_WIDTH - 84));
       sectionHeadingHeight = sectionHeadingLines.length
@@ -571,6 +758,52 @@ async function renderTranPhuExam(body) {
     }
     const questionLineHeight = toCanvasPoint(TRAN_PHU_TEMPLATE.fonts.body * TRAN_PHU_TEMPLATE.lineHeightFactor);
     const questionHeight = questionRows.reduce((total, row) => total + row.lines.length * questionLineHeight, 0);
+    const passageRows = [];
+    let passageCitationLines = [];
+    let readingLabelLines = [];
+    let passageTitleLines = [];
+    const metadataLineHeight = toCanvasPoint(12);
+    if (printPassage) {
+      if (literatureSubject) {
+        const labelTokens = await prepareInlineTokens(parseInlineTokens('Đọc văn bản:', { bold: true }), context(), TRAN_PHU_TEMPLATE.fonts.body);
+        readingLabelLines = wrapInlineTokens(labelTokens, toCanvasPoint(PAGE_WIDTH - 84));
+        if (passageTitle) {
+          const titleTokens = await prepareInlineTokens(
+            parseInlineTokens(passageTitle.toLocaleUpperCase('vi'), { bold: true, italic: true }),
+            context(),
+            TRAN_PHU_TEMPLATE.fonts.body,
+          );
+          passageTitleLines = wrapInlineTokens(titleTokens, toCanvasPoint(PAGE_WIDTH - 84));
+        }
+      }
+      for (const paragraph of passageText.split('\n')) {
+        if (!paragraph.trim()) continue;
+        const tokens = await prepareInlineTokens(parseInlineTokens(paragraph), context(), TRAN_PHU_TEMPLATE.fonts.body);
+        const lines = wrapInlineTokens(tokens, toCanvasPoint(PAGE_WIDTH - 84));
+        passageRows.push({ lines, poetry: literatureSubject && passageFormat === 'poetry' });
+      }
+      if (passageNotes && !literatureSubject) {
+        for (const paragraph of passageNotes.split('\n')) {
+          if (!paragraph.trim()) continue;
+          const tokens = await prepareInlineTokens(parseInlineTokens(paragraph, { italic: true }), context(), TRAN_PHU_TEMPLATE.fonts.body);
+          passageRows.push({
+            lines: wrapInlineTokens(tokens, toCanvasPoint(PAGE_WIDTH - 84)),
+            poetry: false,
+          });
+        }
+      }
+      if (literatureSubject) {
+        const citation = formatPassageCitation(passageMetadata);
+        if (citation) {
+          const tokens = await prepareInlineTokens(
+            parseInlineTokens(citation, { bold: true, italic: true }),
+            context(),
+            9.5,
+          );
+          passageCitationLines = wrapInlineTokens(tokens, toCanvasPoint(PAGE_WIDTH - 84));
+        }
+      }
+    }
 
     let image = null;
     let imageWidth = 0;
@@ -601,7 +834,11 @@ async function renderTranPhuExam(body) {
         ? `${String.fromCharCode(97 + optionIndex)})`
         : `${String.fromCharCode(65 + optionIndex)}.`;
       const labelTokens = await prepareInlineTokens(parseInlineTokens(optionLabel, { bold: true }), context(), TRAN_PHU_TEMPLATE.fonts.option);
-      const valueTokens = await prepareInlineTokens(parseInlineTokens(options[optionIndex]), context(), TRAN_PHU_TEMPLATE.fonts.option);
+      const valueTokens = await prepareInlineTokens(
+        parseInlineTokens(stripOptionPrefix(options[optionIndex], optionIndex, question?.type)),
+        context(),
+        TRAN_PHU_TEMPLATE.fonts.option,
+      );
       const labelWidth = labelTokens.reduce((sum, token) => sum + token.width, 0) + toCanvasPoint(4);
       const itemLines = wrapInlineTokens(valueTokens, normalizeText(question?.type) === 'true-false'
         ? toCanvasPoint(PAGE_WIDTH - 84) - labelWidth
@@ -626,7 +863,13 @@ async function renderTranPhuExam(body) {
     }
 
     const imageSpace = image ? imageHeight + toCanvasPoint(10) : 0;
-    ensureSpace(questionHeight + imageSpace + optionHeight + sectionHeadingHeight + toCanvasPoint(18));
+    const passageLineCount = passageRows.reduce((total, row) => total + row.lines.length, 0);
+    const metadataLineCount = passageCitationLines.length;
+    const passageHeight = (readingLabelLines.length + passageTitleLines.length + passageLineCount) * questionLineHeight
+      + (passageLineCount ? toCanvasPoint(10) : 0)
+      + metadataLineCount * metadataLineHeight
+      + (metadataLineCount ? toCanvasPoint(3) : 0);
+    ensureSpace(Math.min(passageHeight, toCanvasPoint(230)) + sectionHeadingHeight + questionHeight + imageSpace + optionHeight + toCanvasPoint(18));
 
     if (sectionHeadingLines.length) {
       setFont(context(), TRAN_PHU_TEMPLATE.fonts.body, false);
@@ -635,6 +878,47 @@ async function renderTranPhuExam(body) {
         y += toCanvasPoint(TRAN_PHU_TEMPLATE.fonts.body * TRAN_PHU_TEMPLATE.lineHeightFactor);
       });
       y += toCanvasPoint(3);
+    }
+
+    if (passageHeight > 0) {
+      setFont(context(), TRAN_PHU_TEMPLATE.fonts.body, false);
+      for (const line of readingLabelLines) {
+        drawInlineLine(context(), line, toCanvasPoint(42), y, TRAN_PHU_TEMPLATE.fonts.body);
+        y += questionLineHeight;
+      }
+      for (const line of passageTitleLines) {
+        const titleWidth = line.tokens.reduce((total, token) => total + token.width, 0);
+        const titleX = toCanvasPoint(42) + (toCanvasPoint(PAGE_WIDTH - 84) - titleWidth) / 2;
+        drawInlineLine(context(), line, titleX, y, TRAN_PHU_TEMPLATE.fonts.body);
+        y += questionLineHeight;
+      }
+      const passageWidth = toCanvasPoint(PAGE_WIDTH - 84);
+      const poemBlockWidth = Math.max(0, ...passageRows
+        .filter((row) => row.poetry)
+        .flatMap((row) => row.lines.map((line) => line.tokens.reduce((total, token) => total + token.width, 0))));
+      for (const row of passageRows) {
+        row.lines.forEach((line, lineIndex) => {
+          if (y + questionLineHeight > pageBottom()) addPage();
+          const x = row.poetry
+            ? toCanvasPoint(42) + (passageWidth - poemBlockWidth) / 2
+            : toCanvasPoint(42);
+          const justifyWidth = !row.poetry && lineIndex < row.lines.length - 1 ? passageWidth : 0;
+          drawInlineLine(context(), line, x, y, TRAN_PHU_TEMPLATE.fonts.body, justifyWidth);
+          y += questionLineHeight;
+        });
+      }
+      if (passageCitationLines.length) {
+        if (y + metadataLineCount * metadataLineHeight + toCanvasPoint(3) > pageBottom()) addPage();
+        const passageWidth = toCanvasPoint(PAGE_WIDTH - 84);
+        for (const line of passageCitationLines) {
+          const lineWidth = line.tokens.reduce((total, token) => total + token.width, 0);
+          drawInlineLine(context(), line, toCanvasPoint(42) + passageWidth - lineWidth, y, 9.5);
+          y += metadataLineHeight;
+        }
+        y += toCanvasPoint(3);
+      }
+      y += toCanvasPoint(10);
+      if (y + questionHeight + optionHeight + imageSpace + toCanvasPoint(18) > pageBottom()) addPage();
     }
 
     setFont(context(), TRAN_PHU_TEMPLATE.fonts.body, false);
@@ -682,6 +966,24 @@ async function renderTranPhuExam(body) {
     y += toCanvasPoint(9);
   }
 
+  if (footnoteRows.length) {
+    const footerRuleY = toCanvasPoint(PAGE_HEIGHT - 30);
+    const footnoteTopY = footerRuleY - toCanvasPoint(footnoteBlockHeightPt);
+    firstPageContext.beginPath();
+    firstPageContext.moveTo(toCanvasPoint(42), footnoteTopY);
+    firstPageContext.lineTo(toCanvasPoint(175), footnoteTopY);
+    firstPageContext.strokeStyle = '#475569';
+    firstPageContext.lineWidth = 1;
+    firstPageContext.stroke();
+    let footnoteY = footnoteTopY + toCanvasPoint(6);
+    for (const row of footnoteRows) {
+      for (const line of row.lines) {
+        drawInlineLine(firstPageContext, line, toCanvasPoint(42), footnoteY, 9.5);
+        footnoteY += toCanvasPoint(footnoteLineHeightPt);
+      }
+    }
+  }
+
   pages.push(page.canvas);
   const totalPages = pages.length;
   for (let pageIndex = 0; pageIndex < totalPages; pageIndex += 1) {
@@ -697,7 +999,7 @@ async function renderTranPhuExam(body) {
       context.textAlign = 'center';
       context.fillText(`(Đề có ${totalPages} trang)`, leftX + leftWidth / 2, lineY);
     }
-    drawFooter(context, code, pageIndex + 1, totalPages);
+    drawFooter(context, code, pageIndex + 1, totalPages, !literatureSubject);
     await embedCanvasPage(pdf, canvas);
   }
   return pdf.save();
@@ -802,6 +1104,13 @@ module.exports = {
   createPdfExport,
   resolvePdfTemplateId,
   isTranPhuSchoolName,
+  isLiteratureSubject,
+  formatLiteratureSectionHeading,
+  formatPassageCitation,
+  parseInlineTokens,
+  prepareInlineTokens,
+  stripOptionPrefix,
+  shouldShowSectionHeadings,
   TRAN_PHU_TEMPLATE,
   TRAN_PHU_TEMPLATE_ID,
 };

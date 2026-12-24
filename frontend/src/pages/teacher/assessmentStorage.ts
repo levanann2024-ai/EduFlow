@@ -1,5 +1,6 @@
 import type { QuizQuestion } from '@/types';
 import { listTeacherAssessments, saveTeacherAssessment } from '@/api/schoolApi';
+import { getDefaultExamDurationMinutes } from '../../../../shared/examDuration.mjs';
 
 export interface QuestionSet {
   id: string;
@@ -46,6 +47,18 @@ export interface ExamQuestion {
   id: string;
   type: ExamQuestionType;
   question: string;
+  passage?: string;
+  passageTitle?: string;
+  passageFormat?: 'prose' | 'poetry';
+  passageMetadata?: {
+    title?: string;
+    author?: string;
+    source?: string;
+    origin?: string;
+    position?: string;
+  };
+  passageNotes?: string;
+  sectionLabel?: string;
   options: string[];
   illustration?: QuizQuestion['illustration'];
   correctIndex: number;
@@ -56,36 +69,52 @@ export interface ExamQuestion {
   points: number;
 }
 
-const defaultSectionDetails: Record<ExamQuestionType, { title: string; description: string }> = {
-  'multiple-choice': {
-    title: 'Trắc nghiệm nhiều phương án lựa chọn',
-    description: 'Thí sinh trả lời từ câu 1 đến câu 12. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án',
-  },
-  'true-false': {
-    title: 'Trắc nghiệm lựa chọn đúng sai',
-    description: 'Thí sinh trả lời từ câu 1 đến câu 2. Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.',
-  },
-  'short-answer': {
-    title: 'Câu hỏi trắc nghiệm trả ngắn',
-    description: 'Thí sinh trả lời từ câu 1 đến câu 4.',
-  },
-  essay: {
-    title: 'Câu hỏi tự luận',
-    description: '',
-  },
+const defaultSectionTitles: Record<ExamQuestionType, string> = {
+  'multiple-choice': 'Trắc nghiệm nhiều phương án lựa chọn',
+  'true-false': 'Trắc nghiệm lựa chọn đúng sai',
+  'short-answer': 'Câu hỏi trắc nghiệm trả ngắn',
+  essay: 'Câu hỏi tự luận',
 };
+
+function defaultSectionDescription(type: ExamQuestionType, questionCount: number) {
+  if (questionCount < 1) return '';
+  const range = `Thí sinh trả lời từ câu 1 đến câu ${questionCount}.`;
+  if (type === 'multiple-choice') {
+    return `${range} Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án`;
+  }
+  if (type === 'true-false') {
+    return `${range} Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.`;
+  }
+  return range;
+}
+
+function isDefaultSectionDescription(type: ExamQuestionType, description: string) {
+  if (type === 'multiple-choice') {
+    return /^Thí sinh trả lời từ câu 1 đến câu \d+\. Mỗi câu hỏi, thí sinh chỉ chọn 1 phương án$/.test(description);
+  }
+  if (type === 'true-false') {
+    return /^Thí sinh trả lời từ câu 1 đến câu \d+\. Trong mỗi ý a\), b\), c\), d\) ở mỗi câu, thí sinh chọn đúng hoặc sai\.$/.test(description);
+  }
+  if (type === 'short-answer') {
+    return /^Thí sinh trả lời từ câu 1 đến câu \d+\.$/.test(description);
+  }
+  return type === 'essay' && (description === '' || /^Thí sinh trả lời từ câu 1 đến câu \d+\.$/.test(description));
+}
 
 export function defaultAssessmentSections(questions: ExamQuestion[]): AssessmentSection[] {
   const types = (['multiple-choice', 'true-false', 'short-answer', 'essay'] as const)
     .filter((type) => questions.some((question) => question.type === type));
   const sectionTypes: ExamQuestionType[] = types.length > 0 ? [...types] : ['essay'];
-  return sectionTypes.map((type, index) => ({
-    id: `section-${type}`,
-    title: `Phần ${['I', 'II', 'III', 'IV', 'V', 'VI'][index] ?? index + 1}: ${defaultSectionDetails[type].title}`,
-    description: defaultSectionDetails[type].description,
-    questionIds: questions.filter((question) => question.type === type).map((question) => question.id),
-    questionType: type,
-  }));
+  return sectionTypes.map((type, index) => {
+    const questionIds = questions.filter((question) => question.type === type).map((question) => question.id);
+    return {
+      id: `section-${type}`,
+      title: `Phần ${['I', 'II', 'III', 'IV', 'V', 'VI'][index] ?? index + 1}: ${defaultSectionTitles[type]}`,
+      description: defaultSectionDescription(type, questionIds.length),
+      questionIds,
+      questionType: type,
+    };
+  });
 }
 
 export function normalizeAssessmentSections(
@@ -131,6 +160,10 @@ export function normalizeAssessmentSections(
     if (!section.questionType) {
       section.questionType = questions.find((question) => section.questionIds.includes(question.id))?.type
         ?? 'multiple-choice';
+    }
+    if (section.questionTypeMode !== 'other'
+      && isDefaultSectionDescription(section.questionType, section.description)) {
+      section.description = defaultSectionDescription(section.questionType, section.questionIds.length);
     }
   }
   const unassigned = questions.filter((question) => !assignedQuestionIds.has(question.id)).map((question) => question.id);
@@ -250,7 +283,7 @@ export function readQuestionSets(ownerEmail: string): QuestionSet[] {
   return stored === null ? [] : parseQuestionSets(stored);
 }
 
-function readAssessments(storageKey: string, label: string): SavedExam[] {
+function readAssessments(storageKey: string, label: string, defaultExamDuration = false): SavedExam[] {
   const stored = localStorage.getItem(storageKey);
   if (stored === null) return [];
   const parsed: unknown = JSON.parse(stored);
@@ -274,7 +307,9 @@ function readAssessments(storageKey: string, label: string): SavedExam[] {
       createdAt: typeof exam.createdAt === 'string' ? exam.createdAt : 'Ngày chưa ghi nhận',
       durationMinutes: typeof exam.durationMinutes === 'number'  && Number.isFinite(exam.durationMinutes)
         ? exam.durationMinutes
-        : null,
+        : defaultExamDuration
+          ? getDefaultExamDurationMinutes(typeof exam.subject === 'string' ? exam.subject : '')
+          : null,
       questions,
       sections: normalizeAssessmentSections(questions, exam.sections),
       status: exam.status === 'ready' ? 'ready' : 'draft',
@@ -290,7 +325,7 @@ function readAssessments(storageKey: string, label: string): SavedExam[] {
 }
 
 export function readSavedExams(): SavedExam[] {
-  return readAssessments(savedExamsStorageKey, 'đề thi');
+  return readAssessments(savedExamsStorageKey, 'đề thi', true);
 }
 
 export function readSavedAssignments(): SavedAssignment[] {
@@ -310,7 +345,10 @@ export async function loadTeacherAssessments(kind: 'exam' | 'assignment'): Promi
   }
 
   if (legacyAssessments.length > 0) localStorage.removeItem(storageKey);
-  return [...migrated, ...savedAssessments];
+  const normalizeDuration = (assessment: SavedExam) => kind === 'exam' && assessment.durationMinutes == null
+    ? { ...assessment, durationMinutes: getDefaultExamDurationMinutes(assessment.subject) }
+    : assessment;
+  return [...migrated, ...savedAssessments].map(normalizeDuration);
 }
 
 export function writeQuestionSets(ownerEmail: string, questionSets: QuestionSet[]): void {

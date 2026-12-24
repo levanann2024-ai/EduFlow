@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Wand2, Copy, Check, RefreshCw, Download, ChevronDown, ChevronRight, BookOpen, GraduationCap, Layers, Target, Lightbulb, Plus, Trash2, FileText } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -12,7 +12,9 @@ import { MathAnswerEditor } from '@/components/MathAnswerEditor';
 import { MathText as SharedMathText } from '@/components/MathText';
 import { getAISubjectExamples } from './aiSubjectExamples';
 import { containsUndefinedPlaceholder, normalizeGeneratedQuestionText } from '@/utils/generatedQuestionText';
+import { getExamQuestionDisplay, splitExamPassage } from '../../../../shared/examPassage.mjs';
 import { getGenerateImagesSetting } from './assessmentDraftSettings';
+import { getDefaultExamDurationMinutes } from '../../../../shared/examDuration.mjs';
 import { downloadEduFlowPdf } from '@/api/schoolApi';
 import '../../components/LessonEditorContent.css';
 
@@ -27,6 +29,7 @@ interface GeneratedQuestionSet {
   structureSummary?: string[];
   sectionPoints?: Record<GeneratedQuestionType, number>;
   writtenSection?: string;
+  sections?: Array<{ id: string; title: string; description: string; questionIds: string[]; questionType?: QuizQuestion['type'] }>;
   sourceReferences?: SourceReference[];
   generation?: QuestionGenerationResult;
 }
@@ -79,6 +82,28 @@ const emptyVietnameseReadingDetails: VietnameseReadingDetails = {
   position: '',
 };
 const defaultVietnameseCounts = { recognition: 2, comprehension: 2, application: 1 };
+const defaultGeneralCounts = { multipleChoice: 12, trueFalse: 2, shortAnswer: 4, essay: 6 };
+const defaultEnglishCounts = { multipleChoice: 40, trueFalse: 0, shortAnswer: 0, essay: 0 };
+const defaultGeneralSectionPoints: Record<GeneratedQuestionType, number> = {
+  'multiple-choice': 3,
+  'true-false': 2,
+  'short-answer': 2,
+  essay: 3,
+};
+const defaultEnglishSectionPoints: Record<GeneratedQuestionType, number> = {
+  'multiple-choice': 10,
+  'true-false': 0,
+  'short-answer': 0,
+  essay: 0,
+};
+
+function getDefaultGeneralCounts(subject: string) {
+  return subject === 'Tiếng Anh' ? defaultEnglishCounts : defaultGeneralCounts;
+}
+
+function getDefaultSectionPoints(subject: string) {
+  return subject === 'Tiếng Anh' ? defaultEnglishSectionPoints : defaultGeneralSectionPoints;
+}
 
 function normalizeVietnameseReadingDetails(value: unknown): VietnameseReadingDetails {
   const source = value  && typeof value === 'object'  && !Array.isArray(value)
@@ -141,10 +166,12 @@ interface GeneratedAssessmentDraft {
   readingMode?: VietnameseReadingMode;
   readingDetails?: VietnameseReadingDetails;
   readingFullText?: string;
+  includeReadingNotes?: boolean;
   grade: string;
   difficulty: 'easy' | 'medium' | 'hard';
   numQuestions: number;
   englishDefaultsApplied?: boolean;
+  englishStructureApplied?: boolean;
   practiceFormat: PracticeFormat;
   vietnameseCounts: { recognition: number; comprehension: number; application: number };
   includeReading?: boolean;
@@ -201,6 +228,8 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
     const hasLegacyEnglishDefaults = draft.englishDefaultsApplied !== true
        && draft.subject === 'Tiếng Anh'
        && draft.numQuestions === 5;
+    const hasLegacyEnglishStructure = draft.subject === 'Tiếng Anh'
+      && draft.englishStructureApplied !== true;
     return {
       id: typeof draft.id === 'string'  && draft.id.trim() ? draft.id : createAssessmentId(),
       topic: draft.topic,
@@ -210,10 +239,12 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
         : draft.topic.trim() ? 'full-text' : 'details',
       readingDetails: normalizeVietnameseReadingDetails(draft.readingDetails),
       readingFullText: typeof draft.readingFullText === 'string' ? draft.readingFullText : draft.topic,
+      includeReadingNotes: draft.includeReadingNotes ?? true,
       grade: draft.grade,
       difficulty: draft.difficulty === 'easy' || draft.difficulty === 'hard' ? draft.difficulty : 'medium',
       numQuestions: hasLegacyEnglishDefaults ? 40 : typeof draft.numQuestions === 'number' ? draft.numQuestions : 5,
       englishDefaultsApplied: true,
+      englishStructureApplied: true,
       practiceFormat: hasLegacyEnglishDefaults
         ? 'multiple-choice'
         : practiceFormats.some(({ value: format }) => format === draft.practiceFormat) ? draft.practiceFormat! : 'free',
@@ -222,13 +253,12 @@ function readAssessmentDraft(type: AssessmentType): GeneratedAssessmentDraft | n
       includeWriting: draft.includeWriting ?? true,
       generateImages: getGenerateImagesSetting(draft),
       writingFormat: draft.writingFormat === 'essay-only' ? 'essay-only' : 'paragraph-and-essay',
-      generalCounts: draft.generalCounts ?? { multipleChoice: 12, trueFalse: 2, shortAnswer: 4, essay: 6 },
-      sectionPoints: draft.sectionPoints ?? {
-        'multiple-choice': 3,
-        'true-false': 2,
-        'short-answer': 2,
-        essay: 3,
-      },
+      generalCounts: hasLegacyEnglishStructure
+        ? defaultEnglishCounts
+        : draft.generalCounts ?? getDefaultGeneralCounts(draft.subject ?? ''),
+      sectionPoints: hasLegacyEnglishStructure
+        ? defaultEnglishSectionPoints
+        : draft.sectionPoints ?? getDefaultSectionPoints(draft.subject ?? ''),
       writtenSection: typeof draft.writtenSection === 'string' ? draft.writtenSection : '',
       paragraphSection: typeof draft.paragraphSection === 'string' ? draft.paragraphSection : '',
       essaySection: typeof draft.essaySection === 'string' ? draft.essaySection : '',
@@ -344,6 +374,17 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
   const difficulty = ['easy', 'medium', 'hard'].includes(String(raw.difficulty))
     ? raw.difficulty as QuizQuestion['difficulty']
     : 'medium';
+  const rawPassageMetadata = raw.passageMetadata;
+  const passageMetadata = rawPassageMetadata && typeof rawPassageMetadata === 'object' && !Array.isArray(rawPassageMetadata)
+    ? Object.fromEntries(
+      Object.entries(rawPassageMetadata as Record<string, unknown>)
+        .filter((entry): entry is [string, string] => (
+          ['title', 'author', 'source', 'origin', 'position'].includes(entry[0])
+          && typeof entry[1] === 'string'
+          && entry[1].trim().length > 0
+        )),
+    ) as NonNullable<QuizQuestion['passageMetadata']>
+    : undefined;
   const basePoints = type === 'multiple-choice' ? 0.25
     : type === 'true-false' ? 1
       : type === 'short-answer' ? 0.5
@@ -367,6 +408,11 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
     id: typeof raw.id === 'string'  && raw.id ? raw.id : `generated-question-${index + 1}`,
     type,
     question: questionText,
+    ...(typeof raw.passage === 'string' && raw.passage.trim() ? { passage: raw.passage } : {}),
+    ...(typeof raw.passageTitle === 'string' && raw.passageTitle.trim() ? { passageTitle: raw.passageTitle.trim() } : {}),
+    ...(raw.passageFormat === 'prose' || raw.passageFormat === 'poetry' ? { passageFormat: raw.passageFormat } : {}),
+    ...(passageMetadata && Object.keys(passageMetadata).length ? { passageMetadata } : {}),
+    ...(typeof raw.passageNotes === 'string' && raw.passageNotes.trim() ? { passageNotes: raw.passageNotes } : {}),
     options: options as string[],
     ...(illustration ? {
       illustration: {
@@ -388,6 +434,25 @@ function normalizeGeneratedQuestion(value: unknown, index: number): QuizQuestion
 
 function questionTypeLabel(type?: QuizQuestion['type']): string {
   return type ? questionTypeLabels[type] : questionTypeLabels['multiple-choice'];
+}
+
+function generatedQuestionSection(
+  question: QuizQuestion,
+  subject: string,
+  index: number,
+  questions: QuizQuestion[],
+  fallbackLabel = '',
+) {
+  const fromText = getExamQuestionDisplay(question.question);
+  const fromStored = question.sectionLabel ? getExamQuestionDisplay(`${question.sectionLabel}: ${question.question}`) : fromText;
+  if (fromStored.section) return { title: fromStored.section, level: fromStored.level };
+  const fromFallback = fallbackLabel ? getExamQuestionDisplay(`${fallbackLabel}: ${question.question}`) : fromText;
+  if (fromFallback.section) return { title: fromFallback.section, level: fromFallback.level };
+  if (subject === 'Ngữ văn') return { title: '', level: '' };
+  const types = [...new Set(questions.map((item) => item.type ?? 'multiple-choice'))];
+  const type = question.type ?? 'multiple-choice';
+  const roman = ['I', 'II', 'III', 'IV'][types.indexOf(type)] ?? String(types.indexOf(type) + 1);
+  return { title: `PHẦN ${roman}: ${questionTypeLabel(type)}`, level: '' };
 }
 
 function vietnameseQuestionLabels(
@@ -542,14 +607,12 @@ export function AIQuizGenerator({
   examMode = false,
   assessmentType,
   assignedSubjects = [],
-  onAssessmentTypeChange,
 }: {
   onSaveQuestions: (set: GeneratedQuestionSet) => void | Promise<void>;
   saveLabel?: string;
   examMode?: boolean;
   assessmentType?: 'practice' | 'official';
   assignedSubjects?: string[];
-  onAssessmentTypeChange?: (type: 'practice' | 'official') => void;
 }) {
   const [initialDraft] = useState(() => assessmentType ? readAssessmentDraft(assessmentType) : null);
   const defaultSubject = initialDraft?.subject ?? assignedSubjects[0] ?? '';
@@ -558,6 +621,7 @@ export function AIQuizGenerator({
   const [readingMode, setReadingMode] = useState<VietnameseReadingMode>(initialDraft?.readingMode ?? 'details');
   const [readingDetails, setReadingDetails] = useState<VietnameseReadingDetails>(initialDraft?.readingDetails ?? emptyVietnameseReadingDetails);
   const [readingFullText, setReadingFullText] = useState(initialDraft?.readingFullText ?? '');
+  const [includeReadingNotes, setIncludeReadingNotes] = useState(initialDraft?.includeReadingNotes ?? true);
   const [grade, setGrade] = useState(initialDraft?.grade ?? 'Khối 10');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>(initialDraft?.difficulty ?? 'medium');
   const [numQuestions, setNumQuestions] = useState(
@@ -575,13 +639,10 @@ export function AIQuizGenerator({
     assessmentType ?? null,
   );
   const [writingFormat, setWritingFormat] = useState<VietnameseWritingFormat>(initialDraft?.writingFormat ?? 'paragraph-and-essay');
-  const [generalCounts, setGeneralCounts] = useState(initialDraft?.generalCounts ?? { multipleChoice: 12, trueFalse: 2, shortAnswer: 4, essay: 6 });
-  const [sectionPoints, setSectionPoints] = useState<Record<GeneratedQuestionType, number>>(initialDraft?.sectionPoints ?? {
-    'multiple-choice': 3,
-    'true-false': 2,
-    'short-answer': 2,
-    essay: 3,
-  });
+  const [generalCounts, setGeneralCounts] = useState(initialDraft?.generalCounts ?? getDefaultGeneralCounts(defaultSubject));
+  const [sectionPoints, setSectionPoints] = useState<Record<GeneratedQuestionType, number>>(
+    initialDraft?.sectionPoints ?? getDefaultSectionPoints(defaultSubject),
+  );
   const [writtenSection, setWrittenSection] = useState(initialDraft?.writtenSection ?? '');
   const [paragraphSection, setParagraphSection] = useState(initialDraft?.paragraphSection ?? '');
   const [essaySection, setEssaySection] = useState(initialDraft?.essaySection ?? initialDraft?.writtenSection ?? '');
@@ -616,6 +677,7 @@ export function AIQuizGenerator({
       setReadingMode(draft.readingMode ?? 'details');
       setReadingDetails(draft.readingDetails ?? emptyVietnameseReadingDetails);
       setReadingFullText(draft.readingFullText ?? '');
+      setIncludeReadingNotes(draft.includeReadingNotes ?? true);
       setGrade(draft.grade);
       setDifficulty(draft.difficulty);
       setNumQuestions(draft.numQuestions);
@@ -704,7 +766,6 @@ export function AIQuizGenerator({
     ? assessmentType === 'practice'
       ? vietnameseQuestionCount
       : (hasReadingSection ? 5 : 0) + selectedVietnameseWritingQuestionCount
-    : isEnglish ? numQuestions
     : Object.values(currentCounts).reduce((total, count) => total + count, 0);
   const sectionCounts: Record<GeneratedQuestionType, number> = {
     'multiple-choice': generalCounts.multipleChoice,
@@ -721,9 +782,12 @@ export function AIQuizGenerator({
   const generatedStructureMatches = Object.entries(sectionCounts).every(([type, count]) => (
     questions.filter((question) => (question.type ?? 'multiple-choice') === type).length === count
   ));
-  const distributedQuestions = examMode  && !isVietnamese  && !isEnglish
+  const distributedQuestions = examMode && !isVietnamese
     ? distributeQuestionPoints(questions, sectionPoints)
     : questions;
+  const sectionFallbackLabels = isVietnamese
+    ? vietnameseQuestionLabels(vietnameseCountsForAssessment, writingFormat, hasReadingSection, hasWritingSection)
+    : [];
   const examQuestionLimitExceeded = examMode  && totalExamQuestions > 50;
   const vietnamesePracticeQuestionCountInvalid = assessmentType === 'practice'
      && isVietnamese
@@ -738,25 +802,12 @@ export function AIQuizGenerator({
       hasReadingSection ? `Phần I: Đọc hiểu - Vận dụng: ${vietnameseCountsForAssessment.application} câu` : '',
       hasWritingSection ? `Phần II: Viết - ${writingFormat === 'paragraph-and-essay' ? 'viết đoạn văn và bài văn' : 'chỉ viết bài văn'}` : '',
     ].filter(Boolean)
-    : isEnglish
-      ? [
-        `Trắc nghiệm Tiếng Anh: ${numQuestions} câu`,
-      ]
-      : [
-        `Trắc nghiệm ABCD: ${generalCounts.multipleChoice} câu`,
-        `Đúng / Sai (4 ý mỗi câu): ${generalCounts.trueFalse} câu`,
-        `Trả lời ngắn: ${generalCounts.shortAnswer} câu`,
-        `Câu hỏi tự luận: ${generalCounts.essay} câu`,
-      ];
-  const setCount = <T extends Record<string, number>>(
-    setter: Dispatch<SetStateAction<T>>,
-    key: keyof T,
-    value: number,
-  ) => {
-    const count = Math.max(0, Math.min(100, value || 0));
-    setter((current) => ({ ...current, [key]: count }));
-  };
-
+    : [
+      `Trắc nghiệm ABCD: ${generalCounts.multipleChoice} câu`,
+      `Đúng / Sai (4 ý mỗi câu): ${generalCounts.trueFalse} câu`,
+      `Trả lời ngắn: ${generalCounts.shortAnswer} câu`,
+      `Câu hỏi tự luận: ${generalCounts.essay} câu`,
+    ];
   const persistAssessmentDraft = (overrides: Partial<GeneratedAssessmentDraft> = {}) => {
     if (!assessmentType || hydratedDraftType !== assessmentType) return;
     try {
@@ -767,10 +818,12 @@ export function AIQuizGenerator({
         readingMode,
         readingDetails,
         readingFullText,
+        includeReadingNotes,
         grade,
         difficulty,
         numQuestions,
         englishDefaultsApplied: true,
+        englishStructureApplied: true,
         practiceFormat,
         vietnameseCounts,
         includeReading,
@@ -827,7 +880,7 @@ export function AIQuizGenerator({
        && !assessmentTopic.trim()
        && !(examMode  && !isVietnamese  && writtenSection.trim())
     ) return;
-    if (examMode  && !isVietnamese  && !isEnglish  && !sectionPointsValid) {
+    if (examMode && !isVietnamese && !sectionPointsValid) {
       setError('Tổng điểm các phần phải bằng 10; phần có câu hỏi phải có điểm, phần trống phải đặt 0.');
       return;
     }
@@ -874,6 +927,7 @@ export function AIQuizGenerator({
             hasReadingSection  && assessmentTopic.trim()
               ? `Thông tin bài đọc hiểu do giáo viên cung cấp:\n${assessmentTopic}\nDùng đúng thông tin ở từng trường; không tự suy diễn hoặc bịa nhan đề, tác giả, nguồn trích dẫn, xuất xứ hay vị trí. Nếu giáo viên cung cấp đoạn trích hoặc toàn văn, giữ nguyên từng chữ, dấu câu và cách viết; không sửa, rút gọn, diễn đạt lại hoặc thêm nội dung. Nếu đầu ra có phần văn bản/ngữ liệu, chép đầy đủ nguyên văn nội dung được cung cấp. Câu hỏi và đáp án đọc hiểu phải dựa trên chính văn bản đó.`
               : hasReadingSection ? 'Tìm nguồn đọc hiểu đáng tin cậy trên web; nếu không xác minh được văn bản/nguồn phù hợp thì không suy đoán hoặc tự viết thay văn bản.' : '',
+                hasReadingSection ? `Trả nguyên văn ngữ liệu trong trường passage của câu đầu tiên, không gộp vào question; các câu sau không lặp ngữ liệu. Trả nhan đề riêng trong passageTitle, thông tin đã xác minh trong passageMetadata (title, author, source, origin, position) và thể loại passageFormat là "poetry" hoặc "prose". ${readingMode === 'full-text' ? 'Giữ nguyên tuyệt đối văn bản giáo viên nhập: không thêm dấu chú thích, sửa chữ hoặc tách bỏ dòng nhan đề khỏi passage; không tự tạo chú thích cho văn bản này.' : 'Với ngữ liệu do AI tìm được từ nguồn đáng tin cậy, chèn dấu [1], [2] ngay tại vị trí cần giải thích trong passage; ghi nội dung chú thích tương ứng mỗi dòng trong passageNotes, bắt đầu bằng [1], [2]. Chỉ chú giải thông tin có căn cứ từ nguồn, không bịa; không cần chú thích thì để passageNotes trống.'} ${includeReadingNotes ? 'Thông tin nhan đề/tác giả/nguồn/xuất xứ/vị trí đã xác minh phải nằm trong passageMetadata, không trộn với passageNotes.' : 'Không trả passageMetadata ngoài nhan đề nếu đã biết.'}` : '',
             hasWritingSection
               ? writingFormat === 'paragraph-and-essay'
                 ? 'Trong Phần II: Viết, Câu 1 phải là viết đoạn văn và Câu 2 phải là viết bài văn.'
@@ -895,6 +949,7 @@ export function AIQuizGenerator({
             hasReadingSection  && assessmentTopic.trim()
               ? `Thông tin bài đọc hiểu do giáo viên cung cấp:\n${assessmentTopic}\nDùng đúng thông tin ở từng trường; không tự suy diễn hoặc bịa nhan đề, tác giả, nguồn trích dẫn, xuất xứ hay vị trí. Nếu giáo viên cung cấp đoạn trích hoặc toàn văn, giữ nguyên từng chữ, dấu câu và cách viết; không sửa, rút gọn, diễn đạt lại hoặc thêm nội dung. Nếu đầu ra có phần văn bản/ngữ liệu, chép đầy đủ nguyên văn nội dung được cung cấp. Câu hỏi và đáp án đọc hiểu phải dựa trên chính văn bản đó.`
               : hasReadingSection ? 'Tìm nguồn đọc hiểu đáng tin cậy trên web; nếu không xác minh được văn bản/nguồn phù hợp thì không suy đoán hoặc tự viết thay văn bản.' : '',
+            hasReadingSection ? `Trả nguyên văn ngữ liệu trong trường passage của câu đầu tiên, không gộp vào question; các câu sau không lặp ngữ liệu. Trả nhan đề riêng trong passageTitle, thông tin đã xác minh trong passageMetadata (title, author, source, origin, position) và thể loại passageFormat là "poetry" hoặc "prose". ${readingMode === 'full-text' ? 'Giữ nguyên tuyệt đối văn bản giáo viên nhập: không thêm dấu chú thích, sửa chữ hoặc tách bỏ dòng nhan đề khỏi passage; không tự tạo chú thích cho văn bản này.' : 'Với ngữ liệu do AI tìm được từ nguồn đáng tin cậy, chèn dấu [1], [2] ngay tại vị trí cần giải thích trong passage; ghi nội dung chú thích tương ứng mỗi dòng trong passageNotes, bắt đầu bằng [1], [2]. Chỉ chú giải thông tin có căn cứ từ nguồn, không bịa; không cần chú thích thì để passageNotes trống.'} ${includeReadingNotes ? 'Thông tin nhan đề/tác giả/nguồn/xuất xứ/vị trí đã xác minh phải nằm trong passageMetadata, không trộn với passageNotes.' : 'Không trả passageMetadata ngoài nhan đề nếu đã biết.'}` : '',
             'Không ghi số câu hoặc tên phần ở đầu trường question; ứng dụng sẽ gắn nhãn phần, số câu và mức độ.',
             hasReadingSection  && hasWritingSection
               ? 'Tổng điểm đề là 10: Phần I Đọc hiểu 4 điểm, Phần II Viết 6 điểm. Ứng dụng sẽ gán điểm cụ thể cho từng câu.'
@@ -911,15 +966,18 @@ export function AIQuizGenerator({
           `Nội dung/chủ đề của đề: ${assessmentTopic.trim()}`,
           `Cấu trúc đề yêu cầu: ${examStructure.join('; ')}.`,
           isEnglish ? 'Đảm bảo câu hỏi theo đúng thứ tự từng dạng, nội dung tiếng Anh phù hợp chương trình phổ thông Việt Nam.' : '',
-          !isVietnamese  && !isEnglish ? 'Tạo câu hỏi theo đúng nội dung và cơ cấu từng phần nêu trên.' : '',
+          !isVietnamese ? 'Tạo câu hỏi theo đúng nội dung và cơ cấu từng phần nêu trên.' : '',
         ].filter(Boolean).join('\n')
         : topic;
+      const generationTopic = isEnglish
+        ? `${requestTopic}\nEvery student-facing part of this English exam must be written entirely in English: questions, passages, choices, instructions, answer keys, and explanations. Do not write Vietnamese questions or Vietnamese directions.`
+        : requestTopic;
       const quantity = assessmentType === 'practice'  && isVietnamese
         ? totalExamQuestions
         : examMode ? totalExamQuestions : numQuestions;
-      const examQuestionStructure = examMode  && isVietnamese
+      const examQuestionStructure = examMode && isVietnamese
         ? [{ type: 'essay' as const, count: quantity }]
-        : examMode  && !isEnglish
+        : examMode
           ? [
           { type: 'multiple-choice', count: generalCounts.multipleChoice },
           { type: 'true-false', count: generalCounts.trueFalse },
@@ -942,7 +1000,7 @@ export function AIQuizGenerator({
         attemptIdempotencyKey: requestKeys.attemptIdempotencyKey,
         imageAttemptIdempotencyKey: requestKeys.imageAttemptIdempotencyKey,
         grade,
-        topic: requestTopic,
+        topic: generationTopic,
         quantity,
         difficulty,
         questionFormat: isVietnamese ? 'essay' : assessmentType === 'practice' ? practiceFormat : 'multiple-choice',
@@ -1060,22 +1118,52 @@ export function AIQuizGenerator({
           );
         }
       }
-      if (examMode  && !isVietnamese  && !isEnglish) {
+      if (examMode && !isVietnamese) {
         normalizedQuestions = distributeQuestionPoints(normalizedQuestions, sectionPoints);
       }
       if (examMode  && isVietnamese) {
         const labels = vietnameseQuestionLabels(vietnameseCountsForAssessment, writingFormat, hasReadingSection, hasWritingSection);
         normalizedQuestions = normalizedQuestions.map((question, index) => ({
           ...question,
-          question: `${labels[index]}: ${question.question}`,
+          question: getExamQuestionDisplay(question.question).question || question.question,
+          ...(labels[index] ? { sectionLabel: labels[index] } : {}),
           points: vietnameseQuestionPoints[index],
         }));
       } else if (assessmentType === 'practice'  && isVietnamese) {
         const labels = vietnameseQuestionLabels(vietnameseCountsForAssessment, writingFormat, hasReadingSection, hasWritingSection);
         normalizedQuestions = normalizedQuestions.map((question, index) => ({
           ...question,
-          question: `${labels[index]}: ${question.question}`,
+          question: getExamQuestionDisplay(question.question).question || question.question,
+          ...(labels[index] ? { sectionLabel: labels[index] } : {}),
         }));
+      }
+      if (isVietnamese || isEnglish) {
+        normalizedQuestions = normalizedQuestions.map((question) => {
+          const split = splitExamPassage(question.question, subject, question.passage);
+          const display = getExamQuestionDisplay(split.question);
+          return split.passage ? { ...question, question: display.question, passage: split.passage } : { ...question, question: display.question };
+        });
+      }
+      if (isVietnamese && hasReadingSection && !includeReadingNotes && readingMode === 'full-text') {
+        normalizedQuestions = normalizedQuestions.map((question) => ({ ...question, passageNotes: undefined }));
+      }
+      if (isVietnamese && hasReadingSection && normalizedQuestions.length) {
+        const suppliedPassage = readingMode === 'full-text' ? readingFullText.trim() : '';
+        const suppliedMetadata = {
+          ...(readingDetails.title.trim() ? { title: readingDetails.title.trim() } : {}),
+          ...(includeReadingNotes && readingDetails.author.trim() ? { author: readingDetails.author.trim() } : {}),
+          ...(includeReadingNotes && readingDetails.source.trim() ? { source: readingDetails.source.trim() } : {}),
+          ...(includeReadingNotes && readingDetails.origin.trim() ? { origin: readingDetails.origin.trim() } : {}),
+          ...(includeReadingNotes && readingDetails.position.trim() ? { position: readingDetails.position.trim() } : {}),
+        };
+        normalizedQuestions = normalizedQuestions.map((question, index) => index === 0 ? {
+          ...question,
+          ...(suppliedPassage ? { passage: suppliedPassage } : {}),
+          ...(readingDetails.title.trim() ? { passageTitle: readingDetails.title.trim() } : {}),
+          ...(Object.keys(suppliedMetadata).length
+            ? { passageMetadata: { ...question.passageMetadata, ...suppliedMetadata } }
+            : {}),
+        } : question);
       }
       setQuestions(normalizedQuestions);
       if (assessmentType) {
@@ -1087,6 +1175,7 @@ export function AIQuizGenerator({
             readingMode,
             readingDetails,
             readingFullText,
+            includeReadingNotes,
             grade,
             difficulty,
             numQuestions,
@@ -1138,12 +1227,25 @@ export function AIQuizGenerator({
     subject,
     grade,
     questions: distributedQuestions,
+    ...(assessmentType ? {
+      sections: distributedQuestions.reduce<NonNullable<GeneratedQuestionSet['sections']>>((result, question, index) => {
+        const section = generatedQuestionSection(question, subject, index, distributedQuestions, sectionFallbackLabels[index]);
+        if (!section.title) return result;
+        let group = result.find((item) => item.title === section.title);
+        if (!group) {
+          group = { id: `generated-section-${result.length + 1}`, title: section.title, description: '', questionIds: [], questionType: question.type };
+          result.push(group);
+        }
+        group.questionIds.push(question.id);
+        return result;
+      }, []),
+    } : {}),
     sourceReferences,
     ...(generation ? { generation } : {}),
     ...(examMode ? {
-      durationMinutes: null,
+      durationMinutes: getDefaultExamDurationMinutes(subject),
       structureSummary: examStructure,
-      sectionPoints: !isVietnamese  && !isEnglish ? sectionPoints : undefined,
+      sectionPoints: !isVietnamese ? sectionPoints : undefined,
       writtenSection: hasWritingSection ? vietnameseWritingInstructions || writtenSection : '',
     } : {}),
   });
@@ -1188,8 +1290,18 @@ export function AIQuizGenerator({
       const exported = await downloadEduFlowPdf({
         kind: assessmentType === 'official' ? 'exam' : 'quiz',
         title,
-        questions: distributedQuestions.map((question) => ({
-          question: question.question,
+        subject,
+        grade,
+        questions: distributedQuestions.map((question, index) => ({
+          question: getExamQuestionDisplay(question.question).question,
+          passage: question.passage,
+          passageTitle: question.passageTitle ?? (index === 0 ? readingDetails.title : undefined),
+          passageFormat: question.passageFormat,
+          passageMetadata: question.passageMetadata,
+          passageNotes: question.passageNotes,
+          points: question.points,
+          type: question.type,
+          sectionTitle: generatedQuestionSection(question, subject, index, distributedQuestions, sectionFallbackLabels[index]).title,
           options: question.options,
           answer: question.correctAnswer
             || question.options[question.correctIndex]
@@ -1226,57 +1338,13 @@ export function AIQuizGenerator({
         <div className="lg:col-span-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <div data-guide-target="teacher-lesson-builder-input" data-guide-large-target className="card p-4">
 
-            {assessmentType  && (
-              <div className="mb-4 space-y-3 border-b border-slate-100 pb-4">
-                <fieldset>
-                  <legend className="mb-2 text-xs font-semibold text-slate-700">Loại đề</legend>
-                  <div className="grid grid-cols-1 gap-2">
-                    {([
-                      ['practice', 'Bài tập tự luyện ngắn (5–10 câu, tạo nhanh để ôn tập)'],
-                      ['official', 'Bài kiểm tra chính thức (tùy chỉnh cấu trúc câu hỏi và điểm số)'],
-                    ] as const).map(([value, label]) => (
-                      <label key={value} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 transition-colors ${assessmentType === value ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-blue-200'}`}>
-                        <input
-                          type="radio"
-                          name="assessment-type"
-                          value={value}
-                          checked={assessmentType === value}
-                          onChange={() => onAssessmentTypeChange?.(value)}
-                          className="mt-0.5 accent-blue-600"
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-xs font-semibold text-slate-800">{label}</span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="block min-w-0 text-xs font-medium text-slate-600">Khối lớp
-                  <select value={grade} onChange={(event) => setGrade(event.target.value)} className="input-field mt-1 h-9 min-w-0 px-2 text-xs">
-                    {['Khối 10', 'Khối 11', 'Khối 12'].map((item) => <option key={item}>{item}</option>)}
-                  </select>
-                </label>
-                {assessmentType === 'practice'  && !isVietnamese  && (
-                  <fieldset>
-                    <legend className="mb-2 text-xs font-semibold text-slate-700">Hình thức bài tập</legend>
-                    <div className="flex flex-wrap gap-1.5">
-                      {practiceFormats.map(({ value, label }) => (
-                        <label key={value} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${practiceFormat === value ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:border-blue-200'}`}>
-                          <input
-                            type="radio"
-                            name="practice-format"
-                            value={value}
-                            checked={practiceFormat === value}
-                            onChange={() => setPracticeFormat(value)}
-                            className="accent-blue-600"
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-              </div>
+            {assessmentType && (
+              <label className="mb-4 block min-w-0 border-b border-slate-100 pb-4 text-xs font-medium text-slate-600">
+                Khối lớp
+                <select value={grade} onChange={(event) => setGrade(event.target.value)} className="input-field mt-1 h-9 min-w-0 px-2 text-xs">
+                  {['Khối 10', 'Khối 11', 'Khối 12'].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
             )}
 
             <div className="space-y-3.5">
@@ -1292,10 +1360,19 @@ export function AIQuizGenerator({
                     setSubject(nextSubject);
                     setNumQuestions(nextSubject === 'Tiếng Anh' ? 40 : 5);
                     setPracticeFormat(nextSubject === 'Tiếng Anh' ? 'multiple-choice' : 'free');
+                    setGeneralCounts(getDefaultGeneralCounts(nextSubject));
+                    setSectionPoints(getDefaultSectionPoints(nextSubject));
                     setGenerateImages(false);
                     setQuestions([]);
                     setError('');
-                    persistAssessmentDraft({ subject: nextSubject, questions: [], generateImages: false });
+                    persistAssessmentDraft({
+                      subject: nextSubject,
+                      generalCounts: getDefaultGeneralCounts(nextSubject),
+                      sectionPoints: getDefaultSectionPoints(nextSubject),
+                      englishStructureApplied: true,
+                      questions: [],
+                      generateImages: false,
+                    });
                   }}
                   className="input-field cursor-pointer"
                 >
@@ -1312,10 +1389,19 @@ export function AIQuizGenerator({
                       setSubject(nextSubject);
                       setNumQuestions(nextSubject === 'Tiếng Anh' ? 40 : 5);
                       setPracticeFormat(nextSubject === 'Tiếng Anh' ? 'multiple-choice' : 'free');
+                      setGeneralCounts(getDefaultGeneralCounts(nextSubject));
+                      setSectionPoints(getDefaultSectionPoints(nextSubject));
                       setGenerateImages(false);
                       setQuestions([]);
                       setError('');
-                      persistAssessmentDraft({ subject: nextSubject, questions: [], generateImages: false });
+                      persistAssessmentDraft({
+                        subject: nextSubject,
+                        generalCounts: getDefaultGeneralCounts(nextSubject),
+                        sectionPoints: getDefaultSectionPoints(nextSubject),
+                        englishStructureApplied: true,
+                        questions: [],
+                        generateImages: false,
+                      });
                     }}
                     className="input-field mt-1 h-9 min-w-0 px-2 text-xs"
                   >
@@ -1404,6 +1490,21 @@ export function AIQuizGenerator({
                   />
                 )}
               </div>}
+
+              {assessmentType && isVietnamese && hasReadingSection && (
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={includeReadingNotes}
+                    onChange={(event) => {
+                      setIncludeReadingNotes(event.target.checked);
+                      persistAssessmentDraft({ includeReadingNotes: event.target.checked });
+                    }}
+                    className="h-4 w-4 accent-blue-600"
+                  />
+                  Có chú thích tác giả / nguồn / thông tin bổ sung về văn bản
+                </label>
+              )}
 
               {assessmentType  && isVietnamese  && (
                 <section className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
@@ -1561,10 +1662,6 @@ export function AIQuizGenerator({
                         />
                       </div>
                     </div>
-                  ) : isEnglish ? (
-                    <p className="rounded-md bg-white/80 px-2.5 py-2 text-sm text-slate-600">
-                      Mặc định: {numQuestions} câu trắc nghiệm Tiếng Anh.
-                    </p>
                   ) : (
                     <>
                       <div className="space-y-2">
@@ -1576,7 +1673,22 @@ export function AIQuizGenerator({
                         ] as const).map(([key, label]) => (
                           <label key={key} className="flex items-center justify-between gap-3 text-sm text-slate-700">
                             {label}
-                            <input type="number" min={0} max={100} value={generalCounts[key]} onChange={(event) => setCount(setGeneralCounts, key, Number(event.target.value))} className="input-field h-9 w-20 text-center" />
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={generalCounts[key]}
+                              onChange={(event) => {
+                                const nextCounts = {
+                                  ...generalCounts,
+                                  [key]: Math.max(0, Math.min(100, Number(event.target.value) || 0)),
+                                };
+                                setGeneralCounts(nextCounts);
+                                setQuestions([]);
+                                persistAssessmentDraft({ generalCounts: nextCounts, questions: [] });
+                              }}
+                              className="input-field h-9 w-20 text-center"
+                            />
                           </label>
                         ))}
                       </div>
@@ -1703,7 +1815,7 @@ export function AIQuizGenerator({
                   Bật để Gemini tra cứu và ghi tối đa 3 link nguồn; tắt để AI tự tạo theo chủ đề/nội dung bạn nhập.
                 </p>
               </div>
-              <button data-guide-target="teacher-lesson-builder-generate" onClick={handleGenerate} disabled={!draftHydrated || (!(assessmentType  && isVietnamese  && !hasReadingSection)  && !assessmentTopic.trim()  && !(examMode  && !isVietnamese  && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode  && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese  && !isEnglish  && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+              <button data-guide-target="teacher-lesson-builder-generate" onClick={handleGenerate} disabled={!draftHydrated || (!(assessmentType  && isVietnamese  && !hasReadingSection)  && !assessmentTopic.trim()  && !(examMode  && !isVietnamese  && writtenSection.trim())) || generating || vietnamesePracticeQuestionCountInvalid || (examMode  && (totalExamQuestions === 0 || examQuestionLimitExceeded || (!isVietnamese  && !sectionPointsValid)))} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                 {generating ? (
                   <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Đang tạo...</>
                 ) : (
@@ -1750,7 +1862,7 @@ export function AIQuizGenerator({
                     <Download className="w-3.5 h-3.5" /> Xuất PDF
                   </button>
                   <button
-                    disabled={!draftHydrated || (examMode  && !isVietnamese  && !isEnglish  && (!sectionPointsValid || !generatedStructureMatches))}
+                    disabled={!draftHydrated || (examMode && !isVietnamese && (!sectionPointsValid || !generatedStructureMatches))}
                     onClick={beginSaving}
                     data-guide-target="teacher-lesson-builder-save"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1807,7 +1919,25 @@ export function AIQuizGenerator({
                 const expanded = expandedId === q.id;
                 const editing = editingQuestionId === q.id;
                 const displayedQuestion = distributedQuestions[i];
+                const display = getExamQuestionDisplay(q.question);
+                const split = splitExamPassage(display.question, subject, q.passage);
+                const section = generatedQuestionSection(q, subject, i, questions, sectionFallbackLabels[i]);
+                const previousSection = i > 0
+                  ? generatedQuestionSection(questions[i - 1], subject, i - 1, questions, sectionFallbackLabels[i - 1])
+                  : null;
+                const showSection = Boolean(section.title && section.title !== previousSection?.title);
+                const passageAlreadyShown = split.passage && questions.slice(0, i).some((previous) => (
+                  splitExamPassage(getExamQuestionDisplay(previous.question).question, subject, previous.passage).passage === split.passage
+                ));
                 return (
+                  <div key={q.id} className="space-y-2">
+                    {showSection && <h3 className="px-1 text-sm font-bold uppercase text-slate-900">{section.title}</h3>}
+                    {split.passage && !passageAlreadyShown && (
+                      <div className="card space-y-2 p-4 text-sm leading-7 text-slate-800">
+                        <div className="whitespace-pre-wrap"><MathText text={split.passage} enableGfm /></div>
+                        {q.passageNotes && (!isVietnamese || includeReadingNotes) && <div className="border-t border-slate-100 pt-2 text-xs italic text-slate-600"><MathText text={q.passageNotes} enableGfm /></div>}
+                      </div>
+                    )}
                   <div key={q.id} className="card overflow-hidden">
                     <div className="p-4">
                       <div className="flex items-start gap-2.5">
@@ -1819,14 +1949,24 @@ export function AIQuizGenerator({
                             <div className="min-w-0">
                               <p className="mb-1 text-[0.6875rem] font-semibold text-blue-700">
                                 {questionTypeLabel(q.type)}{examMode  && ` - ${Number(displayedQuestion.points?.toFixed(2) ?? 0)} điểm`}
+                                {section.level && <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5">{section.level}</span>}
                               </p>
                               {editing ? (
                                 <div className="mt-2">
+                                  {isVietnamese && i === 0 && (
+                                    <label className="mb-3 block text-sm font-medium text-slate-700">
+                                      Đoạn văn / ngữ liệu
+                                      <textarea className="input-field mt-1 min-h-32" value={split.passage} onChange={(event) => updateQuestion(q.id, { passage: event.target.value })} />
+                                    </label>
+                                  )}
                                   <p className="text-sm font-medium text-slate-700">Nội dung câu hỏi</p>
                                   <MathAnswerEditor
                                     keyboardSubject={subject}
-                                    value={q.question}
-                                    onChange={(value) => updateQuestion(q.id, { question: value })}
+                                    value={split.question}
+                                    onChange={(value) => updateQuestion(q.id, {
+                                      question: value,
+                                      ...(!q.sectionLabel && display.section ? { sectionLabel: q.question.slice(0, q.question.indexOf(display.question)).trim() } : {}),
+                                    })}
                                     onBlur={() => undefined}
                                     editable
                                     allowTables
@@ -1834,7 +1974,7 @@ export function AIQuizGenerator({
                                   />
                                 </div>
                               ) : (
-                                <MathText text={q.question} enableGfm className="font-medium text-slate-800 text-sm leading-relaxed" />
+                                <MathText text={split.question} enableGfm className="font-medium text-slate-800 text-sm leading-relaxed" />
                               )}
                             </div>
                           </div>
@@ -2064,6 +2204,7 @@ export function AIQuizGenerator({
                         )}
                       </div>
                     </div>
+                  </div>
                   </div>
                 );
               })}

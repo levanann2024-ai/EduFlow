@@ -686,6 +686,7 @@ test('lecturer question generation records its manifest before the provider and 
 test('grounded question generation records its source status and limits saved citations to three', async () => {
   let persistedResponseMetadata;
   let groundedPrompt;
+  let groundedSearchPrompt;
   const provenanceService = {
     ...fakeProvenanceService,
     completeGenerationAttempt: async ({ outputs, responseMetadata }) => {
@@ -708,13 +709,17 @@ test('grounded question generation records its source status and limits saved ci
   const response = await requestQuestions({
     quantity: 1,
     questionFormat: 'multiple-choice',
+    subject: 'Tiếng Anh',
+    grade: '11',
+    topic: 'Đề kiểm tra tiếng Anh cuối học kì I, sách Kết nối tri thức',
     useWebGrounding: true,
   }, {
     auth: { userId: '40000000-0000-4000-8000-000000000001', role: 'lecturer' },
     dependencies: {
       provenanceService,
-      generateGroundedJsonRequest: async ({ prompt }) => {
+      generateGroundedJsonRequest: async ({ prompt, searchPrompt }) => {
         groundedPrompt = prompt;
+        groundedSearchPrompt = searchPrompt;
         return {
           data: [{ id: 'provider-controlled-id', question: 'Question?', type: 'multiple-choice' }],
           sources,
@@ -729,9 +734,27 @@ test('grounded question generation records its source status and limits saved ci
   assert.equal(response.body.sources.length, 3);
   assert.equal(persistedResponseMetadata.sourceStatus, 'grounded');
   assert.equal(persistedResponseMetadata.sources.length, 3);
-  for (const domain of ['vietjack.com', 'loigiaihay.com', 'vndoc.com', 'tuyensinh247.com', 'olm.vn']) {
+  assert.match(groundedPrompt, /không thêm nhãn\/lời dẫn như "Đề tham khảo ôn tập"/);
+  for (const domain of [
+    'moet.gov.vn',
+    'nxbgd.vn',
+    'hanhtrangso.nxbgd.vn',
+    'giaoducso.nxbgd.vn',
+    'hoc10.vn',
+    'sachcanhdieu.vn',
+    'vietjack.com',
+    'loigiaihay.com',
+    'vndoc.com',
+    'tuyensinh247.com',
+    'olm.vn',
+  ]) {
     assert.ok(groundedPrompt.includes(domain));
   }
+  assert.match(groundedPrompt, /nhan đề, tác giả, tên bài\/nguồn hoặc năm kỳ thi/);
+  assert.match(groundedSearchPrompt, /tìm cả truy vấn tiếng Việt và tiếng Anh/);
+  assert.match(groundedSearchPrompt, /English 11 Global Success/);
+  assert.match(groundedSearchPrompt, /đề kiểm tra cuối học kì 1 Tiếng Anh 11 Global Success có đáp án/);
+  assert.match(groundedSearchPrompt, /thuvienhoclieu\.com/);
 });
 
 test('lecturer question generation rejects denied resource rights before provider start', async () => {

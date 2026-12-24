@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronLeft, ChevronRight, Eye, FileCheck2, FileText, Search, ShieldCheck, Users, X } from 'lucide-react';
 import { listClasses, listClassStudents, listClassSubjects, type SchoolClass } from '@/api/schoolApi';
 import { loadTeacherAssessments, type SavedExam } from './assessmentStorage';
+import { getDefaultExamDurationMinutes } from '../../../../shared/examDuration.mjs';
 import { examRoomDefaults, type ExamRoomRecord } from './examRoomDemoData';
 import { ExamRoomPhasePreview } from './ExamRoomPhasePreview';
 import type { Page } from '@/types';
@@ -78,7 +79,11 @@ export function ExamRoomWizard({
     initialRoom?.examSnapshot.subject ?? initialExam?.subject ?? '',
   );
   const [startsAt, setStartsAt] = useState(initialRoom ? dateTimeInput(initialRoom.startsAt) : dateDefaults.startsAt);
-  const [durationMinutes, setDurationMinutes] = useState(initialRoom?.durationMinutes ?? initialExam?.durationMinutes ?? 45);
+  const [durationMinutes, setDurationMinutes] = useState(
+    initialRoom?.durationMinutes
+      ?? initialExam?.durationMinutes
+      ?? getDefaultExamDurationMinutes(initialRoom?.examSnapshot.subject ?? initialExam?.subject ?? ''),
+  );
   const [shuffleQuestions, setShuffleQuestions] = useState(initialRoom?.settings.shuffleQuestions ?? false);
   const [allowBackNavigation, setAllowBackNavigation] = useState(initialRoom?.settings.allowBackNavigation ?? true);
   const [allowEarlySubmit, setAllowEarlySubmit] = useState(initialRoom?.settings.allowEarlySubmit ?? true);
@@ -156,6 +161,9 @@ export function ExamRoomWizard({
   const selectedExam = savedExams.find((exam) => exam.id === selectedExamId)
     ?? (initialExam?.id === selectedExamId ? initialExam : null)
     ?? (initialRoom?.examSnapshot.id === selectedExamId ? initialRoom.examSnapshot : null);
+  const selectedExamDuration = selectedExam
+    ? selectedExam.durationMinutes ?? getDefaultExamDurationMinutes(selectedExam.subject)
+    : null;
   const commonSubjects = useMemo(() => {
     if (classIds.length === 0 || !classSubjects[classIds[0]]) return [];
     return classSubjects[classIds[0]]
@@ -180,8 +188,8 @@ export function ExamRoomWizard({
     ));
   }, [commonSubjects, defaultRoomSubject, selectedExam?.id]);
   useEffect(() => {
-    if (!initialRoom  && selectedExam?.durationMinutes) setDurationMinutes(selectedExam.durationMinutes);
-  }, [initialRoom, selectedExam]);
+    if (!initialRoom && selectedExamDuration !== null) setDurationMinutes(selectedExamDuration);
+  }, [initialRoom, selectedExamDuration]);
   const filteredExams = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi');
     return savedExams.filter((exam) => examReady(exam)  && (
@@ -495,7 +503,7 @@ export function ExamRoomWizard({
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3" onClick={() => setPreviewExam(null)}>
               <section role="dialog" aria-modal="true" aria-label="Xem trước đề" onClick={(event) => event.stopPropagation()} className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <header className="flex items-center justify-between border-b border-slate-200 p-4"><div><p className="text-xs text-slate-500">Xem trước đề</p><h3 className="font-semibold text-slate-900">{previewExam.title}</h3></div><button type="button" onClick={() => setPreviewExam(null)} aria-label="Đóng xem trước" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button></header>
-                <div className="overflow-y-auto p-4"><p className="mb-4 text-sm text-slate-500">{previewExam.subject} - {previewExam.grade} - {previewExam.questions.length} câu - {previewExam.durationMinutes ?? '—'} phút</p><div className="space-y-4">{previewExam.questions.map((question, index) => <article key={question.id} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-medium text-slate-900">Câu {index + 1}. {question.question}</p>{question.illustration  && <img src={question.illustration.dataUrl} alt={question.illustration.alt} className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain" />}{question.options.length > 0  && <ol className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">{question.options.map((option, optionIndex) => <li key={`${question.id}-${optionIndex}`}>{String.fromCharCode(65 + optionIndex)}. {option}</li>)}</ol>}</article>)}</div></div>
+                <div className="overflow-y-auto p-4"><p className="mb-4 text-sm text-slate-500">{previewExam.subject} - {previewExam.grade} - {previewExam.questions.length} câu - {previewExam.durationMinutes ?? getDefaultExamDurationMinutes(previewExam.subject)} phút</p><div className="space-y-4">{previewExam.questions.map((question, index) => <article key={question.id} className="rounded-xl border border-slate-200 p-3"><p className="text-sm font-medium text-slate-900">Câu {index + 1}. {question.question}</p>{question.illustration  && <img src={question.illustration.dataUrl} alt={question.illustration.alt} className="mx-auto mt-3 max-h-64 max-w-full rounded-lg object-contain" />}{question.options.length > 0  && <ol className="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">{question.options.map((option, optionIndex) => <li key={`${question.id}-${optionIndex}`}>{String.fromCharCode(65 + optionIndex)}. {option}</li>)}</ol>}</article>)}</div></div>
               </section>
             </div>
           )}

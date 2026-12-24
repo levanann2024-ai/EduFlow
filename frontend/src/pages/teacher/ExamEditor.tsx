@@ -7,6 +7,8 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 import { rehypeInlineMathLayout } from '@/utils/rehypeInlineMathLayout';
+import { isReadingSubject, splitExamPassage } from '../../../../shared/examPassage.mjs';
+import { getDefaultExamDurationMinutes } from '../../../../shared/examDuration.mjs';
 import { MathAnswerEditor } from '@/components/MathAnswerEditor';
 import { MathText as SharedMathText } from '@/components/MathText';
 import { ProvenancePanel } from '@/components/ProvenancePanel';
@@ -95,7 +97,7 @@ function isLiteratureSubject(subject: string) {
   return normalized.includes('văn') || normalized === 'van' || normalized === 'ngu van';
 }
 
-function editableExam(exam: SavedExam): SavedExam {
+function editableExam(exam: SavedExam, kind: 'exam' | 'assignment' = 'exam'): SavedExam {
   const questions = exam.questions.map((question) => ({ ...question, options: [...question.options] }));
   const sections = normalizeAssessmentSections(questions, exam.sections).map((section) => {
     const sectionQuestions = questions.filter((question) => section.questionIds.includes(question.id));
@@ -106,7 +108,12 @@ function editableExam(exam: SavedExam): SavedExam {
       questionType: canUseTitleType ? titleType : section.questionType,
     };
   });
-  return { ...exam, questions, sections };
+  return {
+    ...exam,
+    durationMinutes: exam.durationMinutes ?? (kind === 'exam' ? getDefaultExamDurationMinutes(exam.subject) : null),
+    questions,
+    sections,
+  };
 }
 
 function sectionCategoryValue(section: AssessmentSection  & { questions: ExamQuestion[] }) {
@@ -134,8 +141,8 @@ export function ExamEditor({
   onSave: (updated: SavedExam, status: 'draft' | 'ready') => boolean | void | Promise<boolean | void>;
   onAssessmentRestored?: (updated: SavedExam) => void;
 }) {
-  const originalEditableExam = useMemo(() => editableExam(exam), [exam]);
-  const [workingExam, setWorkingExam] = useState<SavedExam>(() => editableExam(exam));
+  const originalEditableExam = useMemo(() => editableExam(exam, kind), [exam, kind]);
+  const [workingExam, setWorkingExam] = useState<SavedExam>(() => editableExam(exam, kind));
   const [selectedId, setSelectedId] = useState(workingExam.questions[0]?.id ?? null);
   const [selectedSectionId, setSelectedSectionId] = useState(() => (
     workingExam.sections?.find((section) => section.questionIds.includes(workingExam.questions[0]?.id ?? ''))?.id
@@ -704,6 +711,12 @@ export function ExamEditor({
             sectionTitle,
             sectionDescription: section?.description,
             question: question.question,
+            passage: question.passage,
+            passageTitle: question.passageTitle,
+            passageFormat: question.passageFormat,
+            passageMetadata: question.passageMetadata,
+            passageNotes: question.passageNotes,
+            points: question.points,
             options: question.options,
             answer: question.correctAnswer
               || question.options[question.correctIndex]
@@ -961,7 +974,7 @@ export function ExamEditor({
                   exam.id,
                   snapshotId,
                 );
-                const nextExam = editableExam(restored);
+                const nextExam = editableExam(restored, kind);
                 setWorkingExam(nextExam);
                 setSelectedId(nextExam.questions[0]?.id ?? null);
                 setSelectedSectionId(
@@ -993,10 +1006,16 @@ export function ExamEditor({
                       <h2 className="font-bold text-slate-900">{section.title} ({section.questions.reduce((total, question) => total + question.points, 0)} điểm)</h2>
                       {section.description  && <p className="mt-1 text-sm font-semibold text-slate-700">{section.description}</p>}
                     </header>
-                    {section.questions.map((question) => (
+                    {section.questions.map((question, questionIndex) => {
+                      const split = splitExamPassage(question.question, workingExam.subject, question.passage);
+                      const passage = split.passage
+                        && !section.questions.slice(0, questionIndex).some((previous) => splitExamPassage(previous.question, workingExam.subject, previous.passage).passage === split.passage)
+                        ? split.passage : '';
+                      return (
                   <article key={question.id} className="border-b border-slate-100 pb-5 last:border-0">
+                    {passage && <div className="mb-4 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-800"><MathText text={passage} enableGfm />{question.passageNotes && <div className="mt-2 border-t border-slate-200 pt-2 text-xs italic text-slate-600"><MathText text={question.passageNotes} enableGfm /></div>}</div>}
                     <div className="font-medium leading-6 text-slate-900">
-                      <MathText text={`Câu ${questionNumber(question)}. ${question.question || 'Chưa nhập nội dung câu hỏi'}`} enableGfm />
+                      <MathText text={`Câu ${questionNumber(question)}. ${split.question || 'Chưa nhập nội dung câu hỏi'}`} enableGfm />
                       <span className="ml-2 whitespace-nowrap text-xs font-normal text-slate-500">({question.points} điểm)</span>
                     </div>
                     {question.illustration  && (
@@ -1032,7 +1051,7 @@ export function ExamEditor({
                     )}
                     {(question.type === 'short-answer' || question.type === 'essay')  && <div className={`mt-3 rounded-lg border border-dashed border-slate-300 ${question.type === 'essay' ? 'h-28' : 'h-10'}`} />}
                   </article>
-                    ))}
+                    ); })}
                   </section>
                 ))}
               </div>
@@ -1257,10 +1276,31 @@ export function ExamEditor({
                   </label>
                   <div className="block text-sm font-medium text-slate-700">
                     <p>Nội dung câu hỏi</p>
+                    {(() => {
+                      const split = splitExamPassage(selectedQuestion.question, workingExam.subject, selectedQuestion.passage);
+                      return split.passage || selectedQuestion.passage !== undefined ? (
+                        <div className="mb-3 mt-2">
+                          <label className="mb-1 block font-semibold text-slate-700">Đoạn văn / Passage (dùng chung cho các câu hỏi)</label>
+                          <textarea
+                            className="input-field min-h-36"
+                            value={split.passage}
+                            onChange={(event) => updateQuestion(selectedQuestion.id, { passage: event.target.value, question: split.question })}
+                          />
+                          {selectedQuestion.passageNotes && <textarea className="input-field mt-2 min-h-16 text-xs" aria-label="Chú thích đoạn văn" value={selectedQuestion.passageNotes} onChange={(event) => updateQuestion(selectedQuestion.id, { passageNotes: event.target.value })} />}
+                        </div>
+                      ) : isReadingSubject(workingExam.subject) ? (
+                        <button type="button" onClick={() => updateQuestion(selectedQuestion.id, { passage: '' })} className="mb-3 mt-2 rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700">Thêm đoạn văn / Passage</button>
+                      ) : null;
+                    })()}
                     <MathAnswerEditor
                       keyboardSubject={workingExam.subject}
-                      value={selectedQuestion.question}
-                      onChange={(value) => updateQuestion(selectedQuestion.id, { question: value })}
+                      value={splitExamPassage(selectedQuestion.question, workingExam.subject, selectedQuestion.passage).question}
+                      onChange={(value) => updateQuestion(selectedQuestion.id, {
+                        question: value,
+                        ...(splitExamPassage(selectedQuestion.question, workingExam.subject, selectedQuestion.passage).passage
+                          ? { passage: splitExamPassage(selectedQuestion.question, workingExam.subject, selectedQuestion.passage).passage }
+                          : {}),
+                      })}
                       onBlur={() => undefined}
                       editable
                       allowTables
@@ -1432,7 +1472,18 @@ export function ExamEditor({
                 <input value={workingExam.title} onChange={(event) => setWorkingExam((current) => ({ ...current, title: event.target.value, topic: event.target.value }))} className="input-field mt-1" />
               </label>
               <label className="block text-xs font-medium text-slate-600">Môn học
-                <input value={workingExam.subject} onChange={(event) => setWorkingExam((current) => ({ ...current, subject: event.target.value }))} className="input-field mt-1" />
+                <input value={workingExam.subject} onChange={(event) => {
+                  const subject = event.target.value;
+                  setWorkingExam((current) => ({
+                    ...current,
+                    subject,
+                    ...(kind === 'exam'
+                      && (current.durationMinutes == null
+                        || current.durationMinutes === getDefaultExamDurationMinutes(current.subject))
+                      ? { durationMinutes: getDefaultExamDurationMinutes(subject) }
+                      : {}),
+                  }));
+                }} className="input-field mt-1" />
               </label>
               <label className="block text-xs font-medium text-slate-600">Khối lớp
                 <input value={workingExam.grade} onChange={(event) => setWorkingExam((current) => ({ ...current, grade: event.target.value }))} className="input-field mt-1" />

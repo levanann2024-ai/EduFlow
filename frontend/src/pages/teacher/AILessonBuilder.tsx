@@ -7,12 +7,11 @@ import { LessonSlides } from '@/pages/teacher/LessonSlides';
 import type { LessonFormat } from '@/pages/teacher/LessonFormatSelector';
 import { listClasses, listClassSubjects, saveTeacherAssessment } from '@/api/schoolApi';
 import type { ExamQuestion } from '@/pages/teacher/assessmentStorage';
-import { distributeAssignmentPoints } from '@/pages/student/assignmentQuestions';
+import { getDefaultExamDurationMinutes } from '../../../../shared/examDuration.mjs';
 import type { QuizQuestion } from '@/types';
 import { showToast } from '@/components/toast';
 
 type BuilderMode = 'lesson' | 'lecture' | 'assessment';
-type AssessmentType = 'practice' | 'official';
 
 type InitialBuilderMode = BuilderMode | 'slides' | 'assignment' | 'exam';
 type AssignableLessonDraft = {
@@ -39,7 +38,6 @@ export function AILessonBuilder({
 }) {
   const [mode, setMode] = useState<BuilderMode>(() => getBuilderMode(initialMode));
   const [lessonFormat, setLessonFormat] = useState<LessonFormat>(initialMode === 'slides' ? 'slides' : 'text');
-  const [assessmentType, setAssessmentType] = useState<AssessmentType>(initialMode === 'exam' ? 'official' : 'practice');
   const [error, setError] = useState('');
   const [assignedSubjects, setAssignedSubjects] = useState<string[]>([]);
   const [assignedSubjectsLoading, setAssignedSubjectsLoading] = useState(true);
@@ -70,53 +68,13 @@ export function AILessonBuilder({
   }, []);
 
   useEffect(() => {
-    if (initialMode === 'exam') {
+    if (initialMode === 'exam' || initialMode === 'assignment') {
       setMode('assessment');
-      setAssessmentType('official');
-    } else if (initialMode === 'assignment') {
-      setMode('assessment');
-      setAssessmentType('practice');
     } else if (initialMode === 'slides') {
       setMode('lecture');
       setLessonFormat('slides');
     }
   }, [initialMode]);
-
-  const saveAssignment = async (generated: {
-    id?: string;
-    topic: string;
-    subject: string;
-    grade: string;
-    questions: QuizQuestion[];
-    generation?: QuestionGenerationResult;
-    durationMinutes?: number | null;
-    sourceReferences?: { title: string; url: string }[];
-  }) => {
-    try {
-      const questionPoints = distributeAssignmentPoints(generated.questions.length);
-      const next = {
-        ...generated,
-        id: generated.id ?? `assignment-${Date.now()}`,
-        title: generated.topic,
-        createdAt: new Date().toLocaleDateString('vi-VN'),
-        durationMinutes: generated.durationMinutes ?? null,
-        status: 'draft' as const,
-        questions: generated.questions.map((question, index): ExamQuestion => ({
-          ...question,
-          type: question.type ?? 'multiple-choice',
-          correctAnswer: question.correctAnswer ?? question.options[question.correctIndex] ?? '',
-          correctAnswers: question.correctAnswers,
-          points: questionPoints[index],
-        })),
-      };
-      await saveTeacherAssessment('assignment', next);
-      showToast('Đã lưu bài tập vào tab Bài tập đã lưu.');
-      setError('');
-    } catch (saveError) {
-      console.error('Không thể lưu bài tập vào cơ sở dữ liệu.', saveError);
-      setError(saveError instanceof Error ? saveError.message : 'Không thể lưu bài tập vào cơ sở dữ liệu.');
-    }
-  };
 
   const saveExam = async (generated: {
     id?: string;
@@ -131,6 +89,7 @@ export function AILessonBuilder({
     sectionPoints?: Record<NonNullable<QuizQuestion['type']>, number>;
     writtenSection?: string;
     sourceReferences?: { title: string; url: string }[];
+    sections?: Array<{ id: string; title: string; description: string; questionIds: string[]; questionType?: QuizQuestion['type'] }>;
   }) => {
     try {
       const next = {
@@ -139,7 +98,7 @@ export function AILessonBuilder({
         title: generated.title?.trim() || 'Đề kiểm tra',
         topic: generated.topic.trim().slice(0, 200),
         createdAt: new Date().toLocaleDateString('vi-VN'),
-        durationMinutes: generated.durationMinutes ?? null,
+        durationMinutes: generated.durationMinutes ?? getDefaultExamDurationMinutes(generated.subject),
         status: 'draft' as const,
         questions: generated.questions.map((question): ExamQuestion => ({
           ...question,
@@ -212,12 +171,11 @@ export function AILessonBuilder({
               <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Tài khoản giáo viên chưa được phân công môn học trong lớp nào.</p>
             ) : (
               <AIQuizGenerator
-                examMode={mode === 'assessment'  && assessmentType === 'official'}
-                assessmentType={assessmentType}
+                examMode={mode === 'assessment'}
+                assessmentType="official"
                 assignedSubjects={assignedSubjects}
-                onAssessmentTypeChange={setAssessmentType}
-                onSaveQuestions={mode === 'assessment'  && assessmentType === 'official' ? saveExam : saveAssignment}
-                saveLabel={mode === 'assessment'  && assessmentType === 'official' ? 'Lưu đề kiểm tra' : 'Lưu bài tập'}
+                onSaveQuestions={saveExam}
+                saveLabel="Lưu đề kiểm tra"
               />
             )
           )}
